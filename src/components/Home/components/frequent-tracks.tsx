@@ -26,7 +26,7 @@ export default function FrequentlyPlayedTracks(): React.JSX.Element {
 		<ItemCard
 			item={track}
 			caption={track.Name}
-			subCaption={`${track.Artists?.join(', ')}`}
+			subCaption={`${track.Artists?.join(' • ')}`}
 			onPress={async () => {
 				await loadNewQueue({
 					track,

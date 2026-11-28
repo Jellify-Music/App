@@ -1,5 +1,5 @@
 import React from 'react'
-import { ListItem, SizableText, XStack } from 'tamagui'
+import { ListItem, SizableText, XStack, YStack } from 'tamagui'
 import Icon from '../../Global/components/icon'
 import ItemImage from '../../Global/components/image'
 import CircularProgressIndicator from '../../Global/components/DownloadIndicator/circular-progress-indicator'
@@ -13,7 +13,14 @@ export default function ContextMenuRow({
 	disabled,
 }: ContextMenuRowProps): React.JSX.Element {
 	const labelElement = (
-		<SizableText fontSize={'3'} fontWeight='6' color={disabled ? 'borderColor' : undefined}>
+		<SizableText
+			flex={1}
+			numberOfLines={1}
+			lineBreakStrategyIOS='standard'
+			fontSize={'3'}
+			fontWeight='6'
+			color={disabled ? 'borderColor' : undefined}
+		>
 			{label}
 		</SizableText>
 	)
@@ -34,7 +41,9 @@ export default function ContextMenuRow({
 				<ContextMenuRowImage imageProp={imageProp} />
 			</XStack>
 
-			{'imageType' in imageProp ? <Ticker>{labelElement}</Ticker> : labelElement}
+			<YStack flex={1}>
+				<Ticker>{labelElement}</Ticker>
+			</YStack>
 		</ListItem>
 	)
 }

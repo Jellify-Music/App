@@ -42,7 +42,7 @@ export default function RecentlyAdded(): React.JSX.Element {
 				renderItem={({ item }) => (
 					<ItemCard
 						caption={item.Name}
-						subCaption={`${item.Artists?.join(', ')}`}
+						subCaption={`${item.Artists?.join(' • ')}`}
 						size={'10'}
 						item={item}
 						onPress={() => {
