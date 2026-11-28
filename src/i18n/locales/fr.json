@@ -50,84 +50,84 @@
 		"trackCount_one": "",
 		"trackCount_many": "",
 		"trackCount_other": "",
-		"all": "",
-		"clear": "",
-		"cancel": "",
-		"save": "",
-		"delete": "",
-		"apply": "",
-		"any": "",
-		"goBack": "",
-		"error": "",
-		"close": "",
-		"refresh": "",
-		"ok": ""
+		"all": "Tous",
+		"clear": "Effacer",
+		"cancel": "Annuler",
+		"save": "Enregistrer",
+		"delete": "Supprimer",
+		"apply": "Appliquer",
+		"any": "N'importe quel",
+		"goBack": "Retour",
+		"error": "Erreur",
+		"close": "Fermer",
+		"refresh": "Rafraîchir",
+		"ok": "OK"
 	},
 	"album": {
-		"featuring": "",
-		"similarAlbums": "",
-		"noSimilarAlbums": "",
-		"noTracks": ""
+		"featuring": "En vedette",
+		"similarAlbums": "Albums similaires",
+		"noSimilarAlbums": "Aucun album similaire trouvé",
+		"noTracks": "Aucun titre sur l'album"
 	},
 	"artist": {
 		"sections": {
-			"albums": "",
-			"eps": "",
-			"singles": "",
-			"other": "",
-			"featuredOn": ""
+			"albums": "Albums",
+			"eps": "EP",
+			"singles": "Singles",
+			"other": "Autres",
+			"featuredOn": "En vedette sur"
 		},
-		"noAlbums": "",
-		"similarTo": "",
-		"noSimilarArtists": "",
-		"viewTracks": ""
+		"noAlbums": "Aucun album",
+		"similarTo": "Similaire à {{name}}",
+		"noSimilarArtists": "Aucun artiste similaire",
+		"viewTracks": "Voir les titres"
 	},
 	"cast": {
-		"noDevices": ""
+		"noDevices": "Sélectionnez un appareil à partir du bouton Cast"
 	},
 	"context": {
-		"goTo": "",
-		"removeDownload": "",
-		"downloadQueued": "",
-		"download": "",
-		"goToMix": "",
-		"addToPlaylist": "",
-		"deletePlaylist": "",
-		"removeFromPlaylist": "",
-		"playNext": "",
-		"playLater": "",
+		"goTo": "Aller à {{name}}",
+		"removeDownload": "Supprimer le téléchargement",
+		"downloadQueued": "Téléchargement placé en file d'attente",
+		"download": "Téléchargement",
+		"goToMix": "Aller au mix {{name}}",
+		"addToPlaylist": "Ajouter à la liste de lecture",
+		"deletePlaylist": "Supprimer la liste de lecture",
+		"removeFromPlaylist": "Supprimer de la liste de lecture",
+		"playNext": "Jouer suivant",
+		"playLater": "Jouer plus tard",
 		"openAudioSpecs": "",
-		"addToFavorites": "",
-		"removeFromFavorites": ""
+		"addToFavorites": "Ajouter aux favoris",
+		"removeFromFavorites": "Supprimer des favoris"
 	},
 	"discover": {
-		"recentlyAdded": "",
-		"moreFromTheVault": "",
-		"artistsForYou": "",
-		"playlistsOn": "",
-		"albumsOn": ""
+		"recentlyAdded": "Ajoutés récemment",
+		"moreFromTheVault": "Plus de trésors d'archives",
+		"artistsForYou": "Artistes pour vous",
+		"playlistsOn": "Listes de lecture sur {{server}}",
+		"albumsOn": "Albums sur {{server}}"
 	},
 	"errorBoundary": {
-		"title": "",
-		"message": ""
+		"title": "Oups ! C'était une fausse note.",
+		"message": "Jellify s'est soudainement arrêté. On s'accorde et essayons encore !"
 	},
 	"filters": {
-		"favorites": "",
-		"downloaded": "",
-		"unplayed": "",
-		"yearRange": "",
-		"yearRangeWithValue": ""
+		"favorites": "Favoris",
+		"downloaded": "Téléchargés",
+		"unplayed": "Non joués",
+		"yearRange": "Intervalle d'années",
+		"yearRangeWithValue": "Intervalle d'années {{range}}"
 	},
 	"swipe": {
-		"hint": "",
-		"playLater": "",
-		"toggleFavorite": "",
-		"playNext": "",
-		"addToPlaylist": ""
+		"hint": "Balayez pour les actions",
+		"playLater": "Jouer plus tard",
+		"toggleFavorite": "Basculer le favori",
+		"playNext": "Jouer ensuite",
+		"addToPlaylist": "Ajouter à la liste de lecture"
 	},
 	"input": {
-		"clear": "",
-		"clearHint": ""
+		"clear": "Effacer le texte",
+		"clearHint": "Efface le contenu de ce champ de texte"
 	},
 	"instantMix": {
 		"noTracks": "",
