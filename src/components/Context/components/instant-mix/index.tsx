@@ -21,11 +21,5 @@ export default function ViewInstantMixMenuRow({
 		goToScreenFromContextSheet('InstantMix', { item })
 	}
 
-	return (
-		<ContextMenuRow
-			onPress={onPress}
-			imageProp={IMAGE_PROP}
-			label={t('context.goToMix', { name: itemName })}
-		/>
-	)
+	return <ContextMenuRow onPress={onPress} imageProp={IMAGE_PROP} label={t('context.goToMix')} />
 }

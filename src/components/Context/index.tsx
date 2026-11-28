@@ -1,5 +1,5 @@
 import { BaseItemDto, BaseItemKind, MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
-import { YGroup } from 'tamagui'
+import { ScrollView, View } from 'tamagui'
 import { StackNavigation } from '../../screens/types'
 import { useEffect } from 'react'
 import { useAlbum, useAlbumDiscs } from '../../api/queries/album'
@@ -79,40 +79,49 @@ export default function ItemContext({
 	}, [item?.Id])
 
 	return (
-		<YGroup gap='2' marginBottom={bottom} marginTop={CONTEXT_MENU_TOP_MARGIN}>
+		<View>
 			<ModalHeader item={item} />
+			<ScrollView
+				gap='2'
+				paddingBottom={bottom}
+				paddingTop={CONTEXT_MENU_TOP_MARGIN}
+				// Only bounce/scroll on iOS when the rows overflow the sheet
+				alwaysBounceVertical={false}
+			>
+				<FavoriteContextMenuRow item={item} />
 
-			<FavoriteContextMenuRow item={item} />
+				{hasTracks && <AddToQueueMenuRows tracks={itemTracks} />}
 
-			{hasTracks && <AddToQueueMenuRows tracks={itemTracks} />}
+				{renderAddToPlaylistRow && (
+					<AddToPlaylistRow tracks={itemTracks} source={isAlbum ? item : undefined} />
+				)}
 
-			{renderAddToPlaylistRow && (
-				<AddToPlaylistRow tracks={itemTracks} source={isAlbum ? item : undefined} />
-			)}
+				{renderRemoveFromPlaylistRow && playlist && (
+					<RemoveFromPlaylistRow track={item} playlist={playlist} />
+				)}
 
-			{renderRemoveFromPlaylistRow && playlist && (
-				<RemoveFromPlaylistRow track={item} playlist={playlist} />
-			)}
+				{hasTracks && <DownloadMenuRow items={itemTracks} />}
 
-			{hasTracks && <DownloadMenuRow items={itemTracks} />}
+				{(streamingMediaSourceInfo || downloadedMediaSourceInfo) && (
+					<StatsMenuRow
+						item={item}
+						streamingMediaSourceInfo={streamingMediaSourceInfo}
+						downloadedMediaSourceInfo={downloadedMediaSourceInfo}
+					/>
+				)}
 
-			{(streamingMediaSourceInfo || downloadedMediaSourceInfo) && (
-				<StatsMenuRow
-					item={item}
-					streamingMediaSourceInfo={streamingMediaSourceInfo}
-					downloadedMediaSourceInfo={downloadedMediaSourceInfo}
-				/>
-			)}
+				{renderInstantMixRow && <ViewInstantMixMenuRow item={item} />}
 
-			{renderInstantMixRow && <ViewInstantMixMenuRow item={item} />}
+				{viewAlbum && (
+					<ViewAlbumMenuRow album={viewAlbum} stackNavigation={stackNavigation} />
+				)}
 
-			{viewAlbum && <ViewAlbumMenuRow album={viewAlbum} stackNavigation={stackNavigation} />}
+				{!isPlaylist && (
+					<ArtistMenuRows artistIds={artistIds} stackNavigation={stackNavigation} />
+				)}
 
-			{!isPlaylist && (
-				<ArtistMenuRows artistIds={artistIds} stackNavigation={stackNavigation} />
-			)}
-
-			{renderDeletePlaylistRow && <DeletePlaylistRow playlist={item} />}
-		</YGroup>
+				{renderDeletePlaylistRow && <DeletePlaylistRow playlist={item} />}
+			</ScrollView>
+		</View>
 	)
 }

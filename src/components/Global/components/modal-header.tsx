@@ -10,7 +10,13 @@ interface ModalHeaderProps {
 
 export default function ModalHeader({ item }: ModalHeaderProps) {
 	return (
-		<XStack gap='2' padding='3' boxShadow={'0 6px 6px 0 black25'} marginBottom='2'>
+		<XStack
+			collapsable={false}
+			gap='2'
+			padding='3'
+			boxShadow={'0 6px 6px 0 black25'}
+			marginBottom='2'
+		>
 			<ItemImage
 				item={item}
 				width={'6'}
@@ -19,7 +25,7 @@ export default function ModalHeader({ item }: ModalHeaderProps) {
 				elevate
 			/>
 
-			<YStack justifyContent='space-evenly'>
+			<YStack justifyContent='space-evenly' flex={1}>
 				<Ticker>
 					<SizableText fontWeight='6' fontSize='4'>
 						{getItemName(item)}
@@ -39,16 +45,16 @@ export default function ModalHeader({ item }: ModalHeaderProps) {
 }
 
 function getArtistNames(item: BaseItemDto) {
-	const artists = item.ArtistItems ?? []
+	const artists = item.AlbumArtists ?? item.ArtistItems ?? []
+
+	let names = ''
 
 	if (artists.length > 2) {
-		return (
-			artists
-				.slice(0, 2)
-				.map((artist) => getItemName(artist))
-				.join(', ') + '...'
-		)
+		const displayedArtists = artists.slice(0, 2)
+		names = displayedArtists.map((artist) => getItemName(artist)).join(' • ')
+		names += ' • ...'
+	} else {
+		names = artists.map((artist) => getItemName(artist)).join(' • ') ?? ''
 	}
-
-	return artists.map((artist) => getItemName(artist)).join(', ') ?? ''
+	return names
 }
