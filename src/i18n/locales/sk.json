@@ -137,7 +137,15 @@
 		"createPlaylist": "Vytvoriť zoznam skladieb",
 		"sort": "Zoradiť",
 		"filter": "Filter",
-		"generatePlaylist": "Vygenerovať zoznam skladieb"
+		"generatePlaylist": "Vygenerovať zoznam skladieb",
+		"add": "Pridať",
+		"generate": "Vygenerovať",
+		"tabs": {
+			"artists": "Interpreti",
+			"albums": "Albumy",
+			"tracks": "Skladby",
+			"playlists": "Zoznamy"
+		}
 	},
 	"librarySelector": {
 		"title": "Vyberte hudobnú knižnicu",
@@ -204,7 +212,13 @@
 		"results": "Výsledky",
 		"noResults": "Žiadne výsledky",
 		"suggestedArtists": "Navrhovaní interpreti",
-		"suggestions": "Návrhy"
+		"suggestions": "Návrhy",
+		"placeholders": {
+			"wander": "Nie každý, kto blúdi, je stratený...",
+			"seek": "Hľadajte a nájdete...",
+			"explorer": "V ríši hudby som ako objaviteľ...",
+			"eggman": "Som Zdeno z Popradu, som medúza..."
+		}
 	},
 	"settings": {
 		"appIcon": {
