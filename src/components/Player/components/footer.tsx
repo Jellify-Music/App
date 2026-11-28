@@ -35,7 +35,7 @@ export default function Footer(): React.JSX.Element {
 			{displayLyricsAvailable && (
 				<Icon
 					size='7'
-					name='message-text-outline'
+					name='comment-quote-outline'
 					onPress={() => setDisplayLyrics(!displayLyrics)}
 					{...ICON_PRESS_STYLES}
 					opacity='1 hover:0.8 press:0.6 enter:0 exit:0'
