@@ -1,4 +1,5 @@
 import React from 'react'
+import { Dimensions } from 'react-native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import MaterialDesignIcons from '@react-native-vector-icons/material-design-icons'
 import SearchStack from '../Search'
@@ -10,6 +11,15 @@ import HomeStack from '../Home'
 import TabParamList from './types'
 import i18n from '../../i18n'
 
+/**
+ * Determines the position of the tab bar based on the screen width.
+ *
+ *
+ *
+ * @see https://reactnavigation.org/docs/bottom-tab-navigator/#tabbarposition
+ */
+const tabBarPosition = Dimensions.get('window').width >= 768 ? 'left' : 'bottom'
+
 const Tabs = createBottomTabNavigator<TabParamList>({
 	initialRouteName: 'HomeTab',
 	screenOptions: {
@@ -18,6 +28,7 @@ const Tabs = createBottomTabNavigator<TabParamList>({
 		tabBarLabelStyle: {
 			fontFamily: 'Figtree-Bold',
 		},
+		tabBarPosition,
 	},
 	detachInactiveScreens: true,
 	tabBar: (props) => <TabBar {...props} />,
