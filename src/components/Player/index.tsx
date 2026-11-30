@@ -1,6 +1,8 @@
 import React from 'react'
+import { PlayerProvider, usePlayerContext } from '../../providers/Player'
+import usePlayerStore from '../../stores/player'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { YStack, ZStack, View } from 'tamagui'
+import { YStack, ZStack, Sheet } from 'tamagui'
 import Scrubber from './components/scrubber'
 import Controls from './components/controls'
 import Footer from './components/footer'
@@ -10,25 +12,34 @@ import SongInfo from './components/song-info'
 import { usePerformanceMonitor } from '../../hooks/use-performance-monitor'
 import { useCurrentTrack } from '../../stores/player/queue'
 import Queue from '../Queue'
-import { Platform, StyleSheet } from 'react-native'
-import { PlayerProvider } from '../../providers/Player'
+import { Platform } from 'react-native'
 import PlayerHeading from './components/heading'
 
 export default function PlayerScreen(): React.JSX.Element {
+	const { isPlayerOpen } = usePlayerStore()
+
 	return (
-		<ZStack position='absolute' inset={0}>
-			<BlurredBackground />
-
-			<PlayerProvider>
-				<View collapsable={false} style={styles.pagerView}>
+		<Sheet
+			open={isPlayerOpen}
+			snapPoints={[90]}
+			modal
+			dismissOnOverlayPress
+			dismissOnSnapToBottom
+			onOpenChange={() => usePlayerStore.setState({ isPlayerOpen: false })}
+			transition='medium'
+		>
+			<Sheet.Overlay transition='quick' opacity='0.5 enter:0 exit:0' />
+			<Sheet.Background>
+				<BlurredBackground />
+			</Sheet.Background>
+			<Sheet.Container>
+				<PlayerProvider>
 					<Player />
-				</View>
 
-				<View collapsable={false} style={styles.pagerView}>
 					<Queue />
-				</View>
-			</PlayerProvider>
-		</ZStack>
+				</PlayerProvider>
+			</Sheet.Container>
+		</Sheet>
 	)
 }
 
@@ -39,6 +50,8 @@ export function Player(): React.JSX.Element {
 
 	const { top, bottom } = useSafeAreaInsets()
 
+	const { pageHeight } = usePlayerContext()
+
 	/**
 	 * The padding to apply at the top of the player content, accounting for the safe area on Android devices.
 	 *
@@ -47,7 +60,7 @@ export function Player(): React.JSX.Element {
 	const paddingTop = Platform.OS === 'android' ? top : undefined
 
 	return nowPlaying ? (
-		<ZStack position='absolute' inset={0}>
+		<ZStack collapsable={false} width='100%' height={pageHeight}>
 			<BlurOverlay />
 
 			<YStack
@@ -74,10 +87,3 @@ export function Player(): React.JSX.Element {
 		<></>
 	)
 }
-
-const styles = StyleSheet.create({
-	pagerView: {
-		height: '100%',
-		width: '100%',
-	},
-})

@@ -43,7 +43,7 @@ export default function QueuedTrack({ item }: QueuedTrackProps): JSX.Element | u
 
 	return (
 		track && (
-			<XStack backgroundColor='background' alignItems='center' marginHorizontal='2'>
+			<XStack backgroundColor='background' alignItems='center' paddingHorizontal='2'>
 				<DraxHandle style={styles.handle}>
 					<Icon hitSlop={20} marginRight={'2'} size='7' name='drag-horizontal-variant' />
 				</DraxHandle>

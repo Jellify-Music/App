@@ -1,22 +1,27 @@
 import { Spacer, useTheme, XStack, YStack } from 'tamagui'
+import usePlayerStore, { useDisplayLyrics } from '../../../stores/player'
 import Icon from '../../Global/components/icon'
 import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { CastButton, CastState } from 'react-native-nitro-player'
-import { usePlayerContext } from '../../../providers/Player'
 import { StyleSheet } from 'react-native'
 import useRawLyrics from '../../../api/queries/lyrics'
 import { IS_FOSS_BUILD } from '../../../configs/config'
+import { usePlayerContext } from '../../../providers/Player'
 
 export default function Footer(): React.JSX.Element {
-	const { setPage } = usePlayerContext()
+	const { scrollViewRef } = usePlayerContext()
 
 	const theme = useTheme()
 
-	const { displayLyrics, setDisplayLyrics } = usePlayerContext()
+	const displayLyrics = useDisplayLyrics()
 
 	const rawLyricsQuery = useRawLyrics()
 
 	const displayLyricsAvailable = rawLyricsQuery.data || displayLyrics
+
+	const onLyricsPress = () => {
+		usePlayerStore.setState({ displayLyrics: !displayLyrics })
+	}
 
 	return (
 		<XStack justifyContent='center' alignItems='center' gap='3'>
@@ -25,7 +30,7 @@ export default function Footer(): React.JSX.Element {
 					size='7'
 					testID='queue-button-test-id'
 					name='playlist-music'
-					onPress={() => setPage(1)}
+					onPress={() => scrollViewRef.current?.scrollTo({ x: 0, y: 0, animated: true })}
 					{...ICON_PRESS_STYLES}
 				/>
 			</XStack>
@@ -36,7 +41,7 @@ export default function Footer(): React.JSX.Element {
 				<Icon
 					size='7'
 					name='comment-quote-outline'
-					onPress={() => setDisplayLyrics(!displayLyrics)}
+					onPress={onLyricsPress}
 					{...ICON_PRESS_STYLES}
 					opacity='1 hover:0.8 press:0.6 enter:0 exit:0'
 					transition={'quick'}

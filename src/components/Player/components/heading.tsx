@@ -1,21 +1,18 @@
 import { useTheme, XStack, YStack, SizableText, Spacer } from 'tamagui'
-import { useNavigation, CommonActions } from '@react-navigation/native'
 import { useQueueRef } from '../../../stores/player/queue'
 import React from 'react'
 import { Ticker } from '../../Global/utils/Animated/text'
 import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons'
 import navigationRef from '../../../screens/navigation'
 import { useTranslation } from 'react-i18next'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { RootStackParamList } from '../../../screens/types'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
 import { Queue } from '../../../services/types/queue-item'
 import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
+import { CommonActions } from '@react-navigation/native'
+import usePlayerStore from '../../../stores/player'
 
 export default function PlayerHeading(): React.JSX.Element {
 	const { t } = useTranslation()
-
-	const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
 
 	const theme = useTheme()
 
@@ -30,7 +27,11 @@ export default function PlayerHeading(): React.JSX.Element {
 			: queueRef
 
 	const onPlayingFromPress = () => {
-		handleQueueRefNavigation(queueRef, rootNavigation)
+		handleQueueRefNavigation(queueRef)
+	}
+
+	const onBackPress = () => {
+		usePlayerStore.getState().setPlayerOpen(false)
 	}
 
 	return (
@@ -44,7 +45,7 @@ export default function PlayerHeading(): React.JSX.Element {
 				color={theme.color.val}
 				name={'chevron-down'}
 				size={22}
-				onPress={() => navigationRef.goBack()}
+				onPress={onBackPress}
 				testID='player-close-button'
 				accessibilityLabel={t('player.close')}
 				style={{
@@ -82,15 +83,11 @@ export default function PlayerHeading(): React.JSX.Element {
  *
  * @returns void
  */
-function handleQueueRefNavigation(
-	queueRef: Queue | undefined,
-	rootNavigation: NativeStackNavigationProp<RootStackParamList>,
-) {
+function handleQueueRefNavigation(queueRef: Queue | undefined) {
 	const action = getQueueRefNavigationAction(queueRef)
 
 	if (!action) return
 
-	rootNavigation.popTo('Tabs')
 	navigationRef.dispatch(action)
 }
 
