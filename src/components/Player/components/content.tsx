@@ -1,6 +1,6 @@
 import { YStack, useTheme, View } from 'tamagui'
 import React from 'react'
-import { usePlayerContext } from '../../../providers/Player'
+import usePlayerStore from '../../../stores/player'
 import ItemImage from '../../Global/components/image'
 import Animated, {
 	Easing,
@@ -19,7 +19,7 @@ import { useAlbumCoverGesture } from '../../../hooks/gestures/player'
 import Lyrics from '../../Lyrics/lyrics'
 
 export default function PlayerContent(): React.JSX.Element {
-	const { displayLyrics } = usePlayerContext()
+	const { displayLyrics } = usePlayerStore()
 
 	return (
 		<YStack flex={1} justifyContent='flex-start'>

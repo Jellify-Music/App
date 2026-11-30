@@ -3,27 +3,22 @@ import { SizableText, XStack, YStack } from 'tamagui'
 import React from 'react'
 import FavoriteButton from '../../Global/components/favorite-button'
 import Icon from '../../Global/components/icon'
-import { StackActions, useNavigation } from '@react-navigation/native'
+import { StackActions } from '@react-navigation/native'
 import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated'
 import { useCurrentTrack } from '../../../stores/player/queue'
 import { isExplicit } from '../../../utils/audio/explicit'
-import { BaseItemDto, MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
+import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
 import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { useAlbum } from '../../../api/queries/album'
-import { RootStackParamList } from '@/src/screens/types'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { PlayerParamList } from '@/src/screens/Player/types'
 import navigationRef from '../../../screens/navigation'
 import { useTranslation } from 'react-i18next'
+import usePlayerStore from '../../../stores/player'
 
 export default function SongInfo(): React.JSX.Element {
 	const { t } = useTranslation()
 
 	const currentTrack = useCurrentTrack()
-
-	const rootStackNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
-	const playerStackNavigation = useNavigation<NativeStackNavigationProp<PlayerParamList>>()
 
 	const item = getTrackDto(currentTrack)
 
@@ -36,7 +31,7 @@ export default function SongInfo(): React.JSX.Element {
 
 	const handleTrackPress = () => {
 		if (album) {
-			playerStackNavigation.pop()
+			usePlayerStore.getState().setPlayerOpen(false)
 			navigationRef.dispatch(
 				StackActions.push('Album', {
 					album,
@@ -48,11 +43,13 @@ export default function SongInfo(): React.JSX.Element {
 	const handleArtistPress = () => {
 		if (item?.ArtistItems) {
 			if (item.ArtistItems.length > 1) {
-				playerStackNavigation.navigate('MultipleArtistsSheet', {
-					artists: item.ArtistItems,
-				})
+				navigationRef.dispatch(
+					StackActions.push('MultipleArtistsSheet', {
+						artists: item.ArtistItems,
+					}),
+				)
 			} else {
-				playerStackNavigation.pop()
+				usePlayerStore.getState().setPlayerOpen(false)
 				navigationRef.dispatch(
 					StackActions.push('Artist', {
 						artist: item.ArtistItems[0],
@@ -62,20 +59,7 @@ export default function SongInfo(): React.JSX.Element {
 		}
 	}
 
-	const openContextMenu = () =>
-		currentTrack &&
-		item &&
-		rootStackNavigation.navigate('Context', {
-			item,
-			streamingMediaSourceInfo:
-				currentTrack.extraPayload?.sourceType === 'stream'
-					? (currentTrack.extraPayload?.mediaSourceInfo as MediaSourceInfo)
-					: undefined,
-			downloadedMediaSourceInfo:
-				currentTrack.extraPayload?.sourceType === 'download'
-					? (currentTrack.extraPayload?.mediaSourceInfo as MediaSourceInfo)
-					: undefined,
-		})
+	const openContextMenu = () => currentTrack && item
 
 	return (
 		<XStack>

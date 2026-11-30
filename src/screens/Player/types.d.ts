@@ -6,8 +6,6 @@ type PlayerParamList = {
 	MultipleArtistsSheet: {
 		artists: NameGuidPair[]
 	}
-
-	CastDialog: undefined
 }
 
 export type PlayerProps = NativeStackScreenProps<PlayerParamList, 'PlayerScreen'>
