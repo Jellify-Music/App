@@ -41,7 +41,7 @@
         "react-native-nitro-modules": "0.37.2",
         "react-native-nitro-ota": "0.14.1",
         "react-native-nitro-player": "1.11.0",
-        "react-native-pager-view": "8.0.4",
+        "react-native-pager-view": "10.0.3",
         "react-native-pulsar": "1.7.0",
         "react-native-reanimated": "4.8.0",
         "react-native-safe-area-context": "5.11.1",
@@ -2133,7 +2133,7 @@
 
     "react-native-nitro-player": ["react-native-nitro-player@1.11.0", "", { "peerDependencies": { "react": "*", "react-native": "*", "react-native-nitro-modules": "*" } }, "sha512-dg1Yam7izO0zaKVNop1f/Pn3pCsNkvnRMr+uSLs13uCnwJ0pHvKbPrXxj/12Q0k9hurfuiCQyhdsdbkXnJFnQg=="],
 
-    "react-native-pager-view": ["react-native-pager-view@8.0.4", "", { "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-9ASQA/gdQv63pESFbzyODgsY07kZoBjLqBRvZ/HNYn+h29XyOX2BICuvVmhemxw/pz3hKGqGEU31DDhDArwaRg=="],
+    "react-native-pager-view": ["react-native-pager-view@10.0.3", "", { "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-nKrb83HA3OU7rkUGnxteu5dxTJqdMMS6m87QK+IEWrt7bR38izT5KTXlAEXO5AaJu1Kcu5JG5WLTgv3JnGZacA=="],
 
     "react-native-pulsar": ["react-native-pulsar@1.7.0", "", { "peerDependencies": { "react": "*", "react-native": "*", "react-native-worklets": "*" } }, "sha512-izuzr3S76Ltrobvngceke380XDOea4n9J7Lbha6XDgzYBx1H+rz/obcI1b2sBNyiJ9ig9KCNXrkd+6uQY9ailw=="],
 
