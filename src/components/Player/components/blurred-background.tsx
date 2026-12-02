@@ -39,6 +39,7 @@ export default function BlurredBackground({
 	// Use theme colors so the gradient follows the active color preset
 	const darkGradientColors = [
 		'black',
+		'black75',
 		!displayLyrics ? 'transparent' : 'black75',
 		'black75',
 		'black',

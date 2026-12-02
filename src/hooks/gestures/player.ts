@@ -131,9 +131,9 @@ export const useAlbumCoverGesture = () => {
 }
 
 export const useDismissQueue = () => {
-	const { setPage } = usePlayerContext()
+	const { scrollViewRef } = usePlayerContext()
 
-	const onFinalize = () => setPage(0)
+	const onFinalize = () => scrollViewRef.current?.scrollTo({ y: 0 })
 
 	return useTapGesture({
 		runOnJS: true,

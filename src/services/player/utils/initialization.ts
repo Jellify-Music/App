@@ -9,7 +9,7 @@ import {
 	onSeek,
 	onTracksNeedUpdate,
 } from './event-handlers'
-import navigationRef from '../../../screens/navigation'
+import usePlayerStore from '../../../stores/player'
 import { captureError } from '../../../utils/logging'
 import LoggingContext from '../../../utils/logging/enums'
 import {
@@ -55,9 +55,7 @@ export function registerPlayerEventHandlers() {
 
 	TrackPlayer.appStartedWithNotification((track) => {
 		console.debug(`App started with notification`)
-		navigationRef.navigate('PlayerRoot', {
-			screen: 'PlayerScreen',
-		})
+		usePlayerStore.getState().setPlayerOpen(true)
 	})
 }
 

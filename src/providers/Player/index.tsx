@@ -42,7 +42,7 @@ export const PlayerProvider = ({ children }: PlayerProviderProps) => {
 	return (
 		<Sheet
 			open={isPlayerOpen}
-			snapPoints={[90]}
+			snapPoints={[100]}
 			modal
 			dismissOnOverlayPress
 			dismissOnSnapToBottom
