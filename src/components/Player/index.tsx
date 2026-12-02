@@ -27,12 +27,12 @@ export function Player(): React.JSX.Element {
 
 	const nowPlaying = useCurrentTrack()
 
-	const { bottom } = useSafeAreaInsets()
+	const { bottom, top } = useSafeAreaInsets()
 
 	const { pageHeight } = usePlayerContext()
 
 	return nowPlaying ? (
-		<YStack justifyContent='center' paddingTop={'2'} paddingBottom={bottom} height={pageHeight}>
+		<YStack justifyContent='center' paddingTop={top} paddingBottom={bottom} height={pageHeight}>
 			<PlayerHeading />
 
 			{/* flexGrow 1 */}

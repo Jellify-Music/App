@@ -9,7 +9,7 @@ import { IS_FOSS_BUILD } from '../../../configs/config'
 import { usePlayerContext } from '../../../providers/Player'
 
 export default function Footer(): React.JSX.Element {
-	const { scrollViewRef } = usePlayerContext()
+	const { scrollViewRef, pageHeight } = usePlayerContext()
 
 	const theme = useTheme()
 
@@ -30,7 +30,9 @@ export default function Footer(): React.JSX.Element {
 					size='7'
 					testID='queue-button-test-id'
 					name='playlist-music'
-					onPress={() => scrollViewRef.current?.scrollTo({ x: 0, y: 0, animated: true })}
+					onPress={() =>
+						scrollViewRef.current?.scrollTo({ x: 0, y: pageHeight, animated: true })
+					}
 					{...ICON_PRESS_STYLES}
 				/>
 			</XStack>

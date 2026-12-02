@@ -1,6 +1,7 @@
 import { CommonActions, RouteProp, StackActions, TabActions } from '@react-navigation/native'
 import navigationRef from '../../../screens/navigation'
 import { BaseStackParamList } from '@/src/screens/types'
+import usePlayerStore from '../../../stores/player'
 
 export default function goToScreenFromContextSheet(
 	screenName: keyof BaseStackParamList,
@@ -14,8 +15,8 @@ export default function goToScreenFromContextSheet(
 	// Pop Context Sheet
 	navigationRef.dispatch(StackActions.pop())
 
-	if (navigationRef.getCurrentRoute()?.name === 'PlayerScreen')
-		navigationRef.dispatch(StackActions.pop()) // Dismiss player modal
+	// Dismiss player sheet
+	usePlayerStore.getState().setPlayerOpen(false)
 
 	const state = navigationRef.getRootState()
 	const tabsRoute = state?.routes.find((r) => r.name === 'Tabs')
