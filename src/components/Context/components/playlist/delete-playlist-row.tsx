@@ -1,5 +1,6 @@
 import navigationRef from '../../../../screens/navigation'
 import { StackActions } from '@react-navigation/native'
+import { closeContextSheet } from '../../../../stores/context'
 import { DeletePlaylistRowProps } from './types'
 import type { ContextMenuRowImageProp } from '../types'
 import ContextMenuRow from '..'
@@ -14,10 +15,11 @@ export default function DeletePlaylistRow({ playlist }: DeletePlaylistRowProps):
 	const { t } = useTranslation()
 
 	const onPress = () => {
+		closeContextSheet()
 		navigationRef.dispatch(
 			StackActions.push('DeletePlaylist', {
 				playlist,
-				onDelete: navigationRef.goBack,
+				onDelete: closeContextSheet,
 			}),
 		)
 	}

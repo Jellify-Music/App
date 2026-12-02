@@ -1,6 +1,7 @@
 import { BaseItemDto, ImageType } from '@jellyfin/sdk/lib/generated-client'
 import { View } from 'tamagui'
 import goToScreenFromContextSheet from '../../utils/navigation'
+import { closeContextSheet } from '../../../../stores/context'
 import { getItemName } from '../../../../utils/formatting/item-names'
 import { useArtist } from '../../../../api/queries/artist'
 import { ArtistMenuRowsProps, ViewArtistMenuRowProps } from './types'
@@ -29,8 +30,10 @@ function ViewArtistMenuRow({
 	const { data: artist } = useArtist(artistId)
 
 	const goToArtist = (artist: BaseItemDto) => {
-		if (stackNavigation) stackNavigation.navigate('Artist', { artist })
-		else goToScreenFromContextSheet('Artist', { artist })
+		if (stackNavigation) {
+			closeContextSheet()
+			stackNavigation.navigate('Artist', { artist })
+		} else goToScreenFromContextSheet('Artist', { artist })
 	}
 
 	return artist ? (

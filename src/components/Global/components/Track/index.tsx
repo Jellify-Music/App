@@ -22,6 +22,7 @@ import TrackRowContent from './content'
 import { useIsDownloaded } from '../../../../hooks/downloads'
 import { addToQueue, loadNewQueue } from '../../../../player/queuing'
 import { useTranslation } from 'react-i18next'
+import { openContextSheet } from '../../../../stores/context'
 
 export interface TrackProps {
 	track: BaseItemDto
@@ -102,7 +103,7 @@ export default function Track({
 		if (onLongPress) {
 			onLongPress()
 		} else {
-			navigationRef.navigate('Context', {
+			openContextSheet({
 				item: track,
 				navigation,
 				...(playlist && { playlist }),
@@ -111,7 +112,7 @@ export default function Track({
 	}
 
 	const handleIconPress = () => {
-		navigationRef.navigate('Context', {
+		openContextSheet({
 			item: track,
 			navigation,
 			...(playlist && { playlist }),

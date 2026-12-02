@@ -1,5 +1,6 @@
 import { ImageType } from '@jellyfin/sdk/lib/generated-client'
 import goToScreenFromContextSheet from '../../utils/navigation'
+import { closeContextSheet } from '../../../../stores/context'
 import { getItemName } from '../../../../utils/formatting/item-names'
 import ViewAlbumMenuRowProps from './types'
 import ContextMenuRow from '..'
@@ -12,8 +13,10 @@ export default function ViewAlbumMenuRow({
 	const { t } = useTranslation()
 
 	const onPress = () => {
-		if (stackNavigation) stackNavigation.navigate('Album', { album })
-		else goToScreenFromContextSheet('Album', { album })
+		if (stackNavigation) {
+			closeContextSheet()
+			stackNavigation.navigate('Album', { album })
+		} else goToScreenFromContextSheet('Album', { album })
 	}
 
 	return (

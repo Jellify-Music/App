@@ -6,10 +6,10 @@ import HorizontalCardList from '../../Global/components/horizontal-list'
 import ItemCard from '../../Global/components/Card'
 import { useNavigation } from '@react-navigation/native'
 import DiscoverStackParamList from '../../../screens/Discover/types'
-import navigationRef from '../../../screens/navigation'
 import { usePublicPlaylists } from '../../../api/queries/playlist'
 import AnimatedRow from '../../Global/utils/Animated/row'
 import { useTranslation } from 'react-i18next'
+import { openContextSheet } from '../../../stores/context'
 
 export default function PublicPlaylists(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -50,7 +50,7 @@ export default function PublicPlaylists(): React.JSX.Element {
 							navigation.navigate('Playlist', { playlist: item, canEdit: false })
 						}}
 						onLongPress={() =>
-							navigationRef.navigate('Context', {
+							openContextSheet({
 								item,
 								navigation,
 							})

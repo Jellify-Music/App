@@ -3,7 +3,6 @@ import { NativeStackNavigationProp, NativeStackScreenProps } from '@react-naviga
 import { UseInfiniteQueryResult } from '@tanstack/react-query'
 import { NavigatorScreenParams } from '@react-navigation/native'
 import TabParamList from './Tabs/types'
-import { PlayerParamList } from './Player/types'
 import LoginStackParamList from './Login/types'
 import { LibrarySectionListData } from '../components/Global/types'
 
@@ -46,16 +45,6 @@ export type RootStackParamList = {
 	Login: NavigatorScreenParams<LoginStackParamList>
 	Tabs: NavigatorScreenParams<TabParamList> | undefined
 
-	PlayerRoot: NavigatorScreenParams<PlayerParamList>
-
-	Context: {
-		item: BaseItemDto
-		playlist?: BaseItemDto
-		streamingMediaSourceInfo?: MediaSourceInfo
-		downloadedMediaSourceInfo?: MediaSourceInfo
-		navigation?: Pick<NativeStackNavigationProp<BaseStackParamList>, 'navigate' | 'dispatch'>
-	}
-
 	AddToPlaylist: {
 		tracks: BaseItemDto[]
 		source?: BaseItemDto
@@ -79,8 +68,6 @@ export type RootStackParamList = {
 
 export type LoginProps = NativeStackNavigationProp<RootStackParamList, 'Login'>
 export type TabProps = NativeStackScreenProps<RootStackParamList, 'Tabs'>
-export type PlayerProps = NativeStackScreenProps<RootStackParamList, 'PlayerRoot'>
-export type ContextProps = NativeStackScreenProps<RootStackParamList, 'Context'>
 export type AddToPlaylistProps = NativeStackScreenProps<RootStackParamList, 'AddToPlaylist'>
 export type AudioSpecsProps = NativeStackScreenProps<RootStackParamList, 'AudioSpecs'>
 

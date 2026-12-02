@@ -1,5 +1,5 @@
 import { BaseItemDto, BaseItemKind, MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
-import { ScrollView, View } from 'tamagui'
+import { ScrollView, Sheet, View } from 'tamagui'
 import { StackNavigation } from '../../screens/types'
 import { useEffect } from 'react'
 import { useAlbum, useAlbumDiscs } from '../../api/queries/album'
@@ -18,6 +18,7 @@ import ViewAlbumMenuRow from './components/album'
 import ArtistMenuRows from './components/artist'
 import ModalHeader from '../Global/components/modal-header'
 import { CONTEXT_MENU_TOP_MARGIN } from '../../configs/styling/context'
+import { closeContextSheet, useContextSheet } from '../../stores/context'
 
 interface ContextProps {
 	item: BaseItemDto
@@ -27,7 +28,42 @@ interface ContextProps {
 	stackNavigation?: StackNavigation
 }
 
-export default function ItemContext({
+/**
+ * Context menu sheet. Mounted alongside the player in {@link App}, and opened
+ * via {@link openContextSheet}.
+ */
+export default function ContextSheet(): React.JSX.Element {
+	const context = useContextSheet()
+
+	return (
+		<Sheet
+			open={!!context}
+			snapPointsMode='fit'
+			modal
+			dismissOnOverlayPress
+			dismissOnSnapToBottom
+			onOpenChange={(open: boolean) => !open && closeContextSheet()}
+			transition='quickLessBouncy'
+		>
+			<Sheet.Overlay transition='medium' opacity='0.5 enter:0 exit:0' />
+			<Sheet.Handle color='primary' />
+			<Sheet.Background backgroundColor='background' />
+			<Sheet.Container>
+				{context && (
+					<ItemContext
+						item={context.item}
+						playlist={context.playlist}
+						stackNavigation={context.navigation}
+						streamingMediaSourceInfo={context.streamingMediaSourceInfo}
+						downloadedMediaSourceInfo={context.downloadedMediaSourceInfo}
+					/>
+				)}
+			</Sheet.Container>
+		</Sheet>
+	)
+}
+
+function ItemContext({
 	item,
 	playlist,
 	streamingMediaSourceInfo,

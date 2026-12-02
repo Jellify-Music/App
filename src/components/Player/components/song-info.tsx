@@ -43,11 +43,7 @@ export default function SongInfo(): React.JSX.Element {
 	const handleArtistPress = () => {
 		if (item?.ArtistItems) {
 			if (item.ArtistItems.length > 1) {
-				navigationRef.dispatch(
-					StackActions.push('MultipleArtistsSheet', {
-						artists: item.ArtistItems,
-					}),
-				)
+				usePlayerStore.getState().setMultipleArtists(item.ArtistItems)
 			} else {
 				usePlayerStore.getState().setPlayerOpen(false)
 				navigationRef.dispatch(

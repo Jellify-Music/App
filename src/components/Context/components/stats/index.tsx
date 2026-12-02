@@ -1,4 +1,5 @@
 import navigationRef from '../../../../screens/navigation'
+import { closeContextSheet } from '../../../../stores/context'
 import StatsMenuRowProps from './types'
 import type { ContextMenuRowImageProp } from '../types'
 import ContextMenuRow from '..'
@@ -16,7 +17,7 @@ export default function StatsMenuRow({
 	const { t } = useTranslation()
 
 	const onPress = () => {
-		navigationRef.goBack() // dismiss context modal
+		closeContextSheet()
 		navigationRef.navigate('AudioSpecs', {
 			item,
 			streamingMediaSourceInfo,

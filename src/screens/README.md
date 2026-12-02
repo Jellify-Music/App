@@ -81,12 +81,10 @@ const HomeStack = createNativeStackNavigator({
 | `Discover/` | Discover tab stack (albums, artists, playlists); spreads `BaseStackScreens` |
 | `Search/` | Search tab stack; spreads `BaseStackScreens` |
 | `Settings/` | Settings tab stack |
-| `Player/` | Player sheet (`PlayerRoot`) |
 | `Album/` | Album detail screen |
 | `Artist/` | Artist detail screen |
 | `Playlist/` | Playlist detail screen |
 | `Tracks/` | Generic track list screen |
-| `Context/` | Context menu sheet |
 | `AddToPlaylist/` | Add-to-playlist sheet |
 | `Stats/` | Audio specs sheet (`AudioSpecs`) |
 | `Filters/` | Filter sheet |

@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import React from 'react'
 import { H4, XStack } from 'tamagui'
-import { RootStackParamList } from '../../../screens/types'
 import ItemCard from '../../Global/components/Card'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import HorizontalCardList from '../../../components/Global/components/horizontal-list'
@@ -13,6 +12,7 @@ import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item
 import AnimatedRow from '../../Global/utils/Animated/row'
 import { useRecentlyUpdatedPlaylists } from '../../../api/queries/playlist'
 import { LegendListRenderItemProps } from '@legendapp/list/react-native'
+import { openContextSheet } from '../../../stores/context'
 
 export default function RecentPlaylists(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -20,8 +20,6 @@ export default function RecentPlaylists(): React.JSX.Element {
 	const recentPlaylistsQuery = useRecentlyUpdatedPlaylists()
 
 	const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>()
-
-	const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
 
 	const handleHeaderPress = () => {
 		navigation.navigate('RecentPlaylists')
@@ -40,7 +38,7 @@ export default function RecentPlaylists(): React.JSX.Element {
 				})
 			}}
 			onLongPress={() => {
-				rootNavigation.navigate('Context', {
+				openContextSheet({
 					item: recentPlaylist,
 					navigation,
 				})

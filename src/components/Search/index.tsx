@@ -10,8 +10,7 @@ import HorizontalCardList from '../Global/components/horizontal-list'
 import ItemCard from '../Global/components/Card'
 import SearchParamList from '../../screens/Search/types'
 import { closeAllSwipeableRows } from '../Global/components/SwipeableRow/registery'
-import navigationRef from '../../screens/navigation'
-import { StackActions, useNavigation } from '@react-navigation/native'
+import { useNavigation } from '@react-navigation/native'
 import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
 import Track from '../Global/components/Track'
 import { pickRandomItemFromArray } from '../../utils/parsing/random'
@@ -20,6 +19,7 @@ import { formatArtistName } from '../../utils/formatting/artist-names'
 import useSearchResults from '../../api/queries/search'
 import List from '../Global/components/Lists/utils'
 import { useTranslation } from 'react-i18next'
+import { openContextSheet } from '../../stores/context'
 
 export default function Search(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -116,11 +116,9 @@ export default function Search(): React.JSX.Element {
 											})
 										}}
 										onLongPress={() => {
-											navigationRef.dispatch(
-												StackActions.push('Context', {
-													item: artistResult,
-												}),
-											)
+											openContextSheet({
+												item: artistResult,
+											})
 										}}
 										size={'10'}
 										caption={formatArtistName(artistResult.Name)}

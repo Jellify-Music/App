@@ -1,7 +1,8 @@
-import { CommonActions, RouteProp, StackActions, TabActions } from '@react-navigation/native'
+import { CommonActions, RouteProp, TabActions } from '@react-navigation/native'
 import navigationRef from '../../../screens/navigation'
 import { BaseStackParamList } from '@/src/screens/types'
 import usePlayerStore from '../../../stores/player'
+import { closeContextSheet } from '../../../stores/context'
 
 export default function goToScreenFromContextSheet(
 	screenName: keyof BaseStackParamList,
@@ -12,8 +13,7 @@ export default function goToScreenFromContextSheet(
 ) {
 	if (!navigationRef.isReady()) return
 
-	// Pop Context Sheet
-	navigationRef.dispatch(StackActions.pop())
+	closeContextSheet()
 
 	// Dismiss player sheet
 	usePlayerStore.getState().setPlayerOpen(false)

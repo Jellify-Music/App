@@ -2,7 +2,6 @@ import Tabs from './Tabs'
 import OtaScreen from './Ota'
 import { RootStackParamList } from './types'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
-import Context from './Context'
 import AddToPlaylistSheet from './AddToPlaylist'
 import AudioSpecsSheet from './Stats'
 import { getUser } from '../stores/auth/utils'
@@ -10,7 +9,6 @@ import DeletePlaylist from './Library/delete-playlist'
 import {
 	addToPlaylistSheetPresentation,
 	bottomSheetPresentation,
-	playerSheetPresentation,
 } from '../utils/navigating/form-sheet'
 import { createStaticNavigation, InitialState } from '@react-navigation/native'
 import navigationRef from './navigation'
@@ -19,7 +17,6 @@ import { getJellifyNavTheme } from '../components/theme'
 import { useColorPresetSetting, useThemeSetting } from '../stores/settings/app'
 import { useColorScheme } from 'react-native'
 import { useState } from 'react'
-import PlayerStack from './Player'
 import LoginStack from './Login'
 import PrivacyPolicyScreen from './PrivacyPolicy'
 import i18n from '../i18n'
@@ -42,25 +39,6 @@ const RootStack = createNativeStackNavigator<RootStackParamList>({
 			options: {
 				headerShown: false,
 				gestureEnabled: false,
-			},
-		},
-		PlayerRoot: {
-			screen: PlayerStack,
-			options: {
-				// Android formSheet is unreliable on older SDKs; fallback to modal there
-				// iOS formSheet will fuck up the display; fallback to modal
-				presentation: playerSheetPresentation,
-				sheetAllowedDetents: playerSheetPresentation === 'formSheet' ? [1.0] : undefined,
-				headerShown: false,
-			},
-		},
-		Context: {
-			screen: Context,
-			options: {
-				headerShown: false,
-				presentation: bottomSheetPresentation,
-				sheetAllowedDetents: 'fitToContents',
-				sheetGrabberVisible: true,
 			},
 		},
 		AddToPlaylist: {

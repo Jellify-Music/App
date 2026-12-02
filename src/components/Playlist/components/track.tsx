@@ -1,6 +1,6 @@
 import { usePlaylistContext } from '../../../providers/Playlist'
 import { loadNewQueue } from '../../../player/queuing'
-import { BaseStackParamList, RootStackParamList } from '@/src/screens/types'
+import { BaseStackParamList } from '@/src/screens/types'
 import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { useNavigation } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -9,12 +9,12 @@ import { DraxHandle } from 'react-native-drax'
 import Icon from '../../Global/components/icon'
 import Track from '../../Global/components/Track'
 import { XStack } from 'tamagui'
+import { openContextSheet } from '../../../stores/context'
 
 export default function PlaylistTrack({ item: track, index }: ListRenderItemInfo<BaseItemDto>) {
 	const { playlist, playlistTracks, onRemoveTrack, editing } = usePlaylistContext()
 
 	const navigation = useNavigation<NativeStackNavigationProp<BaseStackParamList>>()
-	const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
 
 	const handlePress = async () => {
 		await loadNewQueue({
@@ -27,7 +27,7 @@ export default function PlaylistTrack({ item: track, index }: ListRenderItemInfo
 	}
 
 	const onLongPress = () =>
-		rootNavigation.navigate('Context', {
+		openContextSheet({
 			item: track,
 			navigation,
 			playlist,
