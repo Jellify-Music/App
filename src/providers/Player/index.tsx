@@ -50,7 +50,6 @@ export const PlayerProvider = ({ children }: PlayerProviderProps) => {
 			transition='quickLessBouncy'
 		>
 			<Sheet.Overlay transition='medium' opacity='0.5 enter:0 exit:0' />
-			<Sheet.Handle color='primary' />
 			<Sheet.Background>
 				<BlurredBackground pageHeight={pageHeight} />
 			</Sheet.Background>
