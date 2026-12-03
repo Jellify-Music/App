@@ -14,6 +14,7 @@ import { useAlbum } from '../../../api/queries/album'
 import navigationRef from '../../../screens/navigation'
 import { useTranslation } from 'react-i18next'
 import usePlayerStore from '../../../stores/player'
+import { openContextSheet } from '../../../stores/context'
 
 export default function SongInfo(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -55,7 +56,13 @@ export default function SongInfo(): React.JSX.Element {
 		}
 	}
 
-	const openContextMenu = () => currentTrack && item
+	const openContextMenu = () => {
+		if (item) {
+			openContextSheet({
+				item,
+			})
+		}
+	}
 
 	return (
 		<XStack>
