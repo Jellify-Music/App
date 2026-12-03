@@ -18,7 +18,7 @@ export default function PlayerHeading(): React.JSX.Element {
 
 	const queueRef = useQueueRef()
 
-	const queueRefIsItem = typeof queueRef === 'object'
+	const queueRefIsItem = queueRef && typeof queueRef === 'object'
 
 	const playingFrom = !queueRef
 		? t('placeholders.untitled')
@@ -99,7 +99,7 @@ function handleQueueRefNavigation(queueRef: Queue | undefined) {
  * @returns The navigation action, or undefined if the queue reference isn't navigable
  */
 function getQueueRefNavigationAction(queueRef: Queue | undefined) {
-	if (typeof queueRef !== 'object') return undefined
+	if (!queueRef || typeof queueRef !== 'object') return undefined
 
 	switch (queueRef.Type) {
 		case BaseItemKind.MusicAlbum:
