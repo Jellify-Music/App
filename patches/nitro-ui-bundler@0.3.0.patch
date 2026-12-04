@@ -18,7 +18,7 @@ index bf080497053b659939b81575e580ec4c22058cc1..48cbc3f816d057d02d5f5dddfac12bb4
 +    plugins: [appPlugins(options.appPlugins, options.platform, mode), ...plugins, ...compiler, removeRuntimeImports()],
      platform: 'neutral',
      resolve: {
-+      conditionNames: ['nitro-ui'],
++      conditionNames: ['nitro-ui', 'react-native', 'import', 'default'],
        mainFields: ['module', 'main'],
      },
      transform: {
@@ -93,7 +93,7 @@ index 7628312c03e7dc44cde53bda8f23678b2960ab02..e64660afcff6bd71a5b6608aa767fa07
 +    ],
      platform: 'neutral',
      resolve: {
-+      conditionNames: ['nitro-ui'],
++      conditionNames: ['nitro-ui', 'react-native', 'import', 'default'],
        mainFields: ['module', 'main'],
      },
      onLog(level, log, handler) {

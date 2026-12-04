@@ -59,7 +59,7 @@ index 2847d8dc087ef1ca71148fd2ccba1a98cfe41048..3d3e1a9068fafe0e475a3ec7e2e2f42f
      ],
      platform: 'neutral',
 -    resolve: { mainFields: ['module', 'main'] },
-+    resolve: { conditionNames: ['nitro-ui'], mainFields: ['module', 'main'] },
++    resolve: { conditionNames: ['nitro-ui', 'react-native', 'import', 'default'], mainFields: ['module', 'main'] },
      transform: { define: { __DEV__: 'true', 'process.env.NODE_ENV': '"development"' } },
      onLog(level, log, handler) {
        // Rolldown would otherwise turn it into a missing global at runtime.

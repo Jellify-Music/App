@@ -64,3 +64,9 @@ Fix (specs changed, nitrogen regenerated):
 - `sheetAllowedDetents: 'fitToContents'`: the navigator wraps the screen in an absolutely positioned top view with its natural height and sets `NavigationScreen.sheetFitToContents`. iOS lays the screen out below its header (`edgesForExtendedLayout = []`), uses one custom detent at the header plus that view's height and invalidates it when the view's layer bounds change; Android sizes the sheet's content container to that view's height, wraps the sheet and follows the view's layout changes.
 
 Tracking issue: #215 (`upstream:nitro-ui`). Header styling gaps: #213.
+
+## nitro-ui-bundler@0.3.0, nitro-ui-harness@0.3.0 (react-native export condition)
+
+- Bug: the bundler builds with Rolldown's `neutral` platform and only the `nitro-ui` condition, so package `exports` resolve to the `default`/Node entry. `axios` then pulls `lib/platform/node` and `lib/adapters/http.js` and the bundle fails with `Could not resolve 'http'` / `'crypto'`, for release, dev server and test bundles on both platforms.
+- Fix: `conditionNames: ['nitro-ui', 'react-native', 'import', 'default']` in the resolve options of `src/buildOptions.ts` (release bundles), `src/dev.ts` (dev server) and the harness `bundleTests`, so packages with a `react-native` export condition resolve to it.
+- Patch files: `nitro-ui-bundler@0.3.0.patch` (same file as the app bundler plugins entry above, extended) and `nitro-ui-harness@0.3.0.patch`.
