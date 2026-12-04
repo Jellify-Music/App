@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'nitro-ui-harness'
+import { connectToServer } from './utils'
+
+describe('connectToServer', () => {
+	it('connects to the hosted Jellyfin server over https', async () => {
+		const { publicSystemInfoResponse, resolvedUrl } =
+			await connectToServer('jellyfin.jellify.app')
+		expect(resolvedUrl.startsWith('https://jellyfin.jellify.app')).toBe(true)
+		expect(typeof publicSystemInfoResponse.Version).toBe('string')
+		expect(publicSystemInfoResponse.StartupWizardCompleted).toBe(true)
+	})
+
+	it('rejects an unreachable host', async () => {
+		let message = ''
+		await connectToServer('unreachable.invalid').catch((error: Error) => {
+			message = error.message
+		})
+		expect(message).toBe('Unable to connect to Jellyfin')
+	})
+
+	it('rejects a blank address', async () => {
+		let message = ''
+		await connectToServer('').catch((error: Error) => {
+			message = error.message
+		})
+		expect(message).toBe('Server Address not available')
+	})
+})
