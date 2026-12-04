@@ -1,0 +1,19 @@
+import type { NativeStackScreenProps } from '../types'
+
+export type SettingsStackParamList = {
+	Settings: undefined
+	SignOut: undefined
+	LibrarySelection: undefined
+	StorageManagement: undefined
+	StorageSelectionReview: undefined
+
+	Account: undefined
+	Appearance: undefined
+	Gestures: undefined
+	Playback: undefined
+	PrivacyDeveloper: undefined
+	About: undefined
+}
+
+export type SettingsProps = NativeStackScreenProps<SettingsStackParamList, 'Settings'>
+export type SignOutModalProps = NativeStackScreenProps<SettingsStackParamList, 'SignOut'>

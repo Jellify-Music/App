@@ -6,6 +6,7 @@
       "name": "jellify",
       "dependencies": {
         "@jellyfin/sdk": "1.0.2",
+        "@react-navigation/core": "7.24.0",
         "@tanstack/query-async-storage-persister": "5.108.4",
         "@tanstack/react-query": "5.108.4",
         "@tanstack/react-query-persist-client": "5.108.4",
@@ -115,6 +116,7 @@
     "nitro-ui-renderer@0.3.0": "patches/nitro-ui-renderer@0.3.0.patch",
     "nitro-ui-harness@0.3.0": "patches/nitro-ui-harness@0.3.0.patch",
     "nitro-ui-cli@0.3.0": "patches/nitro-ui-cli@0.3.0.patch",
+    "nitro-ui-navigation@0.3.0": "patches/nitro-ui-navigation@0.3.0.patch",
     "nitro-ui-bundler@0.3.0": "patches/nitro-ui-bundler@0.3.0.patch",
   },
   "packages": {

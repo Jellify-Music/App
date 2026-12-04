@@ -1,0 +1,755 @@
+diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
+index 4f57d30cf4068244b6e737486e198e021a1b5325..31064d2e22005f2e22603d58cefbfaab258f91ff 100644
+--- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
++++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
+@@ -80,10 +80,16 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+     didSet { needsSheetUpdate = true }
+   }
+ 
++  var sheetFitToContents: Bool? {
++    didSet { needsSheetUpdate = true }
++  }
++
+   var sheetInitialDetentIndex: Double? {
+     didSet { needsSheetUpdate = true }
+   }
+ 
++  private var contentObservation: NSKeyValueObservation?
++
+   var sheetGrabberVisible: Bool? {
+     didSet { needsSheetUpdate = true }
+   }
+@@ -154,7 +160,20 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+ 
+   /// Sets the sheet's heights, grabber and corners.
+   func applySheetOptions(to sheet: UISheetPresentationController) {
+-    if let fractions = sheetDetents {
++    contentObservation = nil
++    if sheetFitToContents == true {
++      // The content starts below the header, so the sheet fits both.
++      viewController.viewController.edgesForExtendedLayout = []
++      sheet.detents = [.custom(identifier: detentIdentifier(0)) { [weak self] context in
++        guard let self else { return 1 }
++        let height = view.frame.minY + (view.subviews.first?.frame.maxY ?? 0)
++        return min(max(height, 1), context.maximumDetentValue)
++      }]
++      // The content is laid out after the sheet opens and changes height with its children.
++      contentObservation = view.subviews.first?.layer.observe(\.bounds) { [weak sheet] _, _ in
++        DispatchQueue.main.async { sheet?.animateChanges { sheet?.invalidateDetents() } }
++      }
++    } else if let fractions = sheetDetents {
+       var detents: [UISheetPresentationController.Detent] = []
+       for (index, fraction) in fractions.enumerated() {
+         detents.append(.custom(identifier: detentIdentifier(index)) { context in context.maximumDetentValue * fraction })
+@@ -169,6 +188,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+ 
+   /// The height the sheet opens at.
+   func initialSheetDetent() -> UISheetPresentationController.Detent.Identifier? {
++    if sheetFitToContents == true { return detentIdentifier(0) }
+     guard let fractions = sheetDetents else { return nil }
+     let index = Int(sheetInitialDetentIndex ?? 0)
+     return detentIdentifier(index == -1 ? fractions.count - 1 : index)
+diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
+index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..bd710cebc179065defc178df1bd3a0419f0ae34c 100644
+--- a/Sources/NitroUINavigation/HybridNavigationTabs.swift
++++ b/Sources/NitroUINavigation/HybridNavigationTabs.swift
+@@ -20,6 +20,16 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+     didSet { updateSelection() }
+   }
+ 
++  var tabBarHidden = false {
++    didSet {
++      if #available(iOS 18, *) {
++        tabBarController.isTabBarHidden = tabBarHidden
++      } else {
++        tabBarController.tabBar.isHidden = tabBarHidden
++      }
++    }
++  }
++
+   override init() throws {
+     try super.init()
+     tabBarController.delegate = delegate
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
+index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..59e14a5955f034815b00207f826be0144dbf5695 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
+@@ -132,6 +132,16 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+       needsSheetUpdate = true
+     }
+ 
++  override var sheetFitToContents: Boolean? = null
++    set(value) {
++      field = value
++      needsSheetUpdate = true
++    }
++
++  /** The screen's first child, whose height a sheet that fits its contents takes. */
++  internal val contentView: View?
++    get() = (nativeState.view as? ViewGroup)?.getChildAt(0)
++
+   override var sheetInitialDetentIndex: Double? = null
+     set(value) {
+       field = value
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
+index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..14fe8edbf59e0f193a5131872ddee8029a3bbcdc 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
+@@ -45,6 +45,12 @@ private constructor(
+       updateScreens()
+     }
+ 
++  override var tabBarHidden: Boolean = false
++    set(value) {
++      field = value
++      bar.visibility = if (value) View.GONE else View.VISIBLE
++    }
++
+   init {
+     AndroidHost.register(this)
+     nativeState.bind(this)
+@@ -99,6 +105,7 @@ private constructor(
+     container.removeView(bar)
+     container.addView(replacement, bar.layoutParams)
+     bar = replacement
++    bar.visibility = if (tabBarHidden) View.GONE else View.VISIBLE
+     listenToBar()
+     updateMenu()
+     bindFragment()
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt b/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
+index b9f79185701b9cc09c73b2583cc67bf3dceda556..d9c21739e648a91f56a7ffc7bf14707ae9fcb862 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
+@@ -34,6 +34,11 @@ class ModalSheet : BottomSheetDialogFragment() {
+   private lateinit var toolbar: Toolbar
+   private lateinit var content: FragmentContainerView
+   private var defaultShape: ShapeAppearanceModel? = null
++  private var observedContent: View? = null
++  private val onContentLayout =
++    View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
++      if (dialog != null && bottom - top != oldBottom - oldTop) updateSheet()
++    }
+   private val back =
+     object : OnBackPressedCallback(false) {
+       override fun handleOnBackPressed() {
+@@ -93,7 +98,6 @@ class ModalSheet : BottomSheetDialogFragment() {
+     // Material sheets are only as tall as their content, so this one is stretched to fill the screen.
+     val dialog = requireDialog() as BottomSheetDialog
+     val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)!!
+-    sheet.layoutParams.height = ViewGroup.LayoutParams.MATCH_PARENT
+     dialog.behavior.setShouldRemoveExpandedCorners(false)
+     // The screen inside paints the page color, so the sheet uses it too and looks like one surface.
+     // The sheet also sits flat, because Material lightens a raised sheet's color in dark mode.
+@@ -113,6 +117,42 @@ class ModalSheet : BottomSheetDialogFragment() {
+     val dialog = requireDialog() as BottomSheetDialog
+     val behavior = dialog.behavior
+     val window = requireActivity().window.decorView
++    val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)!!
++    observeContent(if (screen.sheetFitToContents == true) screen.contentView else null)
++    if (screen.sheetFitToContents == true) {
++      fitContent(sheet, behavior)
++    } else {
++      fillScreen(sheet, behavior, window)
++    }
++    handle.visibility = if (screen.sheetGrabberVisible ?: true) View.VISIBLE else View.GONE
++    sheet.doOnLayout { updateCorners(it.background as MaterialShapeDrawable) }
++  }
++
++  private fun observeContent(view: View?) {
++    if (view === observedContent) return
++    observedContent?.removeOnLayoutChangeListener(onContentLayout)
++    view?.addOnLayoutChangeListener(onContentLayout)
++    observedContent = view
++  }
++
++  private fun fitContent(sheet: View, behavior: BottomSheetBehavior<*>) {
++    val height = screen.contentView?.height ?: 0
++    if (content.layoutParams.height != height) content.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height)
++    if (sheet.layoutParams.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
++      sheet.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
++      sheet.requestLayout()
++    }
++    behavior.maxHeight = -1
++    behavior.isFitToContents = true
++    behavior.skipCollapsed = true
++  }
++
++  private fun fillScreen(sheet: View, behavior: BottomSheetBehavior<*>, window: View) {
++    if (content.layoutParams.height != 0) content.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
++    if (sheet.layoutParams.height != ViewGroup.LayoutParams.MATCH_PARENT) {
++      sheet.layoutParams.height = ViewGroup.LayoutParams.MATCH_PARENT
++      sheet.requestLayout()
++    }
+     val detents = screen.sheetDetents
+     val heights = detents.map { (window.height * it).toInt() }
+     // Material adds the navigation bar's height to the lowest stop, so it's taken off here to stop where asked.
+@@ -137,12 +177,10 @@ class ModalSheet : BottomSheetDialogFragment() {
+         behavior.expandedOffset = window.height - heights[2]
+       }
+     }
+-    handle.visibility = if (screen.sheetGrabberVisible ?: true) View.VISIBLE else View.GONE
+-    val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)!!
+-    sheet.doOnLayout { updateCorners(it.background as MaterialShapeDrawable) }
+   }
+ 
+   private fun openingState(): Int {
++    if (screen.sheetFitToContents == true) return BottomSheetBehavior.STATE_EXPANDED
+     val count = screen.sheetDetents.size
+     val index = screen.sheetInitialDetentIndex?.toInt() ?: 0
+     val position = if (index == -1) count - 1 else index
+@@ -168,6 +206,11 @@ class ModalSheet : BottomSheetDialogFragment() {
+       .build()
+   }
+ 
++  override fun onDestroyView() {
++    observeContent(null)
++    super.onDestroyView()
++  }
++
+   // Android only calls this when the user drags the sheet down, taps outside it, or presses Back, not when our code closes it.
+   override fun onCancel(dialog: DialogInterface) {
+     super.onCancel(dialog)
+diff --git a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
+index c26c8fcfee272ff60c705de7b02c7f89d820495d..aa53de2ed16d47a4861680087983037ec409e0e4 100644
+--- a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
+@@ -52,6 +52,7 @@ namespace margelo::nitro::navigation {
+       clazz.registerHybridProperty("tabBarSFSymbol", &JHybridNavigationScreenSpec::getTabBarSFSymbol, &JHybridNavigationScreenSpec::setTabBarSFSymbol);
+       clazz.registerHybridProperty("tabBarBadge", &JHybridNavigationScreenSpec::getTabBarBadge, &JHybridNavigationScreenSpec::setTabBarBadge);
+       clazz.registerHybridProperty("sheetAllowedDetents", &JHybridNavigationScreenSpec::getSheetAllowedDetents, &JHybridNavigationScreenSpec::setSheetAllowedDetents);
++      clazz.registerHybridProperty("sheetFitToContents", &JHybridNavigationScreenSpec::getSheetFitToContents, &JHybridNavigationScreenSpec::setSheetFitToContents);
+       clazz.registerHybridProperty("sheetInitialDetentIndex", &JHybridNavigationScreenSpec::getSheetInitialDetentIndex, &JHybridNavigationScreenSpec::setSheetInitialDetentIndex);
+       clazz.registerHybridProperty("sheetGrabberVisible", &JHybridNavigationScreenSpec::getSheetGrabberVisible, &JHybridNavigationScreenSpec::setSheetGrabberVisible);
+       clazz.registerHybridProperty("sheetCornerRadius", &JHybridNavigationScreenSpec::getSheetCornerRadius, &JHybridNavigationScreenSpec::setSheetCornerRadius);
+@@ -198,6 +199,15 @@ namespace margelo::nitro::navigation {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JArrayDouble>> /* sheetAllowedDetents */)>("setSheetAllowedDetents");
+     __method(_javaPart, CxxPart::getClass(), sheetAllowedDetents);
+   }
++  jni::local_ref<JOptional<jni::JBoolean>> JHybridNavigationScreenSpec::getSheetFitToContents() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JBoolean>>()>("getSheetFitToContents");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setSheetFitToContents(const jni::local_ref<JOptional<jni::JBoolean>>& sheetFitToContents) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JBoolean>> /* sheetFitToContents */)>("setSheetFitToContents");
++    __method(_javaPart, CxxPart::getClass(), sheetFitToContents);
++  }
+   jni::local_ref<JOptional<jni::JDouble>> JHybridNavigationScreenSpec::getSheetInitialDetentIndex() {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JDouble>>()>("getSheetInitialDetentIndex");
+     auto __result = __method(_javaPart, CxxPart::getClass());
+diff --git a/nitrogen/generated/android/c++/JHybridNavigationTabsSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationTabsSpec.cpp
+index 472af3671771c56d4135e07e15eef4cbe2ce8c1a..6b074a764ac53db6537c317d8d065af301a2a1bc 100644
+--- a/nitrogen/generated/android/c++/JHybridNavigationTabsSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridNavigationTabsSpec.cpp
+@@ -28,6 +28,7 @@ namespace margelo::nitro::navigation {
+ 
+   const std::shared_ptr<const HybridClass>& JHybridNavigationTabsSpec::Class::get() {
+     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
++      clazz.registerHybridProperty("tabBarHidden", &JHybridNavigationTabsSpec::getTabBarHidden, &JHybridNavigationTabsSpec::setTabBarHidden);
+       clazz.registerHybridProperty("selectedIndex", &JHybridNavigationTabsSpec::getSelectedIndex, &JHybridNavigationTabsSpec::setSelectedIndex);
+       clazz.registerHybridMethod("attachTo", &JHybridNavigationTabsSpec::attachTo);
+       clazz.registerHybridMethod("removeFromParent", &JHybridNavigationTabsSpec::removeFromParent);
+@@ -71,6 +72,15 @@ namespace margelo::nitro::navigation {
+   }
+ 
+   // Properties
++  jboolean JHybridNavigationTabsSpec::getTabBarHidden() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getTabBarHidden");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationTabsSpec::setTabBarHidden(jboolean tabBarHidden) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* tabBarHidden */)>("setTabBarHidden");
++    __method(_javaPart, CxxPart::getClass(), tabBarHidden);
++  }
+   jdouble JHybridNavigationTabsSpec::getSelectedIndex() {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getSelectedIndex");
+     auto __result = __method(_javaPart, CxxPart::getClass());
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
+index 32fad4470599418f12490fa86bd71fc170933c30..97fb91c9baae6b3e617d5b5d22d1ab2d9186b158 100644
+--- a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
+@@ -105,6 +105,8 @@ namespace margelo::nitro::navigation {
+     void setTabBarBadge(const jni::local_ref<JOptional<jni::JString>>& tabBarBadge);
+     jni::local_ref<JOptional<jni::JArrayDouble>> getSheetAllowedDetents();
+     void setSheetAllowedDetents(const jni::local_ref<JOptional<jni::JArrayDouble>>& sheetAllowedDetents);
++    jni::local_ref<JOptional<jni::JBoolean>> getSheetFitToContents();
++    void setSheetFitToContents(const jni::local_ref<JOptional<jni::JBoolean>>& sheetFitToContents);
+     jni::local_ref<JOptional<jni::JDouble>> getSheetInitialDetentIndex();
+     void setSheetInitialDetentIndex(const jni::local_ref<JOptional<jni::JDouble>>& sheetInitialDetentIndex);
+     jni::local_ref<JOptional<jni::JBoolean>> getSheetGrabberVisible();
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsSpec.hpp
+index 236fd49b67e6170e73187ff144c4c9a7b49ddc7c..22475cc414fd5bfb0391d4859bf37eca4bae1605 100644
+--- a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsSpec.hpp
+@@ -70,6 +70,8 @@ namespace margelo::nitro::navigation {
+ 
+   public:
+     // Properties
++    jboolean getTabBarHidden();
++    void setTabBarHidden(jboolean tabBarHidden);
+     jdouble getSelectedIndex();
+     void setSelectedIndex(jdouble selectedIndex);
+ 
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
+index 0467de1121167d8e41bb96bb2586d4455703af75..e6bfb69ed00cf4ddde1622c01e3b8df94188db55 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
+@@ -102,6 +102,12 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+   @set:Keep
+   abstract var sheetAllowedDetents: DoubleArray?
+ 
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var sheetFitToContents: Boolean?
++
+   @get:DoNotStrip
+   @get:Keep
+   @set:DoNotStrip
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsSpec.kt
+index b1b5466db48ff57f9502d75dc56d7b3eeb249ff5..094c958a39dd92e7e4f73cf990a5ea85f2a42c92 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsSpec.kt
+@@ -30,6 +30,12 @@ import com.margelo.nitro.core.HybridObject
+ )
+ abstract class HybridNavigationTabsSpec: com.margelo.nitro.renderer.HybridViewSpec() {
+   // Properties
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var tabBarHidden: Boolean
++
+   @get:DoNotStrip
+   @get:Keep
+   @set:DoNotStrip
+diff --git a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
+index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..26191f84d02d0428132ebca5a26d57b01685e9a5 100644
+--- a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
+@@ -110,6 +110,14 @@ namespace margelo::nitro::navigation {
+     return _swiftPart.setSheetAllowedDetents(sheetAllowedDetents);
+   }
+ 
++  swift::Optional<bool> HybridNavigationScreenSpecSwift::getSheetFitToContents() {
++    return _swiftPart.getSheetFitToContents();
++  }
++
++  void HybridNavigationScreenSpecSwift::setSheetFitToContents(const swift::Optional<bool>& sheetFitToContents) {
++    return _swiftPart.setSheetFitToContents(sheetFitToContents);
++  }
++
+   swift::Optional<double> HybridNavigationScreenSpecSwift::getSheetInitialDetentIndex() {
+     return _swiftPart.getSheetInitialDetentIndex();
+   }
+@@ -160,6 +168,7 @@ namespace margelo::nitro::navigation {
+       clazz.registerHybridProperty("tabBarSFSymbol", &HybridNavigationScreenSpecSwift::getTabBarSFSymbol, &HybridNavigationScreenSpecSwift::setTabBarSFSymbol);
+       clazz.registerHybridProperty("tabBarBadge", &HybridNavigationScreenSpecSwift::getTabBarBadge, &HybridNavigationScreenSpecSwift::setTabBarBadge);
+       clazz.registerHybridProperty("sheetAllowedDetents", &HybridNavigationScreenSpecSwift::getSheetAllowedDetents, &HybridNavigationScreenSpecSwift::setSheetAllowedDetents);
++      clazz.registerHybridProperty("sheetFitToContents", &HybridNavigationScreenSpecSwift::getSheetFitToContents, &HybridNavigationScreenSpecSwift::setSheetFitToContents);
+       clazz.registerHybridProperty("sheetInitialDetentIndex", &HybridNavigationScreenSpecSwift::getSheetInitialDetentIndex, &HybridNavigationScreenSpecSwift::setSheetInitialDetentIndex);
+       clazz.registerHybridProperty("sheetGrabberVisible", &HybridNavigationScreenSpecSwift::getSheetGrabberVisible, &HybridNavigationScreenSpecSwift::setSheetGrabberVisible);
+       clazz.registerHybridProperty("sheetCornerRadius", &HybridNavigationScreenSpecSwift::getSheetCornerRadius, &HybridNavigationScreenSpecSwift::setSheetCornerRadius);
+diff --git a/nitrogen/generated/apple/c++/HybridNavigationTabsSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationTabsSpecSwift.cpp
+index 03f4d97f2208590d801d65dac447cda0140f9802..e04e130b00ed97ee0fb9586da6410fab95eb69fc 100644
+--- a/nitrogen/generated/apple/c++/HybridNavigationTabsSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridNavigationTabsSpecSwift.cpp
+@@ -18,6 +18,14 @@ namespace margelo::nitro::navigation {
+ 
+   // Properties
+ 
++  bool HybridNavigationTabsSpecSwift::getTabBarHidden() {
++    return _swiftPart.getTabBarHidden();
++  }
++
++  void HybridNavigationTabsSpecSwift::setTabBarHidden(bool tabBarHidden) {
++    return _swiftPart.setTabBarHidden(tabBarHidden);
++  }
++
+   double HybridNavigationTabsSpecSwift::getSelectedIndex() {
+     return _swiftPart.getSelectedIndex();
+   }
+@@ -66,6 +74,7 @@ namespace margelo::nitro::navigation {
+ 
+   const std::shared_ptr<const HybridClass>& HybridNavigationTabsSpecSwift::Class::get() {
+     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
++      clazz.registerHybridProperty("tabBarHidden", &HybridNavigationTabsSpecSwift::getTabBarHidden, &HybridNavigationTabsSpecSwift::setTabBarHidden);
+       clazz.registerHybridProperty("selectedIndex", &HybridNavigationTabsSpecSwift::getSelectedIndex, &HybridNavigationTabsSpecSwift::setSelectedIndex);
+       clazz.registerHybridMethod("attachTo", &HybridNavigationTabsSpecSwift::attachTo);
+       clazz.registerHybridMethod("removeFromParent", &HybridNavigationTabsSpecSwift::removeFromParent);
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
+index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..6fb10cd1f34de7222dc57652f4b4a5869eabedb7 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
+@@ -79,6 +79,8 @@ namespace margelo::nitro::navigation {
+     void setTabBarBadge(const swift::Optional<swift::String>& tabBarBadge);
+     swift::Optional<swift::Array<double>> getSheetAllowedDetents();
+     void setSheetAllowedDetents(const swift::Optional<swift::Array<double>>& sheetAllowedDetents);
++    swift::Optional<bool> getSheetFitToContents();
++    void setSheetFitToContents(const swift::Optional<bool>& sheetFitToContents);
+     swift::Optional<double> getSheetInitialDetentIndex();
+     void setSheetInitialDetentIndex(const swift::Optional<double>& sheetInitialDetentIndex);
+     swift::Optional<bool> getSheetGrabberVisible();
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsSpecSwift.hpp
+index b4379b9ab81e3bca7b1dde342af094227dcc67d1..f896e70c9691c11d7ca650d6b088d748dbc00734 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsSpecSwift.hpp
+@@ -56,6 +56,8 @@ namespace margelo::nitro::navigation {
+     std::string toString() override;
+ 
+     // Properties
++    bool getTabBarHidden();
++    void setTabBarHidden(bool tabBarHidden);
+     double getSelectedIndex();
+     void setSelectedIndex(double selectedIndex);
+     // Methods
+diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
+index c2e97a40e4d13761a46fae99cd33636673a23e15..3a407a8f97d32e8375fd6e9a60a750d84059b55c 100644
+--- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
+@@ -26,6 +26,7 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
+   var tabBarSFSymbol: String? { get set }
+   var tabBarBadge: String? { get set }
+   var sheetAllowedDetents: [Double]? { get set }
++  var sheetFitToContents: Bool? { get set }
+   var sheetInitialDetentIndex: Double? { get set }
+   var sheetGrabberVisible: Bool? { get set }
+   var sheetCornerRadius: Double? { get set }
+diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
+index 1b21520dc0b39f7f1023052eedfb82fbe291c693..8335885de647d19d4d57e2b416fa5c1edab91bbb 100644
+--- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
+@@ -238,6 +238,15 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+     __implementation.sheetAllowedDetents = sheetAllowedDetents
+   }
+ 
++  public final func getSheetFitToContents() -> Bool? {
++    let value = __implementation.sheetFitToContents
++    return value
++  }
++
++  public final func setSheetFitToContents(sheetFitToContents: Bool?) -> Void {
++    __implementation.sheetFitToContents = sheetFitToContents
++  }
++
+   public final func getSheetInitialDetentIndex() -> Double? {
+     let value = __implementation.sheetInitialDetentIndex
+     return value
+diff --git a/nitrogen/generated/apple/swift/HybridNavigationTabsSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationTabsSpec.swift
+index 6a5502f9b05ad9d3e14bf0b6b198445d00ba41b3..7e99154e7f16ff8186c2c1be7693ec80da4c2496 100644
+--- a/nitrogen/generated/apple/swift/HybridNavigationTabsSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridNavigationTabsSpec.swift
+@@ -14,6 +14,7 @@ public protocol HybridNavigationTabsSpec_protocol: HybridNavigationTabsSpec_base
+   init() throws
+ 
+   // Properties
++  var tabBarHidden: Bool { get set }
+   var selectedIndex: Double { get set }
+ 
+   // Methods
+diff --git a/nitrogen/generated/apple/swift/HybridNavigationTabsSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationTabsSpec_cxx.swift
+index a4ccfd85b925963200561f77a02b932c46ff704d..92cd4f73120b784e11720a2cf0d43192bcf43f47 100644
+--- a/nitrogen/generated/apple/swift/HybridNavigationTabsSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridNavigationTabsSpec_cxx.swift
+@@ -135,6 +135,15 @@ public final class HybridNavigationTabsSpec_cxx: HybridViewSpec_cxx {
+ 
+   // Properties
+ 
++  public final func getTabBarHidden() -> Bool {
++    let value = __implementation.tabBarHidden
++    return value
++  }
++
++  public final func setTabBarHidden(tabBarHidden: Bool) -> Void {
++    __implementation.tabBarHidden = tabBarHidden
++  }
++
+   public final func getSelectedIndex() -> Double {
+     let value = __implementation.selectedIndex
+     return value
+diff --git a/src/NativeScreenHost.ts b/src/NativeScreenHost.ts
+index bfc34cec265e52fca63765d7d64ede23c871f290..c5fb4122773cf193798c3e714fa21943a0108562 100644
+--- a/src/NativeScreenHost.ts
++++ b/src/NativeScreenHost.ts
+@@ -9,6 +9,7 @@ interface NativeScreenHostProps extends SharedViewProps {
+   presentation: ScreenPresentation
+   sharedElementId: string | undefined
+   sheetAllowedDetents: number[] | undefined
++  sheetFitToContents: boolean | undefined
+   sheetInitialDetentIndex: number | undefined
+   sheetGrabberVisible: boolean | undefined
+   sheetCornerRadius: number | undefined
+@@ -31,6 +32,7 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
+   headerTintColor: (screen, color) => { screen.headerTintColor = color === undefined ? undefined : processColor(color) },
+   sharedElementId: (screen, id) => { screen.sharedElementId = id },
+   sheetAllowedDetents: (screen, detents) => { screen.sheetAllowedDetents = detents },
++  sheetFitToContents: (screen, fits) => { screen.sheetFitToContents = fits },
+   sheetInitialDetentIndex: (screen, index) => { screen.sheetInitialDetentIndex = index },
+   sheetGrabberVisible: (screen, visible) => { screen.sheetGrabberVisible = visible },
+   sheetCornerRadius: (screen, radius) => { screen.sheetCornerRadius = radius },
+diff --git a/src/NativeTabsHost.ts b/src/NativeTabsHost.ts
+index b3b4fd3e3c455c7dee227a577ced34f34f687469..2759c698b90edd1254ff5b12519759aeee8b6fae 100644
+--- a/src/NativeTabsHost.ts
++++ b/src/NativeTabsHost.ts
+@@ -4,6 +4,7 @@ import type { NavigationTabs } from './specs/NavigationTabs.nitro'
+ interface NativeTabsHostProps extends SharedViewProps {
+   tabs: NavigationTabs
+   selectedIndex: number
++  tabBarHidden: boolean
+ }
+ 
+ declare module 'nitro-ui-renderer' {
+@@ -15,4 +16,5 @@ declare module 'nitro-ui-renderer' {
+ export const NativeTabsHost = registerView('NavigationTabs', (props) => props.tabs, {
+   ...viewPropsSetters,
+   selectedIndex: (tabs, index) => { tabs.selectedIndex = index },
++  tabBarHidden: (tabs, hidden) => { tabs.tabBarHidden = hidden },
+ })
+diff --git a/src/StackNavigationOptions.ts b/src/StackNavigationOptions.ts
+index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..4e23b6c563668493700b1f5c4721c0229426cdd9 100644
+--- a/src/StackNavigationOptions.ts
++++ b/src/StackNavigationOptions.ts
+@@ -20,8 +20,8 @@ export interface StackNavigationOptions {
+   presentation?: ScreenPresentation
+   /** The ID of the {@link SharedElement} on both screens for the transition into and out of this screen. Available on iOS 18+ and Android. */
+   sharedElementId?: string
+-  /** Heights a `modal` sheet can rest at, as fractions of the screen height above 0 and at most 1, from lowest to highest. Android allows at most 3. Unset or empty, it defaults to full height on iOS, and half then full height on Android. */
+-  sheetAllowedDetents?: number[]
++  /** Heights a `modal` sheet can rest at, as fractions of the screen height above 0 and at most 1, from lowest to highest. Android allows at most 3. Unset or empty, it defaults to full height on iOS, and half then full height on Android. `'fitToContents'` rests the sheet at the height of the screen's content, which must not grow to fill the screen. */
++  sheetAllowedDetents?: number[] | 'fitToContents'
+   /** The height a `modal` sheet opens at: an index into `sheetAllowedDetents`, or `'last'` for the highest. Defaults to the lowest height. */
+   sheetInitialDetentIndex?: number | 'last'
+   /** Whether a `modal` sheet shows a grabber at its top edge. Defaults to hidden on iOS and shown on Android. */
+diff --git a/src/StackScreen.tsx b/src/StackScreen.tsx
+index b645789f3f12e4e4c5ec070b6e9013dc6f855643..4ba26b5345df9b4821c143161b2e6713300fd7fd 100644
+--- a/src/StackScreen.tsx
++++ b/src/StackScreen.tsx
+@@ -15,6 +15,7 @@ export function StackScreen({
+   androidBackTransition,
+   sharedElementId,
+   sheetAllowedDetents,
++  sheetFitToContents,
+   sheetInitialDetentIndex,
+   sheetGrabberVisible,
+   sheetCornerRadius,
+@@ -31,6 +32,7 @@ export function StackScreen({
+   androidBackTransition?: AndroidBackTransition
+   sharedElementId: string | undefined
+   sheetAllowedDetents: number[] | undefined
++  sheetFitToContents?: boolean
+   sheetInitialDetentIndex: number | undefined
+   sheetGrabberVisible: boolean | undefined
+   sheetCornerRadius: number | undefined
+@@ -60,6 +62,7 @@ export function StackScreen({
+         presentation={presentation}
+         sharedElementId={sharedElementId}
+         sheetAllowedDetents={sheetAllowedDetents}
++        sheetFitToContents={sheetFitToContents}
+         sheetInitialDetentIndex={sheetInitialDetentIndex}
+         sheetGrabberVisible={sheetGrabberVisible}
+         sheetCornerRadius={sheetCornerRadius}
+diff --git a/src/TabNavigationOptions.ts b/src/TabNavigationOptions.ts
+index 7c7203e9ae22fbbaaddebea7a838c5ac0c4e82c9..8729518a4497f12e996ea083837eddbf154a36ab 100644
+--- a/src/TabNavigationOptions.ts
++++ b/src/TabNavigationOptions.ts
+@@ -1,3 +1,4 @@
++import type { ReactNode } from 'react'
+ import type { SFSymbol } from 'sf-symbols-typescript'
+ import type { createBottomTabNavigator } from './createBottomTabNavigator'
+ import type { TabBarImage } from './specs/NavigationScreen.nitro'
+@@ -18,8 +19,10 @@ export type TabBarIcon = TabBarImage | TabBarSymbol
+ export interface TabNavigationOptions {
+   /** The native tab bar title. Defaults to the route name. */
+   title?: string
+-  /** The native tab bar icon. */
+-  tabBarIcon?: TabBarIcon
++  /** The native tab bar icon, or a function that renders the icon in a custom `tabBar`. */
++  tabBarIcon?: TabBarIcon | ((props: { focused: boolean; color: string; size: number }) => ReactNode)
++  /** The test ID of the tab's button in a custom `tabBar`. */
++  tabBarButtonTestID?: string
+   /** Text shown in a badge on the native tab bar icon. */
+   tabBarBadge?: number | string
+   /** Whether the screen renders only when its tab is first opened. Defaults to `true`. */
+diff --git a/src/createBottomTabNavigator.tsx b/src/createBottomTabNavigator.tsx
+index ea6b201786e676361f5487b98fa5b15f3289ccb3..c9414332243cba29f32f05fd73e01780c2e6ba58 100644
+--- a/src/createBottomTabNavigator.tsx
++++ b/src/createBottomTabNavigator.tsx
+@@ -2,12 +2,15 @@ import {
+   createNavigatorFactory,
+   useNavigationBuilder,
+   type DefaultNavigatorOptions,
++  type Descriptor,
++  type NavigationHelpers,
+   type ParamListBase,
++  type RouteProp,
+   type TypedNavigator,
+ } from '@react-navigation/core'
+ import { TabActions, TabRouter, type TabActionHelpers, type TabNavigationState, type TabRouterOptions } from '@react-navigation/routers'
+-import { useLayoutEffect, useState } from 'react'
+-import { useRootContext } from 'nitro-ui-renderer'
++import { useLayoutEffect, useState, type ReactNode } from 'react'
++import { useRootContext, View } from 'nitro-ui-renderer'
+ import { NativeTabsHost } from './NativeTabsHost'
+ import { StackScreen } from './StackScreen'
+ import type { TabBarImage } from './specs/NavigationScreen.nitro'
+@@ -15,15 +18,29 @@ import { NavigationTabs } from './specs/NavigationTabs.nitro'
+ import type { TabNavigationOptions } from './TabNavigationOptions'
+ import type { TabNavigationProp } from './TabNavigationProp'
+ 
++type TabEventMap = {
++  tabPress: { data: undefined; canPreventDefault: true }
++}
++
++/** The props a custom `tabBar` receives. */
++export type TabBarProps = {
++  state: TabNavigationState<ParamListBase>
++  descriptors: Record<string, Descriptor<TabNavigationOptions, TabNavigationProp<ParamListBase>, RouteProp<ParamListBase>>>
++  navigation: NavigationHelpers<ParamListBase, TabEventMap>
++}
++
+ type NavigatorProps = DefaultNavigatorOptions<
+   ParamListBase, undefined, TabNavigationState<ParamListBase>,
+-  TabNavigationOptions, {}, TabNavigationProp<ParamListBase>
+-> & TabRouterOptions
++  TabNavigationOptions, TabEventMap, TabNavigationProp<ParamListBase>
++> & TabRouterOptions & {
++  /** Draws the tab bar in place of the native one. */
++  tabBar?: (props: TabBarProps) => ReactNode
++}
+ 
+-function BottomTabNavigator(props: NavigatorProps) {
++function BottomTabNavigator({ tabBar, ...props }: NavigatorProps) {
+   const { state, navigation, descriptors, render } = useNavigationBuilder<
+     TabNavigationState<ParamListBase>, TabRouterOptions,
+-    TabActionHelpers<ParamListBase>, TabNavigationOptions, {}
++    TabActionHelpers<ParamListBase>, TabNavigationOptions, TabEventMap
+   >(TabRouter, props)
+   const parent = useRootContext()
+   const [tabs] = useState(() => new NavigationTabs())
+@@ -65,7 +82,8 @@ function BottomTabNavigator(props: NavigatorProps) {
+     const icon = descriptor.options.tabBarIcon
+     let tabBarImage: TabBarImage | undefined
+     let tabBarSFSymbol: string | undefined
+-    if (icon !== undefined && 'sfSymbol' in icon) tabBarSFSymbol = icon.sfSymbol
++    if (typeof icon === 'function') tabBarImage = undefined
++    else if (icon !== undefined && 'sfSymbol' in icon) tabBarSFSymbol = icon.sfSymbol
+     else tabBarImage = icon
+     const badge = descriptor.options.tabBarBadge?.toString()
+     return (
+@@ -74,8 +92,9 @@ function BottomTabNavigator(props: NavigatorProps) {
+       </StackScreen>
+     )
+   })
+-  const content = <NativeTabsHost tabs={tabs} selectedIndex={state.index} layout={{ flex: 1 }}>{screens}</NativeTabsHost>
+-  return render(content)
++  const host = <NativeTabsHost tabs={tabs} selectedIndex={state.index} tabBarHidden={tabBar !== undefined} layout={{ flex: 1 }}>{screens}</NativeTabsHost>
++  if (tabBar === undefined) return render(host)
++  return render(<View layout={{ flex: 1 }}>{host}{tabBar({ state, descriptors, navigation })}</View>)
+ }
+ 
+ type TabTypeBag<ParamList extends ParamListBase> = {
+@@ -83,7 +102,7 @@ type TabTypeBag<ParamList extends ParamListBase> = {
+   NavigatorID: undefined
+   State: TabNavigationState<ParamList>
+   ScreenOptions: TabNavigationOptions
+-  EventMap: {}
++  EventMap: TabEventMap
+   NavigationList: { [RouteName in keyof ParamList]: TabNavigationProp<ParamList, RouteName> }
+   Navigator: typeof BottomTabNavigator
+ }
+diff --git a/src/createStackNavigator.tsx b/src/createStackNavigator.tsx
+index af85a3259746e4daf4203f4604b1dd98328448df..21f9d4769e10e9c5f652342936f6e392ef1c5db8 100644
+--- a/src/createStackNavigator.tsx
++++ b/src/createStackNavigator.tsx
+@@ -6,8 +6,8 @@ import {
+   type TypedNavigator,
+ } from '@react-navigation/core'
+ import { StackActions, StackRouter, type StackActionHelpers, type StackNavigationState, type StackRouterOptions } from '@react-navigation/routers'
+-import { useLayoutEffect, useState } from 'react'
+-import { useRootContext } from 'nitro-ui-renderer'
++import { useEffect, useLayoutEffect, useState } from 'react'
++import { useRootContext, View } from 'nitro-ui-renderer'
+ import { defaultBackTransition } from './androidBackTransitions'
+ import { NativeStackHost } from './NativeStackHost'
+ import { StackScreen } from './StackScreen'
+@@ -40,6 +40,17 @@ function StackNavigator(props: NavigatorProps) {
+     }
+   }, [stack, parent, navigation, state.key])
+ 
++  // A tab press pops the stack in the focused tab to its first screen, unless a listener prevents it.
++  // @ts-expect-error: there may not be a tab navigator in parent
++  useEffect(() => navigation.addListener?.('tabPress', (event: { defaultPrevented?: boolean }) => {
++    const isFocused = navigation.isFocused()
++    queueMicrotask(() => {
++      if (state.index > 0 && isFocused && !event.defaultPrevented) {
++        navigation.dispatch({ ...StackActions.popToTop(), target: state.key })
++      }
++    })
++  }), [navigation, state.index, state.key])
++
+   const screens = state.routes.map((route) => {
+     const descriptor = descriptors[route.key]
+     if (descriptor === undefined) {
+@@ -48,10 +59,13 @@ function StackNavigator(props: NavigatorProps) {
+     const title = descriptor.options.title ?? route.name
+     const headerShown = descriptor.options.headerShown ?? true
+     const presentation = descriptor.options.presentation ?? 'card'
+-    const { sheetAllowedDetents, sheetGrabberVisible, sheetCornerRadius } = descriptor.options
++    const { sheetGrabberVisible, sheetCornerRadius } = descriptor.options
++    const sheetFitToContents = descriptor.options.sheetAllowedDetents === 'fitToContents'
++    const sheetAllowedDetents = sheetFitToContents ? undefined : descriptor.options.sheetAllowedDetents as number[] | undefined
+     // Native code only takes numbers, so 'last' is sent as -1.
+     const sheetInitialDetentIndex = descriptor.options.sheetInitialDetentIndex === 'last' ? -1 : descriptor.options.sheetInitialDetentIndex
+-    const element = descriptor.render()
++    const content = descriptor.render()
++    const element = sheetFitToContents ? <View layout={{ position: 'absolute', top: 0, left: 0, right: 0 }}>{content}</View> : content
+     const androidBackTransition = descriptor.options.androidBackTransition ?? defaultBackTransition
+     return (
+       <StackScreen
+@@ -64,6 +78,7 @@ function StackNavigator(props: NavigatorProps) {
+         androidBackTransition={androidBackTransition}
+         sharedElementId={descriptor.options.sharedElementId}
+         sheetAllowedDetents={sheetAllowedDetents}
++        sheetFitToContents={sheetFitToContents}
+         sheetInitialDetentIndex={sheetInitialDetentIndex}
+         sheetGrabberVisible={sheetGrabberVisible}
+         sheetCornerRadius={sheetCornerRadius}
+diff --git a/src/index.ts b/src/index.ts
+index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..ad1bcb65a1629504a7322b4735cb3e75c01f437c 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -1,5 +1,5 @@
+ export { BaseNavigationContainer as NavigationContainer, useNavigation, useRoute } from '@react-navigation/core'
+-export { createBottomTabNavigator } from './createBottomTabNavigator'
++export { createBottomTabNavigator, type TabBarProps } from './createBottomTabNavigator'
+ export { createSplitNavigator } from './createSplitNavigator'
+ export { createStackNavigator } from './createStackNavigator'
+ export { defaultBackTransition, zoomBackTransition } from './androidBackTransitions'
+diff --git a/src/specs/NavigationScreen.nitro.ts b/src/specs/NavigationScreen.nitro.ts
+index a159b886476e7025df44a3a4501dd12d22fc0fbb..b850c8952c35d2ac0d957829d5ccc7fcf4f8b22b 100644
+--- a/src/specs/NavigationScreen.nitro.ts
++++ b/src/specs/NavigationScreen.nitro.ts
+@@ -45,6 +45,8 @@ export declare class NavigationScreen extends View {
+   tabBarBadge: string | undefined
+   /** Heights a modal sheet can rest at, as fractions of the screen height, from lowest to highest. Android allows at most 3. */
+   sheetAllowedDetents: number[] | undefined
++  /** Whether a modal sheet rests at the height of the screen's first child, in place of {@linkcode sheetAllowedDetents}. */
++  sheetFitToContents: boolean | undefined
+   /** The height a modal sheet opens at: an index into {@linkcode sheetAllowedDetents}, or -1 for the highest. */
+   sheetInitialDetentIndex: number | undefined
+   /** Whether a modal sheet shows a grabber at its top edge. */
+diff --git a/src/specs/NavigationTabs.nitro.ts b/src/specs/NavigationTabs.nitro.ts
+index a3adc1bc2f19fe2048e1f9ddde9dd7d4f1b1e9c1..e10f9600eff1564de094809a8c9e773602eaa5dc 100644
+--- a/src/specs/NavigationTabs.nitro.ts
++++ b/src/specs/NavigationTabs.nitro.ts
+@@ -19,6 +19,8 @@ export declare class NavigationTabs extends View {
+   attachTo(parent: ViewController): void
+   /** Removes the tab controller from its parent. */
+   removeFromParent(): void
++  /** Whether the native tab bar is hidden, for a tab bar drawn in its place. */
++  tabBarHidden: boolean
+   /** The index of the selected tab. */
+   selectedIndex: number
+   /** Observes the index of a tab the user selects in the native tab bar. */

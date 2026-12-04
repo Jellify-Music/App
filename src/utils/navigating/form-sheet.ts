@@ -1,0 +1,21 @@
+import { Platform } from 'nitro-ui-core'
+import { AndroidPermissions } from 'app-androidpermissions'
+import type { StackNavigationOptions } from 'nitro-ui-navigation'
+
+export const canUseFormSheet = Platform.OS === 'ios' || new AndroidPermissions().getApiLevel() >= 35
+
+export const bottomSheetPresentation: 'formSheet' | 'modal' = canUseFormSheet
+	? 'formSheet'
+	: 'modal'
+
+/** Upstream's `bottomSheetPresentation` with `fitToContents` detents and a grabber. */
+export const bottomSheetOptions: StackNavigationOptions =
+	bottomSheetPresentation === 'formSheet'
+		? { presentation: 'modal', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true }
+		: { presentation: 'card' }
+
+/** Upstream's `presentation: 'modal'` with `sheetGrabberVisible: true`. */
+export const modalOptions: StackNavigationOptions =
+	Platform.OS === 'ios'
+		? { presentation: 'modal', sheetGrabberVisible: true }
+		: { presentation: 'card' }

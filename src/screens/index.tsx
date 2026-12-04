@@ -1,0 +1,86 @@
+import { useState } from 'react'
+import type { InitialState } from '@react-navigation/core'
+import { NavigationContainer } from 'nitro-ui-navigation'
+import { useColorScheme } from 'nitro-ui-renderer'
+import Tabs from './Tabs'
+import type { RootStackParamList } from './types'
+import { getUser } from '../stores/auth/utils'
+import { bottomSheetOptions } from '../utils/navigating/form-sheet'
+import navigationRef from './navigation'
+import { getJellifyNavTheme } from '../components/theme'
+import { useColorPresetSetting, useThemeSetting } from '../stores/settings/app'
+import LoginStack from './Login'
+import placeholderScreen from './placeholder'
+import { createNativeStackNavigator } from './static'
+import i18n from '../i18n'
+
+const DeletePlaylist = placeholderScreen('DeletePlaylist')
+const PrivacyPolicyScreen = placeholderScreen('PrivacyPolicy')
+const OtaScreen = placeholderScreen('Ota')
+
+/**
+ * The root navigation stack for Jellify. Contains all top level screens, such as the login screen
+ * and the main tab navigator, as well as any modals or sheets that can be opened from anywhere in
+ * the app (e.g. the player, context menu, filters, etc).
+ */
+const RootStack = createNativeStackNavigator<RootStackParamList>({
+	screens: {
+		Login: {
+			screen: LoginStack,
+			options: {
+				headerShown: false,
+			},
+		},
+		Tabs: {
+			screen: Tabs,
+			options: {
+				headerShown: false,
+			},
+		},
+		DeletePlaylist: {
+			screen: DeletePlaylist,
+			options: {
+				title: i18n.t('context.deletePlaylist'),
+				...bottomSheetOptions,
+				headerShown: false,
+			},
+		},
+		PrivacyPolicy: {
+			screen: PrivacyPolicyScreen,
+			options: {
+				headerShown: false,
+				...bottomSheetOptions,
+			},
+		},
+		Ota: {
+			screen: OtaScreen,
+			options: {
+				headerShown: false,
+				...bottomSheetOptions,
+			},
+		},
+	},
+})
+
+export default function Root(): React.JSX.Element {
+	const [theme] = useThemeSetting()
+	const [colorPreset] = useColorPresetSetting()
+
+	const isDarkMode = useColorScheme() === 'dark'
+	const resolvedMode = theme === 'system' ? (isDarkMode ? 'dark' : 'light') : theme
+
+	// Resolved on mount rather than at module load, since Android can recreate the activity
+	// (e.g. after switching app icons) while the JS runtime, and the user's session, live on
+	const [initialState] = useState<InitialState>(() => ({
+		routes: [{ name: getUser() ? 'Tabs' : 'Login' }],
+	}))
+
+	return (
+		<NavigationContainer
+			ref={navigationRef}
+			initialState={initialState}
+			theme={getJellifyNavTheme(colorPreset, resolvedMode)}>
+			<RootStack />
+		</NavigationContainer>
+	)
+}

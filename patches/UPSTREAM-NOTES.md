@@ -49,3 +49,18 @@ Fix: `LongPressGestureRecognizer.location(inView)` returns the first touch in th
 Used by `src/components/Global/components/slider.tsx` through a zero-duration long press with unbounded `allowableMovement`, which gives touch-down, move and touch-up with a position in one recognizer.
 
 Tracking issue: #216 (`upstream:nitro-ui`).
+
+## nitro-ui-navigation@0.3.0
+
+Patch file: `nitro-ui-navigation@0.3.0.patch`
+
+Gaps: the bottom tab navigator only draws the native tab bar (no `tabBar` render prop, no `tabPress` event, no per-tab test IDs or tint colours, no room for the miniplayer above the bar), and sheets have no `'fitToContents'` detent, which every upstream sheet uses.
+
+Fix (specs changed, nitrogen regenerated):
+
+- `NavigationTabs.tabBarHidden`: iOS hides the `UITabBarController` bar (`isTabBarHidden` on iOS 18+, `tabBar.isHidden` before), Android hides the `BottomNavigationView`.
+- `createBottomTabNavigator` takes `tabBar?: (props: TabBarProps) => ReactNode`; when set, the native bar is hidden and the element is rendered below the tabs. `EventMap` has a preventable `tabPress`. `tabBarIcon` also takes a render function and `tabBarButtonTestID` is added, both for a custom bar.
+- `createStackNavigator` pops to its first screen on a `tabPress` of its focused tab (as `@react-navigation/native-stack` does).
+- `sheetAllowedDetents: 'fitToContents'`: the navigator wraps the screen in an absolutely positioned top view with its natural height and sets `NavigationScreen.sheetFitToContents`. iOS lays the screen out below its header (`edgesForExtendedLayout = []`), uses one custom detent at the header plus that view's height and invalidates it when the view's layer bounds change; Android sizes the sheet's content container to that view's height, wraps the sheet and follows the view's layout changes.
+
+Tracking issue: #215 (`upstream:nitro-ui`). Header styling gaps: #213.
