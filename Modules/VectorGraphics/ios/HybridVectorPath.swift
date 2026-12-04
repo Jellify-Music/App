@@ -18,7 +18,14 @@ private final class VectorPathView: UIView {
   required init?(coder: NSCoder) { fatalError() }
 
   var fill: UIColor? {
-    didSet { shape.fillColor = fill?.cgColor }
+    didSet { withoutAnimation { shape.fillColor = fill?.cgColor } }
+  }
+
+  private func withoutAnimation(_ change: () -> Void) {
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    change()
+    CATransaction.commit()
   }
 
   override func layoutSubviews() {
@@ -28,7 +35,7 @@ private final class VectorPathView: UIView {
 
   private func updatePath() {
     guard viewBoxWidth > 0, viewBoxHeight > 0, bounds.width > 0, bounds.height > 0 else {
-      shape.path = nil
+      withoutAnimation { shape.path = nil }
       return
     }
     let path = CGMutablePath()
@@ -57,8 +64,10 @@ private final class VectorPathView: UIView {
       translationX: (bounds.width - viewBoxWidth * scale) / 2,
       y: (bounds.height - viewBoxHeight * scale) / 2
     ).scaledBy(x: scale, y: scale)
-    shape.frame = bounds
-    shape.path = path.copy(using: &transform)
+    withoutAnimation {
+      shape.frame = bounds
+      shape.path = path.copy(using: &transform)
+    }
   }
 }
 
