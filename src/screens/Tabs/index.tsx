@@ -10,6 +10,7 @@ import LibraryStack from '../Library'
 import HomeStack from '../Home'
 import type TabParamList from './types'
 import i18n from '../../i18n'
+import { withShiftTransition } from './shift-transition'
 
 function MaterialDesignIcons({
 	name,
@@ -35,7 +36,7 @@ const Tabs = createBottomTabNavigator<TabParamList>({
 	tabBar: (props) => <TabBar {...props} />,
 	screens: {
 		HomeTab: {
-			screen: HomeStack,
+			screen: withShiftTransition(HomeStack),
 			options: {
 				title: i18n.t('navigation.home'),
 				tabBarIcon: ({ color, size, focused }) => (
@@ -49,7 +50,7 @@ const Tabs = createBottomTabNavigator<TabParamList>({
 			},
 		},
 		LibraryTab: {
-			screen: LibraryStack,
+			screen: withShiftTransition(LibraryStack),
 			options: {
 				title: i18n.t('navigation.library'),
 				tabBarIcon: ({ color, size, focused }) => (
@@ -63,7 +64,7 @@ const Tabs = createBottomTabNavigator<TabParamList>({
 			},
 		},
 		SearchTab: {
-			screen: SearchStack,
+			screen: withShiftTransition(SearchStack),
 			options: {
 				title: i18n.t('navigation.search'),
 				tabBarIcon: ({ color, size }) => (
@@ -73,7 +74,7 @@ const Tabs = createBottomTabNavigator<TabParamList>({
 			},
 		},
 		DiscoverTab: {
-			screen: DiscoverStack,
+			screen: withShiftTransition(DiscoverStack),
 			options: {
 				title: i18n.t('navigation.discover'),
 				tabBarIcon: ({ color, size }) => (
@@ -83,7 +84,7 @@ const Tabs = createBottomTabNavigator<TabParamList>({
 			},
 		},
 		SettingsTab: {
-			screen: SettingsStack,
+			screen: withShiftTransition(SettingsStack),
 			options: {
 				title: i18n.t('navigation.settings'),
 				tabBarIcon: ({ color, size, focused }) => (
