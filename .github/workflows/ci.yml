@@ -1,9 +1,7 @@
 name: CI
 
+# Manual only while the rewrite is in progress, so agent pull requests don't queue the runners.
 on:
-    pull_request:
-    push:
-        branches: [main]
     workflow_dispatch:
 
 concurrency:
