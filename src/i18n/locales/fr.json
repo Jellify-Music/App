@@ -90,7 +90,7 @@
 		"removeDownload": "Supprimer le téléchargement",
 		"downloadQueued": "Téléchargement placé en file d'attente",
 		"download": "Téléchargement",
-		"goToMix": "Aller au mix {{name}}",
+		"goToMix": "Aller au mix",
 		"addToPlaylist": "Ajouter à la liste de lecture",
 		"deletePlaylist": "Supprimer la liste de lecture",
 		"removeFromPlaylist": "Supprimer de la liste de lecture",
