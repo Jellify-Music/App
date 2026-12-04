@@ -1,8 +1,14 @@
 name: CI
 
-# Manual only while the rewrite is in progress, so agent pull requests don't queue the runners.
+# Checks run on every PR; the Android and iOS builds only when dispatched with builds=true.
 on:
+    pull_request:
     workflow_dispatch:
+        inputs:
+            builds:
+                description: 'Also build Android and iOS'
+                type: boolean
+                default: false
 
 concurrency:
     group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -40,6 +46,7 @@ jobs:
 
     android:
         name: Android build
+        if: github.event_name == 'workflow_dispatch' && inputs.builds
         runs-on: [self-hosted, macOS]
         timeout-minutes: 60
         steps:
@@ -71,6 +78,7 @@ jobs:
 
     ios:
         name: iOS release build
+        if: github.event_name == 'workflow_dispatch' && inputs.builds
         runs-on: [self-hosted, macOS]
         timeout-minutes: 60
         steps:
