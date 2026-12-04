@@ -9,3 +9,6 @@ android/local.properties
 android/**/build/
 android/**/.cxx/
 src/configs/env.generated.ts
+
+*.keystore
+!debug.keystore
