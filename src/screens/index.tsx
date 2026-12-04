@@ -2,14 +2,10 @@ import Tabs from './Tabs'
 import OtaScreen from './Ota'
 import { RootStackParamList } from './types'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
-import AddToPlaylistSheet from './AddToPlaylist'
 import AudioSpecsSheet from './Stats'
 import { getUser } from '../stores/auth/utils'
 import DeletePlaylist from './Library/delete-playlist'
-import {
-	addToPlaylistSheetPresentation,
-	bottomSheetPresentation,
-} from '../utils/navigating/form-sheet'
+import { bottomSheetPresentation } from '../utils/navigating/form-sheet'
 import { createStaticNavigation, InitialState } from '@react-navigation/native'
 import navigationRef from './navigation'
 import { navigationIntegration } from '../utils/logging/sentry'
@@ -39,16 +35,6 @@ const RootStack = createNativeStackNavigator<RootStackParamList>({
 			options: {
 				headerShown: false,
 				gestureEnabled: false,
-			},
-		},
-		AddToPlaylist: {
-			screen: AddToPlaylistSheet,
-			options: {
-				headerTitle: i18n.t('context.addToPlaylist'),
-				presentation: addToPlaylistSheetPresentation,
-				sheetAllowedDetents:
-					addToPlaylistSheetPresentation === 'formSheet' ? [1.0] : undefined,
-				sheetGrabberVisible: true,
 			},
 		},
 		AudioSpecs: {

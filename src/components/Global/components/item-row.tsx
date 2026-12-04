@@ -29,6 +29,7 @@ import { formatArtistName } from '../../../utils/formatting/artist-names'
 import { addToQueue, loadNewQueue } from '../../../player/queuing'
 import { useTranslation } from 'react-i18next'
 import { openContextSheet } from '../../../stores/context'
+import { openAddToPlaylistSheet } from '../../../stores/add-to-playlist'
 
 interface ItemRowProps {
 	item: BaseItemDto
@@ -141,7 +142,7 @@ function ItemRow({
 				queuingType: QueuingType.PlayLater,
 			}),
 		toggleFavorite: () => (isFavorite ? removeFavorite({ item }) : addFavorite({ item })),
-		addToPlaylist: () => navigationRef.navigate('AddToPlaylist', { tracks: [item] }),
+		addToPlaylist: () => openAddToPlaylistSheet({ tracks: [item] }),
 		playNext: async () =>
 			await addToQueue({
 				tracks: [item],

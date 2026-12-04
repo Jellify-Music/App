@@ -85,7 +85,6 @@ const HomeStack = createNativeStackNavigator({
 | `Artist/` | Artist detail screen |
 | `Playlist/` | Playlist detail screen |
 | `Tracks/` | Generic track list screen |
-| `AddToPlaylist/` | Add-to-playlist sheet |
 | `Stats/` | Audio specs sheet (`AudioSpecs`) |
 | `Filters/` | Filter sheet |
 | `SortOptions/` | Sort options sheet |
