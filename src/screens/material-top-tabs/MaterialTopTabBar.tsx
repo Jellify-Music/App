@@ -24,6 +24,7 @@ import {
 } from './pager-math'
 import { resolveFigtreeFamily } from './fonts'
 import type { MaterialTopTabBarProps } from './types'
+import { supportedShadow } from '../../utils/shadows'
 
 const LABEL_FONT_SIZE = 14
 const LABEL_MARGIN = 4
@@ -182,14 +183,14 @@ export function MaterialTopTabBar({
 		<View
 			style={{
 				background: focusedOptions.tabBarStyle?.backgroundColor ?? colors.card,
-				boxShadow: [
+				boxShadow: supportedShadow([
 					{
 						offsetX: 0,
 						offsetY: HAIRLINE,
 						blurRadius: HAIRLINE,
 						color: `rgba(0, 0, 0, ${SHADOW_OPACITY})`,
 					},
-				],
+				]),
 			}}>
 			<View layout={FILL} isUserInteractionEnabled={false}>
 				<View

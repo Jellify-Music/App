@@ -16,6 +16,7 @@ import {
 	type SpringConfig,
 } from '../utils/Animated'
 import { clamp, sliderPositionFromX, snapToStep } from '../utils/slider'
+import { supportedShadow } from '../../../utils/shadows'
 
 const HIT_SLOP = 20
 const STEP_RESISTANCE = 0.3
@@ -265,7 +266,7 @@ export default function Slider({
 				style={{
 					background: color,
 					cornerRadius: thumbWidth / 2,
-					boxShadow: shadow,
+					boxShadow: supportedShadow(shadow),
 				}}
 			/>
 		</View>

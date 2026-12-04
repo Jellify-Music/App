@@ -19,3 +19,5 @@ class Recognizer {}
 export class PanGestureRecognizer extends Recognizer {}
 export class TapGestureRecognizer extends Recognizer {}
 export class LongPressGestureRecognizer extends Recognizer {}
+
+export const Application = { supportsShadows: true }

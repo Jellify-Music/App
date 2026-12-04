@@ -6,6 +6,7 @@ import type { ToastConfig, ToastProps } from '../../components/Toast/types'
 import type { ThemeValues } from '../../theme/resolve'
 import { space } from '../../theme/helpers'
 import { applyHapticFeedback } from '../../utils/haptics'
+import { supportedShadow } from '../../utils/shadows'
 
 const TOAST_HEIGHT = 60
 const TOAST_RADIUS = 6
@@ -36,7 +37,9 @@ function JellifyToast({ theme, icon, accent, text1, text2, onPress }: JellifyToa
 			style={{
 				background: theme[accent],
 				cornerRadius: TOAST_RADIUS,
-				boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 6, color: 0x00000026 }],
+				boxShadow: supportedShadow([
+					{ offsetX: 0, offsetY: 0, blurRadius: 6, color: 0x00000026 },
+				]),
 			}}>
 			<View
 				layout={{ flex: 1, flexDirection: 'row', marginLeft: ACCENT_WIDTH }}
