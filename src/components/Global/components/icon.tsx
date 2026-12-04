@@ -1,5 +1,5 @@
 import { Text, View, type ViewProps } from 'nitro-ui-renderer'
-import glyphMap from '../../../theme/material-design-icons.json'
+import { resolveGlyph, type MaterialDesignIconsIconName } from '../../../theme/icon-glyph'
 import mdiFont from '../../../../assets/fonts/MaterialDesignIcons.ttf'
 import { usePressable } from '../../../theme/pressable'
 import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
@@ -9,7 +9,7 @@ import { getFontSize } from '../../../theme/helpers'
 import { spaceTokens, type FontSizeToken, type SpaceToken } from '../../../theme/tokens'
 import { themeKeyOf } from './text'
 
-export type MaterialDesignIconsIconName = keyof typeof glyphMap
+export type { MaterialDesignIconsIconName }
 
 const HIT_SLOP = 10
 
@@ -65,7 +65,7 @@ export default function Icon({
 				font={mdiFont}
 				fontSize={getFontSize(size)}
 				textAlign='center'>
-				{String.fromCodePoint(glyphMap[name])}
+				{resolveGlyph(name)}
 			</Text>
 		</View>
 	)

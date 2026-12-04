@@ -1,0 +1,12 @@
+import glyphMap from './material-design-icons.json'
+
+export type MaterialDesignIconsIconName = keyof typeof glyphMap
+
+export function resolveGlyph(name: string): string {
+	const codePoint = (glyphMap as Record<string, number | undefined>)[name]
+	if (codePoint === undefined) {
+		console.warn(`Icon: unknown Material Design Icons name "${name}"`)
+		return '?'
+	}
+	return String.fromCodePoint(codePoint)
+}
