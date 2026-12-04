@@ -1,4 +1,5 @@
 import { mock } from 'bun:test'
+import type { DownloadQueueStatus, EqualizerState } from 'nitro-ui-player'
 
 const defaults: Array<() => void> = []
 
@@ -162,6 +163,18 @@ export const DownloadManager = {
 	cancelAllDownloads: resolved(undefined),
 	getDownloadTask: returns(null),
 	getActiveDownloads: fn(() => []),
+	getQueueStatus: fn(
+		() =>
+			({
+				pendingCount: 0,
+				activeCount: 0,
+				completedCount: 0,
+				failedCount: 0,
+				totalBytesToDownload: 0,
+				totalBytesDownloaded: 0,
+				overallProgress: 0,
+			}) satisfies DownloadQueueStatus,
+	),
 	isDownloading: returns(false),
 	getDownloadState: returns(null),
 	isTrackDownloaded: resolved(false),
@@ -193,8 +206,15 @@ export const Equalizer = {
 	setAllBandGains: resolved(undefined),
 	getBandRange: fn(() => ({ min: -12, max: 12 })),
 	getPresets: fn(() => []),
+	getBuiltInPresets: fn(() => []),
+	getCustomPresets: fn(() => []),
 	applyPreset: resolved(undefined),
 	getCurrentPresetName: returns(null),
+	saveCustomPreset: resolved(undefined),
+	deleteCustomPreset: resolved(undefined),
+	getState: fn(
+		async () => ({ enabled: false, bands: [], currentPreset: null }) satisfies EqualizerState,
+	),
 	reset: resolved(undefined),
 	onEnabledChange: noop(),
 	onBandChange: noop(),
@@ -254,6 +274,69 @@ export const useDownloadStorage = returns(
 	}),
 )
 export const useOnNotificationButtonPress = noop()
+export const useTimedMetadata = returns(undefined)
+export const useAudioDevices = returns(Object.freeze({ devices: [] }))
+export const usePlaylist = returns(
+	Object.freeze({
+		currentPlaylist: null,
+		currentPlaylistId: null,
+		allPlaylists: [],
+		allTracks: [],
+		isLoading: false,
+		refreshPlaylists: noop(),
+	}),
+)
+export const useActualQueue = returns(
+	Object.freeze({ queue: [], refreshQueue: noop(), isLoading: false }),
+)
+export const useDownloadActions = returns(
+	Object.freeze({
+		downloadTrack: resolved(''),
+		downloadPlaylist: resolvedEmpty(),
+		pauseDownload: resolved(undefined),
+		resumeDownload: resolved(undefined),
+		cancelDownload: resolved(undefined),
+		retryDownload: resolved(undefined),
+		pauseAll: resolved(undefined),
+		resumeAll: resolved(undefined),
+		cancelAll: resolved(undefined),
+		deleteTrack: resolved(undefined),
+		deletePlaylist: resolved(undefined),
+		deleteAll: resolved(undefined),
+		configure: noop(),
+		setPlaybackSourcePreference: noop(),
+		getPlaybackSourcePreference: returns('auto'),
+		isDownloading: false,
+		isDeleting: false,
+		error: null,
+	}),
+)
+export const useEqualizer = returns(
+	Object.freeze({
+		isEnabled: false,
+		bands: [],
+		currentPreset: null,
+		setEnabled: resolved(true),
+		setBandGain: resolved(true),
+		setAllBandGains: resolved(true),
+		reset: resolved(undefined),
+		isLoading: false,
+		gainRange: { min: -12, max: 12 },
+	}),
+)
+export const useEqualizerPresets = returns(
+	Object.freeze({
+		presets: [],
+		builtInPresets: [],
+		customPresets: [],
+		applyPreset: resolved(true),
+		saveCustomPreset: resolved(true),
+		deleteCustomPreset: resolved(true),
+		currentPreset: null,
+		isLoading: false,
+		refreshPresets: noop(),
+	}),
+)
 export const useAndroidAutoConnection = returns(Object.freeze({ isConnected: false }))
 export const useCarPlayConnection = returns(Object.freeze({ isConnected: false }))
 
