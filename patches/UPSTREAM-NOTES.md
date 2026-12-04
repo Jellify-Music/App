@@ -65,8 +65,8 @@ Fix (specs changed, nitrogen regenerated):
 
 Tracking issue: #215 (`upstream:nitro-ui`). Header styling gaps: #213.
 
-## nitro-ui-bundler@0.3.0, nitro-ui-harness@0.3.0 (react-native export condition)
+## nitro-ui-bundler@0.3.0, nitro-ui-harness@0.3.0 (browser resolve conditions)
 
 - Bug: the bundler builds with Rolldown's `neutral` platform and only the `nitro-ui` condition, so package `exports` resolve to the `default`/Node entry. `axios` then pulls `lib/platform/node` and `lib/adapters/http.js` and the bundle fails with `Could not resolve 'http'` / `'crypto'`, for release, dev server and test bundles on both platforms.
-- Fix: `conditionNames: ['nitro-ui', 'react-native', 'import', 'default']` in the resolve options of `src/buildOptions.ts` (release bundles), `src/dev.ts` (dev server) and the harness `bundleTests`, so packages with a `react-native` export condition resolve to it.
+- Fix: `conditionNames: ['nitro-ui', 'browser', 'import', 'default']` and `aliasFields: [['browser']]` in the resolve options of `src/buildOptions.ts` (release bundles), `src/dev.ts` (dev server) and the harness `bundleTests`. The `browser` condition and the package.json `browser` field select axios's browser build and remap its Node-only files. The `react-native` condition is not used: NitroUI is not React Native, and packages' React Native builds import `react-native` (`react-native-uuid` failed with `Could not resolve 'react-native'`).
 - Patch files: `nitro-ui-bundler@0.3.0.patch` (same file as the app bundler plugins entry above, extended) and `nitro-ui-harness@0.3.0.patch`.

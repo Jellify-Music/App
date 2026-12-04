@@ -10,7 +10,7 @@ index bf080497053b659939b81575e580ec4c22058cc1..48cbc3f816d057d02d5f5dddfac12bb4
  import { reactCompiler } from './reactCompiler'
  import { removeRuntimeImports } from './removeRuntimeImports'
  
-@@ -13,9 +14,10 @@ export function buildOptions(entry: string, options: BundleOptions): InputOption
+@@ -13,9 +14,11 @@ export function buildOptions(entry: string, options: BundleOptions): InputOption
    const compiler = options.reactCompiler === false ? [] : [reactCompiler()]
    return {
      input: entry,
@@ -18,7 +18,8 @@ index bf080497053b659939b81575e580ec4c22058cc1..48cbc3f816d057d02d5f5dddfac12bb4
 +    plugins: [appPlugins(options.appPlugins, options.platform, mode), ...plugins, ...compiler, removeRuntimeImports()],
      platform: 'neutral',
      resolve: {
-+      conditionNames: ['nitro-ui', 'react-native', 'import', 'default'],
++      conditionNames: ['nitro-ui', 'browser', 'import', 'default'],
++      aliasFields: [['browser']],
        mainFields: ['module', 'main'],
      },
      transform: {
@@ -82,7 +83,7 @@ index 7628312c03e7dc44cde53bda8f23678b2960ab02..e64660afcff6bd71a5b6608aa767fa07
  const project = dirname(dirname(resolve(entry)))
  const sourceMaps = new SourceMaps(project)
  const assets: DevServerAssets = { images: new Map() }
-@@ -65,9 +72,13 @@ const startEngine = async (platform: BundlePlatform, bundle: BundleState) => {
+@@ -65,9 +72,14 @@ const startEngine = async (platform: BundlePlatform, bundle: BundleState) => {
    const engine = await dev({
      input: entry,
      // The React Compiler runs before refreshPlugin, so Fast Refresh registers the compiled components.
@@ -93,7 +94,8 @@ index 7628312c03e7dc44cde53bda8f23678b2960ab02..e64660afcff6bd71a5b6608aa767fa07
 +    ],
      platform: 'neutral',
      resolve: {
-+      conditionNames: ['nitro-ui', 'react-native', 'import', 'default'],
++      conditionNames: ['nitro-ui', 'browser', 'import', 'default'],
++      aliasFields: [['browser']],
        mainFields: ['module', 'main'],
      },
      onLog(level, log, handler) {
