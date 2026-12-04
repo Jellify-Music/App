@@ -16,6 +16,8 @@ import { updateTrackMediaInfo } from './track-media-info'
 import reportPlaybackCompleted from '../../../api/mutations/playback/functions/playback-completed'
 import reportPlaybackStarted from '../../../api/mutations/playback/functions/playback-started'
 import { syncFavoriteButton } from './favorite-button'
+import { AppState, AppStateStatus } from 'react-native'
+import { POSITION_PERSISTENCE_INTERVAL } from '../../../configs/player/reporting.config'
 
 /**
  * Tracks the most recent playback state so that resume-from-pause can be
@@ -26,6 +28,9 @@ let currentPlaybackState: TrackPlayerState | null = null
 
 /** Tracks the last second we processed to avoid redundant logic on sub-second ticks. */
 let lastProcessedPosition = -1
+
+/** While backgrounded, only commit the position this often - just enough to keep the persisted resume point fresh */
+const BACKGROUND_POSITION_COMMIT_SECONDS = POSITION_PERSISTENCE_INTERVAL / 1000
 
 /**
  * Tracks whether we've reported this track as completed / listened to Jellyfin
@@ -132,9 +137,15 @@ export async function onPlaybackProgress(position: number, totalDuration: number
 
 	if (!currentTrack) return
 
-	usePlayerPlaybackStore.setState({
-		position,
-	})
+	// Every store update re-renders the progress UI; skip that while nothing is on screen
+	const committedPosition = usePlayerPlaybackStore.getState().position
+	if (
+		AppState.currentState === 'active' ||
+		Math.abs(position - committedPosition) >= BACKGROUND_POSITION_COMMIT_SECONDS
+	)
+		usePlayerPlaybackStore.setState({
+			position,
+		})
 
 	// Mark the track as completed if 2/3s of the track has been completed
 	if (position > (totalDuration / 3) * 2 && !trackMarkedAsListened) {
@@ -161,6 +172,10 @@ export async function onPlaybackProgress(position: number, totalDuration: number
 export function onPlaybackStateChange(state: TrackPlayerState, reason: Reason | undefined) {
 	const { queue, currentIndex } = usePlayerQueueStore.getState()
 	const currentTrack = currentIndex !== undefined ? queue[currentIndex] : undefined
+
+	// The store can lag the player while backgrounded, so commit the latest tick first
+	if (lastProcessedPosition >= 0)
+		usePlayerPlaybackStore.setState({ position: lastProcessedPosition })
 	const { position } = usePlayerPlaybackStore.getState()
 
 	const prevState = currentPlaybackState
@@ -195,6 +210,8 @@ export function onPlaybackStateChange(state: TrackPlayerState, reason: Reason | 
 export function onSeek(position: number) {
 	const flooredPosition = Math.floor(position)
 
+	lastProcessedPosition = flooredPosition
+
 	usePlayerPlaybackStore.setState({
 		position: flooredPosition,
 	})
@@ -205,4 +222,13 @@ export function onSeek(position: number) {
 	if (!currentTrack) return
 
 	reportPlaybackProgress(currentTrack, flooredPosition, currentPlaybackState === 'paused')
+}
+
+/**
+ * Commits the latest playback position to the store when the app returns to the
+ * foreground, since {@link onPlaybackProgress} only does so periodically in the background.
+ */
+export function onAppStateChange(state: AppStateStatus) {
+	if (state === 'active' && lastProcessedPosition >= 0)
+		usePlayerPlaybackStore.setState({ position: lastProcessedPosition })
 }

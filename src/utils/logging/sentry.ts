@@ -38,8 +38,8 @@ const startSentry = () => {
 		beforeBreadcrumb,
 		integrations: [
 			navigationIntegration,
-			// console.log is left out - it's too noisy to ship, but still lands in breadcrumbs
-			Sentry.consoleLoggingIntegration({ levels: ['info', 'warn', 'error'] }),
+			// console.log and console.info are left out - too noisy to ship, but still land in breadcrumbs
+			Sentry.consoleLoggingIntegration({ levels: ['warn', 'error'] }),
 		],
 	})
 }

@@ -1,4 +1,5 @@
 import { isUndefined } from 'lodash'
+import { AppState } from 'react-native'
 import { TrackPlayer, PlayerQueue } from 'react-native-nitro-player'
 import { clearQueueStore, usePlayerQueueStore } from '../../../stores/player/queue'
 import { usePlayerPlaybackStore } from '../../../stores/player/playback'
@@ -8,6 +9,7 @@ import {
 	onPlaybackStateChange,
 	onSeek,
 	onTracksNeedUpdate,
+	onAppStateChange,
 } from './event-handlers'
 import navigationRef from '../../../screens/navigation'
 import { captureError } from '../../../utils/logging'
@@ -50,6 +52,8 @@ export function registerPlayerEventHandlers() {
 	TrackPlayer.onPlaybackStateChange(onPlaybackStateChange)
 
 	TrackPlayer.onSeek(onSeek)
+
+	AppState.addEventListener('change', onAppStateChange)
 
 	TrackPlayer.onNotificationButtonPress(onNotificationButtonPress)
 
