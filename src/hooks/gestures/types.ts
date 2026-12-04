@@ -4,6 +4,9 @@ import type {
 	TapGestureRecognizer,
 	ViewSpec,
 } from 'nitro-ui-renderer'
+import type { MaterialDesignIconsIconName } from '../../components/Global/components/icon'
+import type { EventHandler } from '../../types/Events'
+import type { ThemeKey } from '../../theme/resolve'
 import type { GestureGroup, GestureLeaf } from './arbiter'
 
 export type GestureEvent = {
@@ -22,3 +25,17 @@ export type Gesture = {
 }
 
 export const EXCLUSIVE_TAP_DELAY_MS = 300
+
+export type SwipeAction = {
+	label: string
+	icon: MaterialDesignIconsIconName
+	color: ThemeKey
+	onTrigger: EventHandler
+}
+
+export type QuickAction = {
+	label: string
+	icon: MaterialDesignIconsIconName
+	color: ThemeKey
+	onPress: EventHandler
+}
