@@ -31,7 +31,7 @@ final class HybridAlertDialog: HybridAlertDialogSpec {
       alert.addAction(UIAlertAction(title: button.text, style: style) { _ in handler() })
     }
     guard let presenter = Self.topViewController() else {
-      throw RuntimeError.error(withMessage: "No view controller can present the alert.")
+      throw RuntimeError("No view controller can present the alert.")
     }
     controller = alert
     presenter.present(alert, animated: true)
