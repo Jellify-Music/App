@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Linking, Platform } from 'nitro-ui-core'
 import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
 import { createBottomTabNavigator, NavigationContainer } from 'nitro-ui-navigation'
@@ -6,6 +6,7 @@ import { Image, TapGestureRecognizer, Text, useColorScheme, View } from 'nitro-u
 import exploreIcon from './assets/icons/explore.svg'
 import homeIcon from './assets/icons/home.svg'
 import logo from './assets/logo.svg'
+import ErrorBoundary from './components/ErrorBoundary'
 
 const Tab = createBottomTabNavigator()
 // Android and iOS before 26 have no glass, so buttons get a plain background there.
@@ -50,30 +51,36 @@ function ExploreScreen() {
 }
 
 export function App() {
+	const [reloader, setReloader] = useState(0)
+
+	const handleRetry = () => setReloader((r) => r + 1)
+
 	return (
-		<NavigationContainer>
-			<Tab.Navigator>
-				<Tab.Screen
-					name='Home'
-					component={HomeScreen}
-					options={{
-						tabBarIcon: Platform.select({
-							ios: { sfSymbol: 'house' },
-							android: homeIcon,
-						}),
-					}}
-				/>
-				<Tab.Screen
-					name='Explore'
-					component={ExploreScreen}
-					options={{
-						tabBarIcon: Platform.select({
-							ios: { sfSymbol: 'safari' },
-							android: exploreIcon,
-						}),
-					}}
-				/>
-			</Tab.Navigator>
-		</NavigationContainer>
+		<ErrorBoundary reloader={reloader} onRetry={handleRetry}>
+			<NavigationContainer>
+				<Tab.Navigator>
+					<Tab.Screen
+						name='Home'
+						component={HomeScreen}
+						options={{
+							tabBarIcon: Platform.select({
+								ios: { sfSymbol: 'house' },
+								android: homeIcon,
+							}),
+						}}
+					/>
+					<Tab.Screen
+						name='Explore'
+						component={ExploreScreen}
+						options={{
+							tabBarIcon: Platform.select({
+								ios: { sfSymbol: 'safari' },
+								android: exploreIcon,
+							}),
+						}}
+					/>
+				</Tab.Navigator>
+			</NavigationContainer>
+		</ErrorBoundary>
 	)
 }
