@@ -28,7 +28,10 @@ let requests: Request[] = []
 let respond: (request: Request) => unknown = () => ({ Items: [] })
 let failAt: number | undefined
 
+let signals: (AbortSignal | undefined)[] = []
+
 const adapter = async (config: InternalAxiosRequestConfig) => {
+	signals.push(config.signal as AbortSignal | undefined)
 	const url = new URL(config.url!, config.baseURL ?? 'https://a.b')
 	const request = { url: url.pathname, params: url.searchParams }
 	requests.push(request)
@@ -49,6 +52,7 @@ const createTracks = (count: number, offset = 0): BaseItemDto[] =>
 
 beforeEach(() => {
 	requests = []
+	signals = []
 	respond = () => ({ Items: [] })
 	failAt = undefined
 	queryClient.clear()
@@ -183,7 +187,7 @@ describe('fetchPlaylistTracks', () => {
 		expect(requests[0].params.get('enableUserData')).toBe('true')
 	})
 
-	it('pages through the whole playlist', async () => {
+	it('pages through the whole playlist and returns every track', async () => {
 		const pages = [
 			createTracks(ApiLimits.Library),
 			createTracks(ApiLimits.Library, ApiLimits.Library),
@@ -201,6 +205,16 @@ describe('fetchPlaylistTracks', () => {
 		})
 	})
 
+	it('requests user data with each page', async () => {
+		respond = () => ({ Items: createTracks(ApiLimits.Library) })
+		failAt = 3
+
+		await fetchPlaylistTracks('playlist', undefined, api).catch(() => {})
+
+		expect(requests).toHaveLength(3)
+		requests.forEach(({ params }) => expect(params.get('enableUserData')).toBe('true'))
+	})
+
 	it('stops after an exactly full page followed by an empty one', async () => {
 		respond = () => (requests.length === 1 ? { Items: createTracks(ApiLimits.Library) } : {})
 
@@ -208,6 +222,14 @@ describe('fetchPlaylistTracks', () => {
 
 		expect(tracks).toHaveLength(ApiLimits.Library)
 		expect(requests).toHaveLength(2)
+	})
+
+	it('passes the abort signal to each request', async () => {
+		const { signal } = new AbortController()
+
+		await fetchPlaylistTracks('playlist', signal, api)
+
+		expect(signals).toEqual([signal])
 	})
 
 	it('rejects without partial results when a page fails', async () => {

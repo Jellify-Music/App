@@ -108,7 +108,7 @@ describe('fetchMusicLibraries', () => {
 		expect(requests).toHaveLength(0)
 	})
 
-	it('reports a failed request and rethrows it', async () => {
+	it('reports a failed request', async () => {
 		const logged = spyOn(console, 'error').mockImplementation(() => {})
 		fail = new Error('Network Error')
 		await expect(fetchMusicLibraries(api, user)).rejects.toThrow('Network Error')
