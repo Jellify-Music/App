@@ -1,0 +1,110 @@
+name: CI
+
+on:
+    pull_request:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    checks:
+        name: Typecheck, format and unit tests
+        runs-on: [self-hosted, Linux]
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v6
+
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version-file: package.json
+
+            # The NitroUI toolchain only runs on Apple Silicon macOS, so skip its postinstall here.
+            - name: Install dependencies
+              run: bun install --frozen-lockfile --ignore-scripts --backend=copyfile
+
+            - name: Typecheck
+              run: bun run typecheck
+
+            - name: Format
+              run: bun run format:check
+
+            - name: Unit tests
+              run: |
+                  if git ls-files | grep -qE '\.test\.tsx?$'; then
+                    bun test
+                  else
+                    echo "No unit tests yet."
+                  fi
+
+    android:
+        name: Android build
+        runs-on: [self-hosted, macOS]
+        timeout-minutes: 60
+        steps:
+            - uses: actions/checkout@v6
+
+            - name: Show toolchain
+              run: |
+                  echo "bun $(bun --version)"
+                  java -version 2>&1 | head -n 1
+                  echo "ANDROID_HOME=$ANDROID_HOME"
+
+            - name: Install dependencies
+              run: bun install --frozen-lockfile
+
+            - name: Build
+              run: |
+                  mkdir -p artifacts
+                  for abi in arm64-v8a x86_64; do
+                    bun run android --build-only --abi "$abi"
+                    cp android/app/build/outputs/apk/debug/app-debug.apk "artifacts/jellify-$abi.apk"
+                  done
+                  ls -la artifacts
+
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: android-apks
+                  path: artifacts/
+                  retention-days: 14
+
+    ios:
+        name: iOS release build
+        runs-on: [self-hosted, macOS]
+        timeout-minutes: 60
+        steps:
+            - uses: actions/checkout@v6
+
+            - name: Show toolchain
+              run: |
+                  echo "bun $(bun --version)"
+                  if ! xcodebuild -version; then
+                    echo "::error::Full Xcode is not installed or selected on $RUNNER_NAME."
+                    exit 1
+                  fi
+
+            - name: Install dependencies
+              run: bun install --frozen-lockfile
+
+            - name: Build
+              run: bun run ios --build-only --release
+
+            - name: Collect app
+              run: |
+                  mkdir -p artifacts
+                  app=$(find .nitro ios -path '*iphonesimulator*' -name 'NitroUI.app' -type d -print -quit)
+                  if [[ -z "$app" ]]; then
+                    echo "::error::No simulator .app found after the build."
+                    exit 1
+                  fi
+                  ditto -c -k --keepParent "$app" artifacts/Jellify-simulator.zip
+                  ls -la artifacts
+
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: ios-simulator-app
+                  path: artifacts/
+                  retention-days: 14

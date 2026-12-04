@@ -1,14 +1,6 @@
 node_modules/
-
-# Ignore YAML files
-*.yml
-*.yaml
-
-# Ignore Markdown files
-*.md
-
-# Ignore iOS Pods directory
-ios/**/*
-
-# Ignore package.json files
-package.json
+.nitro/
+android/
+ios/
+Modules/*/nitrogen/
+bun.lock

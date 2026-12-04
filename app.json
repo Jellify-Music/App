@@ -1,4 +1,4 @@
 {
 	"name": "Jellify",
-	"displayName": "Jellify"
+	"modules": ["Modules/*", "node_modules/nitro-ui-glass"]
 }

@@ -1,1 +1,0 @@
-export const MAX_CONCURRENT_DOWNLOADS = 3
