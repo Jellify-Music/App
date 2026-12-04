@@ -29,9 +29,13 @@ jobs:
             - name: Find the Pixel
               id: find
               run: |
+                  adb devices -l
+                  unauthorized=$(adb devices | awk '$2 == "unauthorized" && $1 !~ /^emulator-/ {print $1}')
+                  if [[ -n "$unauthorized" ]]; then
+                    echo "::error::Device $unauthorized on $RUNNER_NAME is unauthorized: accept the USB debugging prompt (Always allow) on the phone."
+                  fi
                   serial=$(adb devices -l | awk '/ device / && $1 !~ /^emulator-/ {print $1; exit}')
                   echo "runner=$RUNNER_NAME serial=${serial:-none}"
-                  adb devices -l
                   if [[ -n "$serial" ]] && ! mkdir /tmp/re-jellify-pixel.lock 2>/dev/null; then
                     echo "Another job is using the Pixel on this host."
                     serial=""
@@ -98,7 +102,7 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
-                  n=$(gh api repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts --jq '[.artifacts[].name | select(startswith("pixel-ran-"))] | length')
+                  n=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" | grep -c '"name": "pixel-ran-' || true)
                   if [[ "$n" == "0" ]]; then
                     echo "::error::No runner had the Pixel attached; rerun the workflow."
                     exit 1
