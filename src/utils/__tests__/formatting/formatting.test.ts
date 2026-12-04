@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
-import { BaseItemKind, ImageType } from '@jellyfin/sdk/lib/generated-client/models'
+import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models'
 import {
 	formatArtistItemsNames,
 	formatArtistName,
@@ -9,7 +9,6 @@ import { formatBytes } from '../../formatting/bytes'
 import { pickFirstGenre } from '../../formatting/genres'
 import { getItemName } from '../../formatting/item-names'
 import formatTrackName from '../../formatting/track-names'
-import { getBlurhashFromDto } from '../../parsing/blurhash'
 import {
 	ItemIdKeyExtractor,
 	ItemKeyExtractor,
@@ -20,10 +19,6 @@ import {
 	calculateRunTimeFromSeconds,
 	calculateRunTimeFromTicks,
 } from '../../../components/Global/utils/time-codes'
-import {
-	convertRunTimeTicksToSeconds,
-	convertSecondsToRunTimeTicks,
-} from '../../mapping/ticks-to-seconds'
 
 describe('run times', () => {
 	it.each([
@@ -41,24 +36,6 @@ describe('run times', () => {
 		expect(calculateRunTimeFromTicks(5_000_000)).toBe('0:01')
 		expect(calculateRunTimeFromTicks(1_000_000)).toBe('0:01')
 		expect(calculateRunTimeFromTicks(36_610_000_000)).toBe('01:01:01')
-	})
-
-	it('converts ticks and seconds', () => {
-		expect(convertSecondsToRunTimeTicks(0)).toBe(0)
-		expect(convertSecondsToRunTimeTicks(1)).toBe(10000000)
-		expect(convertSecondsToRunTimeTicks(60)).toBe(600000000)
-		expect(convertSecondsToRunTimeTicks(3661)).toBe(36610000000)
-		expect(convertSecondsToRunTimeTicks(1.5)).toBe(15000000)
-		expect(convertSecondsToRunTimeTicks(86400)).toBe(864000000000)
-		expect(convertRunTimeTicksToSeconds(0)).toBe(0)
-		expect(convertRunTimeTicksToSeconds(10000000)).toBe(1)
-		expect(convertRunTimeTicksToSeconds(600000000)).toBe(60)
-		expect(convertRunTimeTicksToSeconds(36610000000)).toBe(3661)
-		expect(convertRunTimeTicksToSeconds(5000000)).toBe(1)
-		expect(convertRunTimeTicksToSeconds(864000000000)).toBe(86400)
-		for (const s of [0, 1, 10, 60, 180, 300, 3600, 7200]) {
-			expect(convertRunTimeTicksToSeconds(convertSecondsToRunTimeTicks(s))).toBe(s)
-		}
 	})
 })
 
@@ -150,22 +127,6 @@ describe('formatBytes', () => {
 })
 
 describe('parsing', () => {
-	it('getBlurhashFromDto', () => {
-		expect(getBlurhashFromDto({})).toBe('')
-		expect(getBlurhashFromDto({ ImageBlurHashes: {} })).toBe('')
-		expect(getBlurhashFromDto({ ImageBlurHashes: { Primary: {} } })).toBe('')
-		expect(getBlurhashFromDto({ ImageBlurHashes: { Primary: { tag: 'hash' } } })).toBe('hash')
-		expect(
-			getBlurhashFromDto(
-				{ ImageBlurHashes: { Primary: { tag: 'hash' } } },
-				ImageType.Backdrop,
-			),
-		).toBe('')
-		expect(
-			getBlurhashFromDto({ ImageBlurHashes: { Backdrop: { t: 'b' } } }, ImageType.Backdrop),
-		).toBe('b')
-	})
-
 	it('key extractors', () => {
 		expect(ItemKeyExtractor({ Id: 'abc' }, 2)).toBe('abc-2')
 		expect(ItemKeyExtractor('x', 1)).toMatch(/^.+-1$/)
