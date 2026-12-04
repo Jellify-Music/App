@@ -3,6 +3,7 @@ package com.margelo.nitro.app.alert
 import android.view.ContextThemeWrapper
 import androidx.appcompat.app.AlertDialog
 import com.margelo.nitro.core.Callback
+import com.margelo.nitro.core.invoke
 import com.margelo.nitro.renderer.AndroidHost
 
 class HybridAlertDialog : HybridAlertDialogSpec() {
