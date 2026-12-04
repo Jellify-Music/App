@@ -62,6 +62,14 @@ export class AnimatedValue {
 		return duration * 1000
 	}
 
+	/** Spring with an explicit duration in seconds and damping ratio; returns the duration in ms. */
+	springFor(to: number, durationSeconds: number, dampingRatio: number) {
+		this.cancel()
+		this.value = to
+		this.run(durationSeconds * 1000, { kind: 'spring', dampingRatio }, to)
+		return durationSeconds * 1000
+	}
+
 	/** Alternates between `from` and `to` (or restarts at `from` when `reverse` is false). */
 	repeat(
 		from: number,

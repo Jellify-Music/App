@@ -1,0 +1,69 @@
+import { useState } from 'react'
+import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import { Text, View, type ViewRef } from 'nitro-ui-renderer'
+import { Sheet } from '../../../Global/components/sheet'
+import { ThemeProvider } from '../../../../theme/ThemeProvider'
+
+let closed = 0
+
+function Harness({ mode, initialOpen = true }: { mode: 'fit' | 'percent'; initialOpen?: boolean }) {
+	const [open, setOpen] = useState(initialOpen)
+	return (
+		<ThemeProvider>
+			<View layout={{ width: 400, height: 800 }}>
+				<Sheet
+					open={open}
+					snapPointsMode={mode}
+					snapPoints={mode === 'percent' ? [85] : undefined}
+					modal
+					dismissOnOverlayPress
+					dismissOnSnapToBottom
+					onOpenChange={(next) => {
+						if (!next) closed += 1
+						setOpen(next)
+					}}
+					transition='quickLessBouncy'>
+					<Sheet.Overlay transition='medium' opacity='0.5 enter:0 exit:0' />
+					<Sheet.Background backgroundColor='background' />
+					<Sheet.Container>
+						<View
+							testID='sheet-content'
+							ref={(node) => {
+								content = node
+							}}
+							layout={{ height: 200 }}>
+							<Text>Sheet</Text>
+						</View>
+					</Sheet.Container>
+				</Sheet>
+			</View>
+		</ThemeProvider>
+	)
+}
+
+let content: ViewRef | null = null
+
+describe('Sheet', () => {
+	it('fit mode sizes the sheet to its content and rests at the bottom', async () => {
+		await render(<Harness mode='fit' />)
+		await waitFor(() => expect(content?.getFrame().height).toBe(200))
+		await waitFor(() => {
+			const frame = content!.getFrameInWindow()
+			expect(frame.y + frame.height).toBeCloseTo(800, 0)
+		})
+	})
+
+	it('percent mode fills 85 percent of the screen', async () => {
+		await render(<Harness mode='percent' />)
+		await waitFor(() => {
+			const frame = content!.getFrameInWindow()
+			expect(frame.y).toBeCloseTo(800 * 0.15, 0)
+		})
+	})
+
+	it('renders nothing while closed', async () => {
+		content = null
+		await render(<Harness mode='fit' initialOpen={false} />)
+		expect(content).toBeNull()
+	})
+})

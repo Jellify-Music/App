@@ -34,7 +34,7 @@ If a screen or navigator requires bridging logic to render correctly (e.g. readi
 
 ### Sheets
 
-Route sheets use `bottomSheetOptions` from `src/utils/navigating/form-sheet.ts`: a native sheet sized to its content (`sheetAllowedDetents: 'fitToContents'`) with a grabber on iOS and Android 15+, and a full-screen page below Android 15. The app-level sheets (Context, Add to Playlist, Audio specs, Multiple artists) stay out of the navigator, as upstream has them, and use the overlay `Sheet` primitive tracked in #228.
+Route sheets use `bottomSheetOptions` from `src/utils/navigating/form-sheet.ts`: a native sheet sized to its content (`sheetAllowedDetents: 'fitToContents'`) with a grabber on iOS and Android 15+, and a full-screen page below Android 15. The app-level sheets (Context, Add to Playlist, Audio specs, Multiple artists) stay out of the navigator, as upstream has them, and use the overlay `Sheet` primitive in `src/components/Global/components/sheet.tsx` (#228).
 
 ---
 
