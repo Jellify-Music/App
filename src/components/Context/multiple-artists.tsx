@@ -27,10 +27,9 @@ export default function MultipleArtistsSheet(): React.JSX.Element {
 			transition='quickLessBouncy'
 		>
 			<Sheet.Overlay transition='medium' opacity='0.5 enter:0 exit:0' />
-			<Sheet.Handle color='primary' />
 			<Sheet.Background backgroundColor='background' />
 			<Sheet.Container>
-				<YGroup gap='2' marginBottom={bottom} marginVertical='4' marginHorizontal='2'>
+				<YGroup gap='2' marginBottom={bottom} paddingBottom='2' marginHorizontal='2'>
 					{artists?.map((artist) => (
 						<ItemRow
 							key={`${artist.Id}-${artist.Name}`}

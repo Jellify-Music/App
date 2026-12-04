@@ -10,7 +10,6 @@ import { SourceType } from '../../types/JellifyTrack'
 import { capitalize } from 'lodash'
 import { useTranslation } from 'react-i18next'
 import ModalHeader from '../Global/components/modal-header'
-import { CONTEXT_MENU_TOP_MARGIN } from '../../configs/styling/context'
 
 interface AudioSpecsProps {
 	item: BaseItemDto
@@ -28,7 +27,7 @@ export default function AudioSpecs({
 	const { bottom } = useSafeAreaInsets()
 
 	return (
-		<View paddingBottom={bottom} marginTop={CONTEXT_MENU_TOP_MARGIN}>
+		<View paddingBottom={bottom}>
 			<ModalHeader item={item} />
 			{streamingMediaSourceInfo && (
 				<MediaSourceInfoView type='stream' mediaInfo={streamingMediaSourceInfo} />

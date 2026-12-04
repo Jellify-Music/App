@@ -1,5 +1,5 @@
 import { getItemName } from '../../../utils/formatting/item-names'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import { BaseItemDto, BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
 import { XStack, YStack, SizableText } from 'tamagui'
 import { Ticker } from '../utils/Animated/text'
 import ItemImage from './image'
@@ -9,15 +9,12 @@ interface ModalHeaderProps {
 }
 
 export default function ModalHeader({ item }: ModalHeaderProps) {
+	const isArtist = !item.Type || item.Type === BaseItemKind.MusicArtist
+
 	return (
-		<XStack
-			collapsable={false}
-			gap='2'
-			padding='3'
-			boxShadow={'0 6px 6px 0 black25'}
-			marginBottom='2'
-		>
+		<XStack collapsable={false} gap='2' padding='3' boxShadow={'0 6px 6px 0 black25'}>
 			<ItemImage
+				circular={isArtist}
 				item={item}
 				width={'6'}
 				height={'6'}

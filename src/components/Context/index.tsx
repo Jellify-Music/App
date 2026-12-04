@@ -17,7 +17,6 @@ import ViewInstantMixMenuRow from './components/instant-mix'
 import ViewAlbumMenuRow from './components/album'
 import ArtistMenuRows from './components/artist'
 import ModalHeader from '../Global/components/modal-header'
-import { CONTEXT_MENU_TOP_MARGIN } from '../../configs/styling/context'
 import { closeContextSheet, useContextSheet } from '../../stores/context'
 
 interface ContextProps {
@@ -46,7 +45,6 @@ export default function ContextSheet(): React.JSX.Element {
 			transition='quickLessBouncy'
 		>
 			<Sheet.Overlay transition='medium' opacity='0.5 enter:0 exit:0' />
-			<Sheet.Handle color='primary' />
 			<Sheet.Background backgroundColor='background' />
 			<Sheet.Container>
 				{context && (
@@ -117,13 +115,7 @@ function ItemContext({
 	return (
 		<View>
 			<ModalHeader item={item} />
-			<ScrollView
-				gap='2'
-				paddingBottom={bottom}
-				paddingTop={CONTEXT_MENU_TOP_MARGIN}
-				// Only bounce/scroll on iOS when the rows overflow the sheet
-				alwaysBounceVertical={false}
-			>
+			<ScrollView gap='2' paddingBottom={bottom} alwaysBounceVertical={false}>
 				<FavoriteContextMenuRow item={item} />
 
 				{hasTracks && <AddToQueueMenuRows tracks={itemTracks} />}
