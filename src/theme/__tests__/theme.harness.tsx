@@ -1,0 +1,87 @@
+import { afterEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import { View, type ViewRef } from 'nitro-ui-renderer'
+import { Uniwind, useUniwind } from 'uniwind'
+import { setThemeSettingsSource } from '../settings-source'
+import { ThemeProvider, useTheme, useThemeName } from '../ThemeProvider'
+import { themes } from '../resolve'
+import Button from '../../components/Global/utils/button'
+import IconButton from '../../components/Global/utils/icon-button'
+import Icon from '../../components/Global/components/icon'
+import JText from '../../components/Global/components/text'
+import Spinner from '../../components/Global/components/spinner'
+
+const defaultSource = {
+	useThemeSetting: () => ['system'] as const,
+	useColorPresetSetting: () => ['haze'] as const,
+}
+
+afterEach(() => {
+	setThemeSettingsSource(defaultSource)
+	Uniwind.setTheme('system')
+})
+
+let seen: { name?: string; primary?: string; uniwind?: string } = {}
+
+function Probe() {
+	const name = useThemeName()
+	const theme = useTheme()
+	const { theme: uniwindTheme } = useUniwind()
+	seen = { name, primary: theme.primary, uniwind: uniwindTheme }
+	return null
+}
+
+describe('theme provider', () => {
+	it('resolves the persisted settings and drives the Uniwind theme', async () => {
+		setThemeSettingsSource({
+			useThemeSetting: () => ['oled'],
+			useColorPresetSetting: () => ['ocean'],
+		})
+		await render(
+			<ThemeProvider>
+				<Probe />
+			</ThemeProvider>,
+		)
+		await waitFor(() => expect(seen.uniwind).toBe('ocean_oled'))
+		expect(seen.name).toBe('ocean_oled')
+		expect(seen.primary).toBe(themes.ocean_oled.primary)
+	})
+})
+
+describe('primitives', () => {
+	it('lays out text, icons, buttons, icon buttons and the spinner', async () => {
+		setThemeSettingsSource({
+			useThemeSetting: () => ['dark'],
+			useColorPresetSetting: () => ['haze'],
+		})
+		const frames: Record<string, ViewRef | null> = {}
+		const track = (name: string) => (node: ViewRef | null) => {
+			frames[name] = node
+		}
+		await render(
+			<ThemeProvider>
+				<View layout={{ alignSelf: 'flex-start' }} ref={track('text')}>
+					<JText fontWeight='6' color='primary'>
+						Label
+					</JText>
+				</View>
+				<View layout={{ alignSelf: 'flex-start' }} ref={track('icon')}>
+					<Icon name='heart' color='danger' size='5' />
+				</View>
+				<View layout={{ alignSelf: 'flex-start' }} ref={track('button')}>
+					<Button>Press</Button>
+				</View>
+				<View layout={{ alignSelf: 'flex-start' }} ref={track('iconButton')}>
+					<IconButton name='heart' size='4' circular onPress={() => {}} />
+				</View>
+				<View layout={{ alignSelf: 'flex-start' }} ref={track('spinner')}>
+					<Spinner />
+				</View>
+			</ThemeProvider>,
+		)
+		await waitFor(() => expect(frames.button!.getFrame().height).toBeCloseTo(38, 0))
+		expect(frames.text!.getFrame().height).toBeGreaterThan(0)
+		expect(frames.icon!.getFrame().width).toBeGreaterThan(15)
+		expect(frames.iconButton!.getFrame().width).toBeCloseTo(44, 0)
+		expect(frames.spinner!.getFrame().width).toBeCloseTo(20, 0)
+	})
+})

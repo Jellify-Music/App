@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "statusbar"],
+	"apple": {
+		"moduleName": "StatusBar"
+	},
+	"android": {
+		"namespace": ["app", "statusbar"],
+		"cxxLibName": "StatusBar"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

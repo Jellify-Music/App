@@ -4,4 +4,6 @@ android/
 ios/
 Modules/*/nitrogen/
 bun.lock
+src/global.css
+src/uniwind-types.d.ts
 patches/
