@@ -36,6 +36,7 @@
 		"lodash": "4.18.1",
 		"nitro-mmkv": "0.3.0",
 		"nitro-ui-cli": "0.3.0",
+		"nitro-ui-clipboard": "0.1.1",
 		"nitro-ui-core": "0.3.0",
 		"nitro-ui-glass": "0.3.0",
 		"nitro-ui-navigation": "0.3.0",

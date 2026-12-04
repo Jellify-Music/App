@@ -2,11 +2,21 @@ import { useMemo, useState } from 'react'
 import { Linking, Platform } from 'nitro-ui-core'
 import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
 import { createBottomTabNavigator, NavigationContainer } from 'nitro-ui-navigation'
-import { Image, TapGestureRecognizer, Text, useColorScheme, View } from 'nitro-ui-renderer'
+import {
+	Image,
+	TapGestureRecognizer,
+	Text,
+	useColorScheme,
+	useSafeAreaInsets,
+	View,
+} from 'nitro-ui-renderer'
 import exploreIcon from './assets/icons/explore.svg'
 import homeIcon from './assets/icons/home.svg'
 import logo from './assets/logo.svg'
 import ErrorBoundary from './components/ErrorBoundary'
+import { ToastHost } from './components/Toast'
+import JellifyToastConfig from './configs/styling/toast'
+import { ThemeProvider, useTheme } from './theme'
 
 const Tab = createBottomTabNavigator()
 // Android and iOS before 26 have no glass, so buttons get a plain background there.
@@ -50,6 +60,13 @@ function ExploreScreen() {
 	)
 }
 
+function Toasts() {
+	const theme = useTheme()
+	const { top } = useSafeAreaInsets()
+	const config = useMemo(() => JellifyToastConfig(theme), [theme])
+	return <ToastHost topOffset={top} config={config} />
+}
+
 export function App() {
 	const [reloader, setReloader] = useState(0)
 
@@ -57,30 +74,33 @@ export function App() {
 
 	return (
 		<ErrorBoundary reloader={reloader} onRetry={handleRetry}>
-			<NavigationContainer>
-				<Tab.Navigator>
-					<Tab.Screen
-						name='Home'
-						component={HomeScreen}
-						options={{
-							tabBarIcon: Platform.select({
-								ios: { sfSymbol: 'house' },
-								android: homeIcon,
-							}),
-						}}
-					/>
-					<Tab.Screen
-						name='Explore'
-						component={ExploreScreen}
-						options={{
-							tabBarIcon: Platform.select({
-								ios: { sfSymbol: 'safari' },
-								android: exploreIcon,
-							}),
-						}}
-					/>
-				</Tab.Navigator>
-			</NavigationContainer>
+			<ThemeProvider>
+				<NavigationContainer>
+					<Tab.Navigator>
+						<Tab.Screen
+							name='Home'
+							component={HomeScreen}
+							options={{
+								tabBarIcon: Platform.select({
+									ios: { sfSymbol: 'house' },
+									android: homeIcon,
+								}),
+							}}
+						/>
+						<Tab.Screen
+							name='Explore'
+							component={ExploreScreen}
+							options={{
+								tabBarIcon: Platform.select({
+									ios: { sfSymbol: 'safari' },
+									android: exploreIcon,
+								}),
+							}}
+						/>
+					</Tab.Navigator>
+				</NavigationContainer>
+				<Toasts />
+			</ThemeProvider>
 		</ErrorBoundary>
 	)
 }

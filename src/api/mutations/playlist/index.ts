@@ -1,9 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
+import Toast from '../../../components/Toast/toast-ref'
 import {
 	navigationRef,
 	refreshAndroidAutoLibrary,
 	refreshCarPlayLibrary,
-	showToast,
 	useLibraryStackNavigation,
 } from './stand-ins'
 import {
@@ -56,7 +56,7 @@ export const useAddPlaylist = () => {
 			refreshCarPlayLibrary('playlists')
 			applyHapticFeedback('success')
 
-			showToast({
+			Toast.show({
 				text1: i18n.t('playlist.created'),
 				text2: i18n.t('playlist.createdMessage', { name }),
 				type: 'success',
