@@ -1,7 +1,7 @@
 import { useCurrentIndex, usePlayQueue } from '../../stores/player/queue'
 import { TrackItem } from 'react-native-nitro-player'
 import { ListRenderItemInfo, Platform } from 'react-native'
-import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DraxList, DraxProvider, SortableReorderEvent } from 'react-native-drax'
 import QueuedTrack from './components/track'
 import { itemDraxViewProps } from '../../configs/styling/drax'
@@ -11,13 +11,12 @@ import { View } from 'tamagui'
 import QueueListHeader from './components/header'
 import { ITEM_ROW_HEIGHT } from '../../configs/styling/dimensions'
 import { usePlayerContext } from '../../providers/Player'
-import { Freeze } from 'react-freeze'
 import reorderQueue from '../../player/queuing/reorder'
 
 export default function Queue(): React.JSX.Element {
-	const { height } = useSafeAreaFrame()
-
 	const { bottom } = useSafeAreaInsets()
+
+	const { pageHeight } = usePlayerContext()
 
 	const queue = usePlayQueue()
 
@@ -41,39 +40,36 @@ export default function Queue(): React.JSX.Element {
 	 *
 	 * @see https://legendapp.com/open-source/list/v3/api/#drawdistance
 	 */
-	const drawDistance = Platform.OS === 'android' ? undefined : height
-
-	const { freezeQueue } = usePlayerContext()
+	const drawDistance = Platform.OS === 'android' ? undefined : pageHeight
 
 	return (
-		<View flex={1} backgroundColor='background'>
+		<View backgroundColor='background' collapsable={false} height={pageHeight}>
 			<QueueListHeader />
 
-			<Freeze freeze={freezeQueue}>
-				<DraxProvider>
-					<DraxList<TrackItem>
-						animationConfig={'spring'}
-						contentInsetAdjustmentBehavior={'scrollableAxes'}
-						component={LegendList}
-						contentContainerStyle={{
-							paddingBottom: bottom,
-						}}
-						extraData={currentIndex}
-						data={queue}
-						keyExtractor={keyExtractor}
-						renderItem={renderItem}
-						onReorder={onReorder}
-						initialScrollIndex={currentIndex}
-						initialScrollOffset={ITEM_ROW_HEIGHT}
-						itemDraxViewProps={itemDraxViewProps}
-						lockToMainAxis
-						itemExiting={FadeOut.springify()}
-						estimatedItemSize={ITEM_ROW_HEIGHT}
-						drawDistance={drawDistance}
-						recycleItems
-					/>
-				</DraxProvider>
-			</Freeze>
+			<DraxProvider>
+				<DraxList<TrackItem>
+					animationConfig={'spring'}
+					contentInsetAdjustmentBehavior={'scrollableAxes'}
+					component={LegendList}
+					contentContainerStyle={{
+						paddingBottom: bottom,
+					}}
+					extraData={currentIndex}
+					data={queue}
+					keyExtractor={keyExtractor}
+					renderItem={renderItem}
+					onReorder={onReorder}
+					initialScrollIndex={currentIndex}
+					initialScrollOffset={ITEM_ROW_HEIGHT}
+					itemDraxViewProps={itemDraxViewProps}
+					lockToMainAxis
+					itemExiting={FadeOut.springify()}
+					estimatedItemSize={ITEM_ROW_HEIGHT}
+					drawDistance={drawDistance}
+					recycleItems
+					nestedScrollEnabled
+				/>
+			</DraxProvider>
 		</View>
 	)
 }

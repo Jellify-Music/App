@@ -125,7 +125,7 @@ PODS:
     - SSZipArchive
     - Yoga
   - NitroOtaBundleManager (0.14.1)
-  - NitroPlayer (1.11.0):
+  - NitroPlayer (1.11.1):
     - google-cast-sdk (~> 4.8)
     - hermes-engine
     - NitroModules
@@ -2390,7 +2390,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - RNSentry (8.36.0):
+  - RNSentry (8.37.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2539,6 +2539,53 @@ PODS:
     - ReactNativeDependencies
   - SSZipArchive (2.4.3)
   - SwiftUIIntrospect (1.3.0)
+  - Teleport (1.3.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Teleport/common (= 1.3.0)
+    - Yoga
+  - Teleport/common (1.3.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - Yoga (0.0.0):
     - React-Core-prebuilt
 
@@ -2654,6 +2701,7 @@ DEPENDENCIES:
   - RNSVG (from `../node_modules/react-native-svg`)
   - RNWorklets (from `../node_modules/react-native-worklets`)
   - SocketRocket (from `build/rndeps-facades/SocketRocket`)
+  - Teleport (from `../node_modules/react-native-teleport`)
   - Yoga (from `build/rncore-facades/Yoga`)
 
 SPEC REPOS:
@@ -2890,6 +2938,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-worklets"
   SocketRocket:
     :path: build/rndeps-facades/SocketRocket
+  Teleport:
+    :path: "../node_modules/react-native-teleport"
   Yoga:
     :path: build/rncore-facades/Yoga
 
@@ -2912,7 +2962,7 @@ SPEC CHECKSUMS:
   NitroModules: f1a11047ebbb0202a7d0033d6e99ad0527d34b00
   NitroOta: 69d600c03b82cb15bab1b9e7a110de60071db2e8
   NitroOtaBundleManager: 69b9999f64febbf2470c62bd76c90993daa75929
-  NitroPlayer: 24bf732203d57ab63b436366dfe4eff11b1ccd5a
+  NitroPlayer: 2ade138a77931145564a195dee0b27aa03f36835
   NitroSuperconfig: c58fbdb4a975776d2e2a0be596763d5a7513153f
   Pulsar: f6701d83d2995ffc8af1618fd1470946c4913143
   PulsarHaptics: 62d13e9ef63535263f110a925e587d5d027dc683
@@ -3007,12 +3057,13 @@ SPEC CHECKSUMS:
   RNGestureHandler: 3eb406a87932ac20e2909d36728129821fafbcdb
   RNReanimated: 24e07521c09de9e5d93c1d30cbfdaf89f8f2fc47
   RNScreens: f15a5bda1ddeff8575b8ce41d83885b67129f84b
-  RNSentry: 7aa85ebf9042598991be88de42fafb53795f2d51
+  RNSentry: 945693ee2453e0b469172fc6eb0db85a7aa30c60
   RNSVG: 0851af4352d2e692b44aada9dd7a1d361c18fcfc
   RNWorklets: 2beaf608a368e5894d578ac8c4e3c2b0c9b77e08
   SocketRocket: 37aec555668fb852ec12e3c0de59a86ca58f0871
   SSZipArchive: fe6a26b2a54d5a0890f2567b5cc6de5caa600aef
   SwiftUIIntrospect: fee9aa07293ee280373a591e1824e8ddc869ba5d
+  Teleport: 37f8a43d401bf4b6aeac215a046047e2d4e6cbef
   Yoga: d1c536142c5ff8ec8cd856ab2a7c227a1d875c8e
 
 PODFILE CHECKSUM: 6229ae557b2428f07e5b6715f3f2112325a9cede

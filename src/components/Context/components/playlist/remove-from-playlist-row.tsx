@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { removeFromPlaylist } from '../../../../api/mutations/playlist/utils/playlists'
 import { useApi } from '../../../../stores/auth'
-import navigationRef from '../../../../screens/navigation'
+import { closeContextSheet } from '../../../../stores/context'
 import { applyHapticFeedback } from '../../../../utils/haptics'
 import { invalidatePlaylistTracks } from '../../../../api/queries/playlist/cache'
 import { RemoveFromPlaylistRowProps } from './types'
@@ -29,7 +29,7 @@ export default function RemoveFromPlaylistRow({
 		onSuccess: () => {
 			applyHapticFeedback('success')
 			invalidatePlaylistTracks(playlist)
-			navigationRef.goBack()
+			closeContextSheet()
 		},
 		onError: (error) => {
 			handleError(error, LoggingContext.Playlist, 'removeFromPlaylist')

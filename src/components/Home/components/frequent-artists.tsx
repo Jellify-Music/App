@@ -7,18 +7,17 @@ import { H4, XStack } from 'tamagui'
 import Icon from '../../Global/components/icon'
 import { useNavigation } from '@react-navigation/native'
 import HomeStackParamList from '../../../screens/Home/types'
-import { RootStackParamList } from '../../../screens/types'
 import { useFrequentlyPlayedArtists } from '../../../api/queries/frequents'
 import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { pickFirstGenre } from '../../../utils/formatting/genres'
 import AnimatedRow from '../../Global/utils/Animated/row'
 import { LegendListRenderItemProps } from '@legendapp/list/react-native'
+import { openContextSheet } from '../../../stores/context'
 
 export default function FrequentArtists(): React.JSX.Element {
 	const { t } = useTranslation()
 
 	const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>()
-	const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
 
 	const frequentArtistsInfiniteQuery = useFrequentlyPlayedArtists()
 
@@ -33,7 +32,7 @@ export default function FrequentArtists(): React.JSX.Element {
 				})
 			}}
 			onLongPress={() => {
-				rootNavigation.navigate('Context', {
+				openContextSheet({
 					item: artist,
 					navigation,
 				})

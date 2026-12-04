@@ -1,5 +1,5 @@
 import { BaseItemDto, BaseItemKind, MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
-import { YGroup } from 'tamagui'
+import { ScrollView, Sheet, View } from 'tamagui'
 import { StackNavigation } from '../../screens/types'
 import { useEffect } from 'react'
 import { useAlbum, useAlbumDiscs } from '../../api/queries/album'
@@ -16,6 +16,8 @@ import StatsMenuRow from './components/stats'
 import ViewInstantMixMenuRow from './components/instant-mix'
 import ViewAlbumMenuRow from './components/album'
 import ArtistMenuRows from './components/artist'
+import ModalHeader from '../Global/components/modal-header'
+import { closeContextSheet, useContextSheet } from '../../stores/context'
 
 interface ContextProps {
 	item: BaseItemDto
@@ -25,7 +27,41 @@ interface ContextProps {
 	stackNavigation?: StackNavigation
 }
 
-export default function ItemContext({
+/**
+ * Context menu sheet. Mounted alongside the player in {@link App}, and opened
+ * via {@link openContextSheet}.
+ */
+export default function ContextSheet(): React.JSX.Element {
+	const context = useContextSheet()
+
+	return (
+		<Sheet
+			open={!!context}
+			snapPointsMode='fit'
+			modal
+			dismissOnOverlayPress
+			dismissOnSnapToBottom
+			onOpenChange={(open: boolean) => !open && closeContextSheet()}
+			transition='quickLessBouncy'
+		>
+			<Sheet.Overlay transition='medium' opacity='0.5 enter:0 exit:0' />
+			<Sheet.Background backgroundColor='background' />
+			<Sheet.Container>
+				{context && (
+					<ItemContext
+						item={context.item}
+						playlist={context.playlist}
+						stackNavigation={context.navigation}
+						streamingMediaSourceInfo={context.streamingMediaSourceInfo}
+						downloadedMediaSourceInfo={context.downloadedMediaSourceInfo}
+					/>
+				)}
+			</Sheet.Container>
+		</Sheet>
+	)
+}
+
+function ItemContext({
 	item,
 	playlist,
 	streamingMediaSourceInfo,
@@ -77,38 +113,43 @@ export default function ItemContext({
 	}, [item?.Id])
 
 	return (
-		<YGroup gap='2' marginBottom={bottom}>
-			<FavoriteContextMenuRow item={item} />
+		<View>
+			<ModalHeader item={item} />
+			<ScrollView gap='2' paddingBottom={bottom} alwaysBounceVertical={false}>
+				<FavoriteContextMenuRow item={item} />
 
-			{hasTracks && <AddToQueueMenuRows tracks={itemTracks} />}
+				{hasTracks && <AddToQueueMenuRows tracks={itemTracks} />}
 
-			{renderAddToPlaylistRow && (
-				<AddToPlaylistRow tracks={itemTracks} source={isAlbum ? item : undefined} />
-			)}
+				{renderAddToPlaylistRow && (
+					<AddToPlaylistRow tracks={itemTracks} source={isAlbum ? item : undefined} />
+				)}
 
-			{renderRemoveFromPlaylistRow && playlist && (
-				<RemoveFromPlaylistRow track={item} playlist={playlist} />
-			)}
+				{renderRemoveFromPlaylistRow && playlist && (
+					<RemoveFromPlaylistRow track={item} playlist={playlist} />
+				)}
 
-			{hasTracks && <DownloadMenuRow items={itemTracks} />}
+				{hasTracks && <DownloadMenuRow items={itemTracks} />}
 
-			{(streamingMediaSourceInfo || downloadedMediaSourceInfo) && (
-				<StatsMenuRow
-					item={item}
-					streamingMediaSourceInfo={streamingMediaSourceInfo}
-					downloadedMediaSourceInfo={downloadedMediaSourceInfo}
-				/>
-			)}
+				{(streamingMediaSourceInfo || downloadedMediaSourceInfo) && (
+					<StatsMenuRow
+						item={item}
+						streamingMediaSourceInfo={streamingMediaSourceInfo}
+						downloadedMediaSourceInfo={downloadedMediaSourceInfo}
+					/>
+				)}
 
-			{renderInstantMixRow && <ViewInstantMixMenuRow item={item} />}
+				{renderInstantMixRow && <ViewInstantMixMenuRow item={item} />}
 
-			{viewAlbum && <ViewAlbumMenuRow album={viewAlbum} stackNavigation={stackNavigation} />}
+				{viewAlbum && (
+					<ViewAlbumMenuRow album={viewAlbum} stackNavigation={stackNavigation} />
+				)}
 
-			{!isPlaylist && (
-				<ArtistMenuRows artistIds={artistIds} stackNavigation={stackNavigation} />
-			)}
+				{!isPlaylist && (
+					<ArtistMenuRows artistIds={artistIds} stackNavigation={stackNavigation} />
+				)}
 
-			{renderDeletePlaylistRow && <DeletePlaylistRow playlist={item} />}
-		</YGroup>
+				{renderDeletePlaylistRow && <DeletePlaylistRow playlist={item} />}
+			</ScrollView>
+		</View>
 	)
 }

@@ -8,13 +8,13 @@ import { YStack, Spinner, SizableText } from 'tamagui'
 import ItemCard from '../Global/components/Card'
 import { useSimilarItems } from '../../api/queries/suggestions'
 import HorizontalCardList from '../Global/components/horizontal-list'
-import navigationRef from '../../screens/navigation'
 import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated'
 import ItemRow from '../Global/components/item-row'
 import { formatArtistNames } from '../../utils/formatting/artist-names'
 import { Freeze } from 'react-freeze'
 import List from '../Global/components/Lists/utils'
 import { useTranslation } from 'react-i18next'
+import { openContextSheet } from '../../stores/context'
 
 export default function AlbumTrackListFooter({
 	album,
@@ -55,7 +55,7 @@ export default function AlbumTrackListFooter({
 										})
 									}}
 									onLongPress={() => {
-										navigationRef.navigate('Context', { item: artist })
+										openContextSheet({ item: artist })
 									}}
 								/>
 							)}
@@ -86,7 +86,7 @@ export default function AlbumTrackListFooter({
 										})
 									}}
 									onLongPress={() => {
-										navigationRef.navigate('Context', { item: album })
+										openContextSheet({ item: album })
 									}}
 									captionAlign='left'
 								/>

@@ -1,6 +1,6 @@
 import { SizableText, Square } from 'tamagui'
 import { formatContainerName } from '../../../utils/audio/quality-badge'
-import navigationRef from '../../../screens/navigation'
+import { openAudioSpecsSheet } from '../../../stores/audio-specs'
 import { parseBitrateFromTranscodingUrl } from '../../../utils/audio/transcoding'
 import { BaseItemDto, MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
 import { BUTTON_PRESS_STYLES } from '../../../configs/styling/elements'
@@ -32,7 +32,7 @@ export default function QualityBadge({
 			borderRadius='2'
 			{...BUTTON_PRESS_STYLES}
 			onPress={() => {
-				navigationRef.navigate('AudioSpecs', {
+				openAudioSpecsSheet({
 					item,
 					streamingMediaSourceInfo: !isDownloaded ? mediaSourceInfo : undefined,
 					downloadedMediaSourceInfo: isDownloaded ? mediaSourceInfo : undefined,

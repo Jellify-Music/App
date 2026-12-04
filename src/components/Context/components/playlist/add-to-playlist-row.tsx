@@ -1,5 +1,5 @@
-import navigationRef from '../../../../screens/navigation'
-import { StackActions } from '@react-navigation/native'
+import { closeContextSheet } from '../../../../stores/context'
+import { openAddToPlaylistSheet } from '../../../../stores/add-to-playlist'
 import { AddToPlaylistRowProps } from './types'
 import type { ContextMenuRowImageProp } from '../types'
 import ContextMenuRow from '..'
@@ -16,13 +16,8 @@ export default function AddToPlaylistRow({
 	const { t } = useTranslation()
 
 	const onPress = () => {
-		navigationRef.goBack()
-		navigationRef.dispatch(
-			StackActions.push('AddToPlaylist', {
-				tracks,
-				source,
-			}),
-		)
+		closeContextSheet()
+		openAddToPlaylistSheet({ tracks, source })
 	}
 
 	return (

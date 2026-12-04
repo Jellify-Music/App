@@ -1,34 +1,25 @@
 import React from 'react'
+import { PlayerProvider, usePlayerContext } from '../../providers/Player'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { YStack, ZStack, View } from 'tamagui'
+import { YStack, ZStack } from 'tamagui'
 import Scrubber from './components/scrubber'
 import Controls from './components/controls'
 import Footer from './components/footer'
-import BlurredBackground, { BlurOverlay } from './components/blurred-background'
 import PlayerContent from './components/content'
 import SongInfo from './components/song-info'
 import { usePerformanceMonitor } from '../../hooks/use-performance-monitor'
 import { useCurrentTrack } from '../../stores/player/queue'
 import Queue from '../Queue'
-import { Platform, StyleSheet } from 'react-native'
-import { PlayerProvider } from '../../providers/Player'
 import PlayerHeading from './components/heading'
+import BlurredBackground from './components/blurred-background'
 
 export default function PlayerScreen(): React.JSX.Element {
 	return (
-		<ZStack position='absolute' inset={0}>
-			<BlurredBackground />
+		<PlayerProvider>
+			<Player />
 
-			<PlayerProvider>
-				<View collapsable={false} style={styles.pagerView}>
-					<Player />
-				</View>
-
-				<View collapsable={false} style={styles.pagerView}>
-					<Queue />
-				</View>
-			</PlayerProvider>
-		</ZStack>
+			<Queue />
+		</PlayerProvider>
 	)
 }
 
@@ -37,26 +28,15 @@ export function Player(): React.JSX.Element {
 
 	const nowPlaying = useCurrentTrack()
 
-	const { top, bottom } = useSafeAreaInsets()
+	const { bottom, top } = useSafeAreaInsets()
 
-	/**
-	 * The padding to apply at the top of the player content, accounting for the safe area on Android devices.
-	 *
-	 * iOS doesn't need this due to being displayed in a modal underneath the safe area.
-	 */
-	const paddingTop = Platform.OS === 'android' ? top : undefined
+	const { pageHeight } = usePlayerContext()
 
 	return nowPlaying ? (
-		<ZStack position='absolute' inset={0}>
-			<BlurOverlay />
+		<ZStack justifyContent='center' paddingTop={top} paddingBottom={bottom} height={pageHeight}>
+			<BlurredBackground pageHeight={pageHeight} />
 
-			<YStack
-				flex={1}
-				justifyContent='center'
-				paddingTop={paddingTop}
-				marginTop='3'
-				marginBottom={bottom}
-			>
+			<YStack flex={1}>
 				<PlayerHeading />
 
 				{/* flexGrow 1 */}
@@ -74,10 +54,3 @@ export function Player(): React.JSX.Element {
 		<></>
 	)
 }
-
-const styles = StyleSheet.create({
-	pagerView: {
-		height: '100%',
-		width: '100%',
-	},
-})

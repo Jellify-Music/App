@@ -1,21 +1,17 @@
-import { createContext, ReactNode, use, useRef, useState } from 'react'
-import { NativeSyntheticEvent, StyleSheet } from 'react-native'
-import PagerView from 'react-native-pager-view'
+import usePlayerStore from '../../stores/player'
+import { createContext, ReactNode, RefObject, use, useRef, useState } from 'react'
+import { ScrollViewRef, Sheet, TamaguiElement } from 'tamagui'
 
 interface PlayerContext {
-	activePage: number
-	freezeQueue: boolean
-	setPage: (page: number) => void
-	displayLyrics: boolean
-	setDisplayLyrics: (display: boolean) => void
+	sheetContainerRef: RefObject<TamaguiElement | null>
+	scrollViewRef: RefObject<ScrollViewRef | null>
+	pageHeight: number
 }
 
 const PlayerContext = createContext<PlayerContext>({
-	activePage: 0,
-	freezeQueue: true,
-	setPage: (page) => {},
-	displayLyrics: false,
-	setDisplayLyrics: (display) => {},
+	sheetContainerRef: { current: null },
+	scrollViewRef: { current: null },
+	pageHeight: 0,
 })
 
 interface PlayerProviderProps {
@@ -23,85 +19,53 @@ interface PlayerProviderProps {
 }
 
 export const PlayerProvider = ({ children }: PlayerProviderProps) => {
-	const [activePage, setActivePage] = useState<number>(0)
+	const sheetContainerRef = useRef<TamaguiElement>(null)
+	const scrollViewRef = useRef<ScrollViewRef>(null)
 
-	const [offset, setOffset] = useState<number>(0.0)
+	const [pageHeight, setPageHeight] = useState(0)
 
-	const ref = useRef<PagerView>(null)
-
-	const [displayLyrics, setDisplayLyrics] = useState<boolean>(false)
-
-	/**
-	 * Sets the page of the {@link PagerView}.
-	 *
-	 * For iOS, a shim is required and implemented here
-	 *
-	 * On Android, business as usual
-	 *
-	 * @see https://github.com/callstack/react-native-pager-view#known-issues
-	 */
-	const setPage = (page: number) => {
-		setActivePage(page)
-		requestAnimationFrame(() => ref.current?.setPage(page))
+	const onScrollViewLayout = (height: number) => {
+		setPageHeight(height)
 	}
-
-	const onPageSelected = (
-		e: NativeSyntheticEvent<
-			Readonly<{
-				position: number
-			}>
-		>,
-	) => {
-		setActivePage(e.nativeEvent.position)
-	}
-
-	const onPageScroll = (
-		e: NativeSyntheticEvent<
-			Readonly<{
-				position: number
-				offset: number
-			}>
-		>,
-	) => {
-		console.debug(
-			`Player Pager Page Scroll: position [${e.nativeEvent.position}] offset [${e.nativeEvent.offset}]`,
-		)
-		setOffset(e.nativeEvent.offset)
-		setActivePage(e.nativeEvent.position)
-	}
-
-	const freezeQueue = (activePage == 0 && offset < 0.05) || (activePage == 1 && offset > 0.75)
 
 	const value: PlayerContext = {
-		activePage,
-		freezeQueue,
-		setPage,
-		displayLyrics,
-		setDisplayLyrics,
+		sheetContainerRef,
+		scrollViewRef,
+		pageHeight,
 	}
 
+	const { isPlayerOpen } = usePlayerStore()
+
+	// The modal Sheet is portaled to the root host on native, which does not carry
+	// React context across, so the provider must live inside Sheet.Container.
 	return (
-		<PlayerContext value={value}>
-			<PagerView
-				orientation={'vertical'}
-				ref={ref}
-				scrollEnabled
-				style={styles.pager}
-				onPageSelected={onPageSelected}
-				onPageScroll={onPageScroll}
-				overScrollMode={'never'}
-				overdrag={false}
-			>
-				{children}
-			</PagerView>
-		</PlayerContext>
+		<Sheet
+			open={isPlayerOpen}
+			snapPoints={[100]}
+			modal
+			dismissOnOverlayPress
+			dismissOnSnapToBottom
+			onOpenChange={() => usePlayerStore.setState({ isPlayerOpen: false })}
+			transition='quickLessBouncy'
+		>
+			<Sheet.Overlay transition='medium' opacity='0.5 enter:0 exit:0' />
+			<Sheet.Container ref={sheetContainerRef}>
+				<PlayerContext value={value}>
+					<Sheet.ScrollView
+						ref={scrollViewRef}
+						flex={1}
+						overScrollMode='never'
+						showsVerticalScrollIndicator={false}
+						pagingEnabled
+						onLayout={(event) => onScrollViewLayout(event.nativeEvent.layout.height)}
+						padding={0}
+					>
+						{children}
+					</Sheet.ScrollView>
+				</PlayerContext>
+			</Sheet.Container>
+		</Sheet>
 	)
 }
 
 export const usePlayerContext = () => use(PlayerContext)
-
-const styles = StyleSheet.create({
-	pager: {
-		flex: 1,
-	},
-})

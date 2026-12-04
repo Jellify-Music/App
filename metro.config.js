@@ -1,4 +1,6 @@
 // Learn more https://docs.expo.io/guides/customizing-metro
+const path = require('path')
+
 const { wrapWithReanimatedMetroConfig } = require('react-native-reanimated/metro-config')
 
 const { withSentryConfig } = require('@sentry/react-native/metro')
@@ -20,6 +22,6 @@ config.transformer.babelTransformerPath =
 config.resolver.assetExts = config.resolver.assetExts.filter((ext) => ext !== 'svg')
 config.resolver.sourceExts.push('svg')
 
-config.watchFolders = ['src']
+config.watchFolders = [path.resolve(__dirname, 'src')]
 
 module.exports = withSentryConfig(wrapWithReanimatedMetroConfig(config))

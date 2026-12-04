@@ -7,7 +7,6 @@ import { QueuingType } from '../../../../enums/queuing-type'
 import { Queue } from '../../../../services/types/queue-item'
 import { networkStatusTypes } from '../../../Network/internetConnectionWatcher'
 import { useNetworkStatus } from '../../../../stores/network'
-import navigationRef from '../../../../screens/navigation'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BaseStackParamList } from '../../../../screens/types'
 import SwipeableRow from '../SwipeableRow'
@@ -16,12 +15,13 @@ import { buildSwipeConfig } from '../../utils/swipe-actions'
 import { useIsFavorite } from '../../../../api/queries/user-data'
 import { useCurrentTrackId } from '../../../../stores/player/queue'
 import { useAddFavorite, useRemoveFavorite } from '../../../../api/mutations/favorite'
-import { StackActions } from '@react-navigation/native'
 import { useHideRunTimesSetting } from '../../../../stores/settings/app'
 import TrackRowContent from './content'
 import { useIsDownloaded } from '../../../../hooks/downloads'
 import { addToQueue, loadNewQueue } from '../../../../player/queuing'
 import { useTranslation } from 'react-i18next'
+import { openContextSheet } from '../../../../stores/context'
+import { openAddToPlaylistSheet } from '../../../../stores/add-to-playlist'
 
 export interface TrackProps {
 	track: BaseItemDto
@@ -102,7 +102,7 @@ export default function Track({
 		if (onLongPress) {
 			onLongPress()
 		} else {
-			navigationRef.navigate('Context', {
+			openContextSheet({
 				item: track,
 				navigation,
 				...(playlist && { playlist }),
@@ -111,7 +111,7 @@ export default function Track({
 	}
 
 	const handleIconPress = () => {
-		navigationRef.navigate('Context', {
+		openContextSheet({
 			item: track,
 			navigation,
 			...(playlist && { playlist }),
@@ -160,7 +160,7 @@ export default function Track({
 		},
 		addToPlaylist: () => {
 			console.info('Running add to playlist swipe handler')
-			navigationRef.dispatch(StackActions.push('AddToPlaylist', { tracks: [track] }))
+			openAddToPlaylistSheet({ tracks: [track] })
 		},
 		playNext: async () => {
 			console.info('Running play next swipe action')

@@ -1,4 +1,3 @@
-import navigationRef from '../../../screens/navigation'
 import { formatArtistNames } from '../../../utils/formatting/artist-names'
 import ItemCard from '../../Global/components/Card'
 import HorizontalCardList from '../../Global/components/horizontal-list'
@@ -10,6 +9,7 @@ import DiscoverStackParamList, { DiscoverAlbumScreenType } from '../../../screen
 import { useDiscoverAlbums } from '../../../api/queries/suggestions'
 import AnimatedRow from '../../Global/utils/Animated/row'
 import { useTranslation } from 'react-i18next'
+import { openContextSheet } from '../../../stores/context'
 
 export default function SuggestedAlbums() {
 	const { t } = useTranslation()
@@ -51,7 +51,7 @@ export default function SuggestedAlbums() {
 							})
 						}}
 						onLongPress={() =>
-							navigationRef.navigate('Context', {
+							openContextSheet({
 								item,
 								navigation,
 							})

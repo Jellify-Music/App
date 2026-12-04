@@ -5,10 +5,8 @@ import { QueuingType } from '../../../enums/queuing-type'
 import { RunTimeTicks } from '../utils/time-codes'
 import FavoriteIcon from './favorite-icon'
 import navigationRef from '../../../screens/navigation'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { BaseStackParamList } from '../../../screens/types'
 import warmItemContext from '../../../utils/fetching/item-context'
-import { RouteProp, useNavigation, useRoute } from '@react-navigation/native'
+import { StackActions } from '@react-navigation/native'
 import React from 'react'
 import type { EventHandler } from '../../../types/Events'
 import { LayoutChangeEvent } from 'react-native'
@@ -30,6 +28,8 @@ import { Queue } from '../../../services/types/queue-item'
 import { formatArtistName } from '../../../utils/formatting/artist-names'
 import { addToQueue, loadNewQueue } from '../../../player/queuing'
 import { useTranslation } from 'react-i18next'
+import { openContextSheet } from '../../../stores/context'
+import { openAddToPlaylistSheet } from '../../../stores/add-to-playlist'
 
 interface ItemRowProps {
 	item: BaseItemDto
@@ -49,7 +49,6 @@ interface ItemRowProps {
  *
  * @param item - The item to display.
  * @param queueName - The name of the queue. Referenced in the {@link useLoadNewQueue} hook.
- * @param navigation - The navigation object.
  * @returns
  */
 function ItemRow({
@@ -64,8 +63,6 @@ function ItemRow({
 	const { t } = useTranslation()
 
 	const artworkAreaWidth = useSharedValue(0)
-
-	const navigation = useNavigation<NativeStackNavigationProp<BaseStackParamList>>()
 
 	const { mutate: addFavorite } = useAddFavorite()
 	const { mutate: removeFavorite } = useRemoveFavorite()
@@ -82,11 +79,7 @@ function ItemRow({
 	 */
 	const onLongPressCallback = async () => {
 		if (onLongPress) await onLongPress()
-		else
-			navigationRef.navigate('Context', {
-				item,
-				navigation,
-			})
+		else openContextSheet({ item })
 	}
 
 	/**
@@ -111,17 +104,19 @@ function ItemRow({
 					break
 				}
 				case BaseItemKind.MusicArtist: {
-					navigation?.navigate('Artist', { artist: item })
+					navigationRef.dispatch(StackActions.push('Artist', { artist: item }))
 					break
 				}
 
 				case BaseItemKind.MusicAlbum: {
-					navigation?.navigate('Album', { album: item })
+					navigationRef.dispatch(StackActions.push('Album', { album: item }))
 					break
 				}
 
 				case BaseItemKind.Playlist: {
-					navigation?.navigate('Playlist', { playlist: item, canEdit: true })
+					navigationRef.dispatch(
+						StackActions.push('Playlist', { playlist: item, canEdit: true }),
+					)
 					break
 				}
 				default: {
@@ -147,7 +142,7 @@ function ItemRow({
 				queuingType: QueuingType.PlayLater,
 			}),
 		toggleFavorite: () => (isFavorite ? removeFavorite({ item }) : addFavorite({ item })),
-		addToPlaylist: () => navigationRef.navigate('AddToPlaylist', { tracks: [item] }),
+		addToPlaylist: () => openAddToPlaylistSheet({ tracks: [item] }),
 		playNext: async () =>
 			await addToQueue({
 				tracks: [item],
@@ -257,14 +252,15 @@ function ItemRowDetails({
 }): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const route = useRoute<RouteProp<BaseStackParamList>>()
+	// Not useRoute: rows also render in sheets outside of a navigator
+	const routeName = navigationRef.getCurrentRoute()?.name ?? ''
 
 	const shouldRenderArtistName =
 		item.Type === BaseItemKind.Audio ||
-		(item.Type === BaseItemKind.MusicAlbum && !route.name.includes('Artist'))
+		(item.Type === BaseItemKind.MusicAlbum && !routeName.includes('Artist'))
 
 	const shouldRenderProductionYear =
-		item.Type === BaseItemKind.MusicAlbum && route.name.includes('Artist')
+		item.Type === BaseItemKind.MusicAlbum && routeName.includes('Artist')
 
 	const shouldRenderGenres =
 		item.Type === BaseItemKind.Playlist || item.Type === BaseItemKind.MusicArtist

@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next'
 import React from 'react'
 import { H4, XStack } from 'tamagui'
 import ItemCard from '../../Global/components/Card'
-import { RootStackParamList } from '../../../screens/types'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import HorizontalCardList from '../../../components/Global/components/horizontal-list'
 import Icon from '../../Global/components/icon'
@@ -13,12 +12,12 @@ import { BaseItemDto, BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
 import AnimatedRow from '../../Global/utils/Animated/row'
 import { loadNewQueue } from '../../../player/queuing'
 import { LegendListRenderItemProps } from '@legendapp/list/react-native'
+import { openContextSheet } from '../../../stores/context'
 
 export default function RecentlyPlayed(): React.JSX.Element {
 	const { t } = useTranslation()
 
 	const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>()
-	const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
 
 	const tracksInfiniteQuery = useRecentlyPlayedTracks()
 
@@ -48,7 +47,7 @@ export default function RecentlyPlayed(): React.JSX.Element {
 			item={item}
 			onPress={() => handleItemPress(item, index)}
 			onLongPress={() => {
-				rootNavigation.navigate('Context', {
+				openContextSheet({
 					item,
 					navigation,
 				})

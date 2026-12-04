@@ -1,16 +1,19 @@
 import { Paragraph, Spacer, Square, XStack, YStack } from 'tamagui'
-import { Platform, StyleSheet } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { usePlayerContext } from '../../../providers/Player'
 import Icon from '../../Global/components/icon'
 import { ITEM_ROW_HEIGHT } from '../../../configs/styling/dimensions'
 import { useTranslation } from 'react-i18next'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 export default function QueueListHeader() {
 	const { t } = useTranslation()
 
-	const { setPage } = usePlayerContext()
+	const { top } = useSafeAreaInsets()
 
-	const onPressUpIcon = () => setPage(0)
+	const { scrollViewRef } = usePlayerContext()
+
+	const onPressUpIcon = () => scrollViewRef.current?.scrollTo({ y: 0 })
 
 	return (
 		<XStack
@@ -21,18 +24,15 @@ export default function QueueListHeader() {
 			borderColor='borderColor'
 			backgroundColor='background'
 			height={ITEM_ROW_HEIGHT}
+			marginTop={top}
 		>
-			{Platform.OS === 'android' ? (
-				<Icon
-					width={24}
-					size='7'
-					name='chevron-up'
-					style={styles.icon}
-					onPress={onPressUpIcon}
-				/>
-			) : (
-				<Spacer width={24} />
-			)}
+			<Icon
+				width={24}
+				size='7'
+				name='chevron-up'
+				style={styles.icon}
+				onPress={onPressUpIcon}
+			/>
 
 			<YStack justifyContent='space-evenly' alignContent='center' flex={1} paddingTop='2'>
 				<Square

@@ -5,13 +5,13 @@ import ItemCard from '../../Global/components/Card'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useNavigation } from '@react-navigation/native'
 import DiscoverStackParamList from '../../../screens/Discover/types'
-import navigationRef from '../../../screens/navigation'
 import { pickFirstGenre } from '../../../utils/formatting/genres'
 import { useDiscoverArtists } from '../../../api/queries/suggestions'
 import AnimatedRow from '../../Global/utils/Animated/row'
 import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { LegendListRenderItemProps } from '@legendapp/list/react-native'
 import { useTranslation } from 'react-i18next'
+import { openContextSheet } from '../../../stores/context'
 
 export default function SuggestedArtists(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -35,7 +35,7 @@ export default function SuggestedArtists(): React.JSX.Element {
 				})
 			}}
 			onLongPress={() =>
-				navigationRef.navigate('Context', {
+				openContextSheet({
 					item,
 					navigation,
 				})

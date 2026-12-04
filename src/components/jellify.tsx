@@ -12,6 +12,11 @@ import {
 	useThemeSetting,
 } from '../stores/settings/app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import PlayerScreen from './Player'
+import MultipleArtistsSheet from './Context/multiple-artists'
+import ContextSheet from './Context'
+import AddToPlaylistSheet from './AddToPlaylist'
+import AudioSpecsSheet from './AudioSpecs'
 
 /**
  * The main component for the Jellify app. Children are wrapped in the {@link JellifyProvider}
@@ -54,6 +59,11 @@ function App(): React.JSX.Element {
 	return (
 		<StorageProvider>
 			<Root />
+			<PlayerScreen />
+			<MultipleArtistsSheet />
+			<ContextSheet />
+			<AddToPlaylistSheet />
+			<AudioSpecsSheet />
 			<Toast topOffset={top} config={JellifyToastConfig(theme)} />
 		</StorageProvider>
 	)
