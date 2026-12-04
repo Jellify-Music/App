@@ -1,6 +1,7 @@
 name: Harness tests
 
 on:
+    pull_request:
     workflow_dispatch:
         inputs:
             platform:
@@ -14,13 +15,13 @@ on:
                 default: ''
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
     cancel-in-progress: true
 
 jobs:
     android:
         name: Android emulator
-        if: inputs.platform != 'ios'
+        if: github.event_name == 'pull_request' || inputs.platform != 'ios'
         runs-on: [self-hosted, macOS]
         timeout-minutes: 75
         steps:
@@ -56,7 +57,7 @@ jobs:
 
     ios:
         name: iOS simulator
-        if: inputs.platform != 'android'
+        if: github.event_name == 'pull_request' || inputs.platform != 'android'
         runs-on: [self-hosted, macOS]
         timeout-minutes: 75
         steps:
