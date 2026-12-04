@@ -4,7 +4,18 @@ let api: { accessToken: string } | undefined
 let calls: unknown[] = []
 let notify: () => void = () => {}
 
-mock.module('../../../../../stores/auth/utils', () => ({ getApi: () => api }))
+mock.module('app-deviceinfo', () => ({
+	getUniqueIdSync: () => 'device-id-1',
+	getDeviceNameSync: () => 'Test Phone',
+}))
+
+const { default: useJellifyStore } = await import('../../../../../stores/auth')
+
+mock.module('../../../../../stores/auth/utils', () => ({
+	getApi: () => api,
+	getUser: () => useJellifyStore.getState().user,
+	getLibrary: () => useJellifyStore.getState().library,
+}))
 mock.module('@jellyfin/sdk/lib/utils/api', () => ({
 	getSessionApi: () => ({
 		postFullCapabilities: (params: unknown) => {
