@@ -24,6 +24,7 @@
 		"app-androidpermissions": "workspace:*",
 		"app-deviceinfo": "workspace:*",
 		"app-hapticpresets": "workspace:*",
+		"app-netinfo": "workspace:*",
 		"i18next": "27.2.10",
 		"lodash": "4.18.1",
 		"nitro-mmkv": "0.3.0",
