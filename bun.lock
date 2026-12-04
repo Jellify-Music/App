@@ -10,6 +10,7 @@
         "@tanstack/react-query": "5.108.4",
         "@tanstack/react-query-persist-client": "5.108.4",
         "app-alert": "workspace:*",
+        "app-deviceinfo": "workspace:*",
         "app-hapticpresets": "workspace:*",
         "i18next": "27.2.10",
         "lodash": "4.18.1",
@@ -35,6 +36,13 @@
     },
     "Modules/Alert": {
       "name": "app-alert",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
+    "Modules/DeviceInfo": {
+      "name": "app-deviceinfo",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -226,6 +234,8 @@
     "ansi-styles": ["ansi-styles@6.2.3", "", {}, "sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg=="],
 
     "app-alert": ["app-alert@workspace:Modules/Alert"],
+
+    "app-deviceinfo": ["app-deviceinfo@workspace:Modules/DeviceInfo"],
 
     "app-hapticpresets": ["app-hapticpresets@workspace:Modules/HapticPresets"],
 
