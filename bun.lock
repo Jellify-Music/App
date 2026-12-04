@@ -17,6 +17,7 @@
         "app-reducedmotion": "workspace:*",
         "app-spinner": "workspace:*",
         "app-statusbar": "workspace:*",
+        "app-vectorgraphics": "workspace:*",
         "axios": "1.21.1",
         "i18next": "27.2.10",
         "lodash": "4.18.1",
@@ -98,6 +99,14 @@
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
+    "Modules/VectorGraphics": {
+      "name": "app-vectorgraphics",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
       },
     },
   },
@@ -337,6 +346,8 @@
     "app-spinner": ["app-spinner@workspace:Modules/Spinner"],
 
     "app-statusbar": ["app-statusbar@workspace:Modules/StatusBar"],
+
+    "app-vectorgraphics": ["app-vectorgraphics@workspace:Modules/VectorGraphics"],
 
     "asynckit": ["asynckit@0.4.0", "", {}, "sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q=="],
 

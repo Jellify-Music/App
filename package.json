@@ -29,6 +29,7 @@
 		"app-reducedmotion": "workspace:*",
 		"app-spinner": "workspace:*",
 		"app-statusbar": "workspace:*",
+		"app-vectorgraphics": "workspace:*",
 		"axios": "1.21.1",
 		"i18next": "27.2.10",
 		"lodash": "4.18.1",
