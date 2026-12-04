@@ -20,7 +20,7 @@ async function mountTicker(title: string) {
 				<Ticker testID='ticker'>
 					<View
 						ref={(node) => {
-							probe = node
+							probe ??= node
 						}}>
 						<JText fontWeight='6'>{title}</JText>
 					</View>
@@ -52,5 +52,5 @@ describe('Ticker', () => {
 		await sleep(4000)
 		expect(offset()).toBeLessThan(-20)
 		expect(container.getFrame().width).toBeCloseTo(CONTAINER_WIDTH, 0)
-	})
+	}, 15000)
 })

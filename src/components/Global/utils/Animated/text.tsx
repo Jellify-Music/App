@@ -27,6 +27,9 @@ export interface TextTickerProps extends Partial<
 	testID?: string
 }
 
+// Natural text width without a horizontal ScrollView or no-wrap Text: #268
+const UNBOUNDED_WIDTH = 100000
+
 const DRAGGING_STATES = [GestureRecognizerState.Began, GestureRecognizerState.Changed]
 
 export function TextTicker({ children, layout, testID, ...props }: TextTickerProps) {
@@ -130,25 +133,27 @@ export function TextTicker({ children, layout, testID, ...props }: TextTickerPro
 			ref={container}
 			layout={{ flexDirection: 'row', overflow: 'hidden', ...layout }}
 			gestureRecognizers={[pan]}>
-			<View
-				ref={bindText}
-				{...(testID === undefined ? {} : { testID })}
-				layout={{ flexDirection: 'row', flexShrink: 0 }}>
-				{children}
-				{scrolling && !bouncing ? (
-					<DecorativeTextContext.Provider value>
-						<View
-							accessible={false}
-							isUserInteractionEnabled={false}
-							layout={{
-								position: 'absolute',
-								left: controller.textWidth + options.repeatSpacer,
-								flexDirection: 'row',
-							}}>
-							{children}
-						</View>
-					</DecorativeTextContext.Provider>
-				) : null}
+			<View layout={{ flexDirection: 'row', width: UNBOUNDED_WIDTH }}>
+				<View
+					ref={bindText}
+					{...(testID === undefined ? {} : { testID })}
+					layout={{ flexDirection: 'row', flexShrink: 0 }}>
+					{children}
+					{scrolling && !bouncing ? (
+						<DecorativeTextContext.Provider value>
+							<View
+								accessible={false}
+								isUserInteractionEnabled={false}
+								layout={{
+									position: 'absolute',
+									left: controller.textWidth + options.repeatSpacer,
+									flexDirection: 'row',
+								}}>
+								{children}
+							</View>
+						</DecorativeTextContext.Provider>
+					) : null}
+				</View>
 			</View>
 		</View>
 	)
