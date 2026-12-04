@@ -37,12 +37,7 @@ jobs:
               run: bun run format:check
 
             - name: Unit tests
-              run: |
-                  if git ls-files | grep -qE '\.test\.tsx?$'; then
-                    bun test
-                  else
-                    echo "No unit tests yet."
-                  fi
+              run: bun run test
 
     android:
         name: Android build

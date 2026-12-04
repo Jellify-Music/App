@@ -9,7 +9,8 @@ mock.module('app-deviceinfo', () => ({
 const getItems = mock()
 const libraryApi = { getLibraryApi: () => ({ getItems }) }
 mock.module('@jellyfin/sdk/lib/utils/api/library-api', () => libraryApi)
-mock.module('@jellyfin/sdk/lib/utils/api', () => libraryApi)
+const sdkApi = await import('@jellyfin/sdk/lib/utils/api')
+mock.module('@jellyfin/sdk/lib/utils/api', () => ({ ...sdkApi, ...libraryApi }))
 
 const { queryClient } = await import('../../../../client')
 const { default: useJellifyStore } = await import('../../../../../stores/auth')

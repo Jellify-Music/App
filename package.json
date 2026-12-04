@@ -14,7 +14,7 @@
 		"typecheck": "tsc --noEmit",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
-		"test": "bun test"
+		"test": "bun scripts/run-tests.ts"
 	},
 	"dependencies": {
 		"@jellyfin/sdk": "1.0.2",
