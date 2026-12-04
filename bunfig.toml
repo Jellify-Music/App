@@ -1,2 +1,3 @@
 [test]
-preload = ["./jest/setup/i18n.ts"]
+preload = ["./tests/setup.ts", "./jest/setup/i18n.ts"]
+root = "./src"
