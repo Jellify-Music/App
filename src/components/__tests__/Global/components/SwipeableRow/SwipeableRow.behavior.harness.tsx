@@ -16,7 +16,7 @@ async function frameOf(element: React.ReactNode) {
 				ref={(node) => {
 					view = node
 				}}
-				layout={{ width: 300 }}>
+				layout={{ width: 300, flexDirection: 'row' }}>
 				{element}
 			</View>
 		</ThemeProvider>,

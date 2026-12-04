@@ -1,5 +1,6 @@
+import type { ComponentProps } from 'react'
 import { describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
-import { GestureRecognizerState, View, type ViewRef } from 'nitro-ui-renderer'
+import { GestureRecognizerState, View, type ViewRef, type ViewSpec } from 'nitro-ui-renderer'
 import Button from '../../../Global/utils/button'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import { usePressable } from '../../../../theme/pressable'
@@ -21,6 +22,26 @@ async function frameOf(element: React.ReactNode) {
 	return view!.getFrame()
 }
 
+async function renderButton(props: ComponentProps<typeof Button>) {
+	const leaf: { view?: ViewSpec } = {}
+	await render(
+		<ThemeProvider>
+			<View layout={{ alignSelf: 'flex-start' }}>
+				<Button {...props}>
+					<View
+						ref={(node) => {
+							if (node) leaf.view = node
+						}}
+						layout={{ width: 1, height: 1 }}
+					/>
+				</Button>
+			</View>
+		</ThemeProvider>,
+	)
+	await waitFor(() => expect(leaf.view!.parent!.getFrame().width).toBeGreaterThan(0))
+	return leaf.view!.parent!
+}
+
 describe('Button', () => {
 	for (const [size, diameter] of [
 		[undefined, 38],
@@ -28,12 +49,20 @@ describe('Button', () => {
 		['md', 38],
 		['lg', 42],
 	] as const) {
-		it(`renders a circular button at size ${size} with equal dimensions`, async () => {
-			const frame = await frameOf(<Button circular size={size} />)
+		it(`renders a circular button at size ${size} with equal dimensions and a full radius`, async () => {
+			const button = await renderButton({ circular: true, size })
+			const frame = button.getFrame()
+
 			expect(frame.width).toBeCloseTo(diameter, 0)
 			expect(frame.height).toBeCloseTo(diameter, 0)
+			expect(button.cornerRadius).toBeGreaterThanOrEqual(frame.width / 2)
 		})
 	}
+
+	it('preserves the default rounded corners for non-circular buttons', async () => {
+		const button = await renderButton({})
+		expect(button.cornerRadius).toBe(5)
+	})
 
 	it('renders a non-circular button at the default height', async () => {
 		const frame = await frameOf(<Button>Submit</Button>)
