@@ -8,6 +8,11 @@ import {
 	type TabNavigationOptions,
 } from 'nitro-ui-navigation'
 import { View } from 'nitro-ui-renderer'
+import {
+	createMaterialTopTabNavigator as createTopTabNavigator,
+	type MaterialTopTabBarProps,
+	type MaterialTopTabNavigationOptions,
+} from './material-top-tabs'
 
 type ScreenOptions<Options> =
 	Options | ((props: { route: any; navigation: any; theme: ReactNavigation.Theme }) => Options)
@@ -19,7 +24,7 @@ type StaticScreen<Options> = {
 
 type StaticConfig<ParamList extends ParamListBase, Options> = {
 	initialRouteName?: Extract<keyof ParamList, string>
-	screenOptions?: Options
+	screenOptions?: ScreenOptions<Options>
 	screens: { [RouteName in keyof ParamList]: StaticScreen<Options> }
 }
 
@@ -64,6 +69,27 @@ export function createBottomTabNavigator<ParamList extends ParamListBase>(
 		<Tab.Screen key={name} name={name} component={screen} options={options} />
 	))
 	return function StaticTabs() {
+		return (
+			<Tab.Navigator
+				initialRouteName={config.initialRouteName}
+				screenOptions={config.screenOptions}
+				tabBar={config.tabBar}>
+				{screens}
+			</Tab.Navigator>
+		)
+	}
+}
+
+export function createMaterialTopTabNavigator<ParamList extends ParamListBase>(
+	config: StaticConfig<ParamList, MaterialTopTabNavigationOptions> & {
+		tabBar?: (props: MaterialTopTabBarProps) => ReactNode
+	},
+): () => ReactNode {
+	const Tab = createTopTabNavigator<ParamList>()
+	const screens = Object.entries(config.screens).map(([name, { screen, options }]) => (
+		<Tab.Screen key={name} name={name} component={screen} options={options} />
+	))
+	return function StaticMaterialTopTabs() {
 		return (
 			<Tab.Navigator
 				initialRouteName={config.initialRouteName}

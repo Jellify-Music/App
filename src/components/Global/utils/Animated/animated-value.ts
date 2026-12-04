@@ -1,5 +1,5 @@
-import { useRef } from 'react'
-import type { ViewSpec } from 'nitro-ui-renderer'
+import { useCallback, useRef } from 'react'
+import type { ViewRef, ViewSpec } from 'nitro-ui-renderer'
 import { Easing, springParams, type EasingSpec, type SpringConfig } from './easing'
 
 export type Apply = (view: ViewSpec, value: number) => void
@@ -129,4 +129,15 @@ export const useAnimatedValue = (initial: number) => {
 	const ref = useRef<AnimatedValue | null>(null)
 	ref.current ??= new AnimatedValue(initial)
 	return ref.current
+}
+
+export function useBoundRef(value: AnimatedValue, apply: Apply) {
+	const unbind = useRef<(() => void) | undefined>(undefined)
+	return useCallback(
+		(view: ViewRef | null) => {
+			unbind.current?.()
+			unbind.current = view ? value.bind(view, apply) : undefined
+		},
+		[value, apply],
+	)
 }

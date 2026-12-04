@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { View, type ViewRef } from 'nitro-ui-renderer'
+import { View } from 'nitro-ui-renderer'
 import type { EventHandler } from '../../../../types/Events'
 import Icon from '../icon'
 import {
@@ -20,6 +20,7 @@ import {
 	Easing,
 	applyOpacity,
 	applyTranslateX,
+	useBoundRef,
 	type Apply,
 } from '../../utils/Animated'
 import { usePressable } from '../../../../theme/pressable'
@@ -42,17 +43,6 @@ const ACTION_SIZE = 48
 const ICON_SIZE = 34
 const TRAILING_CONTROL_WIDTH = 64
 const FILL = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const
-
-function useBoundRef(value: AnimatedValue, apply: Apply) {
-	const unbind = useRef<(() => void) | undefined>(undefined)
-	return useCallback(
-		(view: ViewRef | null) => {
-			unbind.current?.()
-			unbind.current = view ? value.bind(view, apply) : undefined
-		},
-		[value, apply],
-	)
-}
 
 function QuickActionButton({
 	testID,
