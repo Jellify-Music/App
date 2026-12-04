@@ -17,17 +17,20 @@
 	},
 	"dependencies": {
 		"@jellyfin/sdk": "1.0.2",
+		"i18next": "27.2.10",
 		"nitro-ui-cli": "0.3.0",
 		"nitro-ui-core": "0.3.0",
 		"nitro-ui-glass": "0.3.0",
 		"nitro-ui-navigation": "0.3.0",
 		"nitro-ui-player": "0.1.0",
 		"nitro-ui-renderer": "0.3.0",
-		"react": "19.3.0"
+		"react": "19.3.0",
+		"react-i18next": "18.0.3"
 	},
 	"devDependencies": {
 		"@types/bun": "^1.4.5",
 		"@types/react": "19.3.0",
+		"nitro-ui-harness": "0.3.0",
 		"prettier": "3",
 		"typescript": "7.0.2"
 	},

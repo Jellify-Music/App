@@ -1,0 +1,2 @@
+[test]
+preload = ["./jest/setup/i18n.ts"]
