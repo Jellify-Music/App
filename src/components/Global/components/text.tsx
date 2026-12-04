@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import { Text, type ColorValue, type TextProps } from 'nitro-ui-renderer'
 import { getFigtreeFont, type FigtreeWeight } from '../../../configs/styling/fonts'
 import { textColorClass, textSizeClass } from '../../../theme/classes'
 import type { ThemeKey } from '../../../theme/resolve'
 import type { FontSizeToken, FontWeightToken } from '../../../theme/tokens'
+
+export const DecorativeTextContext = createContext(false)
 
 export interface JTextProps {
 	children?: ReactNode
@@ -44,6 +46,7 @@ export default function JText({
 	accessibilityLabel: _accessibilityLabel,
 	...props
 }: JTextProps) {
+	const decorative = useContext(DecorativeTextContext)
 	const key = themeKeyOf(color)
 	const colorClass = textColorClass[key ?? 'color']
 	const sizeClass = typeof fontSize === 'number' ? undefined : textSizeClass[fontSize]
@@ -55,6 +58,7 @@ export default function JText({
 			font={getFigtreeFont(fontWeight, italic)}
 			{...(typeof fontSize === 'number' ? { fontSize } : {})}
 			{...(rawColor === undefined ? {} : { color: rawColor })}
+			{...(decorative ? { accessible: false, isUserInteractionEnabled: false } : {})}
 			{...props}>
 			{toText(children)}
 		</Text>
