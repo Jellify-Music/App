@@ -1,0 +1,35 @@
+version: 2
+updates:
+    - package-ecosystem: 'bun'
+      directory: '/'
+      schedule:
+          interval: 'weekly'
+          day: 'monday'
+      open-pull-requests-limit: 15
+      groups:
+          tanstack:
+              patterns:
+                  - '@tanstack/*'
+          eslint:
+              patterns:
+                  - 'eslint*'
+                  - '@eslint/*'
+          types:
+              patterns:
+                  - '@types/*'
+      ignore:
+          - dependency-name: 'nitro-ui-*'
+          - dependency-name: 'nitro-*'
+          - dependency-name: 'uniwind'
+          - dependency-name: 'tailwindcss'
+          - dependency-name: 'react'
+            update-types: ['version-update:semver-major']
+          - dependency-name: 'react-native'
+            update-types: ['version-update:semver-major']
+
+    - package-ecosystem: 'github-actions'
+      directory: '/'
+      schedule:
+          interval: 'weekly'
+          day: 'monday'
+      open-pull-requests-limit: 15

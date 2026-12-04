@@ -1,0 +1,24 @@
+name: Install dependencies
+description: 'Set up bun (and Node on self-hosted Linux) and run bun install'
+runs:
+    using: composite
+    steps:
+        # The self-hosted Macs have bun provisioned, which must match packageManager in
+        # package.json; the self-hosted Linux runners are a bare image and need it installed.
+        - name: Setup Bun
+          if: runner.environment != 'self-hosted' || runner.os != 'macOS'
+          uses: oven-sh/setup-bun@v2
+          with:
+              bun-version-file: package.json
+
+        - name: Setup Node
+          if: runner.environment == 'self-hosted' && runner.os == 'Linux'
+          uses: actions/setup-node@v7
+          with:
+              node-version: '24'
+
+        # bun hardlinks node_modules to its install cache on Linux, so bun's patching would edit the
+        # cache too; copyfile keeps the self-hosted runners' shared cache clean.
+        - name: Install dependencies
+          shell: bash
+          run: bun install --frozen-lockfile ${{ runner.environment == 'self-hosted' && runner.os == 'Linux' && '--backend=copyfile' || '' }}
