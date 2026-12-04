@@ -10,13 +10,48 @@
 		B8A55E013070000000000002 /* NitroUIFramework.c in Sources */ = {isa = PBXBuildFile; fileRef = B8A55E023070000000000002 /* NitroUIFramework.c */; settings = {COMPILER_FLAGS = "-w -fno-modules -DSTATIC_HERMES -DNDEBUG -fno-strict-aliasing -fno-strict-overflow -I\"$(NITRO_PROJECT_ROOT)/.nitro/native/nitro-hermes/Generated/include\" -I\"$(NITRO_PROJECT_ROOT)/.nitro/native/nitro-hermes/hermes/include\" -I\"$(NITRO_PROJECT_ROOT)/.nitro/native/nitro-ui-runtime/Sources/NitroUIRuntimeCxx/include\""; }; };
 		B8A55E013070000000000001 /* NitroUIImages.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B8A55E023070000000000001 /* NitroUIImages.xcassets */; };
 		B85AAA02305B23CA002C8DF6 /* NitroUIApp in Frameworks */ = {isa = PBXBuildFile; productRef = B85AAA01305B23CA002C8DF6 /* NitroUIApp */; };
+		B8A55E0330700000000000A2 /* teal-icon-composer.icon in Resources */ = {isa = PBXBuildFile; fileRef = B8A55E0330700000000000A1 /* teal-icon-composer.icon */; };
+		B8A55E0330700000000000B2 /* trans-icon-composer.icon in Resources */ = {isa = PBXBuildFile; fileRef = B8A55E0330700000000000B1 /* trans-icon-composer.icon */; };
+		B8A55E0330700000000000C2 /* gay-icon-composer.icon in Resources */ = {isa = PBXBuildFile; fileRef = B8A55E0330700000000000C1 /* gay-icon-composer.icon */; };
+		B8A55E0330700000000000D5 /* Stickers.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B8A55E0330700000000000D4 /* Stickers.xcassets */; };
+		B8A55E0330700000000000E4 /* JellifyStickers.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B8A55E0330700000000000D2 /* JellifyStickers.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B8A55E0330700000000000E1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B85AA9E0305B1D50002C8DF6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B8A55E0330700000000000D1;
+			remoteInfo = JellifyStickers;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B8A55E0330700000000000E3 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B8A55E0330700000000000E4 /* JellifyStickers.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		B8A55E023070000000000002 /* NitroUIFramework.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NitroUIFramework.c; sourceTree = DERIVED_FILE_DIR; };
 		B8A55E023070000000000001 /* NitroUIImages.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = NitroUIImages.xcassets; sourceTree = DERIVED_FILE_DIR; };
 		AABBCCDD0000000000000001 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "../.nitro/NitroUI.xcconfig"; sourceTree = "<group>"; };
 		B85AA9E8305B1D50002C8DF6 /* NitroUI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "NitroUI.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		B8A55E0330700000000000A1 /* teal-icon-composer.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "teal-icon-composer.icon"; sourceTree = "<group>"; };
+		B8A55E0330700000000000B1 /* trans-icon-composer.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "trans-icon-composer.icon"; sourceTree = "<group>"; };
+		B8A55E0330700000000000C1 /* gay-icon-composer.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "gay-icon-composer.icon"; sourceTree = "<group>"; };
+		B8A55E0330700000000000D2 /* JellifyStickers.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = JellifyStickers.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B8A55E0330700000000000D4 /* Stickers.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Stickers.xcassets; sourceTree = "<group>"; };
+		B8A55E0330700000000000D6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -57,6 +92,10 @@
 				B8A55E023070000000000002 /* NitroUIFramework.c */,
 				B8A55E023070000000000001 /* NitroUIImages.xcassets */,
 				B85AA9EA305B1D50002C8DF6 /* NitroUI */,
+				B8A55E0330700000000000D7 /* JellifyStickers */,
+				B8A55E0330700000000000C1 /* gay-icon-composer.icon */,
+				B8A55E0330700000000000B1 /* trans-icon-composer.icon */,
+				B8A55E0330700000000000A1 /* teal-icon-composer.icon */,
 				B85AA9E9305B1D50002C8DF6 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -65,8 +104,18 @@
 			isa = PBXGroup;
 			children = (
 				B85AA9E8305B1D50002C8DF6 /* NitroUI.app */,
+				B8A55E0330700000000000D2 /* JellifyStickers.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		B8A55E0330700000000000D7 /* JellifyStickers */ = {
+			isa = PBXGroup;
+			children = (
+				B8A55E0330700000000000D4 /* Stickers.xcassets */,
+				B8A55E0330700000000000D6 /* Info.plist */,
+			);
+			path = JellifyStickers;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -81,9 +130,13 @@
 				B85AA9E4305B1D50002C8DF6 /* Sources */,
 				B85AA9E5305B1D50002C8DF6 /* Frameworks */,
 				B85AA9E6305B1D50002C8DF6 /* Resources */,
+				B8A55E0330700000000000E3 /* Embed Foundation Extensions */,
 				B8F1E2D3307A1B2C00C4D5E8 /* Apply Build Version */,
 			);
 			buildRules = (
+			);
+			dependencies = (
+				B8A55E0330700000000000E2 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B85AA9EA305B1D50002C8DF6 /* NitroUI */,
@@ -95,6 +148,21 @@
 			productName = "NitroUI";
 			productReference = B85AA9E8305B1D50002C8DF6 /* NitroUI.app */;
 			productType = "com.apple.product-type.application";
+		};
+		B8A55E0330700000000000D1 /* JellifyStickers */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B8A55E0330700000000000D8 /* Build configuration list for PBXNativeTarget "JellifyStickers" */;
+			buildPhases = (
+				B8A55E0330700000000000D3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = JellifyStickers;
+			productName = JellifyStickers;
+			productReference = B8A55E0330700000000000D2 /* JellifyStickers.appex */;
+			productType = "com.apple.product-type.app-extension.messages-sticker-pack";
 		};
 /* End PBXNativeTarget section */
 
@@ -129,6 +197,7 @@
 			projectRoot = "";
 			targets = (
 				B85AA9E7305B1D50002C8DF6 /* NitroUI */,
+				B8A55E0330700000000000D1 /* JellifyStickers */,
 			);
 		};
 /* End PBXProject section */
@@ -138,7 +207,18 @@
 			isa = PBXResourcesBuildPhase;
 			files = (
 				B8A55E013070000000000001 /* NitroUIImages.xcassets in Resources */,
+				B8A55E0330700000000000B2 /* trans-icon-composer.icon in Resources */,
+				B8A55E0330700000000000C2 /* gay-icon-composer.icon in Resources */,
+				B8A55E0330700000000000A2 /* teal-icon-composer.icon in Resources */,
 			);
+		};
+		B8A55E0330700000000000D3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B8A55E0330700000000000D5 /* Stickers.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
@@ -213,11 +293,23 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		B8A55E0330700000000000E2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = JellifyStickers;
+			target = B8A55E0330700000000000D1 /* JellifyStickers */;
+			targetProxy = B8A55E0330700000000000E1 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
 		B85AA9FC305B1D52002C8DF6 /* Debug configuration for PBXNativeTarget "NitroUI" */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = AABBCCDD0000000000000001;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "trans-icon-composer gay-icon-composer";
+				ASSETCATALOG_COMPILER_APPICON_NAME = "teal-icon-composer";
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cosmonautical.jellify.nitro;
 				MARKETING_VERSION = 1.4.2;
@@ -248,6 +340,9 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = AABBCCDD0000000000000001;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "trans-icon-composer gay-icon-composer";
+				ASSETCATALOG_COMPILER_APPICON_NAME = "teal-icon-composer";
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cosmonautical.jellify.nitro;
 				MARKETING_VERSION = 1.4.2;
@@ -395,6 +490,36 @@
 			};
 			name = Release;
 		};
+		B8A55E0330700000000000D9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "iMessage App Icon";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 323;
+				INFOPLIST_FILE = JellifyStickers/Info.plist;
+				MARKETING_VERSION = 1.4.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cosmonautical.jellify.nitro.stickers;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B8A55E0330700000000000DA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "iMessage App Icon";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 323;
+				INFOPLIST_FILE = JellifyStickers/Info.plist;
+				MARKETING_VERSION = 1.4.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cosmonautical.jellify.nitro.stickers;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -411,6 +536,14 @@
 			buildConfigurations = (
 				B85AA9FC305B1D52002C8DF6 /* Debug configuration for PBXNativeTarget "NitroUI" */,
 				B85AA9FD305B1D52002C8DF6 /* Release configuration for PBXNativeTarget "NitroUI" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		B8A55E0330700000000000D8 /* Build configuration list for PBXNativeTarget "JellifyStickers" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B8A55E0330700000000000D9 /* Debug */,
+				B8A55E0330700000000000DA /* Release */,
 			);
 			defaultConfigurationName = Release;
 		};
