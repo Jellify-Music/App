@@ -14,6 +14,7 @@ import {
 	type MaterialTopTabNavigationOptions,
 } from './material-top-tabs'
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
 type ScreenOptions<Options> =
 	Options | ((props: { route: any; navigation: any; theme: ReactNavigation.Theme }) => Options)
 
@@ -39,6 +40,8 @@ function withBackground(Screen: ComponentType<any>) {
 		)
 	}
 }
+
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 /** React Navigation's static config API on top of NitroUI's navigators. */
 export function createNativeStackNavigator<ParamList extends ParamListBase>(

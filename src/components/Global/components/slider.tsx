@@ -8,13 +8,7 @@ import {
 	type ViewSpec,
 } from 'nitro-ui-renderer'
 import { Platform } from 'nitro-ui-core'
-import {
-	AnimatedValue,
-	applyTranslateX,
-	useAnimatedValue,
-	type Apply,
-	type SpringConfig,
-} from '../utils/Animated'
+import { AnimatedValue, useAnimatedValue, type Apply, type SpringConfig } from '../utils/Animated'
 import { clamp, sliderPositionFromX, snapToStep } from '../utils/slider'
 import { supportedShadow } from '../../../utils/shadows'
 

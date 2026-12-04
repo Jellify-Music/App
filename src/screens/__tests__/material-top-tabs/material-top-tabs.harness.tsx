@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
-import { createNavigationContainerRef } from '@react-navigation/core'
+import { createNavigationContainerRef, type ParamListBase } from '@react-navigation/core'
 import { NavigationContainer } from 'nitro-ui-navigation'
 import { View, type ViewRef } from 'nitro-ui-renderer'
 import { createMaterialTopTabNavigator } from '../../static'
@@ -14,7 +14,7 @@ function setup(options: { lazy: boolean }) {
 	const mounted: string[] = []
 	const views: Record<string, ViewRef | null> = {}
 	let bar: MaterialTopTabBarProps | undefined
-	const ref = createNavigationContainerRef()
+	const ref = createNavigationContainerRef<ParamListBase>()
 
 	const makeScreen = (name: string) =>
 		function Screen() {
@@ -73,7 +73,7 @@ describe('material top tabs', () => {
 		const { element, mounted, ref } = setup({ lazy: true })
 		await render(element)
 		await waitFor(() => expect(mounted).toEqual(['First']))
-		ref.navigate('Second' as never)
+		ref.navigate('Second')
 		await waitFor(() => expect(mounted).toEqual(['First', 'Second']))
 		expect(ref.getRootState()!.index).toBe(1)
 	})
@@ -99,14 +99,14 @@ describe('material top tabs', () => {
 		const { element, views, ref } = setup({ lazy: false })
 		await render(element)
 		await waitFor(() => expect(views.Third).not.toBeNull())
-		ref.navigate('Third' as never)
+		ref.navigate('Third')
 		await waitFor(() => expect(pageX(views.Third)).toBeCloseTo(0, 0))
 	})
 })
 
 describe('Library tabs', () => {
 	it('lists the tabs in upstream order and starts on Artists', async () => {
-		const ref = createNavigationContainerRef()
+		const ref = createNavigationContainerRef<ParamListBase>()
 		await render(
 			<NavigationContainer ref={ref} theme={theme}>
 				<LibraryTabs />

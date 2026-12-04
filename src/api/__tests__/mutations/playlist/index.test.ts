@@ -49,7 +49,14 @@ beforeEach(() => {
 	} as never)
 })
 
-const run = (hook: any, vars: unknown) => hook.mutationFn(vars)
+type Hook = {
+	mutationFn: (vars: unknown) => Promise<unknown>
+	onSuccess: (...args: unknown[]) => Promise<void>
+	onError: (error: Error) => void
+	onSettled: unknown
+}
+
+const run = (hook: unknown, vars: unknown) => (hook as Hook).mutationFn(vars)
 
 describe('playlist mutations', () => {
 	it('creates a playlist with the audio media type', async () => {
@@ -68,7 +75,7 @@ describe('playlist mutations', () => {
 
 	it('adds the created playlist to the cache', async () => {
 		queryClient.setQueryData(UserPlaylistsQueryKey(user as never), [])
-		const hook = hooks.useAddPlaylist() as any
+		const hook = hooks.useAddPlaylist() as unknown as Hook
 		await hook.onSuccess('new-id', { name: 'New' })
 		const cached = queryClient.getQueryData<BaseItemDto[]>(UserPlaylistsQueryKey(user as never))
 		expect(cached?.map((p) => p.Id)).toEqual(['new-id'])
@@ -93,7 +100,7 @@ describe('playlist mutations', () => {
 	it('calls the update error and settled handlers', () => {
 		const onError = mock(() => {})
 		const onSettled = mock(() => {})
-		const hook = hooks.useUpdatePlaylist({ onError, onSettled }) as any
+		const hook = hooks.useUpdatePlaylist({ onError, onSettled }) as unknown as Hook
 		hook.onError(new Error('x'))
 		expect(onError).toHaveBeenCalledTimes(1)
 		expect(hook.onSettled).toBe(onSettled)
@@ -136,13 +143,15 @@ describe('playlist mutations', () => {
 	it('appends and removes tracks in the cache on success', async () => {
 		const key = PlaylistTracksQueryKey(playlist)
 		queryClient.setQueryData(key, [{ Id: 't0' }])
-		await (hooks.useAddToPlaylist(playlist) as any).onSuccess(undefined, { tracks })
+		await (hooks.useAddToPlaylist(playlist) as unknown as Hook).onSuccess(undefined, { tracks })
 		expect(queryClient.getQueryData<BaseItemDto[]>(key)?.map((t) => t.Id)).toEqual([
 			't0',
 			't1',
 			't2',
 		])
-		await (hooks.useRemoveFromPlaylist(playlist) as any).onSuccess(undefined, { tracks })
+		await (hooks.useRemoveFromPlaylist(playlist) as unknown as Hook).onSuccess(undefined, {
+			tracks,
+		})
 		expect(queryClient.getQueryData<BaseItemDto[]>(key)?.map((t) => t.Id)).toEqual(['t0'])
 	})
 })

@@ -2,7 +2,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { AxiosError } from 'axios'
 import AXIOS_INSTANCE, { buildFullURL } from '../../networking/axios.config'
 
-type FetchCall = { url: string; init: any }
+type FetchInit = {
+	method?: string
+	body?: unknown
+	headers: Record<string, string>
+	[key: string]: unknown
+}
+
+type FetchCall = { url: string; init: FetchInit }
 
 const realFetch = globalThis.fetch
 let calls: FetchCall[] = []
@@ -10,8 +17,8 @@ let calls: FetchCall[] = []
 const respond = (status: number, body: string, headers: Record<string, string> = {}) =>
 	new Response(body, { status, headers })
 
-const mockFetch = (handler: (url: string, init: any) => Promise<Response> | Response) => {
-	globalThis.fetch = (async (url: string, init: any) => {
+const mockFetch = (handler: (url: string, init: FetchInit) => Promise<Response> | Response) => {
+	globalThis.fetch = (async (url: string, init: FetchInit) => {
 		calls.push({ url, init })
 		return handler(url, init)
 	}) as unknown as typeof fetch
@@ -27,26 +34,26 @@ afterEach(() => {
 
 describe('buildFullURL', () => {
 	it('joins baseURL and url with a single slash', () => {
-		expect(buildFullURL({ baseURL: 'https://a.b///', url: '/x/y' } as any)).toBe(
+		expect(buildFullURL({ baseURL: 'https://a.b///', url: '/x/y' } as never)).toBe(
 			'https://a.b/x/y',
 		)
 	})
 
 	it('keeps absolute urls', () => {
-		expect(buildFullURL({ baseURL: 'https://a.b', url: 'http://c.d/x' } as any)).toBe(
+		expect(buildFullURL({ baseURL: 'https://a.b', url: 'http://c.d/x' } as never)).toBe(
 			'http://c.d/x',
 		)
-		expect(buildFullURL({ baseURL: 'https://a.b', url: '//c.d/x' } as any)).toBe('//c.d/x')
+		expect(buildFullURL({ baseURL: 'https://a.b', url: '//c.d/x' } as never)).toBe('//c.d/x')
 	})
 
 	it('serialises params with URLSearchParams', () => {
 		expect(
-			buildFullURL({ url: 'https://a.b/x', params: { a: '1', b: 'two words' } } as any),
+			buildFullURL({ url: 'https://a.b/x', params: { a: '1', b: 'two words' } } as never),
 		).toBe('https://a.b/x?a=1&b=two+words')
 	})
 
 	it('appends with & when the url already has a query', () => {
-		expect(buildFullURL({ url: 'https://a.b/x?z=1', params: { a: '1' } } as any)).toBe(
+		expect(buildFullURL({ url: 'https://a.b/x?z=1', params: { a: '1' } } as never)).toBe(
 			'https://a.b/x?z=1&a=1',
 		)
 	})
@@ -57,12 +64,12 @@ describe('buildFullURL', () => {
 				url: 'https://a.b/x',
 				params: { a: [1, 2] },
 				paramsSerializer: () => 'a=1,2',
-			} as any),
+			} as never),
 		).toBe('https://a.b/x?a=1,2')
 	})
 
 	it('adds nothing for an empty query string', () => {
-		expect(buildFullURL({ url: 'https://a.b/x', params: {} } as any)).toBe('https://a.b/x')
+		expect(buildFullURL({ url: 'https://a.b/x', params: {} } as never)).toBe('https://a.b/x')
 	})
 })
 
@@ -74,7 +81,7 @@ describe('AXIOS_INSTANCE', () => {
 	it('sends method, flattened headers and untransformed body', async () => {
 		mockFetch(() => respond(200, '{"ok":true}'))
 		await AXIOS_INSTANCE.post('https://a.b/x', 'raw-body', {
-			headers: { 'Content-Type': 'text/plain', 'X-Null': null as any, 'X-Num': 5 as any },
+			headers: { 'Content-Type': 'text/plain', 'X-Null': null as never, 'X-Num': 5 as never },
 		})
 		expect(calls[0]!.url).toBe('https://a.b/x')
 		expect(calls[0]!.init.method).toBe('POST')

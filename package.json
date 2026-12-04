@@ -13,9 +13,11 @@
 		"ios": "nitro-ui ios",
 		"android": "nitro-ui android",
 		"typecheck": "tsc --noEmit",
+		"lint": "node scripts/eslint.cjs .",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
-		"test": "bun scripts/run-tests.ts"
+		"test": "bun scripts/run-tests.ts",
+		"prepare": "husky"
 	},
 	"dependencies": {
 		"@jellyfin/sdk": "1.0.2",
@@ -52,9 +54,19 @@
 		"zustand": "5.1.0"
 	},
 	"devDependencies": {
+		"@eslint/js": "9.39.4",
 		"@types/bun": "^1.4.5",
 		"@types/lodash": "4.17.28",
 		"@types/react": "19.3.0",
+		"@typescript-eslint/eslint-plugin": "8.71.2",
+		"@typescript-eslint/parser": "8.71.2",
+		"@typescript/typescript6": "6.0.2",
+		"eslint": "9.39.4",
+		"eslint-plugin-react": "7.37.5",
+		"eslint-plugin-unused-imports": "4.4.1",
+		"globals": "17.14.0",
+		"husky": "9.1.7",
+		"lint-staged": "17.6.2",
 		"nitro-ui-harness": "0.3.0",
 		"prettier": "3",
 		"typescript": "7.0.2"
@@ -66,5 +78,11 @@
 		"nitro-ui-harness@0.3.0": "patches/nitro-ui-harness@0.3.0.patch",
 		"nitro-ui-navigation@0.3.0": "patches/nitro-ui-navigation@0.3.0.patch",
 		"nitro-ui-renderer@0.3.0": "patches/nitro-ui-renderer@0.3.0.patch"
+	},
+	"lint-staged": {
+		"*.{js,jsx,ts,tsx}": [
+			"prettier --write",
+			"node scripts/eslint.cjs --fix"
+		]
 	}
 }

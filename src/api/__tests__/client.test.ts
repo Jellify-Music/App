@@ -39,7 +39,7 @@ describe('queryClient retry behaviour', () => {
 			},
 		})
 		await client
-			.fetchQuery({
+			.query({
 				queryKey: ['retry-count'],
 				queryFn: () => {
 					attempts++

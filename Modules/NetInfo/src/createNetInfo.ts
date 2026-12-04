@@ -68,7 +68,7 @@ export const createNetInfo = (getMonitor: () => NetInfoNativeMonitor) => {
 	const fetch = (): Promise<NetInfoState> =>
 		new Promise((resolve) => {
 			let settled = false
-			let unsubscribe: NetInfoSubscription | undefined
+			let unsubscribe: NetInfoSubscription | undefined = undefined
 			unsubscribe = addEventListener((state) => {
 				if (settled || state.isInternetReachable === null) return
 				settled = true

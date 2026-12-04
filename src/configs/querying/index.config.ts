@@ -5,6 +5,7 @@ export enum MaxPages {
 	Library = 5,
 }
 
+/* eslint-disable @typescript-eslint/no-duplicate-enum-values */
 export enum ApiLimits {
 	Discover = 50,
 	Recents = 50,
@@ -16,3 +17,4 @@ export enum ApiLimits {
 	InstantMix = 50,
 	Search = 50, // TODO: make this a paginated search so limits don't even matter
 }
+/* eslint-enable @typescript-eslint/no-duplicate-enum-values */

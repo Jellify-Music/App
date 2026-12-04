@@ -4,6 +4,15 @@ import { AnimationCurve, View, type ViewRef } from 'nitro-ui-renderer'
 const SHIFT_DISTANCE = 50
 const SHIFT_SECONDS = 0.15
 
+type ShiftScreenProps = {
+	navigation: {
+		isFocused: () => boolean
+		addListener: (event: 'focus', callback: () => void) => () => void
+		getState: () => { key: string; routeNames: string[] }
+	}
+	route: { name: string }
+}
+
 const previousIndexByTabs = new Map<string, number>()
 
 export function resetShiftTransition() {
@@ -12,15 +21,8 @@ export function resetShiftTransition() {
 
 // Only the incoming screen animates: https://github.com/Jellify-Music/Re-Jellify/issues/240
 /** React Navigation's `shift` tab animation for the screen that becomes focused. */
-export function withShiftTransition(Screen: ComponentType<any>) {
-	return function ShiftScreen(props: {
-		navigation: {
-			isFocused: () => boolean
-			addListener: (event: 'focus', callback: () => void) => () => void
-			getState: () => { key: string; routeNames: string[] }
-		}
-		route: { name: string }
-	}) {
+export function withShiftTransition(Screen: ComponentType<ShiftScreenProps>) {
+	return function ShiftScreen(props: ShiftScreenProps) {
 		const { navigation, route } = props
 		const view = useRef<ViewRef | null>(null)
 

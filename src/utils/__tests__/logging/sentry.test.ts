@@ -30,12 +30,19 @@ const { flush } = await import('@sentry/core')
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 
+type SentEvent = {
+	level?: string
+	message?: string
+	contexts?: { logging?: unknown }
+	exception?: { values: { value: string }[] }
+}
+
 const sentEvents = () =>
 	requests.flatMap((request) =>
 		request.body
 			.split('\n')
 			.filter(Boolean)
-			.map((line) => JSON.parse(line) as Record<string, any>),
+			.map((line) => JSON.parse(line) as SentEvent),
 	)
 
 describe('beforeBreadcrumb', () => {
@@ -79,10 +86,10 @@ describe('consent', () => {
 		const events = sentEvents().filter((event) => event.contexts?.logging)
 		const error = events.find((event) => event.exception)
 		const warning = events.find((event) => event.level === 'warning')
-		expect(error?.contexts.logging).toEqual({ context: 'Queue', message: 'queue broke' })
-		expect(error?.exception.values[0].value).toBe('boom')
+		expect(error?.contexts?.logging).toEqual({ context: 'Queue', message: 'queue broke' })
+		expect(error?.exception?.values[0]?.value).toBe('boom')
 		expect(warning?.message).toBe('careful')
-		expect(warning?.contexts.logging).toEqual({ context: 'Playlist', error: 'cause' })
+		expect(warning?.contexts?.logging).toEqual({ context: 'Playlist', error: 'cause' })
 	})
 
 	it('stops reporting when turned off again', async () => {
