@@ -7,3 +7,4 @@ bun.lock
 src/global.css
 src/uniwind-types.d.ts
 patches/
+src/configs/env.generated.ts

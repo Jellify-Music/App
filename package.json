@@ -7,7 +7,8 @@
 		"Modules/*"
 	],
 	"scripts": {
-		"postinstall": "nitro-ui prepare",
+		"postinstall": "nitro-ui prepare && bun scripts/generate-config.ts",
+		"generate-config": "bun scripts/generate-config.ts",
 		"start": "nitro-ui start",
 		"ios": "nitro-ui ios",
 		"android": "nitro-ui android",
