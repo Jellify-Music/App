@@ -14,6 +14,7 @@
         "app-deviceinfo": "workspace:*",
         "app-hapticpresets": "workspace:*",
         "app-netinfo": "workspace:*",
+        "app-reducedmotion": "workspace:*",
         "app-spinner": "workspace:*",
         "app-statusbar": "workspace:*",
         "axios": "1.21.1",
@@ -72,6 +73,13 @@
     },
     "Modules/NetInfo": {
       "name": "app-netinfo",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
+    "Modules/ReducedMotion": {
+      "name": "app-reducedmotion",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -323,6 +331,8 @@
     "app-hapticpresets": ["app-hapticpresets@workspace:Modules/HapticPresets"],
 
     "app-netinfo": ["app-netinfo@workspace:Modules/NetInfo"],
+
+    "app-reducedmotion": ["app-reducedmotion@workspace:Modules/ReducedMotion"],
 
     "app-spinner": ["app-spinner@workspace:Modules/Spinner"],
 

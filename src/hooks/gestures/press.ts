@@ -1,0 +1,187 @@
+import { useEffect, useMemo, useRef } from 'react'
+import {
+	GestureRecognizerState,
+	LongPressGestureRecognizer,
+	TapGestureRecognizer,
+	type ViewSpec,
+} from 'nitro-ui-renderer'
+import { GestureLeaf } from './arbiter'
+import {
+	EXCLUSIVE_TAP_DELAY_MS,
+	type FinalizeEvent,
+	type Gesture,
+	type GestureEvent,
+} from './types'
+
+export type TapOptions = {
+	enabled?: boolean
+	numberOfTaps?: number
+	onBegin?: (e: GestureEvent) => void
+	onActivate?: (e: GestureEvent) => void
+	onDeactivate?: (e: FinalizeEvent) => void
+	onFinalize?: (e: FinalizeEvent) => void
+}
+
+export type LongPressOptions = {
+	enabled?: boolean
+	minDuration?: number
+	maxDistance?: number
+	onBegin?: (e: GestureEvent) => void
+	onActivate?: (e: GestureEvent) => void
+	onDeactivate?: (e: FinalizeEvent) => void
+	onTouchesCancel?: (e: GestureEvent) => void
+	onFinalize?: (e: FinalizeEvent) => void
+}
+
+export type PressPhase = 'began' | 'ended' | 'cancelled'
+
+const ZERO = { translationX: 0, translationY: 0, velocityX: 0, velocityY: 0 }
+
+export const DEFAULT_LONG_PRESS_MIN_DURATION = 500
+
+export const createTapMachine = (getOptions: () => TapOptions) => {
+	let begun = false
+	let view: ViewSpec | undefined
+	const ev = (): GestureEvent => ({ ...ZERO, view })
+	let timer: ReturnType<typeof setTimeout> | undefined
+
+	const clearTimer = () => {
+		if (timer !== undefined) clearTimeout(timer)
+		timer = undefined
+	}
+
+	const finalize = (canceled: boolean) => {
+		clearTimer()
+		if (!begun) return
+		begun = false
+		leaf.release()
+		getOptions().onFinalize?.({ ...ev(), canceled })
+	}
+
+	const succeed = () => {
+		timer = undefined
+		if (!leaf.tryActivate()) return finalize(true)
+		const options = getOptions()
+		options.onActivate?.(ev())
+		options.onDeactivate?.({ ...ev(), canceled: false })
+		finalize(false)
+	}
+
+	const leaf = new GestureLeaf(() => finalize(true), {
+		tap: true,
+		multiTap: (getOptions().numberOfTaps ?? 1) > 1,
+	})
+
+	return {
+		leaf,
+		shouldBegin: () => getOptions().enabled !== false,
+		handle(phase: PressPhase, target?: ViewSpec) {
+			view = target ?? view
+			if (phase === 'began') {
+				begun = true
+				getOptions().onBegin?.(ev())
+				return
+			}
+			if (!begun) return
+			if (phase === 'cancelled') return finalize(true)
+			if (leaf.waitsForHigherPriorityTap()) {
+				timer = setTimeout(succeed, EXCLUSIVE_TAP_DELAY_MS)
+				return
+			}
+			succeed()
+		},
+	}
+}
+
+export const createLongPressMachine = (getOptions: () => LongPressOptions) => {
+	let begun = false
+	let activated = false
+	let view: ViewSpec | undefined
+	const ev = (): GestureEvent => ({ ...ZERO, view })
+
+	const finalize = (canceled: boolean) => {
+		if (!begun) return
+		const options = getOptions()
+		const wasActivated = activated
+		begun = false
+		activated = false
+		leaf.release()
+		if (wasActivated && !canceled) options.onDeactivate?.({ ...ev(), canceled: false })
+		if (canceled) options.onTouchesCancel?.(ev())
+		options.onFinalize?.({ ...ev(), canceled })
+	}
+
+	const leaf = new GestureLeaf(() => finalize(true))
+
+	return {
+		leaf,
+		shouldBegin: () => getOptions().enabled !== false,
+		handle(phase: PressPhase, target?: ViewSpec) {
+			view = target ?? view
+			if (phase === 'began') {
+				begun = true
+				activated = false
+				const options = getOptions()
+				options.onBegin?.(ev())
+				if (!leaf.tryActivate()) return finalize(true)
+				activated = true
+				options.onActivate?.(ev())
+				return
+			}
+			if (!begun) return
+			finalize(phase === 'cancelled')
+		},
+	}
+}
+
+const phaseOf = (state: GestureRecognizerState): PressPhase | undefined => {
+	if (state === GestureRecognizerState.Began) return 'began'
+	if (state === GestureRecognizerState.Ended) return 'ended'
+	if (state === GestureRecognizerState.Cancelled) return 'cancelled'
+	return undefined
+}
+
+/** Native tap: every callback fires on release; slop and duration are the native limits. */
+export const useTapGesture = (options: TapOptions): Gesture => {
+	const latest = useRef(options)
+	latest.current = options
+
+	const gesture = useMemo(() => {
+		const machine = createTapMachine(() => latest.current)
+		const recognizer = new TapGestureRecognizer()
+		recognizer.numberOfTapsRequired = options.numberOfTaps ?? 1
+		recognizer.gestureRecognizerShouldBegin = () => machine.shouldBegin()
+		recognizer.onTap = (_, view) => {
+			machine.handle('began', view)
+			machine.handle('ended', view)
+		}
+		return { recognizers: [recognizer], node: machine.leaf }
+	}, [options.numberOfTaps])
+
+	useEffect(() => () => gesture.recognizers[0]?.dispose(), [gesture])
+
+	return gesture
+}
+
+export const useLongPressGesture = (options: LongPressOptions): Gesture => {
+	const latest = useRef(options)
+	latest.current = options
+
+	const gesture = useMemo(() => {
+		const machine = createLongPressMachine(() => latest.current)
+		const recognizer = new LongPressGestureRecognizer()
+		recognizer.minimumPressDuration =
+			(options.minDuration ?? DEFAULT_LONG_PRESS_MIN_DURATION) / 1000
+		if (options.maxDistance !== undefined) recognizer.allowableMovement = options.maxDistance
+		recognizer.gestureRecognizerShouldBegin = () => machine.shouldBegin()
+		recognizer.onLongPress = (r, view) => {
+			const phase = phaseOf(r.state)
+			if (phase) machine.handle(phase, view)
+		}
+		return { recognizers: [recognizer], node: machine.leaf }
+	}, [options.minDuration, options.maxDistance])
+
+	useEffect(() => () => gesture.recognizers[0]?.dispose(), [gesture])
+
+	return gesture
+}

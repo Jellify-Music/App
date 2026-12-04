@@ -4,9 +4,11 @@ import * as core from './mocks/nitro-ui-core'
 import * as glass from './mocks/nitro-ui-glass'
 import * as mmkv from './mocks/nitro-mmkv'
 import * as player from './mocks/nitro-ui-player'
+import * as renderer from './mocks/nitro-ui-renderer'
 
 mock.module('app-deviceinfo', () => deviceInfo)
 mock.module('nitro-ui-core', () => core)
 mock.module('nitro-ui-glass', () => glass)
 mock.module('nitro-mmkv', () => mmkv)
 mock.module('nitro-ui-player', () => player)
+mock.module('nitro-ui-renderer', () => renderer)

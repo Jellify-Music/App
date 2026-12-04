@@ -1,0 +1,96 @@
+import { describe, expect, mock, test } from 'bun:test'
+import { createLongPressMachine, createTapMachine } from '../../gestures/press'
+import { GestureGroup } from '../../gestures/arbiter'
+
+describe('tap machine', () => {
+	test('tap fires begin, activate, deactivate and finalize', () => {
+		const o = { onBegin: mock(), onActivate: mock(), onDeactivate: mock(), onFinalize: mock() }
+		const m = createTapMachine(() => o)
+		m.handle('began')
+		expect(o.onBegin).toHaveBeenCalledTimes(1)
+		m.handle('ended')
+		expect(o.onActivate).toHaveBeenCalledTimes(1)
+		expect(o.onDeactivate.mock.calls[0]?.[0].canceled).toBe(false)
+		expect(o.onFinalize.mock.calls[0]?.[0].canceled).toBe(false)
+	})
+
+	test('cancel finalizes as canceled without activating', () => {
+		const o = { onActivate: mock(), onDeactivate: mock(), onFinalize: mock() }
+		const m = createTapMachine(() => o)
+		m.handle('began')
+		m.handle('cancelled')
+		expect(o.onActivate).not.toHaveBeenCalled()
+		expect(o.onDeactivate).not.toHaveBeenCalled()
+		expect(o.onFinalize.mock.calls[0]?.[0].canceled).toBe(true)
+	})
+
+	test('is cancelled when a competing long press activates', () => {
+		const tap = { onActivate: mock(), onFinalize: mock() }
+		const press = { onActivate: mock(), onFinalize: mock() }
+		const t = createTapMachine(() => tap)
+		const l = createLongPressMachine(() => press)
+		new GestureGroup('competing', [l.leaf, t.leaf])
+		t.handle('began')
+		l.handle('began')
+		expect(press.onActivate).toHaveBeenCalledTimes(1)
+		expect(tap.onFinalize.mock.calls[0]?.[0].canceled).toBe(true)
+		t.handle('ended')
+		expect(tap.onActivate).not.toHaveBeenCalled()
+	})
+
+	test('single tap defers behind a double tap and is cancelled by it', async () => {
+		const single = { onActivate: mock(), onFinalize: mock() }
+		const double = { numberOfTaps: 2, onActivate: mock(), onFinalize: mock() }
+		const s = createTapMachine(() => single)
+		const d = createTapMachine(() => double)
+		new GestureGroup('exclusive', [d.leaf, s.leaf])
+		s.handle('began')
+		s.handle('ended')
+		expect(single.onActivate).not.toHaveBeenCalled()
+		d.handle('began')
+		d.handle('ended')
+		expect(double.onActivate).toHaveBeenCalledTimes(1)
+		await Bun.sleep(350)
+		expect(single.onActivate).not.toHaveBeenCalled()
+		expect(single.onFinalize.mock.calls[0]?.[0].canceled).toBe(true)
+	})
+
+	test('single tap fires after the delay when no double tap follows', async () => {
+		const single = { onActivate: mock() }
+		const double = { numberOfTaps: 2 }
+		const s = createTapMachine(() => single)
+		const d = createTapMachine(() => double)
+		new GestureGroup('exclusive', [d.leaf, s.leaf])
+		s.handle('began')
+		s.handle('ended')
+		await Bun.sleep(350)
+		expect(single.onActivate).toHaveBeenCalledTimes(1)
+	})
+})
+
+describe('long press machine', () => {
+	test('activates on begin and deactivates on release', () => {
+		const o = {
+			onActivate: mock(),
+			onDeactivate: mock(),
+			onFinalize: mock(),
+			onTouchesCancel: mock(),
+		}
+		const m = createLongPressMachine(() => o)
+		m.handle('began')
+		expect(o.onActivate).toHaveBeenCalledTimes(1)
+		m.handle('ended')
+		expect(o.onDeactivate).toHaveBeenCalledTimes(1)
+		expect(o.onTouchesCancel).not.toHaveBeenCalled()
+		expect(o.onFinalize.mock.calls[0]?.[0].canceled).toBe(false)
+	})
+
+	test('cancel reports touches cancelled', () => {
+		const o = { onDeactivate: mock(), onFinalize: mock(), onTouchesCancel: mock() }
+		const m = createLongPressMachine(() => o)
+		m.handle('began')
+		m.handle('cancelled')
+		expect(o.onTouchesCancel).toHaveBeenCalledTimes(1)
+		expect(o.onDeactivate).not.toHaveBeenCalled()
+	})
+})

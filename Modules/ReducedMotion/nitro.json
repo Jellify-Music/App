@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "reducedmotion"],
+	"apple": {
+		"moduleName": "ReducedMotion"
+	},
+	"android": {
+		"namespace": ["app", "reducedmotion"],
+		"cxxLibName": "ReducedMotion"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

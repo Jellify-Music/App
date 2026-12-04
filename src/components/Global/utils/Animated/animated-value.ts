@@ -1,0 +1,124 @@
+import { useRef } from 'react'
+import type { ViewSpec } from 'nitro-ui-renderer'
+import { Easing, springParams, type EasingSpec, type SpringConfig } from './easing'
+
+export type Apply = (view: ViewSpec, value: number) => void
+
+export const applyTranslateX: Apply = (view, value) =>
+	view.setTranslation(value, view.translation.y, 0)
+export const applyTranslateY: Apply = (view, value) =>
+	view.setTranslation(view.translation.x, value, 0)
+export const applyScale: Apply = (view, value) => view.setScale(value, value, 1)
+export const applyOpacity: Apply = (view, value) => {
+	view.opacity = value
+}
+export const applyBackground =
+	(map: (value: number) => number): Apply =>
+	(view, value) =>
+		view.setBackgroundColor(map(value))
+
+export type TimingConfig = { duration?: number; easing?: EasingSpec }
+
+const DEFAULT_TIMING_MS = 300
+
+type Binding = { view: ViewSpec; apply: Apply }
+
+/** A number mirrored onto native views like a shared value; `value` is the target after a call. */
+export class AnimatedValue {
+	private bindings = new Set<Binding>()
+	private animators: { stopAnimation: (withoutFinishing?: boolean) => void }[] = []
+	private timer: ReturnType<typeof setTimeout> | undefined
+	private token = 0
+
+	constructor(public value: number) {}
+
+	bind(view: ViewSpec, apply: Apply) {
+		const binding = { view, apply }
+		this.bindings.add(binding)
+		apply(view, this.value)
+		return () => {
+			this.bindings.delete(binding)
+		}
+	}
+
+	set(value: number) {
+		this.cancel()
+		this.value = value
+		this.bindings.forEach(({ view, apply }) => apply(view, value))
+	}
+
+	timing(to: number, { duration = DEFAULT_TIMING_MS, easing = Easing.inOut(Easing.quad) } = {}) {
+		this.cancel()
+		this.value = to
+		this.run(duration, easing, to)
+		return duration
+	}
+
+	spring(to: number, config?: SpringConfig) {
+		this.cancel()
+		this.value = to
+		const { duration, dampingRatio } = springParams(config)
+		this.run(duration * 1000, { kind: 'spring', dampingRatio }, to)
+		return duration * 1000
+	}
+
+	/** Alternates between `from` and `to` (or restarts at `from` when `reverse` is false). */
+	repeat(
+		from: number,
+		to: number,
+		{
+			duration = DEFAULT_TIMING_MS,
+			easing = Easing.inOut(Easing.quad),
+			reverse = true,
+			times = -1,
+		} = {},
+	) {
+		this.cancel()
+		const token = this.token
+		let remaining = times
+		let target = to
+		const step = () => {
+			if (token !== this.token || remaining === 0) return
+			remaining -= 1
+			this.value = target
+			this.run(duration, easing, target)
+			target = reverse ? (target === to ? from : to) : to
+			this.timer = setTimeout(() => {
+				if (!reverse) this.bindings.forEach(({ view, apply }) => apply(view, from))
+				step()
+			}, duration)
+		}
+		this.value = from
+		this.bindings.forEach(({ view, apply }) => apply(view, from))
+		step()
+		return () => {
+			if (token === this.token) this.cancel()
+		}
+	}
+
+	cancel() {
+		this.token += 1
+		if (this.timer !== undefined) clearTimeout(this.timer)
+		this.timer = undefined
+		this.animators.forEach((animator) => animator.stopAnimation(true))
+		this.animators = []
+	}
+
+	private run(durationMs: number, easing: EasingSpec, to: number) {
+		for (const { view, apply } of this.bindings) {
+			const changes = () => apply(view, to)
+			const animator =
+				easing.kind === 'spring'
+					? view.animateSpring(durationMs / 1000, easing.dampingRatio, changes)
+					: view.animate(durationMs / 1000, easing.curve, changes)
+			animator.startAnimation()
+			this.animators.push(animator)
+		}
+	}
+}
+
+export const useAnimatedValue = (initial: number) => {
+	const ref = useRef<AnimatedValue | null>(null)
+	ref.current ??= new AnimatedValue(initial)
+	return ref.current
+}

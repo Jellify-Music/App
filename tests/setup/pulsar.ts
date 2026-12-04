@@ -13,3 +13,8 @@ mock.module('app-hapticpresets', () => ({
 		enableSound: mock(),
 	},
 }))
+
+mock.module('app-reducedmotion', () => ({
+	isReducedMotionEnabled: mock(() => false),
+	setOnReducedMotionChange: mock(),
+}))

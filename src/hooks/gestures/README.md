@@ -1,0 +1,27 @@
+# Gesture hooks
+
+RNGH-style hooks on top of NitroUI's `TapGestureRecognizer`, `PanGestureRecognizer` and `LongPressGestureRecognizer`. Pass `gesture.recognizers` to a view's `gestureRecognizers`. Callbacks run on the UI thread.
+
+```tsx
+const pan = usePanGesture({
+	activeOffsetX: [-15, 15],
+	failOffsetY: [-8, 8],
+	onUpdate: (e) => x.set(e.translationX),
+	onDeactivate: (e) => !e.canceled && settle(e.velocityX),
+})
+```
+
+- `usePanGesture`: `activeOffsetX/Y` and `failOffsetX/Y` are enforced in JS with RNGH's rules (fail checked first, strict bounds); the native pan only begins when the drag is dominated by the activation axis. `onBegin` fires when the native pan begins, not on touch down.
+- `useTapGesture`: `numberOfTaps`; a native tap, so `onBegin`, `onActivate`, `onDeactivate` and `onFinalize` all fire on release. `onFinalize.canceled` is true when the tap lost to a competing gesture. Native slop and duration apply; there is no `maxDistance`/`maxDuration`.
+- `useLongPressGesture`: `minDuration` (default 500 ms), `maxDistance`; `onBegin` and `onActivate` fire when the press duration is reached.
+- `useCompetingGestures(a, b, c)`: the first gesture to activate wins and the others are cancelled until it finalizes.
+- `useSimultaneousGestures(a, b)`: all may activate.
+- `useExclusiveGestures(a, b, c)`: competing, plus a single tap waits 300 ms (Android's double-tap timeout; RNGH uses 500 ms) for a higher-priority multi-tap. It is not `requireToFail` for other gesture types.
+- Compositions nest, e.g. `useExclusiveGestures(useSimultaneousGestures(a, b), doubleTap, tap)`.
+- `useDragReorder({ index, count, itemHeight, hoverStyle, onReorder })`: a pan for a drag handle. It applies the `hoverStyle` you pass (e.g. `itemDraxViewProps.hoverStyle`) on activation and reports `onReorder(from, to)`; apply it with `List.moveItem`.
+
+## Platform gaps (need `upstream:nitro-ui`)
+
+- No touch location in view and no per-edge hit slop.
+- On iOS the renderer's `GestureRecognizerDelegate` does not implement `shouldRecognizeSimultaneouslyWith`, so recognizers on one view are exclusive (Android sends every event to every recognizer). Missing as a result: touch-down press feedback together with a pan or long press, long-press-then-pan reordering, and a pan alongside the sheet's native gesture.
+- On Android a vertical pan inside a `ScrollView` never begins: the scroll view intercepts the drag before the recognizer's slop check, and the renderer only calls `requestDisallowInterceptTouchEvent` once the pan has begun. `useDragReorder` therefore did not start from a handle inside a scrolling list on the emulator (it works on iOS). Horizontal row swipes, taps, long presses and list scrolling from a row work on both platforms.

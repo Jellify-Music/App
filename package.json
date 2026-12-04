@@ -26,6 +26,7 @@
 		"app-deviceinfo": "workspace:*",
 		"app-hapticpresets": "workspace:*",
 		"app-netinfo": "workspace:*",
+		"app-reducedmotion": "workspace:*",
 		"app-spinner": "workspace:*",
 		"app-statusbar": "workspace:*",
 		"axios": "1.21.1",
