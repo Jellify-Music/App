@@ -1,4 +1,4 @@
-name: Device tests (Pixel)
+name: Device tests (physical phones)
 
 on:
     workflow_dispatch:
@@ -8,7 +8,7 @@ on:
                 required: false
                 default: ''
             probe_only:
-                description: 'Only report which runner has the Pixel'
+                description: 'Only report which runners have physical phones'
                 type: boolean
                 default: false
 
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
     pixel:
-        name: Pixel (attempt ${{ matrix.attempt }})
+        name: Phone (attempt ${{ matrix.attempt }})
         runs-on: [self-hosted, macOS]
         timeout-minutes: 75
         strategy:
@@ -26,10 +26,11 @@ jobs:
             matrix:
                 attempt: [1, 2, 3]
         steps:
-            - name: Find the Pixel
+            - name: Find a physical phone
               id: find
               run: |
                   adb devices -l
+                  xcrun devicectl list devices 2>/dev/null || xcrun xctrace list devices 2>/dev/null | sed -n '/== Devices ==/,/== Simulators ==/p'
                   unauthorized=$(adb devices | awk '$2 == "unauthorized" && $1 !~ /^emulator-/ {print $1}')
                   if [[ -n "$unauthorized" ]]; then
                     echo "::error::Device $unauthorized on $RUNNER_NAME is unauthorized: accept the USB debugging prompt (Always allow) on the phone."
@@ -37,12 +38,12 @@ jobs:
                   serial=$(adb devices -l | awk '/ device / && $1 !~ /^emulator-/ {print $1; exit}')
                   echo "runner=$RUNNER_NAME serial=${serial:-none}"
                   if [[ -n "$serial" ]] && ! mkdir /tmp/re-jellify-pixel.lock 2>/dev/null; then
-                    echo "Another job is using the Pixel on this host."
+                    echo "Another job is using the phone on this host."
                     serial=""
                   fi
                   echo "serial=$serial" >> "$GITHUB_OUTPUT"
 
-            - name: Mark this attempt as the one on the Pixel
+            - name: Mark this attempt as the one on a phone
               if: steps.find.outputs.serial != ''
               run: echo "$RUNNER_NAME ${{ steps.find.outputs.serial }}" > pixel-ran.txt
 
@@ -86,24 +87,24 @@ jobs:
                       logcat.txt
                   retention-days: 14
 
-            - name: Release the Pixel
+            - name: Release the phone
               if: always() && steps.find.outputs.serial != ''
               run: rmdir /tmp/re-jellify-pixel.lock || true
 
     found:
-        name: Pixel was used
+        name: A phone was used
         needs: pixel
         if: always()
         runs-on: [self-hosted, Linux]
         permissions:
             actions: read
         steps:
-            - name: Check that one attempt ran on the Pixel
+            - name: Check that one attempt ran on a phone
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   n=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" | grep -c '"name": "pixel-ran-' || true)
                   if [[ "$n" == "0" ]]; then
-                    echo "::error::No runner had the Pixel attached; rerun the workflow."
+                    echo "::error::No runner had an authorized physical phone; rerun the workflow."
                     exit 1
                   fi
