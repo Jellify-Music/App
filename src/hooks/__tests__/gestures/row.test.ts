@@ -1,5 +1,45 @@
-import { describe, expect, test } from 'bun:test'
-import { leftUnderlayOpacity, rightUnderlayOpacity } from '../../gestures/row'
+import { describe, expect, mock, test } from 'bun:test'
+import type { FinalizeEvent } from '../../gestures/types'
+
+let tapOptions: { onDeactivate: (e: FinalizeEvent) => void } | undefined
+
+mock.module('../../gestures/press', () => ({
+	useTapGesture: (options: typeof tapOptions) => {
+		tapOptions = options
+		return { recognizers: [], node: {} }
+	},
+	useLongPressGesture: () => ({ recognizers: [], node: {} }),
+}))
+mock.module('../../gestures/pan', () => ({ usePanGesture: () => ({ recognizers: [], node: {} }) }))
+mock.module('../../gestures/compose', () => ({ useCompetingGestures: () => ({}) }))
+mock.module('../../../components/Global/utils/Animated', () => ({
+	AnimatedValue: class {},
+	Easing: { bounce: 0, out: () => 0, cubic: 0 },
+	useAnimatedValue: () => ({ timing: () => {} }),
+}))
+mock.module('../../../utils/haptics', () => ({ applyHapticFeedback: () => {} }))
+
+const { leftUnderlayOpacity, rightUnderlayOpacity, useSwipeableRowGesture } =
+	await import('../../gestures/row')
+
+const tapRow = (isMenuOpen: boolean) => {
+	const onPress = mock()
+	const close = mock()
+	useSwipeableRowGesture({
+		tx: {} as never,
+		maxLeft: 0,
+		maxRight: 0,
+		hasLeftSide: false,
+		hasRightSide: false,
+		isMenuOpen,
+		onPress,
+		openMenu: () => {},
+		close,
+		syncClosedState: () => {},
+	})
+	tapOptions!.onDeactivate({ canceled: false } as FinalizeEvent)
+	return { onPress, close }
+}
 
 describe('swipeable row underlay opacity', () => {
 	test('left underlay fades in to 0.9 below the threshold and is opaque from it', () => {
@@ -26,5 +66,17 @@ describe('swipeable row underlay opacity', () => {
 	test('a side without actions never reveals', () => {
 		expect(leftUnderlayOpacity(0, 0)).toBe(0)
 		expect(rightUnderlayOpacity(0, 0)).toBe(0)
+	})
+
+	test('tapping a closed row presses it', () => {
+		const { onPress, close } = tapRow(false)
+		expect(onPress).toHaveBeenCalledTimes(1)
+		expect(close).not.toHaveBeenCalled()
+	})
+
+	test('tapping an open row skips onPress and leaves closing to the overlay', () => {
+		const { onPress, close } = tapRow(true)
+		expect(onPress).not.toHaveBeenCalled()
+		expect(close).not.toHaveBeenCalled()
 	})
 })

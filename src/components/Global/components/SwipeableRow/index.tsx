@@ -177,9 +177,12 @@ export default function SwipeableRow({
 		[maxRight],
 	)
 
+	const closePress = usePressable({ onPress: () => closeRef.current() })
+
 	const fgRef = useBoundRef(translation, applyTranslateX)
 	const fgOpacityRef = useBoundRef(fgOpacity, applyOpacity)
 	const overlayRef = useBoundRef(translation, applyTranslateX)
+	const closeOverlayRef = useBoundRef(translation, applyTranslateX)
 	const leftSingleRef = useBoundRef(translation, applyLeftOpacity)
 	const leftMenuRef = useBoundRef(translation, applyLeftOpacity)
 	const rightSingleRef = useBoundRef(translation, applyRightOpacity)
@@ -322,6 +325,14 @@ export default function SwipeableRow({
 				}}
 				gestureRecognizers={pressRecognizers}
 			/>
+
+			<View ref={closeOverlayRef} layout={FILL} isUserInteractionEnabled={isMenuOpen}>
+				<View
+					layout={{ flex: 1 }}
+					isUserInteractionEnabled={isMenuOpen}
+					gestureRecognizers={closePress}
+				/>
+			</View>
 		</View>
 	)
 }

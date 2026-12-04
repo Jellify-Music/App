@@ -93,7 +93,7 @@ export const useSwipeableRowGesture = ({
 		},
 		onDeactivate: (e) => {
 			if (e.canceled) return
-			if (isMenuOpen) return close()
+			if (isMenuOpen) return
 			if (onPress) {
 				applyHapticFeedback('info')
 				onPress()
