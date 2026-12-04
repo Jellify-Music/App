@@ -47,7 +47,7 @@ export default function BlurredBackground({
 	]
 
 	return (
-		<ZStack position='absolute' inset={0}>
+		<ZStack position='absolute' inset={0} flex={1}>
 			{blurhash && <Blurhash blurhash={blurhash} style={blurhashStyle} decodeAsync />}
 
 			{isLightMode ? (

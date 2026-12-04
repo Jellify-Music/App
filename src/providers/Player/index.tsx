@@ -1,4 +1,3 @@
-import BlurredBackground from '../../components/Player/components/blurred-background'
 import usePlayerStore from '../../stores/player'
 import { createContext, ReactNode, RefObject, use, useRef, useState } from 'react'
 import { ScrollViewRef, Sheet, TamaguiElement } from 'tamagui'
@@ -50,9 +49,6 @@ export const PlayerProvider = ({ children }: PlayerProviderProps) => {
 			transition='quickLessBouncy'
 		>
 			<Sheet.Overlay transition='medium' opacity='0.5 enter:0 exit:0' />
-			<Sheet.Background>
-				<BlurredBackground pageHeight={pageHeight} />
-			</Sheet.Background>
 			<Sheet.Container ref={sheetContainerRef}>
 				<PlayerContext value={value}>
 					<Sheet.ScrollView

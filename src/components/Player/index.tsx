@@ -1,7 +1,7 @@
 import React from 'react'
 import { PlayerProvider, usePlayerContext } from '../../providers/Player'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { YStack } from 'tamagui'
+import { YStack, ZStack } from 'tamagui'
 import Scrubber from './components/scrubber'
 import Controls from './components/controls'
 import Footer from './components/footer'
@@ -11,6 +11,7 @@ import { usePerformanceMonitor } from '../../hooks/use-performance-monitor'
 import { useCurrentTrack } from '../../stores/player/queue'
 import Queue from '../Queue'
 import PlayerHeading from './components/heading'
+import BlurredBackground from './components/blurred-background'
 
 export default function PlayerScreen(): React.JSX.Element {
 	return (
@@ -32,19 +33,23 @@ export function Player(): React.JSX.Element {
 	const { pageHeight } = usePlayerContext()
 
 	return nowPlaying ? (
-		<YStack justifyContent='center' paddingTop={top} paddingBottom={bottom} height={pageHeight}>
-			<PlayerHeading />
+		<ZStack justifyContent='center' paddingTop={top} paddingBottom={bottom} height={pageHeight}>
+			<BlurredBackground pageHeight={pageHeight} />
 
-			{/* flexGrow 1 */}
-			<PlayerContent />
+			<YStack flex={1}>
+				<PlayerHeading />
 
-			<YStack flexShrink={1} gap='4' justifyContent='flex-start' margin='4'>
-				<SongInfo />
-				<Scrubber />
-				<Controls />
-				<Footer />
+				{/* flexGrow 1 */}
+				<PlayerContent />
+
+				<YStack flexShrink={1} gap='4' justifyContent='flex-start' margin='4'>
+					<SongInfo />
+					<Scrubber />
+					<Controls />
+					<Footer />
+				</YStack>
 			</YStack>
-		</YStack>
+		</ZStack>
 	) : (
 		<></>
 	)
