@@ -9,24 +9,25 @@ import { MMKVStorageKeys } from '../../enums/mmkv-storage-keys'
 import { Api } from '@jellyfin/sdk'
 import { JellyfinInfo } from '../../api/info'
 import AXIOS_INSTANCE from '../../configs/networking/axios.config'
+import { queryClient } from '../../api/client'
 import type JellifyStore from './types'
+import { setServer, setUser } from './utils/set'
 
 const useJellifyStore = create<JellifyStore>()(
 	devtools(
 		persist(
-			(set) => ({
+			(set, get) => ({
 				server: storage.getString(MMKVStorageKeys.Server)
 					? (JSON.parse(storage.getString(MMKVStorageKeys.Server)!) as JellyfinServer)
 					: undefined,
 
-				setServer: (params) =>
-					set({ server: params && { url: params.url, address: params.address } }),
+				setServer: setServer(set, get),
 
 				user: storage.getString(MMKVStorageKeys.User)
 					? (JSON.parse(storage.getString(MMKVStorageKeys.User)!) as JellifyUser)
 					: undefined,
 
-				setUser: (user) => set({ user }),
+				setUser: setUser(set),
 
 				library: storage.getString(MMKVStorageKeys.Library)
 					? (JSON.parse(storage.getString(MMKVStorageKeys.Library)!) as JellifyLibrary)
@@ -68,6 +69,22 @@ export const useApi: () => Api | undefined = () => {
 	return !serverUrl
 		? undefined
 		: JellyfinInfo.createApi(serverUrl, userAccessToken, AXIOS_INSTANCE)
+}
+
+export const useSignOut = () => {
+	const [setServer, setUser, setLibrary] = useJellifyStore(
+		useShallow((state) => [state.setServer, state.setUser, state.setLibrary]),
+	)
+
+	return () => {
+		setServer(undefined)
+		setUser(undefined)
+		setLibrary(undefined)
+
+		queryClient.clear()
+
+		storage.clearAll()
+	}
 }
 
 export default useJellifyStore
