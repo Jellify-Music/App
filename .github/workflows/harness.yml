@@ -1,0 +1,93 @@
+name: Harness tests
+
+on:
+    workflow_dispatch:
+        inputs:
+            platform:
+                description: 'Platform'
+                type: choice
+                options: [both, android, ios]
+                default: both
+            test_pattern:
+                description: 'Test name pattern (-t), empty for all'
+                required: false
+                default: ''
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    android:
+        name: Android emulator
+        if: inputs.platform != 'ios'
+        runs-on: [self-hosted, macOS]
+        timeout-minutes: 75
+        steps:
+            - uses: actions/checkout@v6
+
+            - name: Install dependencies
+              run: bun install --frozen-lockfile
+
+            - name: Harness tests
+              uses: reactivecircus/android-emulator-runner@v2
+              with:
+                  api-level: 34
+                  target: google_apis
+                  arch: arm64-v8a
+                  profile: pixel_6
+                  ram-size: 4096M
+                  disk-size: 6G
+                  cores: 4
+                  disable-animations: true
+                  disable-spellchecker: true
+                  emulator-boot-timeout: 600
+                  avd-name: rejellify_harness_arm64
+                  force-avd-creation: false
+                  emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+                  script: bash -c 'args=(--platform android --device emulator-5554); [[ -n "${{ inputs.test_pattern }}" ]] && args+=(-t "${{ inputs.test_pattern }}"); bun run nitro-ui test "${args[@]}" 2>&1 | tee harness-android.log; exit ${PIPESTATUS[0]}'
+
+            - uses: actions/upload-artifact@v7
+              if: always()
+              with:
+                  name: harness-android
+                  path: harness-android.log
+                  retention-days: 14
+
+    ios:
+        name: iOS simulator
+        if: inputs.platform != 'android'
+        runs-on: [self-hosted, macOS]
+        timeout-minutes: 75
+        steps:
+            - uses: actions/checkout@v6
+
+            - name: Install dependencies
+              run: bun install --frozen-lockfile
+
+            - name: Create and boot a simulator
+              id: sim
+              run: |
+                  runtime=$(xcrun simctl list runtimes available | awk '/^iOS/ {id=$NF} END {print id}')
+                  udid=$(xcrun simctl create "Re-Jellify Harness $GITHUB_RUN_ID" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$runtime")
+                  xcrun simctl boot "$udid"
+                  xcrun simctl bootstatus "$udid" -b
+                  echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+            - name: Harness tests
+              run: |
+                  args=(--platform ios --device ${{ steps.sim.outputs.udid }})
+                  [[ -n "${{ inputs.test_pattern }}" ]] && args+=(-t "${{ inputs.test_pattern }}")
+                  bun run nitro-ui test "${args[@]}" 2>&1 | tee harness-ios.log
+                  exit ${PIPESTATUS[0]}
+
+            - uses: actions/upload-artifact@v7
+              if: always()
+              with:
+                  name: harness-ios
+                  path: harness-ios.log
+                  retention-days: 14
+
+            - name: Delete the simulator
+              if: always() && steps.sim.outputs.udid != ''
+              run: xcrun simctl delete ${{ steps.sim.outputs.udid }} || true
