@@ -5,6 +5,8 @@ internal import UIKit
 final class HybridSpinner: HybridSpinnerSpec {
   typealias AllowedChildrenType = any View
 
+  private static let defaultColor = UIColor(red: 0.6, green: 0.6, blue: 0.6, alpha: 1)
+
   let view = UIActivityIndicatorView(style: .medium)
   let layoutNode = LayoutNode()
   var parentReference: (any HybridViewSpec)?
@@ -13,6 +15,7 @@ final class HybridSpinner: HybridSpinnerSpec {
   override init() throws {
     try super.init()
     view.hidesWhenStopped = false
+    view.color = Self.defaultColor
     view.startAnimating()
   }
 
@@ -24,7 +27,7 @@ final class HybridSpinner: HybridSpinnerSpec {
   }
 
   var color: Double? {
-    didSet { view.color = color.map { UIColor(rgba: UInt32($0)) } }
+    didSet { view.color = color.map { UIColor(rgba: UInt32($0)) } ?? Self.defaultColor }
   }
 
   func appendChild(child: any HybridViewSpec) throws {}

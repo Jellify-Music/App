@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
-import { StatusBar as NativeStatusBar, type StatusBarStyle } from 'app-statusbar'
+import { StatusBar as NativeStatusBar } from 'app-statusbar'
 import useIsLightMode from '../../../hooks/use-is-light-mode'
 import { useIsFocused } from '../../../hooks/use-is-focused'
+import { statusBarStyleFor } from './status-bar-style'
 
 interface StatusBarProps {
 	invertColors?: boolean | undefined
@@ -12,8 +13,7 @@ export default function StatusBar({ invertColors }: StatusBarProps): null {
 
 	const isLightMode = useIsLightMode()
 
-	const barStyle: StatusBarStyle =
-		isLightMode || (invertColors && !isLightMode) ? 'dark-content' : 'light-content'
+	const barStyle = statusBarStyleFor(isLightMode, invertColors)
 
 	useEffect(() => {
 		if (!isFocused) return
