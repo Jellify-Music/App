@@ -1,4 +1,4 @@
-import { BaseItemDto, MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client/models'
+import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack'
 import { UseInfiniteQueryResult } from '@tanstack/react-query'
 import { NavigatorScreenParams } from '@react-navigation/native'
@@ -45,12 +45,6 @@ export type RootStackParamList = {
 	Login: NavigatorScreenParams<LoginStackParamList>
 	Tabs: NavigatorScreenParams<TabParamList> | undefined
 
-	AudioSpecs: {
-		item: BaseItemDto
-		streamingMediaSourceInfo?: MediaSourceInfo
-		downloadedMediaSourceInfo?: MediaSourceInfo
-	}
-
 	DeletePlaylist: {
 		playlist: BaseItemDto
 		onDelete: () => void
@@ -63,7 +57,6 @@ export type RootStackParamList = {
 
 export type LoginProps = NativeStackNavigationProp<RootStackParamList, 'Login'>
 export type TabProps = NativeStackScreenProps<RootStackParamList, 'Tabs'>
-export type AudioSpecsProps = NativeStackScreenProps<RootStackParamList, 'AudioSpecs'>
 
 export type PrivacyPolicyProps = NativeStackScreenProps<RootStackParamList, 'PrivacyPolicy'>
 export type OtaProps = NativeStackScreenProps<RootStackParamList, 'Ota'>

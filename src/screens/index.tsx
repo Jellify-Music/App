@@ -2,7 +2,6 @@ import Tabs from './Tabs'
 import OtaScreen from './Ota'
 import { RootStackParamList } from './types'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
-import AudioSpecsSheet from './Stats'
 import { getUser } from '../stores/auth/utils'
 import DeletePlaylist from './Library/delete-playlist'
 import { bottomSheetPresentation } from '../utils/navigating/form-sheet'
@@ -35,15 +34,6 @@ const RootStack = createNativeStackNavigator<RootStackParamList>({
 			options: {
 				headerShown: false,
 				gestureEnabled: false,
-			},
-		},
-		AudioSpecs: {
-			screen: AudioSpecsSheet,
-			options: {
-				headerShown: false,
-				presentation: bottomSheetPresentation,
-				sheetAllowedDetents: 'fitToContents',
-				sheetGrabberVisible: true,
 			},
 		},
 		DeletePlaylist: {

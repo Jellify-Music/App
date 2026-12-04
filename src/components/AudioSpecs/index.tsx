@@ -1,8 +1,6 @@
-import { BaseItemDto, MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ListItem, SizableText, View, YGroup } from 'tamagui'
+import { MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
+import { ListItem, Sheet, SizableText, View, YGroup } from 'tamagui'
 import Icon from '../Global/components/icon'
-import { RootStackParamList } from '../../screens/types'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useEffect } from 'react'
 import { parseBitrateFromTranscodingUrl } from '../../utils/audio/transcoding'
@@ -10,20 +8,41 @@ import { SourceType } from '../../types/JellifyTrack'
 import { capitalize } from 'lodash'
 import { useTranslation } from 'react-i18next'
 import ModalHeader from '../Global/components/modal-header'
+import {
+	AudioSpecsSheetParams,
+	closeAudioSpecsSheet,
+	useAudioSpecsSheet,
+} from '../../stores/audio-specs'
 
-interface AudioSpecsProps {
-	item: BaseItemDto
-	streamingMediaSourceInfo?: MediaSourceInfo
-	downloadedMediaSourceInfo?: MediaSourceInfo
-	navigation: NativeStackNavigationProp<RootStackParamList>
+/**
+ * Audio specs sheet. Mounted alongside the player in {@link App}, and opened
+ * via {@link openAudioSpecsSheet}.
+ */
+export default function AudioSpecsSheet(): React.JSX.Element {
+	const params = useAudioSpecsSheet()
+
+	return (
+		<Sheet
+			open={!!params}
+			snapPointsMode='fit'
+			modal
+			dismissOnOverlayPress
+			dismissOnSnapToBottom
+			onOpenChange={(open: boolean) => !open && closeAudioSpecsSheet()}
+			transition='quickLessBouncy'
+		>
+			<Sheet.Overlay transition='medium' opacity='0.5 enter:0 exit:0' />
+			<Sheet.Background backgroundColor='background' />
+			<Sheet.Container>{params && <AudioSpecs {...params} />}</Sheet.Container>
+		</Sheet>
+	)
 }
 
-export default function AudioSpecs({
+function AudioSpecs({
 	item,
 	streamingMediaSourceInfo,
 	downloadedMediaSourceInfo,
-	navigation,
-}: AudioSpecsProps): React.JSX.Element {
+}: AudioSpecsSheetParams): React.JSX.Element {
 	const { bottom } = useSafeAreaInsets()
 
 	return (

@@ -16,6 +16,7 @@ import PlayerScreen from './Player'
 import MultipleArtistsSheet from './Context/multiple-artists'
 import ContextSheet from './Context'
 import AddToPlaylistSheet from './AddToPlaylist'
+import AudioSpecsSheet from './AudioSpecs'
 
 /**
  * The main component for the Jellify app. Children are wrapped in the {@link JellifyProvider}
@@ -62,6 +63,7 @@ function App(): React.JSX.Element {
 			<MultipleArtistsSheet />
 			<ContextSheet />
 			<AddToPlaylistSheet />
+			<AudioSpecsSheet />
 			<Toast topOffset={top} config={JellifyToastConfig(theme)} />
 		</StorageProvider>
 	)

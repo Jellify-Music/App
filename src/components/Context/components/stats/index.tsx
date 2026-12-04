@@ -1,5 +1,5 @@
-import navigationRef from '../../../../screens/navigation'
 import { closeContextSheet } from '../../../../stores/context'
+import { openAudioSpecsSheet } from '../../../../stores/audio-specs'
 import StatsMenuRowProps from './types'
 import type { ContextMenuRowImageProp } from '../types'
 import ContextMenuRow from '..'
@@ -18,7 +18,7 @@ export default function StatsMenuRow({
 
 	const onPress = () => {
 		closeContextSheet()
-		navigationRef.navigate('AudioSpecs', {
+		openAudioSpecsSheet({
 			item,
 			streamingMediaSourceInfo,
 			downloadedMediaSourceInfo,
