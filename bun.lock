@@ -6,6 +6,7 @@
       "name": "jellify",
       "dependencies": {
         "@jellyfin/sdk": "1.0.2",
+        "app-alert": "workspace:*",
         "i18next": "27.2.10",
         "nitro-ui-cli": "0.3.0",
         "nitro-ui-core": "0.3.0",
@@ -22,6 +23,13 @@
         "nitro-ui-harness": "0.3.0",
         "prettier": "3",
         "typescript": "7.0.2",
+      },
+    },
+    "Modules/Alert": {
+      "name": "app-alert",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
       },
     },
   },
@@ -189,6 +197,8 @@
     "ansi-regex": ["ansi-regex@6.6.0", "", {}, "sha512-XZ5apbzreCbXSKwPjJstu8R0zOi247w3XYwWxtwBXgpZrCyc1Ka7p9/xY0A9/diMewmHbEKz+FIraWaEWjlN5g=="],
 
     "ansi-styles": ["ansi-styles@6.2.3", "", {}, "sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg=="],
+
+    "app-alert": ["app-alert@workspace:Modules/Alert"],
 
     "asynckit": ["asynckit@0.4.0", "", {}, "sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q=="],
 

@@ -17,6 +17,7 @@
 	},
 	"dependencies": {
 		"@jellyfin/sdk": "1.0.2",
+		"app-alert": "workspace:*",
 		"i18next": "27.2.10",
 		"nitro-ui-cli": "0.3.0",
 		"nitro-ui-core": "0.3.0",
