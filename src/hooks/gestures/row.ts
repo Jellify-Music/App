@@ -10,7 +10,7 @@ import type { QuickAction, SwipeAction } from './types'
 export const SWIPE_THRESHOLD = 80
 
 // Fast flicks open quick actions even if the swipe distance is below the threshold
-export const SWIPE_VELOCITY_TRIGGER = 800
+const SWIPE_VELOCITY_TRIGGER = 800
 
 const PRESSED_OPACITY = 0.5
 
@@ -132,6 +132,14 @@ export const useSwipeableRowGesture = ({
 			tx.set(Math.max(Math.min(e.translationX, maxLeft), maxRight))
 		},
 		onDeactivate: (e) => {
+			console.log(
+				'[SR] pan.onDeactivate success=',
+				!e.canceled,
+				'tx=',
+				tx.value,
+				'isMenuOpen=',
+				isMenuOpen,
+			)
 			if (disabled) return
 			if (e.canceled) return
 			const v = e.velocityX
