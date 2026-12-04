@@ -34,3 +34,18 @@ Fix: `View` in the nitro spec gets `testID`, `accessibilityLabel` and `accessibl
 Not covered yet: `accessibilityRole` and `accessibilityState`.
 
 Tracking issue: #196 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 (touch location)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Gap: gesture recognizers expose no touch position. `PanGestureRecognizer` only has `translation` and `velocity`, so a slider cannot seek to where the track is tapped.
+
+Fix: `LongPressGestureRecognizer.location(inView)` returns the first touch in the given view's coordinates, in points, with nitrogen regenerated.
+
+- iOS: `UILongPressGestureRecognizer.location(in:)`.
+- Android: the last event's raw position mapped through `getLocationOnScreen` and the display density.
+
+Used by `src/components/Global/components/slider.tsx` through a zero-duration long press with unbounded `allowableMovement`, which gives touch-down, move and touch-up with a position in one recognizer.
+
+Tracking issue: #216 (`upstream:nitro-ui`).

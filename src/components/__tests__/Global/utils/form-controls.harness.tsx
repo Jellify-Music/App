@@ -1,0 +1,134 @@
+import { useEffect, useState } from 'react'
+import { describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
+import { View, type ViewRef } from 'nitro-ui-renderer'
+import { ThemeProvider } from '../../../../theme/ThemeProvider'
+import RadioGroup, { useRadioGroup } from '../../../Global/components/radio-group'
+import Slider from '../../../Global/components/slider'
+import { RadioGroupItemWithLabel } from '../../../Global/utils/radio-group-item-with-label'
+import { SwitchWithLabel } from '../../../Global/utils/switch-with-label'
+
+async function frameOf(element: React.ReactNode, width?: number) {
+	let view: ViewRef | null = null
+	await render(
+		<ThemeProvider>
+			<View
+				ref={(node) => {
+					view = node
+				}}
+				layout={{ alignSelf: 'flex-start', width }}>
+				{element}
+			</View>
+		</ThemeProvider>,
+	)
+	await waitFor(() => expect(view!.getFrame().height).toBeGreaterThan(0))
+	return view!.getFrame()
+}
+
+describe('SwitchWithLabel', () => {
+	for (const [size, height] of [
+		['1', 20],
+		['2', 24],
+		['5', 36],
+		['10', 56],
+	] as const) {
+		it(`draws a ${height}px track 1.8 times as wide at size ${size}`, async () => {
+			const frame = await frameOf(
+				<SwitchWithLabel size={size} checked={false} onCheckedChange={() => {}} />,
+			)
+			expect(frame.height).toBeCloseTo(height, 0)
+			expect(frame.width).toBeCloseTo(height * 1.8, 0)
+		})
+	}
+
+	it('adds the label to the row only when it is not empty', async () => {
+		const bare = await frameOf(
+			<SwitchWithLabel size='2' checked label='' onCheckedChange={() => {}} />,
+		)
+		const labelled = await frameOf(
+			<SwitchWithLabel size='2' checked label='Enabled' onCheckedChange={() => {}} />,
+		)
+		expect(bare.width).toBeCloseTo(43.2, 0)
+		expect(labelled.width).toBeGreaterThan(bare.width + 13)
+	})
+})
+
+describe('RadioGroupItemWithLabel', () => {
+	for (const [size, diameter] of [
+		['3', 18],
+		['4', 22],
+	] as const) {
+		it(`sizes the radio circle at ${diameter}px for size ${size}`, async () => {
+			const frame = await frameOf(
+				<RadioGroup value='a'>
+					<RadioGroupItemWithLabel size={size} value='a' label='' />
+				</RadioGroup>,
+			)
+			expect(frame.height).toBeCloseTo(diameter + 8, 0)
+			expect(frame.width).toBeCloseTo(diameter + 7, 0)
+		})
+	}
+
+	it('keeps groups with the same values independent', async () => {
+		const seen: Record<string, string | undefined> = {}
+		function Probe({ id }: { id: string }) {
+			const group = useRadioGroup()
+			useEffect(() => {
+				seen[id] = group.value
+			})
+			return null
+		}
+		await render(
+			<ThemeProvider>
+				<RadioGroup value='x'>
+					<Probe id='first' />
+				</RadioGroup>
+				<RadioGroup value='y'>
+					<Probe id='second' />
+				</RadioGroup>
+			</ThemeProvider>,
+		)
+		await waitFor(() => expect(seen).toEqual({ first: 'x', second: 'y' }))
+	})
+
+	it('reports the selected value through the group', async () => {
+		const onValueChange = fn()
+		function Select() {
+			const group = useRadioGroup()
+			useEffect(() => group.onValueChange?.('b'), [group])
+			return null
+		}
+		await render(
+			<ThemeProvider>
+				<RadioGroup value='a' onValueChange={onValueChange}>
+					<Select />
+				</RadioGroup>
+			</ThemeProvider>,
+		)
+		await waitFor(() => expect(onValueChange).toHaveBeenCalledWith('b'))
+	})
+})
+
+describe('Slider', () => {
+	function Harness({ value }: { value: number }) {
+		const [current, setCurrent] = useState(value)
+		return (
+			<Slider
+				value={current}
+				onValueChange={setCurrent}
+				maxValue={10}
+				step={1}
+				thumbWidth={8}
+				trackHeight={7}
+				color='#887BFF'
+				backgroundColor='#77748E'
+				thumbShadowColor='black'
+			/>
+		)
+	}
+
+	it('occupies twice the track height in the layout', async () => {
+		const frame = await frameOf(<Harness value={3} />, 240)
+		expect(frame.height).toBeCloseTo(14, 0)
+		expect(frame.width).toBeCloseTo(240, 0)
+	})
+})
