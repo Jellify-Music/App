@@ -1,5 +1,5 @@
 import { createRef, useState } from 'react'
-import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import { describe, expect, it, render, spyOn, waitFor } from 'nitro-ui-harness'
 import { Text, View } from 'nitro-ui-renderer'
 import ErrorBoundary from '../../ErrorBoundary'
 
@@ -29,6 +29,7 @@ describe('ErrorBoundary', () => {
 	it('shows the fallback when a child throws and remounts children on retry', async () => {
 		shouldThrow = true
 		mounts = 0
+		spyOn(console, 'error').mockImplementation(() => {})
 		const boundary = createRef<ErrorBoundary>()
 		await render(<Root boundary={boundary} />)
 		await waitFor(() => expect(boundary.current?.state.hasError).toBe(true))

@@ -29,9 +29,12 @@ describe('auth store persistence on native MMKV', () => {
 	})
 
 	it('rehydrates the stored state', async () => {
+		const stored = storage.getString('jellify-context-storage')!
 		useJellifyStore.setState({ server: undefined, user: undefined, library: undefined })
+		storage.set('jellify-context-storage', stored)
 		await useJellifyStore.persist.rehydrate()
 		expect(useJellifyStore.getState().server).toEqual(server)
 		expect(useJellifyStore.getState().user).toEqual(user)
+		expect(useJellifyStore.getState().library).toEqual({ musicLibraryId: 'lib1' })
 	})
 })

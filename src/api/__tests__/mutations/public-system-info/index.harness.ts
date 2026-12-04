@@ -8,7 +8,7 @@ describe('connectToServer', () => {
 		expect(resolvedUrl.startsWith('https://jellyfin.jellify.app')).toBe(true)
 		expect(typeof publicSystemInfoResponse.Version).toBe('string')
 		expect(publicSystemInfoResponse.StartupWizardCompleted).toBe(true)
-	})
+	}, 30000)
 
 	it('rejects an unreachable host', async () => {
 		let message = ''

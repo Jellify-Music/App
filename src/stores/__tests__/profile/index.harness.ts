@@ -42,7 +42,9 @@ describe('device profile stores on native MMKV', () => {
 	it('rehydrates the stored streaming profile', async () => {
 		const profile = getDeviceProfile(StreamingQuality.High, 'stream')
 		useStreamingDeviceProfileStore.getState().setDeviceProfile(profile)
+		const stored = storage.getString(STREAMING_KEY)!
 		useStreamingDeviceProfileStore.setState({ deviceProfile: {} })
+		storage.set(STREAMING_KEY, stored)
 		await useStreamingDeviceProfileStore.persist.rehydrate()
 
 		expect(useStreamingDeviceProfileStore.getState().deviceProfile).toEqual(profile)
