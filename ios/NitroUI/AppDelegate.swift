@@ -1,3 +1,4 @@
+import CarPlay
 import NitroUIApp
 import NitroUIDev
 import NitroUIRuntime
@@ -12,5 +13,16 @@ final class AppDelegate: NitroUIAppDelegate {
     nitroUIRegisterAppModules()
     registerDevLoader()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  override func application(
+    _ application: UIApplication,
+    configurationForConnecting connectingSceneSession: UISceneSession,
+    options: UIScene.ConnectionOptions
+  ) -> UISceneConfiguration {
+    if connectingSceneSession.role == .carTemplateApplication {
+      return UISceneConfiguration(name: "CarPlay", sessionRole: connectingSceneSession.role)
+    }
+    return super.application(application, configurationForConnecting: connectingSceneSession, options: options)
   }
 }

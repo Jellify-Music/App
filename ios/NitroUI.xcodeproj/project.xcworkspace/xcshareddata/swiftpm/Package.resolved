@@ -1,6 +1,24 @@
 {
-  "originHash" : "06479672376882baa629d7a8bb6e095222690c12a600885cf3fadf67b49f36ea",
+  "originHash" : "1013856847a76d9e4c3a910e9fbfcf353fa5509c7099c9bc4575e1c26f35fdea",
   "pins" : [
+    {
+      "identity" : "mmkv",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Tencent/MMKV.git",
+      "state" : {
+        "revision" : "ad7657ef9d120dbcdd7432d75aa6c59391149b22",
+        "version" : "2.4.2"
+      }
+    },
+    {
+      "identity" : "pulsar-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/software-mansion-labs/pulsar-ios",
+      "state" : {
+        "revision" : "f65113a6f1fed7c9737ce85f5ae7ddc5caa5723d",
+        "version" : "1.4.0"
+      }
+    },
     {
       "identity" : "simdutf-swift",
       "kind" : "remoteSourceControl",
