@@ -1,7 +1,9 @@
-import i18n from 'i18next'
+import i18n, { Resource } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import en from './locales/en.json'
 import sk from './locales/sk.json'
+import de from './locales/de.json'
+import fr from './locales/fr.json'
 
 /**
  * Translation resources, keyed by language code.
@@ -11,8 +13,11 @@ import sk from './locales/sk.json'
  */
 export const resources = {
 	en: { translation: en },
+
+	de: { translation: de },
+	fr: { translation: fr },
 	sk: { translation: sk },
-} as const
+} as const satisfies Resource
 
 /**
  * Uses Hermes' Intl support to read the device language, so no native
