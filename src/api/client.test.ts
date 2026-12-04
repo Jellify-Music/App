@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { QueryClient } from '@tanstack/react-query'
 import { queryClient } from './client'
 import { QueryAges } from '../constants/durations'
 
@@ -26,5 +27,38 @@ describe('queryClient defaults', () => {
 		expect(retry(1, error)).toBe(true)
 		expect(retry(2, error)).toBe(true)
 		expect(retry(3, error)).toBe(false)
+	})
+})
+
+describe('queryClient retry behaviour', () => {
+	const run = async (error: Error) => {
+		let attempts = 0
+		const client = new QueryClient({
+			defaultOptions: {
+				queries: { ...queryClient.getDefaultOptions().queries, retryDelay: 0 },
+			},
+		})
+		await client
+			.fetchQuery({
+				queryKey: ['retry-count'],
+				queryFn: () => {
+					attempts++
+					throw error
+				},
+			})
+			.catch(() => {})
+		return attempts
+	}
+
+	it('makes 4 attempts for a failing request', async () => {
+		expect(await run(new Error('Request failed with status code 500'))).toBe(4)
+	})
+
+	it('retries the adapter timeout message because the check is case sensitive', async () => {
+		expect(await run(new Error('timeout of 15000ms exceeded'))).toBe(4)
+	})
+
+	it('makes a single attempt for a Network Error', async () => {
+		expect(await run(new Error('Network Error'))).toBe(1)
 	})
 })

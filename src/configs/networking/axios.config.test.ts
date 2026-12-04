@@ -134,6 +134,26 @@ describe('AXIOS_INSTANCE', () => {
 		expect(error.code).toBe(AxiosError.ECONNABORTED)
 	})
 
+	it('uses the 15000ms default in the timeout message', async () => {
+		const realSetTimeout = globalThis.setTimeout
+		globalThis.setTimeout = ((fn: () => void, ms?: number) =>
+			realSetTimeout(fn, ms === 15_000 ? 20 : ms)) as typeof setTimeout
+		try {
+			mockFetch(() => new Promise<Response>(() => {}))
+			const error = (await AXIOS_INSTANCE.get('https://a.b/x').catch((e) => e)) as AxiosError
+			expect(error.message).toBe('timeout of 15000ms exceeded')
+			expect(error.code).toBe('ECONNABORTED')
+		} finally {
+			globalThis.setTimeout = realSetTimeout
+		}
+	})
+
+	it('rejects 401 with the message sign-in relies on', async () => {
+		mockFetch(() => respond(401, ''))
+		const error = (await AXIOS_INSTANCE.get('https://a.b/x').catch((e) => e)) as AxiosError
+		expect(error.message).toBe('Request failed with status code 401')
+	})
+
 	it('rejects with ERR_CANCELED when the signal aborts', async () => {
 		mockFetch(() => new Promise<Response>(() => {}))
 		const controller = new AbortController()

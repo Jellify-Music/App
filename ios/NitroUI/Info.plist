@@ -16,7 +16,7 @@
 		<string>_nitroui._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Find NitroUI dev servers on your network.</string>
+	<string>${PRODUCT_NAME} uses the local network to connect to Jellyfin and stream music</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
