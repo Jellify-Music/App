@@ -4,3 +4,4 @@ android/
 ios/
 Modules/*/nitrogen/
 bun.lock
+patches/

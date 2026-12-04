@@ -1,0 +1,441 @@
+diff --git a/Sources/NitroUIRenderer/Components/View.swift b/Sources/NitroUIRenderer/Components/View.swift
+index a33af5723376a633dfe3ec16b48227fc13ef1091..dc0f442b296467fc727526d3e3e9eba60db84e86 100644
+--- a/Sources/NitroUIRenderer/Components/View.swift
++++ b/Sources/NitroUIRenderer/Components/View.swift
+@@ -8,6 +8,8 @@
+ public import UIKit
+ internal import NitroModules
+ 
++private nonisolated(unsafe) var initialAccessibleKey: UInt8 = 0
++
+ public protocol View: AnyObject {
+   associatedtype ViewType: UIView
+   associatedtype AllowedChildrenType
+@@ -58,6 +60,28 @@ public extension View {
+     view.backgroundColor = UIColor(rgba: rgba)
+   }
+ 
++  var testID: String? {
++    get { view.accessibilityIdentifier }
++    set { view.accessibilityIdentifier = newValue }
++  }
++
++  var accessibilityLabel: String? {
++    get { view.accessibilityLabel }
++    set { view.accessibilityLabel = newValue }
++  }
++
++  var accessible: Bool? {
++    get { view.isAccessibilityElement }
++    set {
++      if objc_getAssociatedObject(view, &initialAccessibleKey) == nil {
++        objc_setAssociatedObject(
++          view, &initialAccessibleKey, view.isAccessibilityElement, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
++      }
++      let initial = objc_getAssociatedObject(view, &initialAccessibleKey) as? Bool ?? false
++      view.isAccessibilityElement = newValue ?? initial
++    }
++  }
++
+   var opacity: Double {
+     get {
+       return view.alpha
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
+index 32997eac56cd649211ed1aa58df823604f77b448..ecfde5db699351a3aa12cf5135247b86674cf464 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
+@@ -18,6 +18,9 @@ interface ViewOperations {
+   val scale: Point3D
+   val rotation: Double
+   var isUserInteractionEnabled: Boolean
++  var testID: String?
++  var accessibilityLabel: String?
++  var accessible: Boolean?
+ 
+   fun setBackgroundColor(color: Double?)
+ 
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
+index ba7162b0091699dfc424f778fcc7e47239a2dd69..499d18677152fd9c05bfbb910bc05a086c3bd129 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
+@@ -8,7 +8,9 @@ import android.view.View
+ import android.view.ViewGroup
+ import android.widget.TextView
+ import androidx.annotation.Keep
++import androidx.core.view.AccessibilityDelegateCompat
+ import androidx.core.view.ViewCompat
++import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+ import androidx.core.view.WindowInsetsCompat
+ import com.margelo.nitro.core.Callback
+ import kotlin.math.roundToInt
+@@ -366,6 +368,52 @@ class ViewState(
+       view.isEnabled = value
+     }
+ 
++  private var testIDValue: String? = null
++  override var testID: String?
++    get() {
++      val info = AccessibilityNodeInfoCompat.obtain()
++      try {
++        ViewCompat.onInitializeAccessibilityNodeInfo(view, info)
++        return info.viewIdResourceName
++      } finally {
++        info.recycle()
++      }
++    }
++    set(value) {
++      testIDValue = value
++      ensureAccessibilityDelegate()
++    }
++
++  override var accessibilityLabel: String?
++    get() = view.contentDescription?.toString()
++    set(value) {
++      view.contentDescription = value
++    }
++
++  private var initialFocusable: Boolean? = null
++  override var accessible: Boolean?
++    get() = if (initialFocusable == null) null else view.isFocusable
++    set(value) {
++      val initial = initialFocusable ?: view.isFocusable.also { initialFocusable = it }
++      view.isFocusable = value ?: initial
++    }
++
++  private fun ensureAccessibilityDelegate() {
++    if (ViewCompat.hasAccessibilityDelegate(view)) return
++    ViewCompat.setAccessibilityDelegate(
++      view,
++      object : AccessibilityDelegateCompat() {
++        override fun onInitializeAccessibilityNodeInfo(
++          host: View,
++          info: AccessibilityNodeInfoCompat,
++        ) {
++          super.onInitializeAccessibilityNodeInfo(host, info)
++          testIDValue?.let { info.viewIdResourceName = it }
++        }
++      },
++    )
++  }
++
+   override fun setGestureRecognizers(gestureRecognizers: Array<HybridGestureRecognizerSpec>?) {
+     gestures?.detach()
+     gestures = gestureRecognizers?.let { GestureDispatcher(this, it) }
+diff --git a/nitrogen/generated/android/c++/JHybridViewSpec.cpp b/nitrogen/generated/android/c++/JHybridViewSpec.cpp
+index cd76af27c8994def084044ed14ada8bdc5aebc5d..f9923dc1a333329f96e94620bf15b6995fac038c 100644
+--- a/nitrogen/generated/android/c++/JHybridViewSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridViewSpec.cpp
+@@ -18,6 +18,8 @@
+ #include <NitroModules/JSIConverter+JArrayClass.hpp>
+ #include <NitroUIRenderer/private/JCornerCurve.hpp>
+ #include <NitroUIRenderer/private/JPoint3D.hpp>
++#include <NitroModules/JNIConverter+String.hpp>
++#include <NitroModules/JSIConverter+JString.hpp>
+ #include <NitroUIRenderer/private/JFrame.hpp>
+ #include <NitroUIRenderer/private/JHybridAnimatorSpec.hpp>
+ #include <NitroUIRenderer/private/JHybridGestureRecognizerSpec.hpp>
+@@ -47,6 +49,9 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridProperty("translation", &JHybridViewSpec::getTranslation);
+       clazz.registerHybridProperty("scale", &JHybridViewSpec::getScale);
+       clazz.registerHybridProperty("rotation", &JHybridViewSpec::getRotation);
++      clazz.registerHybridProperty("testID", &JHybridViewSpec::getTestID, &JHybridViewSpec::setTestID);
++      clazz.registerHybridProperty("accessibilityLabel", &JHybridViewSpec::getAccessibilityLabel, &JHybridViewSpec::setAccessibilityLabel);
++      clazz.registerHybridProperty("accessible", &JHybridViewSpec::getAccessible, &JHybridViewSpec::setAccessible);
+       clazz.registerHybridProperty("isUserInteractionEnabled", &JHybridViewSpec::getIsUserInteractionEnabled, &JHybridViewSpec::setIsUserInteractionEnabled);
+       clazz.registerHybridMethod("setBackgroundColor", &JHybridViewSpec::setBackgroundColor);
+       clazz.registerHybridMethod("setHidden", &JHybridViewSpec::setHidden);
+@@ -194,6 +199,33 @@ namespace margelo::nitro::renderer {
+     auto __result = __method(_javaPart);
+     return __result;
+   }
++  jni::local_ref<JOptional<jni::JString>> JHybridViewSpec::getTestID() {
++    static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JOptional<jni::JString>>()>("getTestID");
++    auto __result = __method(_javaPart);
++    return __result;
++  }
++  void JHybridViewSpec::setTestID(const jni::local_ref<JOptional<jni::JString>>& testID) {
++    static const auto __method = CxxPart::getClass()->getMethod<void(jni::alias_ref<JOptional<jni::JString>> /* testID */)>("setTestID");
++    __method(_javaPart, testID);
++  }
++  jni::local_ref<JOptional<jni::JString>> JHybridViewSpec::getAccessibilityLabel() {
++    static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JOptional<jni::JString>>()>("getAccessibilityLabel");
++    auto __result = __method(_javaPart);
++    return __result;
++  }
++  void JHybridViewSpec::setAccessibilityLabel(const jni::local_ref<JOptional<jni::JString>>& accessibilityLabel) {
++    static const auto __method = CxxPart::getClass()->getMethod<void(jni::alias_ref<JOptional<jni::JString>> /* accessibilityLabel */)>("setAccessibilityLabel");
++    __method(_javaPart, accessibilityLabel);
++  }
++  jni::local_ref<JOptional<jni::JBoolean>> JHybridViewSpec::getAccessible() {
++    static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JOptional<jni::JBoolean>>()>("getAccessible");
++    auto __result = __method(_javaPart);
++    return __result;
++  }
++  void JHybridViewSpec::setAccessible(const jni::local_ref<JOptional<jni::JBoolean>>& accessible) {
++    static const auto __method = CxxPart::getClass()->getMethod<void(jni::alias_ref<JOptional<jni::JBoolean>> /* accessible */)>("setAccessible");
++    __method(_javaPart, accessible);
++  }
+   jboolean JHybridViewSpec::getIsUserInteractionEnabled() {
+     static const auto __method = CxxPart::getClass()->getMethod<jboolean()>("isUserInteractionEnabled");
+     auto __result = __method(_javaPart);
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp
+index 1364b3a7faeb850ce7d7f7dbf0fb10d8fde4378b..67a5252047945a724ccc6d158ff9697880bbc00d 100644
+--- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp
+@@ -24,6 +24,8 @@
+ #include <NitroModules/JSIConverter+JArrayClass.hpp>
+ #include <NitroUIRenderer/private/JCornerCurve.hpp>
+ #include <NitroUIRenderer/private/JPoint3D.hpp>
++#include <NitroModules/JNIConverter+String.hpp>
++#include <NitroModules/JSIConverter+JString.hpp>
+ #include <NitroUIRenderer/private/JFrame.hpp>
+ #include <NitroUIRenderer/private/JHybridAnimatorSpecJavaPart.hpp>
+ #include <NitroUIRenderer/private/JHybridGestureRecognizerSpecJavaPart.hpp>
+@@ -91,6 +93,12 @@ namespace margelo::nitro::renderer {
+     jni::local_ref<JPoint3D> getTranslation();
+     jni::local_ref<JPoint3D> getScale();
+     jdouble getRotation();
++    jni::local_ref<JOptional<jni::JString>> getTestID();
++    void setTestID(const jni::local_ref<JOptional<jni::JString>>& testID);
++    jni::local_ref<JOptional<jni::JString>> getAccessibilityLabel();
++    void setAccessibilityLabel(const jni::local_ref<JOptional<jni::JString>>& accessibilityLabel);
++    jni::local_ref<JOptional<jni::JBoolean>> getAccessible();
++    void setAccessible(const jni::local_ref<JOptional<jni::JBoolean>>& accessible);
+     jboolean getIsUserInteractionEnabled();
+     void setIsUserInteractionEnabled(jboolean isUserInteractionEnabled);
+ 
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt
+index 1b6c65334bfa8426e6ba764b501b20229e554b84..aa244451b735a919e44ecda7c194e3b5eae715e2 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt
+@@ -95,6 +95,24 @@ abstract class HybridViewSpec: HybridObject() {
+   @get:Keep
+   abstract val rotation: Double
+ 
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var testID: String?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var accessibilityLabel: String?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var accessible: Boolean?
++
+   @get:DoNotStrip
+   @get:Keep
+   @set:DoNotStrip
+diff --git a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
+index f6b848d792e73dad659e5a41decc9a0792bb5e5d..af99ac82864e58be2fbe1d769b78c8cc97261613 100644
+--- a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
++++ b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
+@@ -45,6 +45,7 @@ namespace swift { template <class T> class Array; }
+ namespace NitroUIRenderer { class CornerCurve; }
+ // Forward declaration of `Point3D` to properly resolve imports.
+ namespace NitroUIRenderer { class Point3D; }
++namespace swift { class String; }
+ // Forward declaration of `Frame` to properly resolve imports.
+ namespace NitroUIRenderer { class Frame; }
+ // Forward declaration of `HybridGestureRecognizerSpec_cxx` to properly resolve imports.
+@@ -59,7 +60,6 @@ namespace NitroUIRenderer { class LinearGradientOptions; }
+ namespace NitroUIRenderer { class BoxShadowOptions; }
+ // Forward declaration of `HybridFontsSpec_cxx` to properly resolve imports.
+ namespace NitroUIRenderer { class HybridFontsSpec_cxx; }
+-namespace swift { class String; }
+ #include <NitroModules/ArrayBuffer.hpp>
+ // Forward declaration of `GestureRecognizerState` to properly resolve imports.
+ namespace NitroUIRenderer { class GestureRecognizerState; }
+diff --git a/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp
+index bd6280e4f82a9c7b6945393cdf5ff66c195a875e..d2d7914d33b3a35d60a7a367805c594dc906d48d 100644
+--- a/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp
+@@ -98,6 +98,30 @@ namespace margelo::nitro::renderer {
+     return _swiftPart.getRotation();
+   }
+ 
++  swift::Optional<swift::String> HybridViewSpecSwift::getTestID() {
++    return _swiftPart.getTestID();
++  }
++
++  void HybridViewSpecSwift::setTestID(const swift::Optional<swift::String>& testID) {
++    return _swiftPart.setTestID(testID);
++  }
++
++  swift::Optional<swift::String> HybridViewSpecSwift::getAccessibilityLabel() {
++    return _swiftPart.getAccessibilityLabel();
++  }
++
++  void HybridViewSpecSwift::setAccessibilityLabel(const swift::Optional<swift::String>& accessibilityLabel) {
++    return _swiftPart.setAccessibilityLabel(accessibilityLabel);
++  }
++
++  swift::Optional<bool> HybridViewSpecSwift::getAccessible() {
++    return _swiftPart.getAccessible();
++  }
++
++  void HybridViewSpecSwift::setAccessible(const swift::Optional<bool>& accessible) {
++    return _swiftPart.setAccessible(accessible);
++  }
++
+   bool HybridViewSpecSwift::getIsUserInteractionEnabled() {
+     return _swiftPart.getIsUserInteractionEnabled();
+   }
+@@ -248,6 +272,9 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridProperty("translation", &HybridViewSpecSwift::getTranslation);
+       clazz.registerHybridProperty("scale", &HybridViewSpecSwift::getScale);
+       clazz.registerHybridProperty("rotation", &HybridViewSpecSwift::getRotation);
++      clazz.registerHybridProperty("testID", &HybridViewSpecSwift::getTestID, &HybridViewSpecSwift::setTestID);
++      clazz.registerHybridProperty("accessibilityLabel", &HybridViewSpecSwift::getAccessibilityLabel, &HybridViewSpecSwift::setAccessibilityLabel);
++      clazz.registerHybridProperty("accessible", &HybridViewSpecSwift::getAccessible, &HybridViewSpecSwift::setAccessible);
+       clazz.registerHybridProperty("isUserInteractionEnabled", &HybridViewSpecSwift::getIsUserInteractionEnabled, &HybridViewSpecSwift::setIsUserInteractionEnabled);
+       clazz.registerHybridMethod("setBackgroundColor", &HybridViewSpecSwift::setBackgroundColor);
+       clazz.registerHybridMethod("setHidden", &HybridViewSpecSwift::setHidden);
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp
+index 90b0663ebb3d870c3e5f766f223e085df9a7ebb0..d622718c570b8fbeb9b03eea9054e0abdafed8da 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp
+@@ -76,6 +76,12 @@ namespace margelo::nitro::renderer {
+     ::NitroUIRenderer::Point3D getTranslation();
+     ::NitroUIRenderer::Point3D getScale();
+     double getRotation();
++    swift::Optional<swift::String> getTestID();
++    void setTestID(const swift::Optional<swift::String>& testID);
++    swift::Optional<swift::String> getAccessibilityLabel();
++    void setAccessibilityLabel(const swift::Optional<swift::String>& accessibilityLabel);
++    swift::Optional<bool> getAccessible();
++    void setAccessible(const swift::Optional<bool>& accessible);
+     bool getIsUserInteractionEnabled();
+     void setIsUserInteractionEnabled(bool isUserInteractionEnabled);
+     // Methods
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
+index c9afccf1c95db46de58c9e17c3ab92a64a0f0592..bb6ee82652974cddaf54983ff1ea68a623d7f4d2 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
+@@ -59,6 +59,8 @@
+ #include <NitroModules/JSIConverter+SwiftArray.hpp>
+ #include <NitroUIRenderer/private/CornerCurve-Swift.hpp>
+ #include <NitroUIRenderer/private/Point3D-Swift.hpp>
++#include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/JSIConverter+SwiftString.hpp>
+ #include <NitroUIRenderer/private/Frame-Swift.hpp>
+ #include <NitroUIRenderer/private/HybridGestureRecognizerSpec_cxx-Swift.hpp>
+ #include <NitroUIRenderer/private/AnimationCurve-Swift.hpp>
+@@ -66,8 +68,6 @@
+ #include <NitroUIRenderer/private/LinearGradientOptions-Swift.hpp>
+ #include <NitroUIRenderer/private/BoxShadowOptions-Swift.hpp>
+ #include <NitroUIRenderer/private/HybridFontsSpec_cxx-Swift.hpp>
+-#include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
+-#include <NitroModules/JSIConverter+SwiftString.hpp>
+ #include <NitroModules/ArrayBuffer.hpp>
+ #include <NitroUIRenderer/private/GestureRecognizerState-Swift.hpp>
+ #include <NitroUIRenderer/private/HybridLongPressGestureRecognizerSpec_cxx-Swift.hpp>
+diff --git a/nitrogen/generated/apple/swift/HybridViewSpec.swift b/nitrogen/generated/apple/swift/HybridViewSpec.swift
+index 1db11b249dfbaf00dc9a45bf48f771ad112c4f7a..834777e2f2c4dfe25be685d79b89dc055cf20f2f 100644
+--- a/nitrogen/generated/apple/swift/HybridViewSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridViewSpec.swift
+@@ -27,6 +27,9 @@ public protocol HybridViewSpec_protocol: HybridViewSpec_base, HybridObject, View
+   var translation: Point3D { get }
+   var scale: Point3D { get }
+   var rotation: Double { get }
++  var testID: String? { get set }
++  var accessibilityLabel: String? { get set }
++  var accessible: Bool? { get set }
+   var isUserInteractionEnabled: Bool { get set }
+ 
+   // Methods
+diff --git a/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift
+index 2f79927397902214d917d61d0c2d2c6c3feb24fb..11013bcc2b20389e468e30f1fa526d8b32e7a687 100644
+--- a/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift
+@@ -219,6 +219,33 @@ open class HybridViewSpec_cxx {
+     return value
+   }
+ 
++  public final func getTestID() -> String? {
++    let value = __implementation.testID
++    return value
++  }
++
++  public final func setTestID(testID: String?) -> Void {
++    __implementation.testID = testID
++  }
++
++  public final func getAccessibilityLabel() -> String? {
++    let value = __implementation.accessibilityLabel
++    return value
++  }
++
++  public final func setAccessibilityLabel(accessibilityLabel: String?) -> Void {
++    __implementation.accessibilityLabel = accessibilityLabel
++  }
++
++  public final func getAccessible() -> Bool? {
++    let value = __implementation.accessible
++    return value
++  }
++
++  public final func setAccessible(accessible: Bool?) -> Void {
++    __implementation.accessible = accessible
++  }
++
+   public final func getIsUserInteractionEnabled() -> Bool {
+     let value = __implementation.isUserInteractionEnabled
+     return value
+diff --git a/src/ViewPropSetters.ts b/src/ViewPropSetters.ts
+index 1559456fe3b692b628f844a0e2f2064ff443f685..93f207df64d53e0ab4ca35a76cd9e90da5fa1546 100644
+--- a/src/ViewPropSetters.ts
++++ b/src/ViewPropSetters.ts
+@@ -17,6 +17,10 @@ export type ViewProps<Background = ColorValue> = ViewPropsExtension & {
+   /** Recognizers attached to this view. Each callback receives the view as its second argument. */
+   gestureRecognizers?: GestureRecognizer[];
+   isUserInteractionEnabled?: boolean
++
++  testID?: string
++  accessibilityLabel?: string
++  accessible?: boolean
+ }
+ 
+ export const viewPropsSetters: {
+@@ -36,4 +40,13 @@ export const viewPropsSetters: {
+   isUserInteractionEnabled: (view: View, value?: boolean) => {
+     view.isUserInteractionEnabled = value ?? true
+   },
++  testID: (view, value) => {
++    view.testID = value
++  },
++  accessibilityLabel: (view, value) => {
++    view.accessibilityLabel = value
++  },
++  accessible: (view, value) => {
++    view.accessible = value
++  },
+ };
+diff --git a/src/specs/View.nitro.ts b/src/specs/View.nitro.ts
+index 86ebf71c51715a26ba9c9c651c2fb763913c50ff..76167275ae14b43469cbbc18f98224b648d8360c 100644
+--- a/src/specs/View.nitro.ts
++++ b/src/specs/View.nitro.ts
+@@ -121,6 +121,16 @@ export declare class View extends HybridObject {
+    */
+   afterUpdate(): void
+ 
++  /**
++   * Identifies the view to UI automation tools. iOS: `accessibilityIdentifier`.
++   * Android: the accessibility node's `viewIdResourceName`, which Maestro and UiAutomator match as `resource-id`.
++   */
++  testID?: string
++  /** iOS: `accessibilityLabel`. Android: `contentDescription`. */
++  accessibilityLabel?: string
++  /** iOS: `isAccessibilityElement`. Android: whether the view is focusable by accessibility services. */
++  accessible?: boolean
++
+   setGestureRecognizers(gestureRecognizers?: GestureRecognizer[]): void
+   isUserInteractionEnabled: boolean
+ 
