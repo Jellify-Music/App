@@ -25,7 +25,7 @@ bun run nitro-ui test --platform ios --device <simulator UDID>
 bun run nitro-ui test --platform android --device <adb serial>
 ```
 
-Anything that renders, navigates, stores data or uses a native module is tested on a device: put `*.harness.ts(x)` files in `tests/harness/` (see the examples there; `*.ios.harness.ts` and `*.android.harness.ts` run on one platform) and run them with the commands above. Pure logic goes in `*.test.ts` next to the code and runs with `bun test`, which mocks the native modules in `tests/setup.ts`.
+Anything that renders, navigates, stores data or uses a native module is tested on a device: put `*.harness.ts(x)` files in the `__tests__` folder of the main folder they test (`*.ios.harness.ts` and `*.android.harness.ts` run on one platform) and run them with the commands above. Pure logic goes in `*.test.ts` in the same `__tests__` folders and runs with `bun test`, which mocks the native modules in `tests/setup.ts`.
 
 ## License
 

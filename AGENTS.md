@@ -46,10 +46,10 @@ When you finish an issue that others were blocked on, swap `status:blocked` for 
 
 ## Tests and CI
 
-- Port upstream's Jest tests for the logic you port to `bun test` (`*.test.ts` next to the code or under `tests/`).
+- Port upstream's Jest tests for the logic you port to `bun test` (`*.test.ts` in the `__tests__` folder of the main folder, e.g. `src/api/queries/album/x.ts` is tested in `src/api/__tests__/queries/album/x.test.ts`, `Modules/Foo/src/x.ts` in `Modules/Foo/__tests__/x.test.ts`).
 - `bun run typecheck`, `bun run format:check` and `bun test` must pass.
 - CI (`.github/workflows/ci.yml`) runs on the Jellify organisation's self-hosted runners: checks on `[self-hosted, Linux]`, Android and iOS release builds on `[self-hosted, macOS]`. A pull request merges only when CI is green.
-- Device tests use `bun run nitro-ui test --platform ios|android`. The parity harness (its own issue) adds Maestro, screenshot and request-log checks.
+- Device tests (`*.harness.ts(x)`) live in the same `__tests__` folders and run with `bun run nitro-ui test --platform ios|android`. The parity harness (its own issue) adds Maestro, screenshot and request-log checks.
 
 ## NitroUI
 
