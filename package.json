@@ -16,6 +16,7 @@
 		"test": "bun test"
 	},
 	"dependencies": {
+		"@jellyfin/sdk": "1.0.2",
 		"nitro-ui-cli": "0.3.0",
 		"nitro-ui-core": "0.3.0",
 		"nitro-ui-glass": "0.3.0",
@@ -25,6 +26,7 @@
 		"react": "19.3.0"
 	},
 	"devDependencies": {
+		"@types/bun": "^1.4.5",
 		"@types/react": "19.3.0",
 		"prettier": "3",
 		"typescript": "7.0.2"
