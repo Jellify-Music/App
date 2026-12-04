@@ -16,7 +16,7 @@ const validTypes = [
 
 describe('NetInfo', () => {
 	it('delivers an initial state shaped like @react-native-community/netinfo', async () => {
-		const listener = fn<(state: NetInfoState) => void>()
+		const listener = fn((_state: NetInfoState) => {})
 		const unsubscribe = NetInfo.addEventListener(listener)
 		await waitFor(() => expect(listener).toHaveBeenCalled(), { timeout: 4000 })
 		const state = listener.mock.calls[0]![0]
@@ -49,8 +49,8 @@ describe('NetInfo', () => {
 	}, 25000)
 
 	it('gives a late subscriber the latest state and stops after unsubscribe', async () => {
-		const first = fn<(state: NetInfoState) => void>()
-		const second = fn<(state: NetInfoState) => void>()
+		const first = fn((_state: NetInfoState) => {})
+		const second = fn((_state: NetInfoState) => {})
 		const unsubscribeFirst = NetInfo.addEventListener(first)
 		await waitFor(() => expect(first).toHaveBeenCalled(), { timeout: 4000 })
 		const unsubscribeSecond = NetInfo.addEventListener(second)
