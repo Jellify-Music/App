@@ -26,6 +26,9 @@ class HybridDeviceInfo : HybridDeviceInfoSpec() {
     return "unknown"
   }
 
+  override fun getDisplayScale(): Double =
+    AndroidHost.context.resources.displayMetrics.density.toDouble()
+
   companion object : HybridDeviceInfoSpec.Companion {
     override fun constructor() = HybridDeviceInfo()
   }

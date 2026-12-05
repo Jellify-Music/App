@@ -1,3 +1,5 @@
+import { getDisplayScaleSync } from 'app-deviceinfo'
+import { Platform } from 'nitro-ui-core'
 import { Text, View, type ViewProps } from 'nitro-ui-renderer'
 import { resolveGlyph, type MaterialDesignIconsIconName } from '../../../theme/icon-glyph'
 import mdiFont from '../../../../assets/fonts/MaterialDesignIcons.ttf'
@@ -7,11 +9,14 @@ import { textColorClass } from '../../../theme/classes'
 import type { ThemeKey } from '../../../theme/resolve'
 import { getFontSize } from '../../../theme/helpers'
 import { spaceTokens, type FontSizeToken, type SpaceToken } from '../../../theme/tokens'
+import { iconLineBox } from '../../../theme/icon-line-box'
 import { themeKeyOf } from './text'
 
 export type { MaterialDesignIconsIconName }
 
 const HIT_SLOP = 10
+const displayScale = getDisplayScaleSync()
+const platform = Platform.OS === 'ios' ? 'ios' : 'android'
 
 interface IconProps {
 	name: MaterialDesignIconsIconName
@@ -49,6 +54,7 @@ export default function Icon({
 	const colorClass = disabled ? 'text-neutral' : textColorClass[themeKeyOf(color) ?? 'color']
 	const marginValue = typeof margin === 'number' ? margin : margin ? spaceTokens[margin] : 0
 	const slop = pressable ? HIT_SLOP : 0
+	const fontSize = getFontSize(size)
 
 	return (
 		<View
@@ -61,11 +67,35 @@ export default function Icon({
 				...layout,
 			}}
 			gestureRecognizers={pressable}>
+			<IconGlyph name={name} size={fontSize} className={colorClass} testID={testID} />
+		</View>
+	)
+}
+
+export function IconGlyph({
+	name,
+	size,
+	className,
+	color,
+	testID,
+}: {
+	name: MaterialDesignIconsIconName
+	size: number
+	className?: string
+	color?: string
+	testID?: string | undefined
+}) {
+	const box = iconLineBox(size, platform, displayScale)
+
+	return (
+		<View layout={{ height: box.height, alignItems: 'center' }}>
 			<Text
-				className={colorClass}
+				className={className}
+				{...(color === undefined ? {} : { color })}
 				testID={testID}
 				font={mdiFont}
-				fontSize={getFontSize(size)}
+				fontSize={box.fontSize}
+				layout={{ marginTop: box.baselineShift }}
 				textAlign='center'>
 				{resolveGlyph(name)}
 			</Text>

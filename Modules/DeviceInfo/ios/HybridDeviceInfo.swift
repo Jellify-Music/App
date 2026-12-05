@@ -26,6 +26,13 @@ final class HybridDeviceInfo: HybridDeviceInfoSpec {
     return DispatchQueue.main.sync { MainActor.assumeIsolated { UIDevice.current.name } }
   }
 
+  func getDisplayScale() throws -> Double {
+    if Thread.isMainThread {
+      return MainActor.assumeIsolated { Double(UIScreen.main.scale) }
+    }
+    return DispatchQueue.main.sync { MainActor.assumeIsolated { Double(UIScreen.main.scale) } }
+  }
+
   private static func baseQuery() -> [String: Any] {
     return [
       kSecClass as String: kSecClassGenericPassword,

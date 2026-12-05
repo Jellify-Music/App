@@ -1,6 +1,5 @@
-import { Text } from 'nitro-ui-renderer'
-import mdiFont from '../../../assets/fonts/MaterialDesignIcons.ttf'
-import { resolveGlyph, type MaterialDesignIconsIconName } from '../../theme/icon-glyph'
+import { IconGlyph } from '../../components/Global/components/icon'
+import type { MaterialDesignIconsIconName } from '../../theme/icon-glyph'
 import { createBottomTabNavigator } from '../static'
 import SearchStack from '../Search'
 import TabBar from './tab-bar'
@@ -21,11 +20,7 @@ function MaterialDesignIcons({
 	color: string
 	size: number
 }) {
-	return (
-		<Text font={mdiFont} fontSize={size} color={color} textAlign='center'>
-			{resolveGlyph(name)}
-		</Text>
-	)
+	return <IconGlyph name={name} size={size} color={color} />
 }
 
 const Tabs = createBottomTabNavigator<TabParamList>({

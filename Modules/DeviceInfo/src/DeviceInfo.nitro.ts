@@ -8,4 +8,5 @@ export declare class DeviceInfo extends HybridObject {
 	public constructor()
 	getUniqueId(): string
 	getDeviceName(): string
+	getDisplayScale(): number
 }

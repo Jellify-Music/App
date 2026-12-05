@@ -1,6 +1,6 @@
 import { Platform } from 'nitro-ui-core'
 import { describe, expect, it } from 'nitro-ui-harness'
-import { getDeviceNameSync, getUniqueIdSync } from '../src'
+import { getDeviceNameSync, getDisplayScaleSync, getUniqueIdSync } from '../src'
 
 describe('getUniqueIdSync', () => {
 	it('returns the same value on every call', () => {
@@ -32,5 +32,11 @@ describe('getDeviceNameSync', () => {
 	it('returns a non-empty string', () => {
 		expect(typeof getDeviceNameSync()).toBe('string')
 		expect(getDeviceNameSync().length).toBeGreaterThan(0)
+	})
+})
+
+describe('getDisplayScaleSync', () => {
+	it('returns a positive scale', () => {
+		expect(getDisplayScaleSync()).toBeGreaterThanOrEqual(1)
 	})
 })

@@ -1,2 +1,3 @@
 export const getUniqueIdSync = () => 'device-id-1'
 export const getDeviceNameSync = () => 'Test Phone'
+export const getDisplayScaleSync = () => 3
