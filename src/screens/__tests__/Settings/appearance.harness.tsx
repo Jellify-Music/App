@@ -1,0 +1,142 @@
+import { afterEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import { CommonActions } from '@react-navigation/core'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Uniwind, useUniwind } from 'uniwind'
+import Root from '../..'
+import navigationRef from '../../navigation'
+import useJellifyStore from '../../../stores/auth'
+import {
+	useAppSettingsStore,
+	useColorPresetSetting,
+	useThemeSetting,
+} from '../../../stores/settings/app'
+import { mmkvStateStorage } from '../../../constants/storage'
+import { setThemeSettingsSource, ThemeProvider, useThemeName } from '../../../theme'
+import {
+	hasPress,
+	press,
+	recordPresses,
+	resetPresses,
+	stopRecordingPresses,
+} from '../../../__tests__/support/press'
+
+const user = { id: 'user', name: 'demo', accessToken: 'token' }
+
+const themeLabels = ['Match Device', 'Light', 'Dark', 'OLED Black'] as const
+const presetLabels = ['Haze', 'Ocean', 'Forest', 'Sunset', 'Peanut'] as const
+
+let seen: { name?: string; uniwind?: string } = {}
+
+function Probe() {
+	const name = useThemeName()
+	const { theme } = useUniwind()
+	seen = { name, uniwind: theme }
+	return null
+}
+
+function currentRouteName() {
+	return navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined
+}
+
+function persistedSettings() {
+	const raw = mmkvStateStorage.getItem('app-settings-storage') as string | null
+	return raw ? JSON.parse(raw).state : undefined
+}
+
+async function openAppearance() {
+	recordPresses()
+	setThemeSettingsSource({ useThemeSetting, useColorPresetSetting })
+	useJellifyStore.getState().setUser(user)
+	await render(
+		<QueryClientProvider client={new QueryClient()}>
+			<ThemeProvider>
+				<Probe />
+				<Root />
+			</ThemeProvider>
+		</QueryClientProvider>,
+	)
+	await waitFor(() => expect(currentRouteName()).toBe('HomeScreen'))
+	navigationRef.dispatch(CommonActions.navigate('SettingsTab'))
+	await waitFor(() => expect(currentRouteName()).toBe('Settings'))
+	await waitFor(() => expect(hasPress('Appearance')).toBe(true))
+	press('Appearance')
+	resetPresses()
+	await waitFor(() => expect(currentRouteName()).toBe('Appearance'))
+	await waitFor(() => expect(hasPress('Peanut')).toBe(true))
+}
+
+afterEach(() => {
+	stopRecordingPresses()
+	useAppSettingsStore.setState({
+		theme: 'system',
+		colorPreset: 'haze',
+		hideRunTimes: false,
+		hideItemIndicators: false,
+	})
+	useJellifyStore.getState().setUser(undefined)
+	Uniwind.setTheme('system')
+})
+
+describe('Appearance settings', () => {
+	it('renders the theme cards, the colour scheme cards and both switches', async () => {
+		await openAppearance()
+		for (const label of [...themeLabels, ...presetLabels]) expect(hasPress(label)).toBe(true)
+		expect(hasPress('')).toBe(true)
+	})
+
+	it('re-themes the app when a colour preset is picked and restores Haze', async () => {
+		useAppSettingsStore.setState({ theme: 'dark', colorPreset: 'haze' })
+		await openAppearance()
+		await waitFor(() => expect(seen.name).toBe('haze_dark'))
+
+		press('Ocean')
+		await waitFor(() => expect(seen.uniwind).toBe('ocean_dark'))
+		expect(useAppSettingsStore.getState().colorPreset).toBe('ocean')
+
+		press('Haze')
+		await waitFor(() => expect(seen.uniwind).toBe('haze_dark'))
+		expect(persistedSettings()?.colorPreset).toBe('haze')
+	})
+
+	it('applies each theme card immediately', async () => {
+		useAppSettingsStore.setState({ theme: 'dark', colorPreset: 'forest' })
+		await openAppearance()
+
+		press('Light')
+		await waitFor(() => expect(seen.uniwind).toBe('forest_light'))
+		press('OLED Black')
+		await waitFor(() => expect(seen.uniwind).toBe('forest_oled'))
+		press('Dark')
+		await waitFor(() => expect(seen.uniwind).toBe('forest_dark'))
+		press('Match Device')
+		await waitFor(() => expect(useAppSettingsStore.getState().theme).toBe('system'))
+		expect(['forest_light', 'forest_dark']).toContain(seen.name)
+		expect(persistedSettings()?.theme).toBe('system')
+	})
+
+	it('toggles Hide Runtimes and Hide Card Indicators', async () => {
+		await openAppearance()
+
+		press('', 0)
+		await waitFor(() => expect(useAppSettingsStore.getState().hideRunTimes).toBe(true))
+		expect(useAppSettingsStore.getState().hideItemIndicators).toBe(false)
+
+		press('', 1)
+		await waitFor(() => expect(useAppSettingsStore.getState().hideItemIndicators).toBe(true))
+		expect(persistedSettings()).toMatchObject({ hideRunTimes: true, hideItemIndicators: true })
+	})
+
+	it('keeps the picked preset after leaving and re-entering the screen', async () => {
+		await openAppearance()
+		press('Sunset')
+		await waitFor(() => expect(seen.name?.startsWith('sunset_')).toBe(true))
+
+		navigationRef.goBack()
+		await waitFor(() => expect(currentRouteName()).toBe('Settings'))
+		navigationRef.dispatch(CommonActions.navigate('Appearance'))
+		await waitFor(() => expect(currentRouteName()).toBe('Appearance'))
+		await waitFor(() => expect(hasPress('Sunset')).toBe(true))
+		expect(useAppSettingsStore.getState().colorPreset).toBe('sunset')
+		expect(persistedSettings()?.colorPreset).toBe('sunset')
+	})
+})

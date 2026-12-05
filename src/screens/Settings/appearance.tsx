@@ -1,0 +1,242 @@
+import React from 'react'
+import { ScrollView, ScrollViewContent, useSafeAreaInsets, View } from 'nitro-ui-renderer'
+import type { EventHandler } from '../../types/Events'
+import type { Appearance, ColorPreset } from '../../types/theme'
+
+import Icon, { type MaterialDesignIconsIconName } from '../../components/Global/components/icon'
+import JText from '../../components/Global/components/text'
+import { SwitchWithLabel } from '../../components/Global/utils/switch-with-label'
+import { useAppSettingsStore } from '../../stores/settings/app'
+import { PRESET_PALETTES } from '../../configs/styling/themes'
+import { usePressable } from '../../theme/pressable'
+import type { SpringPreset } from '../../components/Global/utils/sheet'
+import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { useTranslation } from 'react-i18next'
+
+type ThemeOptionConfig = {
+	value: Appearance
+	icon: MaterialDesignIconsIconName
+}
+
+type ColorPresetConfig = {
+	value: ColorPreset
+}
+
+const THEME_OPTIONS: ThemeOptionConfig[] = [
+	{ value: 'system', icon: 'theme-light-dark' },
+	{ value: 'light', icon: 'white-balance-sunny' },
+	{ value: 'dark', icon: 'weather-night' },
+	{ value: 'oled', icon: 'invert-colors' },
+]
+
+const COLOR_PRESET_OPTIONS: ColorPresetConfig[] = [
+	{ value: 'haze' },
+	{ value: 'ocean' },
+	{ value: 'forest' },
+	{ value: 'sunset' },
+	{ value: 'peanut' },
+]
+
+const CARD_PRESS_SCALE = 0.97
+const CARD_PRESS_INSTANT: SpringPreset = { duration: 0, dampingRatio: 1 }
+
+const cardLayout = {
+	flexDirection: 'row',
+	borderWidth: 1,
+	padding: spaceTokens['2-5'],
+	alignItems: 'center',
+	gap: spaceTokens['2'],
+	flex: 1,
+	minWidth: '45%',
+} as const
+
+const cardClassName = (isSelected: boolean) =>
+	isSelected ? 'bg-background25 border-primary' : 'bg-background border-borderColor'
+
+function ThemeOptionCard({
+	option,
+	isSelected,
+	onPress,
+}: {
+	option: ThemeOptionConfig
+	isSelected: boolean
+	onPress: EventHandler
+}) {
+	const { t } = useTranslation()
+
+	const press = usePressable({
+		onPress,
+		scale: CARD_PRESS_SCALE,
+		spring: CARD_PRESS_INSTANT,
+	})
+
+	return (
+		<View
+			className={cardClassName(isSelected)}
+			layout={cardLayout}
+			style={{ cornerRadius: radiusTokens['4'] }}
+			gestureRecognizers={press}>
+			<Icon size='7' name={option.icon} color={isSelected ? 'primary' : 'borderColor'} />
+			<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2', { flex: 1 })}>
+				{t(`settings.appearance.themes.${option.value}`)}
+			</JText>
+			{isSelected && <Icon size='7' name='check-circle-outline' color='primary' />}
+		</View>
+	)
+}
+
+function ColorPresetCard({
+	preset,
+	isSelected,
+	onPress,
+}: {
+	preset: ColorPresetConfig
+	isSelected: boolean
+	onPress: EventHandler
+}) {
+	const { t } = useTranslation()
+
+	const palette = PRESET_PALETTES[preset.value].dark
+
+	const press = usePressable({
+		onPress,
+		scale: CARD_PRESS_SCALE,
+		spring: CARD_PRESS_INSTANT,
+	})
+
+	return (
+		<View
+			className={cardClassName(isSelected)}
+			layout={cardLayout}
+			style={{ cornerRadius: radiusTokens['4'] }}
+			gestureRecognizers={press}>
+			<View
+				layout={{ width: 20, height: 20 }}
+				style={{ cornerRadius: 10, background: palette.primary }}
+			/>
+			<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2', { flex: 1 })}>
+				{t(`settings.appearance.colorPresets.${preset.value}`)}
+			</JText>
+			{isSelected && <Icon size='7' name='check-circle-outline' color='primary' />}
+		</View>
+	)
+}
+
+export default function AppearanceScreen(): React.JSX.Element {
+	const { t } = useTranslation()
+
+	const { bottom } = useSafeAreaInsets()
+
+	const {
+		theme: themeSetting,
+		setTheme: setThemeSetting,
+		colorPreset,
+		setColorPreset,
+		hideRunTimes,
+		setHideRunTimes,
+		hideItemIndicators,
+		setHideItemIndicators,
+	} = useAppSettingsStore()
+
+	return (
+		<View className='bg-background' layout={{ flex: 1 }} testID='settings-screen-appearance'>
+			<ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+				<ScrollViewContent layout={{ paddingBottom: Math.max(bottom, 16) + 16 }}>
+					<View layout={{ padding: spaceTokens['4'], gap: spaceTokens['6'] }}>
+						<View layout={{ gap: spaceTokens['3'] }}>
+							<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
+								{t('settings.appearance.theme')}
+							</JText>
+							<View
+								layout={{
+									flexDirection: 'row',
+									flexWrap: 'wrap',
+									gap: spaceTokens['2'],
+								}}>
+								{THEME_OPTIONS.map((option) => (
+									<ThemeOptionCard
+										key={option.value}
+										option={option}
+										isSelected={themeSetting === option.value}
+										onPress={() => setThemeSetting(option.value)}
+									/>
+								))}
+							</View>
+						</View>
+
+						<View layout={{ gap: spaceTokens['3'] }}>
+							<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
+								{t('settings.appearance.colorScheme')}
+							</JText>
+							<View
+								layout={{
+									flexDirection: 'row',
+									flexWrap: 'wrap',
+									gap: spaceTokens['2'],
+								}}>
+								{COLOR_PRESET_OPTIONS.map((preset) => (
+									<ColorPresetCard
+										key={preset.value}
+										preset={preset}
+										isSelected={colorPreset === preset.value}
+										onPress={() => setColorPreset(preset.value)}
+									/>
+								))}
+							</View>
+						</View>
+
+						{/* TODO(#63): app icon picker. */}
+
+						<View
+							layout={{
+								flexDirection: 'row',
+								alignItems: 'center',
+								justifyContent: 'space-between',
+							}}>
+							<View layout={{ flex: 1 }}>
+								<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
+									{t('settings.appearance.hideRuntimes')}
+								</JText>
+								<JText
+									fontSize='2'
+									color='borderColor'
+									{...sizableTextMetrics('2')}>
+									{t('settings.appearance.hideRuntimesDescription')}
+								</JText>
+							</View>
+							<SwitchWithLabel
+								checked={hideRunTimes}
+								onCheckedChange={setHideRunTimes}
+								size='2'
+							/>
+						</View>
+
+						<View
+							layout={{
+								flexDirection: 'row',
+								alignItems: 'center',
+								justifyContent: 'space-between',
+							}}>
+							<View layout={{ flex: 1 }}>
+								<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
+									{t('settings.appearance.hideCardIndicators')}
+								</JText>
+								<JText
+									fontSize='2'
+									color='borderColor'
+									{...sizableTextMetrics('2')}>
+									{t('settings.appearance.hideCardIndicatorsDescription')}
+								</JText>
+							</View>
+							<SwitchWithLabel
+								checked={hideItemIndicators}
+								onCheckedChange={setHideItemIndicators}
+								size='2'
+							/>
+						</View>
+					</View>
+				</ScrollViewContent>
+			</ScrollView>
+		</View>
+	)
+}

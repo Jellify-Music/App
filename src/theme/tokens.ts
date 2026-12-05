@@ -139,7 +139,7 @@ export const sizableTextLineBox = bodyLineHeights['4']
 // iOS: RN centres glyphs in a taller line box, NitroUI puts all the extra leading above them (#281)
 export const sizableTextMetrics = (
 	fontSize: FontSizeToken,
-	layout: { flexShrink?: number } = {},
+	layout: { flex?: number; flexShrink?: number } = {},
 	lineBox: number = sizableTextLineBox,
 ) => {
 	if (Platform.OS !== 'ios') return { lineHeight: lineBox, layout }
