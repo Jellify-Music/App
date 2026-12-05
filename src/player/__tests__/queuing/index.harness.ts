@@ -7,14 +7,15 @@ import { JellyfinInfo } from '../../../api/info'
 import useJellifyStore from '../../../stores/auth'
 import { storage } from '../../../constants/storage'
 import { usePlayerQueueStore } from '../../../stores/player/queue'
-import { loadNewQueue } from '../../queuing'
+import { addToQueue, loadNewQueue } from '../../queuing'
+import { QueuingType } from '../../../enums/queuing-type'
 import resetQueue from '../../queuing/reset'
 import { AA_PLAYLIST_NAME_PREFIX } from '../../../services/auto/android-auto'
 
 const ADDRESS = 'jellyfin.jellify.app'
 const SERVER = `https://${ADDRESS}`
 
-describe('loadNewQueue against jellyfin.jellify.app', () => {
+describe('queuing against jellyfin.jellify.app', () => {
 	const previous = storage.getString('jellify-context-storage')
 	const initialQueue = usePlayerQueueStore.getState()
 	let tracks: BaseItemDto[] = []
@@ -110,5 +111,37 @@ describe('loadNewQueue against jellyfin.jellify.app', () => {
 		expect(reset.currentIndex).toBeUndefined()
 		expect(reset.queueRef).toBe('Recently Played')
 		expect(PlayerQueue.getCurrentPlaylistId()).not.toBeNull()
+	})
+
+	it('adds tracks with Play Next and Play Later in the native queue order', async () => {
+		const ids = (list: BaseItemDto[]) => list.map((t) => t.Id!)
+		const nativeOrder = async () => (await TrackPlayer.getActualQueue()).map((t) => t.id)
+
+		await loadNewQueue({
+			track: tracks[0],
+			tracklist: [tracks[0], tracks[1]],
+			queue: 'Queue',
+		})
+		expect(await nativeOrder()).toEqual(ids([tracks[0], tracks[1]]))
+		expect(usePlayerQueueStore.getState().currentIndex).toBe(0)
+
+		await addToQueue({ tracks: [tracks[5]], queuingType: QueuingType.PlayNext })
+		expect(await nativeOrder()).toEqual(ids([tracks[0], tracks[5], tracks[1]]))
+
+		await addToQueue({ tracks: [tracks[1]], queuingType: QueuingType.PlayNext })
+		expect(await nativeOrder()).toEqual(ids([tracks[0], tracks[1], tracks[5]]))
+
+		await addToQueue({
+			tracks: [tracks[2], tracks[3], tracks[1]],
+			queuingType: QueuingType.PlayLater,
+		})
+		const expected = ids([tracks[0], tracks[1], tracks[5], tracks[2], tracks[3]])
+		expect(await nativeOrder()).toEqual(expected)
+
+		const state = usePlayerQueueStore.getState()
+		expect(state.queue.map((t) => t.id)).toEqual(expected)
+		expect(state.currentIndex).toBe(0)
+		const playlist = PlayerQueue.getPlaylist(PlayerQueue.getCurrentPlaylistId()!)!
+		expect(playlist.tracks.map((t) => t.id)).toEqual(expected)
 	})
 })
