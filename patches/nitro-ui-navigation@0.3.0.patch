@@ -45,18 +45,22 @@ index 4f57d30..ba35758 100644
    var sheetGrabberVisible: Bool? {
      didSet { needsSheetUpdate = true }
    }
-@@ -154,7 +179,20 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -154,7 +179,24 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    /// Sets the sheet's heights, grabber and corners.
    func applySheetOptions(to sheet: UISheetPresentationController) {
 -    if let fractions = sheetDetents {
 +    contentObservation = nil
 +    if sheetFitToContents == true {
-+      // The content starts below the header, so the sheet fits both.
++      // The content starts below the header, so the sheet fits both. Before the first layout the
++      // header is not placed yet, and a detent without it squeezes the content so it never recovers.
 +      viewController.viewController.edgesForExtendedLayout = []
 +      sheet.detents = [.custom(identifier: detentIdentifier(0)) { [weak self] context in
 +        guard let self else { return 1 }
-+        let height = view.frame.minY + (view.subviews.first?.frame.maxY ?? 0)
++        let stack = viewController.viewController.navigationController
++        let barBottom = stack?.isNavigationBarHidden == false ? stack?.navigationBar.frame.maxY ?? 0 : 0
++        let header = max(view.frame.minY, barBottom)
++        let height = header + (view.subviews.first?.frame.maxY ?? 0)
 +        return min(max(height, 1), context.maximumDetentValue)
 +      }]
 +      // The content is laid out after the sheet opens and changes height with its children.
@@ -67,7 +71,7 @@ index 4f57d30..ba35758 100644
        var detents: [UISheetPresentationController.Detent] = []
        for (index, fraction) in fractions.enumerated() {
          detents.append(.custom(identifier: detentIdentifier(index)) { context in context.maximumDetentValue * fraction })
-@@ -169,6 +207,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -169,6 +211,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    /// The height the sheet opens at.
    func initialSheetDetent() -> UISheetPresentationController.Detent.Identifier? {

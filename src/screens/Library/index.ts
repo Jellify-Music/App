@@ -6,10 +6,10 @@ import { BaseStackScreens } from '../base-stack'
 import { stackScreenOptions } from '../navigation'
 import SortOptionsSheet from '../SortOptions'
 import LibraryTabs from '../../components/Library/component'
+import FiltersSheet from '../Filters'
 import i18n from '../../i18n'
 
 const AddPlaylist = placeholderScreen('AddPlaylist')
-const FiltersSheet = placeholderScreen('Filters')
 const YearSelectionScreen = placeholderScreen('YearSelection')
 const GenreSelectionScreen = placeholderScreen('GenreSelection')
 const DeletePlaylist = placeholderScreen('DeletePlaylist')

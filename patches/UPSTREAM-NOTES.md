@@ -63,6 +63,8 @@ Fix (specs changed, nitrogen regenerated):
 - `createStackNavigator` pops to its first screen on a `tabPress` of its focused tab (as `@react-navigation/native-stack` does).
 - `sheetAllowedDetents: 'fitToContents'`: the navigator wraps the screen in an absolutely positioned top view with its natural height and sets `NavigationScreen.sheetFitToContents`. iOS lays the screen out below its header (`edgesForExtendedLayout = []`), uses one custom detent at the header plus that view's height and invalidates it when the view's layer bounds change; Android sizes the sheet's content container to that view's height, wraps the sheet and follows the view's layout changes.
 
+- `'fitToContents'` header measurement (iOS): the detent resolver ran before the header was laid out, so the first detent excluded it and the sheet was as tall as the content alone. The header then took that space, the content was squeezed to the remaining few points, and the squeezed height fed the next measurement, so sheets with little content (one row) stayed collapsed to their header. The resolver now adds the navigation bar's bottom edge (or the view's top edge once laid out, whichever is larger) to the content height from the first resolve.
+
 Tracking issue: #215 (`upstream:nitro-ui`). Header styling gaps: #213.
 
 ## nitro-ui-bundler@0.3.0, nitro-ui-harness@0.3.0 (browser resolve conditions)
