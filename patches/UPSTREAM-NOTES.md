@@ -70,3 +70,31 @@ Tracking issue: #215 (`upstream:nitro-ui`). Header styling gaps: #213.
 - Bug: the bundler builds with Rolldown's `neutral` platform and only the `nitro-ui` condition, so package `exports` resolve to the `default`/Node entry. `axios` then pulls `lib/platform/node` and `lib/adapters/http.js` and the bundle fails with `Could not resolve 'http'` / `'crypto'`, for release, dev server and test bundles on both platforms.
 - Fix: `conditionNames: ['nitro-ui', 'browser', 'import', 'default']` and `aliasFields: [['browser']]` in the resolve options of `src/buildOptions.ts` (release bundles), `src/dev.ts` (dev server) and the harness `bundleTests`. The `browser` condition and the package.json `browser` field select axios's browser build and remap its Node-only files. The `react-native` condition is not used: NitroUI is not React Native, and packages' React Native builds import `react-native` (`react-native-uuid` failed with `Could not resolve 'react-native'`).
 - Patch files: `nitro-ui-bundler@0.3.0.patch` (same file as the app bundler plugins entry above, extended) and `nitro-ui-harness@0.3.0.patch`.
+
+## nitro-ui-renderer@0.3.0 (TextInput props), nitro-ui-navigation@0.3.0 (gestureEnabled, back button mode)
+
+Patch files: `nitro-ui-renderer@0.3.0.patch`, `nitro-ui-navigation@0.3.0.patch` (same files as above)
+
+Gaps: `TextInput` has no text colour, size, font, `secureTextEntry`, `autoCapitalize`, `autoCorrect`, `returnKeyType`, `clearButtonMode` or submit event; stack screens have no `gestureEnabled` or `headerBackButtonDisplayMode`.
+
+Fix (specs changed, nitrogen regenerated):
+
+- `TextInput`: `color`, `fontSize`, `font`, `secureTextEntry`, `autoCapitalize`, `autoCorrect`, `returnKeyType`, `clearButtonMode` and `addOnSubmitEditingListener` (React props `onSubmitEditing` and the same names). iOS maps them to `UITextField`/`UITextView` traits and `textFieldShouldReturn`; Android to `InputType` flags, `imeOptions`, `setOnEditorActionListener`. The input resigns focus after submit, as React Native does for single-line inputs. `clearButtonMode` is iOS only.
+- Android `TextInput` hint colour: NitroUI hardcoded `Color.GRAY` (#888888); React Native uses the theme hint colour, which is #666666 on white in light mode (measured on the upstream app). The default is now black at 60% alpha unless the device is in night mode (then the theme default is kept). Dark mode was not compared.
+- `NavigationScreen.gestureEnabled` (iOS: enables or disables the interactive pop recognizers while the screen is on top) and `headerBackButtonDisplayMode` (iOS `backButtonDisplayMode`); both are accepted and ignored on Android.
+
+Tracking issue: #269 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 (Android splash screen)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: on Android the splash screen is held forever when a view keeps `isLayoutRequested`. Nitro lays every view out in `ViewState.setFrame` before the tree is attached, so Android's own layout flags never settle and cannot say whether layout is pending. The view found stuck was a `Label` that never gets `layout()` after attach.
+
+Fix: `ViewState.hasFrame` is set when `setFrame` runs; `HybridWindow.hasPendingLayout` treats a view as pending until it has a frame (and keeps the list check) instead of reading `isLayoutRequested`.
+
+Not found: why the Android traversal skips the unflagged parent's `onLayout` for that label. Tracking issue: #274 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 (iOS text line box, TextInput height; no patch)
+
+Not patched, worked around in the app: iOS `Text` puts all the leading of a taller line box above the glyphs where React Native centres them (`sizableTextMetrics`, `src/theme/tokens.ts`), and iOS `TextInput` reports 21.7 pt content height for 16 pt Figtree where RN reports 19.2 pt (explicit height in `src/components/Global/utils/Input/index.tsx`). The 22 pt line box itself is derived: Tamagui `SizableText` takes `lineHeight` from the body font at size `true` (key `4`), `round(v5NativeSystemFontSizes[4] + 5)` = 22, whatever `fontSize` is passed. Tracking issue: #281 (`upstream:nitro-ui`).

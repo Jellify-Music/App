@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSafeAreaInsets } from 'nitro-ui-renderer'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from './api/client'
 import ErrorBoundary from './components/ErrorBoundary'
 import { ToastHost } from './components/Toast'
 import JellifyToastConfig from './configs/styling/toast'
@@ -23,10 +25,12 @@ export function App() {
 
 	return (
 		<ErrorBoundary reloader={reloader} onRetry={handleRetry}>
-			<ThemeProvider>
-				<Root />
-				<Toasts />
-			</ThemeProvider>
+			<QueryClientProvider client={queryClient}>
+				<ThemeProvider>
+					<Root />
+					<Toasts />
+				</ThemeProvider>
+			</QueryClientProvider>
 		</ErrorBoundary>
 	)
 }

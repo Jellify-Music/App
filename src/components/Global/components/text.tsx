@@ -42,8 +42,6 @@ export default function JText({
 	italic,
 	color,
 	className,
-	testID: _testID,
-	accessibilityLabel: _accessibilityLabel,
 	...props
 }: JTextProps) {
 	const decorative = useContext(DecorativeTextContext)

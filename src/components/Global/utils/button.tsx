@@ -63,6 +63,8 @@ export default function Button({
 	scale,
 	className,
 	layout,
+	testID,
+	accessibilityLabel,
 }: ButtonProps) {
 	const resolvedSize = size ?? defaultSizing.default
 
@@ -101,6 +103,8 @@ export default function Button({
 				.filter(Boolean)
 				.join(' ')}
 			layout={layout}
+			testID={testID}
+			accessibilityLabel={accessibilityLabel}
 			style={rawStyle}
 			gestureRecognizers={pressable}>
 			{icon}

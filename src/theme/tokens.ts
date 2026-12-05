@@ -1,3 +1,5 @@
+import { Platform } from 'nitro-ui-core'
+
 export const sizeTokens = {
 	'0': 0,
 	'1': 20,
@@ -130,6 +132,19 @@ export const bodyLineHeights = {
 	'15': 105,
 	'16': 118,
 } as const
+
+// SizableText gets lineHeight = body font lineHeight['4'] (size `true`): round(v5NativeSystemFontSizes[4] + 5) = 22
+export const sizableTextLineBox = 22
+
+// iOS: RN centres glyphs in a taller line box, NitroUI puts all the extra leading above them (#281)
+export const sizableTextMetrics = (
+	fontSize: FontSizeToken,
+	layout: { flexShrink?: number } = {},
+) => {
+	if (Platform.OS !== 'ios') return { lineHeight: sizableTextLineBox, layout }
+	const above = (sizableTextLineBox - fontSizeTokens[fontSize] * 1.2) / 2
+	return { lineHeight: sizableTextLineBox - above, layout: { ...layout, paddingBottom: above } }
+}
 
 export const headingFontSizes = {
 	'1': 12,

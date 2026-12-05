@@ -1,5 +1,223 @@
+diff --git a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
+index edebe69..0e5762f 100644
+--- a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
++++ b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
+@@ -19,6 +19,7 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+   private var lastChange: TextInputChange
+   private var listeners: [UUID: any Callback<TextInputChange, Void>] = [:]
+   private var layoutListeners: [UUID: any Callback<(), Void>] = [:]
++  private var submitListeners: [UUID: any Callback<(), Void>] = [:]
+   private var selectionListeners: [UUID: any Callback<TextInputChange, Void>] = [:]
+ 
+   init(view: InputView, multiline: Bool) throws {
+@@ -33,6 +34,96 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+       return self?.shouldChangeText(in: range, replacement: replacement) ?? true
+     }
+     view.observeChanges { [weak self] in self?.didChange() }
++    view.onSubmit = { [weak self] in self?.didSubmit() }
++  }
++
++  var color: Double = 0x000000ff {
++    didSet {
++      guard let rgba = UInt32(exactly: color) else { return }
++      view.textColor = UIColor(rgba: rgba)
++    }
++  }
++
++  var fontSize: Double = 17 { didSet { applyFont() } }
++  var font: String? { didSet { applyFont() } }
++
++  private func applyFont() {
++    guard fontSize.isFinite && fontSize > 0 else { return }
++    do {
++      if let font {
++        view.font = try AssetFonts.load(name: font, size: fontSize)
++      } else {
++        view.font = .systemFont(ofSize: fontSize)
++      }
++    } catch {
++      UIErrorHandler.report(error)
++    }
++    invalidateLayout()
++  }
++
++  var secureTextEntry: Bool = false {
++    didSet { view.isSecure = secureTextEntry }
++  }
++
++  var autoCapitalize: AutoCapitalize = .sentences {
++    didSet {
++      switch autoCapitalize {
++      case .none: view.capitalization = .none
++      case .sentences: view.capitalization = .sentences
++      case .words: view.capitalization = .words
++      case .characters: view.capitalization = .allCharacters
++      }
++    }
++  }
++
++  var autoCorrect: Bool = true {
++    didSet { view.correction = autoCorrect ? .yes : .no }
++  }
++
++  var returnKeyType: ReturnKeyType = .default {
++    didSet {
++      switch returnKeyType {
++      case .default: view.returnKey = .default
++      case .done: view.returnKey = .done
++      case .go: view.returnKey = .go
++      case .next: view.returnKey = .next
++      case .search: view.returnKey = .search
++      case .send: view.returnKey = .send
++      }
++    }
++  }
++
++  var clearButtonMode: ClearButtonMode = .never {
++    didSet {
++      switch clearButtonMode {
++      case .never: view.clearMode = .never
++      case .whileEditing: view.clearMode = .whileEditing
++      case .unlessEditing: view.clearMode = .unlessEditing
++      case .always: view.clearMode = .always
++      }
++    }
++  }
++
++  private func didSubmit() {
++    guard multiline == false else { return }
++    let currentListeners = Array(submitListeners.values)
++    for listener in currentListeners {
++      do {
++        try listener.callSync()
++      } catch {
++        UIErrorHandler.report(error)
++      }
++    }
++    view.resignFirstResponder()
++  }
++
++  func addOnSubmitEditingListener(listener: any Callback<(), Void>) throws -> ListenerSubscription {
++    let id = UUID()
++    submitListeners[id] = listener
++    let remove: any Callback<(), Void> = .native { [weak self] in
++      self?.submitListeners.removeValue(forKey: id)
++    }
++    return ListenerSubscription(remove: remove)
+   }
+ 
+   var text: String {
+diff --git a/Sources/NitroUIRenderer/Components/TextInput/MultilineTextInputView.swift b/Sources/NitroUIRenderer/Components/TextInput/MultilineTextInputView.swift
+index b71f9da..4a099f6 100644
+--- a/Sources/NitroUIRenderer/Components/TextInput/MultilineTextInputView.swift
++++ b/Sources/NitroUIRenderer/Components/TextInput/MultilineTextInputView.swift
+@@ -2,6 +2,8 @@ internal import UIKit
+ 
+ final class MultilineTextInputView: UITextView, NativeTextInput, UITextViewDelegate {
+   var onBeforeTextChange: ((NSRange, String) -> Bool)?
++  var onSubmit: (() -> Void)?
++  var clearMode: UITextField.ViewMode = .never
+   private let placeholderLabel = UILabel()
+   private var onChange: (() -> Void)?
+ 
+@@ -18,6 +20,26 @@ final class MultilineTextInputView: UITextView, NativeTextInput, UITextViewDeleg
+     }
+   }
+ 
++  var isSecure: Bool {
++    get { return isSecureTextEntry }
++    set { isSecureTextEntry = newValue }
++  }
++
++  var capitalization: UITextAutocapitalizationType {
++    get { return autocapitalizationType }
++    set { autocapitalizationType = newValue }
++  }
++
++  var correction: UITextAutocorrectionType {
++    get { return autocorrectionType }
++    set { autocorrectionType = newValue }
++  }
++
++  var returnKey: UIReturnKeyType {
++    get { return returnKeyType }
++    set { returnKeyType = newValue }
++  }
++
+   var contentInsets: UIEdgeInsets {
+     get { return textContainerInset }
+     set { textContainerInset = newValue }
+diff --git a/Sources/NitroUIRenderer/Components/TextInput/NativeTextInput.swift b/Sources/NitroUIRenderer/Components/TextInput/NativeTextInput.swift
+index 0dc19b4..45827e0 100644
+--- a/Sources/NitroUIRenderer/Components/TextInput/NativeTextInput.swift
++++ b/Sources/NitroUIRenderer/Components/TextInput/NativeTextInput.swift
+@@ -5,6 +5,13 @@ protocol NativeTextInput: UITextInput {
+   var inputText: String { get set }
+   var placeholder: String? { get set }
+   var font: UIFont? { get set }
++  var textColor: UIColor? { get set }
++  var isSecure: Bool { get set }
++  var capitalization: UITextAutocapitalizationType { get set }
++  var correction: UITextAutocorrectionType { get set }
++  var returnKey: UIReturnKeyType { get set }
++  var clearMode: UITextField.ViewMode { get set }
++  var onSubmit: (() -> Void)? { get set }
+   var contentInsets: UIEdgeInsets { get set }
+   var onBeforeTextChange: ((NSRange, String) -> Bool)? { get set }
+ 
+diff --git a/Sources/NitroUIRenderer/Components/TextInput/SingleLineTextInputView.swift b/Sources/NitroUIRenderer/Components/TextInput/SingleLineTextInputView.swift
+index fd36617..78c02a6 100644
+--- a/Sources/NitroUIRenderer/Components/TextInput/SingleLineTextInputView.swift
++++ b/Sources/NitroUIRenderer/Components/TextInput/SingleLineTextInputView.swift
+@@ -3,8 +3,34 @@ internal import UIKit
+ final class SingleLineTextInputView: UITextField, NativeTextInput, UITextFieldDelegate {
+   var contentInsets: UIEdgeInsets = .zero
+   var onBeforeTextChange: ((NSRange, String) -> Bool)?
++  var onSubmit: (() -> Void)?
+   private var onChange: (() -> Void)?
+ 
++  var isSecure: Bool {
++    get { return isSecureTextEntry }
++    set { isSecureTextEntry = newValue }
++  }
++
++  var capitalization: UITextAutocapitalizationType {
++    get { return autocapitalizationType }
++    set { autocapitalizationType = newValue }
++  }
++
++  var correction: UITextAutocorrectionType {
++    get { return autocorrectionType }
++    set { autocorrectionType = newValue }
++  }
++
++  var returnKey: UIReturnKeyType {
++    get { return returnKeyType }
++    set { returnKeyType = newValue }
++  }
++
++  var clearMode: UITextField.ViewMode {
++    get { return clearButtonMode }
++    set { clearButtonMode = newValue }
++  }
++
+   var inputText: String {
+     get { return text ?? "" }
+     set { text = newValue }
+@@ -23,6 +49,11 @@ final class SingleLineTextInputView: UITextField, NativeTextInput, UITextFieldDe
+     return onBeforeTextChange?(range, string) ?? true
+   }
+ 
++  func textFieldShouldReturn(_ textField: UITextField) -> Bool {
++    onSubmit?()
++    return true
++  }
++
+   func textFieldDidChangeSelection(_ textField: UITextField) {
+     onChange?()
+   }
 diff --git a/Sources/NitroUIRenderer/Components/View.swift b/Sources/NitroUIRenderer/Components/View.swift
-index a33af5723376a633dfe3ec16b48227fc13ef1091..dc0f442b296467fc727526d3e3e9eba60db84e86 100644
+index a33af57..dc0f442 100644
 --- a/Sources/NitroUIRenderer/Components/View.swift
 +++ b/Sources/NitroUIRenderer/Components/View.swift
 @@ -8,6 +8,8 @@
@@ -41,7 +259,7 @@ index a33af5723376a633dfe3ec16b48227fc13ef1091..dc0f442b296467fc727526d3e3e9eba6
      get {
        return view.alpha
 diff --git a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift b/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
-index 2634f9848b36ba8b7b245b0439ace1ef1d198a1b..9ad6999a55f073606f1f09aca570a8db352d7e90 100644
+index 2634f98..9ad6999 100644
 --- a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
 +++ b/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
 @@ -59,6 +59,10 @@ final class HybridLongPressGestureRecognizer: HybridLongPressGestureRecognizerSp
@@ -56,7 +274,7 @@ index 2634f9848b36ba8b7b245b0439ace1ef1d198a1b..9ad6999a55f073606f1f09aca570a8db
      guard let owner else { return }
      try onLongPress?.callSync((self, owner))
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
-index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..0a207af239b554a18575d3049ffcbd6702b69cd9 100644
+index 5a5ae67..0a207af 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
 @@ -25,6 +25,8 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
@@ -92,8 +310,166 @@ index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..0a207af239b554a18575d3049ffcbd67
      when (event.actionMasked) {
        MotionEvent.ACTION_DOWN -> {
          if (event.eventTime - lastUp > ViewConfiguration.getDoubleTapTimeout()) taps = 0
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
+index 2fce484..b342910 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
+@@ -1,8 +1,11 @@
+ package com.margelo.nitro.renderer
+ 
++import android.content.res.Configuration
+ import android.graphics.Color
++import android.graphics.Typeface
+ import android.text.InputType
+ import android.view.Gravity
++import android.view.inputmethod.EditorInfo
+ import android.view.inputmethod.InputMethodManager
+ import com.margelo.nitro.core.Callback
+ import com.margelo.nitro.core.ErrorSource
+@@ -22,6 +25,7 @@ private constructor(
+   private val textListeners = mutableSetOf<Callback<(TextInputChange) -> Unit>>()
+   private val selectionListeners = mutableSetOf<Callback<(TextInputChange) -> Unit>>()
+   private val layoutListeners = mutableSetOf<Callback<() -> Unit>>()
++  private val submitListeners = mutableSetOf<Callback<() -> Unit>>()
+ 
+   init {
+     nativeState.bind(this)
+@@ -40,6 +44,98 @@ private constructor(
+       }
+     }
+     editor.onNativeChange = ::didChange
++    editor.setOnEditorActionListener { _, actionId, event ->
++      val submitted =
++        !multiline &&
++          (actionId != EditorInfo.IME_ACTION_UNSPECIFIED ||
++            event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER)
++      if (submitted) {
++        for (listener in submitListeners.toList()) listener.callOnUI()
++        blur()
++      }
++      submitted
++    }
++  }
++
++  override var color: Double = 0x000000ff.toDouble()
++    set(value) {
++      field = value
++      editor.setTextColor(ViewState.colorToArgb(value))
++    }
++
++  override var fontSize: Double = 17.0
++    set(value) {
++      require(value.isFinite() && value > 0) { "fontSize must be positive and finite." }
++      field = value
++      editor.textSize = value.toFloat()
++      invalidateLayout()
++    }
++
++  override var font: String? = null
++    set(value) {
++      field = value
++      applyFont()
++      invalidateLayout()
++    }
++
++  override var secureTextEntry: Boolean = false
++    set(value) {
++      field = value
++      applyInputType()
++    }
++
++  override var autoCapitalize: AutoCapitalize = AutoCapitalize.SENTENCES
++    set(value) {
++      field = value
++      applyInputType()
++    }
++
++  override var autoCorrect: Boolean = true
++    set(value) {
++      field = value
++      applyInputType()
++    }
++
++  override var returnKeyType: ReturnKeyType = ReturnKeyType.DEFAULT
++    set(value) {
++      field = value
++      editor.imeOptions =
++        when (value) {
++          ReturnKeyType.DEFAULT -> EditorInfo.IME_ACTION_UNSPECIFIED
++          ReturnKeyType.DONE -> EditorInfo.IME_ACTION_DONE
++          ReturnKeyType.GO -> EditorInfo.IME_ACTION_GO
++          ReturnKeyType.NEXT -> EditorInfo.IME_ACTION_NEXT
++          ReturnKeyType.SEARCH -> EditorInfo.IME_ACTION_SEARCH
++          ReturnKeyType.SEND -> EditorInfo.IME_ACTION_SEND
++        }
++    }
++
++  override var clearButtonMode: ClearButtonMode = ClearButtonMode.NEVER
++
++  private fun applyFont() {
++    val asset = font
++    editor.typeface = if (asset != null) AssetFonts.load(asset) else Typeface.DEFAULT
++  }
++
++  private fun applyInputType() {
++    var type = InputType.TYPE_CLASS_TEXT
++    if (multiline) type = type or InputType.TYPE_TEXT_FLAG_MULTI_LINE
++    type =
++      type or
++        when (autoCapitalize) {
++          AutoCapitalize.NONE -> 0
++          AutoCapitalize.SENTENCES -> InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
++          AutoCapitalize.WORDS -> InputType.TYPE_TEXT_FLAG_CAP_WORDS
++          AutoCapitalize.CHARACTERS -> InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
++        }
++    type =
++      type or
++        if (autoCorrect) InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
++        else InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
++    if (secureTextEntry) type = type or InputType.TYPE_TEXT_VARIATION_PASSWORD
++    editor.inputType = type
++    applyFont()
++    invalidateLayout()
+   }
+ 
+   override val text: String
+@@ -142,6 +238,10 @@ private constructor(
+     listener: Callback<(TextInputChange) -> Unit>
+   ): ListenerSubscription = subscribe(selectionListeners, listener)
+ 
++  override fun addOnSubmitEditingListener(
++    listener: Callback<() -> Unit>
++  ): ListenerSubscription = subscribe(submitListeners, listener)
++
+   override fun addOnLayoutInvalidatedListener(
+     listener: Callback<() -> Unit>
+   ): ListenerSubscription = subscribe(layoutListeners, listener)
+@@ -163,7 +263,9 @@ private constructor(
+     fun create(multiline: Boolean): HybridTextInput {
+       val editor = NativeTextInputView(AndroidHost.context)
+       editor.setTextColor(Color.BLACK)
+-      editor.setHintTextColor(Color.GRAY)
++      val night =
++        AndroidHost.context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
++      if (night != Configuration.UI_MODE_NIGHT_YES) editor.setHintTextColor(0x99000000.toInt())
+       editor.textSize = 17f
+       editor.includeFontPadding = false
+       editor.minWidth = 0
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
+index af9c260..2e5387a 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
+@@ -35,7 +35,7 @@ private constructor(
+ 
+   private fun hasPendingLayout(view: View): Boolean {
+     if (view.visibility == View.GONE) return false
+-    if (view.isLayoutRequested) return true
++    if ((view.tag as? ViewState)?.hasFrame == false) return true
+     if (view is NitroViewGroup && view.hasPendingLayout) return true
+     if (view is ViewGroup) {
+       for (index in 0 until view.childCount) {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
-index 32997eac56cd649211ed1aa58df823604f77b448..ecfde5db699351a3aa12cf5135247b86674cf464 100644
+index 32997ea..ecfde5d 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
 @@ -18,6 +18,9 @@ interface ViewOperations {
@@ -107,7 +483,7 @@ index 32997eac56cd649211ed1aa58df823604f77b448..ecfde5db699351a3aa12cf5135247b86
    fun setBackgroundColor(color: Double?)
  
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-index ba7162b0091699dfc424f778fcc7e47239a2dd69..499d18677152fd9c05bfbb910bc05a086c3bd129 100644
+index ba7162b..070ed81 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 @@ -8,7 +8,9 @@ import android.view.View
@@ -120,7 +496,26 @@ index ba7162b0091699dfc424f778fcc7e47239a2dd69..499d18677152fd9c05bfbb910bc05a08
  import androidx.core.view.WindowInsetsCompat
  import com.margelo.nitro.core.Callback
  import kotlin.math.roundToInt
-@@ -366,6 +368,52 @@ class ViewState(
+@@ -34,6 +36,10 @@ class ViewState(
+   private var gradientBackground: GradientBackground? = null
+   private val textInsets = if (view is TextView) FloatArray(4) else null
+   var layoutFrame = Frame(0.0, 0.0, 0.0, 0.0)
++
++  /** Whether the layout engine has applied a frame to this view yet. */
++  var hasFrame = false
++    private set
+   private var gestures: GestureDispatcher? = null
+ 
+   fun bind(owner: HybridViewSpec) {
+@@ -280,6 +286,7 @@ class ViewState(
+   override fun setFrame(frame: Frame) {
+     HybridAnimator.record(this)
+     this.layoutFrame = frame
++    hasFrame = true
+     val left = (frame.x * density).roundToInt()
+     val top = (frame.y * density).roundToInt()
+     val pixelWidth = (frame.width * density).roundToInt()
+@@ -366,6 +373,52 @@ class ViewState(
        view.isEnabled = value
      }
  
@@ -173,8 +568,164 @@ index ba7162b0091699dfc424f778fcc7e47239a2dd69..499d18677152fd9c05bfbb910bc05a08
    override fun setGestureRecognizers(gestureRecognizers: Array<HybridGestureRecognizerSpec>?) {
      gestures?.detach()
      gestures = gestureRecognizers?.let { GestureDispatcher(this, it) }
+diff --git a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake b/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
+index d6b660f..7710323 100644
+--- a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
++++ b/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
+@@ -14,6 +14,7 @@ target_include_directories(NitroUIRenderer PRIVATE
+ target_sources(NitroUIRenderer PRIVATE
+   "${CMAKE_CURRENT_LIST_DIR}/NitroUIRendererOnLoad.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAnimationCurve.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAutoCapitalize.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JBoxShadowOptions.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_Promise_std__variant_std__shared_ptr_HybridImageSpec___ArrayBuffer__ImageResource__.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_bool_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.cpp"
+@@ -32,6 +33,7 @@ target_sources(NitroUIRenderer PRIVATE
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__shared_ptr_HybridPanGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__shared_ptr_HybridTapGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JClearButtonMode.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JColor.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JColorSchemeName.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JColorSchemeOverride.cpp"
+@@ -85,6 +87,7 @@ target_sources(NitroUIRenderer PRIVATE
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPoint3D.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRawPixelData.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JResizeMode.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JReturnKeyType.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSize.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextAlignment.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextInputChange.cpp"
+diff --git a/nitrogen/generated/android/c++/JAutoCapitalize.cpp b/nitrogen/generated/android/c++/JAutoCapitalize.cpp
+new file mode 100644
+index 0000000..1ff56b4
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JAutoCapitalize.cpp
+@@ -0,0 +1,58 @@
++///
++/// JAutoCapitalize.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUIRenderer/private/JAutoCapitalize.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::renderer::JAutoCapitalize> JSIConverter<jni::local_ref<margelo::nitro::renderer::JAutoCapitalize>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::renderer::JAutoCapitalize::fromValue(valueFromJSI(runtime, value));
++  }
++
++  jni::alias_ref<margelo::nitro::renderer::JAutoCapitalize> JSIConverter<jni::alias_ref<margelo::nitro::renderer::JAutoCapitalize>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::renderer::JAutoCapitalize::borrowedFromValue(valueFromJSI(runtime, value));
++  }
++
++  int32_t JSIConverter<jni::local_ref<margelo::nitro::renderer::JAutoCapitalize>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("none"): return 0;
++      case hashString("sentences"): return 1;
++      case hashString("words"): return 2;
++      case hashString("characters"): return 3;
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum AutoCapitalize - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::renderer::JAutoCapitalize>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::renderer::JAutoCapitalize> value) {
++    switch (value->value()) {
++      case 0: return createJSIString<"none">(runtime);
++      case 1: return createJSIString<"sentences">(runtime);
++      case 2: return createJSIString<"words">(runtime);
++      case 3: return createJSIString<"characters">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert AutoCapitalize to JS - invalid value: " + std::to_string(value->value()) + "!");
++    }
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::renderer::JAutoCapitalize>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("none"): return true;
++      case hashString("sentences"): return true;
++      case hashString("words"): return true;
++      case hashString("characters"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/JClearButtonMode.cpp b/nitrogen/generated/android/c++/JClearButtonMode.cpp
+new file mode 100644
+index 0000000..b30bd0c
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JClearButtonMode.cpp
+@@ -0,0 +1,58 @@
++///
++/// JClearButtonMode.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUIRenderer/private/JClearButtonMode.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::renderer::JClearButtonMode> JSIConverter<jni::local_ref<margelo::nitro::renderer::JClearButtonMode>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::renderer::JClearButtonMode::fromValue(valueFromJSI(runtime, value));
++  }
++
++  jni::alias_ref<margelo::nitro::renderer::JClearButtonMode> JSIConverter<jni::alias_ref<margelo::nitro::renderer::JClearButtonMode>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::renderer::JClearButtonMode::borrowedFromValue(valueFromJSI(runtime, value));
++  }
++
++  int32_t JSIConverter<jni::local_ref<margelo::nitro::renderer::JClearButtonMode>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("never"): return 0;
++      case hashString("always"): return 1;
++      case hashString("while-editing"): return 2;
++      case hashString("unless-editing"): return 3;
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum ClearButtonMode - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::renderer::JClearButtonMode>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::renderer::JClearButtonMode> value) {
++    switch (value->value()) {
++      case 0: return createJSIString<"never">(runtime);
++      case 1: return createJSIString<"always">(runtime);
++      case 2: return createJSIString<"while-editing">(runtime);
++      case 3: return createJSIString<"unless-editing">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert ClearButtonMode to JS - invalid value: " + std::to_string(value->value()) + "!");
++    }
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::renderer::JClearButtonMode>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("never"): return true;
++      case hashString("always"): return true;
++      case hashString("while-editing"): return true;
++      case hashString("unless-editing"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/JHybridLongPressGestureRecognizerSpec.cpp b/nitrogen/generated/android/c++/JHybridLongPressGestureRecognizerSpec.cpp
-index 692cac0821862924960baa2b0009282b0b1d1671..a9c64cf0fe0c44df21a6d309e4338a43f1e359ff 100644
+index 692cac0..a9c64cf 100644
 --- a/nitrogen/generated/android/c++/JHybridLongPressGestureRecognizerSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridLongPressGestureRecognizerSpec.cpp
 @@ -16,6 +16,7 @@
@@ -205,8 +756,135 @@ index 692cac0821862924960baa2b0009282b0b1d1671..a9c64cf0fe0c44df21a6d309e4338a43
 +  }
  
  } // namespace margelo::nitro::renderer
+diff --git a/nitrogen/generated/android/c++/JHybridTextInputSpec.cpp b/nitrogen/generated/android/c++/JHybridTextInputSpec.cpp
+index 7e084ae..a872c1c 100644
+--- a/nitrogen/generated/android/c++/JHybridTextInputSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridTextInputSpec.cpp
+@@ -13,6 +13,9 @@
+ #include <NitroUIRenderer/private/JTextRange.hpp>
+ #include <NitroModules/JNIConverter+Optional.hpp>
+ #include <NitroModules/JSIConverter+JOptional.hpp>
++#include <NitroUIRenderer/private/JAutoCapitalize.hpp>
++#include <NitroUIRenderer/private/JReturnKeyType.hpp>
++#include <NitroUIRenderer/private/JClearButtonMode.hpp>
+ #include <NitroUIRenderer/private/JListenerSubscription.hpp>
+ #include <NitroUIRenderer/private/JCallback_std__string_TextInputEdit.hpp>
+ #include <NitroModules/JNIConverter+Callback.hpp>
+@@ -35,12 +38,21 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridProperty("markedTextRange", &JHybridTextInputSpec::getMarkedTextRange);
+       clazz.registerHybridProperty("placeholder", &JHybridTextInputSpec::getPlaceholder, &JHybridTextInputSpec::setPlaceholder);
+       clazz.registerHybridProperty("isFocused", &JHybridTextInputSpec::getIsFocused);
++      clazz.registerHybridProperty("color", &JHybridTextInputSpec::getColor, &JHybridTextInputSpec::setColor);
++      clazz.registerHybridProperty("fontSize", &JHybridTextInputSpec::getFontSize, &JHybridTextInputSpec::setFontSize);
++      clazz.registerHybridProperty("font", &JHybridTextInputSpec::getFont, &JHybridTextInputSpec::setFont);
++      clazz.registerHybridProperty("secureTextEntry", &JHybridTextInputSpec::getSecureTextEntry, &JHybridTextInputSpec::setSecureTextEntry);
++      clazz.registerHybridProperty("autoCapitalize", &JHybridTextInputSpec::getAutoCapitalize, &JHybridTextInputSpec::setAutoCapitalize);
++      clazz.registerHybridProperty("autoCorrect", &JHybridTextInputSpec::getAutoCorrect, &JHybridTextInputSpec::setAutoCorrect);
++      clazz.registerHybridProperty("returnKeyType", &JHybridTextInputSpec::getReturnKeyType, &JHybridTextInputSpec::setReturnKeyType);
++      clazz.registerHybridProperty("clearButtonMode", &JHybridTextInputSpec::getClearButtonMode, &JHybridTextInputSpec::setClearButtonMode);
+       clazz.registerHybridMethod("setText", &JHybridTextInputSpec::setText);
+       clazz.registerHybridMethod("setOnBeforeTextChange", &JHybridTextInputSpec::setOnBeforeTextChange);
+       clazz.registerHybridMethod("focus", &JHybridTextInputSpec::focus);
+       clazz.registerHybridMethod("blur", &JHybridTextInputSpec::blur);
+       clazz.registerHybridMethod("addOnTextChangedListener", &JHybridTextInputSpec::addOnTextChangedListener);
+       clazz.registerHybridMethod("addOnSelectionChangedListener", &JHybridTextInputSpec::addOnSelectionChangedListener);
++      clazz.registerHybridMethod("addOnSubmitEditingListener", &JHybridTextInputSpec::addOnSubmitEditingListener);
+       clazz.registerHybridMethod("addOnLayoutInvalidatedListener", &JHybridTextInputSpec::addOnLayoutInvalidatedListener);
+     });
+     return hybridClass;
+@@ -112,6 +124,78 @@ namespace margelo::nitro::renderer {
+     auto __result = __method(_javaPart);
+     return __result;
+   }
++  jdouble JHybridTextInputSpec::getColor() {
++    static const auto __method = CxxPart::getClass()->getMethod<jdouble()>("getColor");
++    auto __result = __method(_javaPart);
++    return __result;
++  }
++  void JHybridTextInputSpec::setColor(jdouble color) {
++    static const auto __method = CxxPart::getClass()->getMethod<void(jdouble /* color */)>("setColor");
++    __method(_javaPart, color);
++  }
++  jdouble JHybridTextInputSpec::getFontSize() {
++    static const auto __method = CxxPart::getClass()->getMethod<jdouble()>("getFontSize");
++    auto __result = __method(_javaPart);
++    return __result;
++  }
++  void JHybridTextInputSpec::setFontSize(jdouble fontSize) {
++    static const auto __method = CxxPart::getClass()->getMethod<void(jdouble /* fontSize */)>("setFontSize");
++    __method(_javaPart, fontSize);
++  }
++  jni::local_ref<JOptional<jni::JString>> JHybridTextInputSpec::getFont() {
++    static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JOptional<jni::JString>>()>("getFont");
++    auto __result = __method(_javaPart);
++    return __result;
++  }
++  void JHybridTextInputSpec::setFont(const jni::local_ref<JOptional<jni::JString>>& font) {
++    static const auto __method = CxxPart::getClass()->getMethod<void(jni::alias_ref<JOptional<jni::JString>> /* font */)>("setFont");
++    __method(_javaPart, font);
++  }
++  jboolean JHybridTextInputSpec::getSecureTextEntry() {
++    static const auto __method = CxxPart::getClass()->getMethod<jboolean()>("getSecureTextEntry");
++    auto __result = __method(_javaPart);
++    return __result;
++  }
++  void JHybridTextInputSpec::setSecureTextEntry(jboolean secureTextEntry) {
++    static const auto __method = CxxPart::getClass()->getMethod<void(jboolean /* secureTextEntry */)>("setSecureTextEntry");
++    __method(_javaPart, secureTextEntry);
++  }
++  jni::local_ref<JAutoCapitalize> JHybridTextInputSpec::getAutoCapitalize() {
++    static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JAutoCapitalize>()>("getAutoCapitalize");
++    auto __result = __method(_javaPart);
++    return __result;
++  }
++  void JHybridTextInputSpec::setAutoCapitalize(const jni::local_ref<JAutoCapitalize>& autoCapitalize) {
++    static const auto __method = CxxPart::getClass()->getMethod<void(jni::alias_ref<JAutoCapitalize> /* autoCapitalize */)>("setAutoCapitalize");
++    __method(_javaPart, autoCapitalize);
++  }
++  jboolean JHybridTextInputSpec::getAutoCorrect() {
++    static const auto __method = CxxPart::getClass()->getMethod<jboolean()>("getAutoCorrect");
++    auto __result = __method(_javaPart);
++    return __result;
++  }
++  void JHybridTextInputSpec::setAutoCorrect(jboolean autoCorrect) {
++    static const auto __method = CxxPart::getClass()->getMethod<void(jboolean /* autoCorrect */)>("setAutoCorrect");
++    __method(_javaPart, autoCorrect);
++  }
++  jni::local_ref<JReturnKeyType> JHybridTextInputSpec::getReturnKeyType() {
++    static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JReturnKeyType>()>("getReturnKeyType");
++    auto __result = __method(_javaPart);
++    return __result;
++  }
++  void JHybridTextInputSpec::setReturnKeyType(const jni::local_ref<JReturnKeyType>& returnKeyType) {
++    static const auto __method = CxxPart::getClass()->getMethod<void(jni::alias_ref<JReturnKeyType> /* returnKeyType */)>("setReturnKeyType");
++    __method(_javaPart, returnKeyType);
++  }
++  jni::local_ref<JClearButtonMode> JHybridTextInputSpec::getClearButtonMode() {
++    static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JClearButtonMode>()>("getClearButtonMode");
++    auto __result = __method(_javaPart);
++    return __result;
++  }
++  void JHybridTextInputSpec::setClearButtonMode(const jni::local_ref<JClearButtonMode>& clearButtonMode) {
++    static const auto __method = CxxPart::getClass()->getMethod<void(jni::alias_ref<JClearButtonMode> /* clearButtonMode */)>("setClearButtonMode");
++    __method(_javaPart, clearButtonMode);
++  }
+ 
+   // Methods
+   void JHybridTextInputSpec::setText(const jni::local_ref<jni::JString>& text) {
+@@ -142,6 +226,11 @@ namespace margelo::nitro::renderer {
+     auto __result = __method(_javaPart, listener);
+     return __result;
+   }
++  jni::local_ref<JListenerSubscription> JHybridTextInputSpec::addOnSubmitEditingListener(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>>& listener) {
++    static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>> /* listener */)>("addOnSubmitEditingListener");
++    auto __result = __method(_javaPart, listener);
++    return __result;
++  }
+   jni::local_ref<JListenerSubscription> JHybridTextInputSpec::addOnLayoutInvalidatedListener(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>>& listener) {
+     static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>> /* listener */)>("addOnLayoutInvalidatedListener");
+     auto __result = __method(_javaPart, listener);
 diff --git a/nitrogen/generated/android/c++/JHybridViewSpec.cpp b/nitrogen/generated/android/c++/JHybridViewSpec.cpp
-index cd76af27c8994def084044ed14ada8bdc5aebc5d..f9923dc1a333329f96e94620bf15b6995fac038c 100644
+index cd76af2..f9923dc 100644
 --- a/nitrogen/generated/android/c++/JHybridViewSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridViewSpec.cpp
 @@ -18,6 +18,8 @@
@@ -262,8 +940,254 @@ index cd76af27c8994def084044ed14ada8bdc5aebc5d..f9923dc1a333329f96e94620bf15b699
    jboolean JHybridViewSpec::getIsUserInteractionEnabled() {
      static const auto __method = CxxPart::getClass()->getMethod<jboolean()>("isUserInteractionEnabled");
      auto __result = __method(_javaPart);
+diff --git a/nitrogen/generated/android/c++/JReturnKeyType.cpp b/nitrogen/generated/android/c++/JReturnKeyType.cpp
+new file mode 100644
+index 0000000..be9cb3c
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JReturnKeyType.cpp
+@@ -0,0 +1,64 @@
++///
++/// JReturnKeyType.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUIRenderer/private/JReturnKeyType.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::renderer::JReturnKeyType> JSIConverter<jni::local_ref<margelo::nitro::renderer::JReturnKeyType>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::renderer::JReturnKeyType::fromValue(valueFromJSI(runtime, value));
++  }
++
++  jni::alias_ref<margelo::nitro::renderer::JReturnKeyType> JSIConverter<jni::alias_ref<margelo::nitro::renderer::JReturnKeyType>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::renderer::JReturnKeyType::borrowedFromValue(valueFromJSI(runtime, value));
++  }
++
++  int32_t JSIConverter<jni::local_ref<margelo::nitro::renderer::JReturnKeyType>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("default"): return 0;
++      case hashString("done"): return 1;
++      case hashString("go"): return 2;
++      case hashString("next"): return 3;
++      case hashString("search"): return 4;
++      case hashString("send"): return 5;
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum ReturnKeyType - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::renderer::JReturnKeyType>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::renderer::JReturnKeyType> value) {
++    switch (value->value()) {
++      case 0: return createJSIString<"default">(runtime);
++      case 1: return createJSIString<"done">(runtime);
++      case 2: return createJSIString<"go">(runtime);
++      case 3: return createJSIString<"next">(runtime);
++      case 4: return createJSIString<"search">(runtime);
++      case 5: return createJSIString<"send">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert ReturnKeyType to JS - invalid value: " + std::to_string(value->value()) + "!");
++    }
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::renderer::JReturnKeyType>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("default"): return true;
++      case hashString("done"): return true;
++      case hashString("go"): return true;
++      case hashString("next"): return true;
++      case hashString("search"): return true;
++      case hashString("send"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoCapitalize.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoCapitalize.hpp
+new file mode 100644
+index 0000000..742946e
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoCapitalize.hpp
+@@ -0,0 +1,82 @@
++///
++/// JAutoCapitalize.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <stdexcept>
++
++namespace margelo::nitro::renderer {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin enum AutoCapitalize. */
++  struct JAutoCapitalize final : public jni::JavaClass<JAutoCapitalize> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/renderer/AutoCapitalize;";
++
++    int32_t value() const {
++      static const auto field = javaClassStatic()->getField<jint>("value");
++      return getFieldValue(field);
++    }
++
++    static jni::local_ref<JAutoCapitalize> fromValue(int32_t value) {
++      return jni::make_local(borrowedFromValue(value));
++    }
++
++    static jni::alias_ref<JAutoCapitalize> borrowedFromValue(int32_t value) {
++      static const auto clazz = javaClassStatic();
++      switch (value) {
++        case 0: {
++          static const auto field_NONE = clazz->getStaticField<JAutoCapitalize>("NONE");
++          static const auto instance_NONE = jni::make_global(clazz->getStaticFieldValue(field_NONE));
++          return instance_NONE;
++        }
++        case 1: {
++          static const auto field_SENTENCES = clazz->getStaticField<JAutoCapitalize>("SENTENCES");
++          static const auto instance_SENTENCES = jni::make_global(clazz->getStaticFieldValue(field_SENTENCES));
++          return instance_SENTENCES;
++        }
++        case 2: {
++          static const auto field_WORDS = clazz->getStaticField<JAutoCapitalize>("WORDS");
++          static const auto instance_WORDS = jni::make_global(clazz->getStaticFieldValue(field_WORDS));
++          return instance_WORDS;
++        }
++        case 3: {
++          static const auto field_CHARACTERS = clazz->getStaticField<JAutoCapitalize>("CHARACTERS");
++          static const auto instance_CHARACTERS = jni::make_global(clazz->getStaticFieldValue(field_CHARACTERS));
++          return instance_CHARACTERS;
++        }
++        default: [[unlikely]]
++          throw std::invalid_argument("Invalid AutoCapitalize value: " + std::to_string(value));
++      }
++    }
++  };
++
++} // namespace margelo::nitro::renderer
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::renderer::JAutoCapitalize>> {
++    static jni::local_ref<margelo::nitro::renderer::JAutoCapitalize> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::renderer::JAutoCapitalize> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  protected:
++    static int32_t valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++  // These aliases borrow the immutable singleton owners in borrowedFromValue().
++  template <>
++  struct JSIConverter<jni::alias_ref<margelo::nitro::renderer::JAutoCapitalize>> : JSIConverter<jni::local_ref<margelo::nitro::renderer::JAutoCapitalize>> {
++    static jni::alias_ref<margelo::nitro::renderer::JAutoCapitalize> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JClearButtonMode.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JClearButtonMode.hpp
+new file mode 100644
+index 0000000..e91ede5
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JClearButtonMode.hpp
+@@ -0,0 +1,82 @@
++///
++/// JClearButtonMode.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <stdexcept>
++
++namespace margelo::nitro::renderer {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin enum ClearButtonMode. */
++  struct JClearButtonMode final : public jni::JavaClass<JClearButtonMode> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/renderer/ClearButtonMode;";
++
++    int32_t value() const {
++      static const auto field = javaClassStatic()->getField<jint>("value");
++      return getFieldValue(field);
++    }
++
++    static jni::local_ref<JClearButtonMode> fromValue(int32_t value) {
++      return jni::make_local(borrowedFromValue(value));
++    }
++
++    static jni::alias_ref<JClearButtonMode> borrowedFromValue(int32_t value) {
++      static const auto clazz = javaClassStatic();
++      switch (value) {
++        case 0: {
++          static const auto field_NEVER = clazz->getStaticField<JClearButtonMode>("NEVER");
++          static const auto instance_NEVER = jni::make_global(clazz->getStaticFieldValue(field_NEVER));
++          return instance_NEVER;
++        }
++        case 1: {
++          static const auto field_ALWAYS = clazz->getStaticField<JClearButtonMode>("ALWAYS");
++          static const auto instance_ALWAYS = jni::make_global(clazz->getStaticFieldValue(field_ALWAYS));
++          return instance_ALWAYS;
++        }
++        case 2: {
++          static const auto field_WHILE_EDITING = clazz->getStaticField<JClearButtonMode>("WHILE_EDITING");
++          static const auto instance_WHILE_EDITING = jni::make_global(clazz->getStaticFieldValue(field_WHILE_EDITING));
++          return instance_WHILE_EDITING;
++        }
++        case 3: {
++          static const auto field_UNLESS_EDITING = clazz->getStaticField<JClearButtonMode>("UNLESS_EDITING");
++          static const auto instance_UNLESS_EDITING = jni::make_global(clazz->getStaticFieldValue(field_UNLESS_EDITING));
++          return instance_UNLESS_EDITING;
++        }
++        default: [[unlikely]]
++          throw std::invalid_argument("Invalid ClearButtonMode value: " + std::to_string(value));
++      }
++    }
++  };
++
++} // namespace margelo::nitro::renderer
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::renderer::JClearButtonMode>> {
++    static jni::local_ref<margelo::nitro::renderer::JClearButtonMode> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::renderer::JClearButtonMode> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  protected:
++    static int32_t valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++  // These aliases borrow the immutable singleton owners in borrowedFromValue().
++  template <>
++  struct JSIConverter<jni::alias_ref<margelo::nitro::renderer::JClearButtonMode>> : JSIConverter<jni::local_ref<margelo::nitro::renderer::JClearButtonMode>> {
++    static jni::alias_ref<margelo::nitro::renderer::JClearButtonMode> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp
-index 5d7b41ab3d842ea2c5d24e2a7bde89237a524de8..c0ee73207795d8bfff2c2a877a54e528bf7b607d 100644
+index 5d7b41a..c0ee732 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp
 @@ -22,6 +22,7 @@
@@ -283,8 +1207,53 @@ index 5d7b41ab3d842ea2c5d24e2a7bde89237a524de8..c0ee73207795d8bfff2c2a877a54e528
  
    public:
      // Constructor and static members
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTextInputSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTextInputSpec.hpp
+index 7e893f6..15e8e13 100644
+--- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTextInputSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTextInputSpec.hpp
+@@ -19,6 +19,9 @@
+ #include <NitroUIRenderer/private/JTextRange.hpp>
+ #include <NitroModules/JNIConverter+Optional.hpp>
+ #include <NitroModules/JSIConverter+JOptional.hpp>
++#include <NitroUIRenderer/private/JAutoCapitalize.hpp>
++#include <NitroUIRenderer/private/JReturnKeyType.hpp>
++#include <NitroUIRenderer/private/JClearButtonMode.hpp>
+ #include <NitroUIRenderer/private/JListenerSubscription.hpp>
+ #include <NitroUIRenderer/private/JCallback_std__string_TextInputEdit.hpp>
+ #include <NitroModules/JNIConverter+Callback.hpp>
+@@ -75,6 +78,22 @@ namespace margelo::nitro::renderer {
+     jni::local_ref<JOptional<jni::JString>> getPlaceholder();
+     void setPlaceholder(const jni::local_ref<JOptional<jni::JString>>& placeholder);
+     jboolean getIsFocused();
++    jdouble getColor();
++    void setColor(jdouble color);
++    jdouble getFontSize();
++    void setFontSize(jdouble fontSize);
++    jni::local_ref<JOptional<jni::JString>> getFont();
++    void setFont(const jni::local_ref<JOptional<jni::JString>>& font);
++    jboolean getSecureTextEntry();
++    void setSecureTextEntry(jboolean secureTextEntry);
++    jni::local_ref<JAutoCapitalize> getAutoCapitalize();
++    void setAutoCapitalize(const jni::local_ref<JAutoCapitalize>& autoCapitalize);
++    jboolean getAutoCorrect();
++    void setAutoCorrect(jboolean autoCorrect);
++    jni::local_ref<JReturnKeyType> getReturnKeyType();
++    void setReturnKeyType(const jni::local_ref<JReturnKeyType>& returnKeyType);
++    jni::local_ref<JClearButtonMode> getClearButtonMode();
++    void setClearButtonMode(const jni::local_ref<JClearButtonMode>& clearButtonMode);
+ 
+   public:
+     // Methods
+@@ -84,6 +103,7 @@ namespace margelo::nitro::renderer {
+     jboolean blur();
+     jni::local_ref<JListenerSubscription> addOnTextChangedListener(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void_TextInputChange::JavaPart>>& listener);
+     jni::local_ref<JListenerSubscription> addOnSelectionChangedListener(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void_TextInputChange::JavaPart>>& listener);
++    jni::local_ref<JListenerSubscription> addOnSubmitEditingListener(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>>& listener);
+     jni::local_ref<JListenerSubscription> addOnLayoutInvalidatedListener(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>>& listener);
+ 
+   public:
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp
-index 1364b3a7faeb850ce7d7f7dbf0fb10d8fde4378b..67a5252047945a724ccc6d158ff9697880bbc00d 100644
+index 1364b3a..67a5252 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp
 @@ -24,6 +24,8 @@
@@ -309,8 +1278,222 @@ index 1364b3a7faeb850ce7d7f7dbf0fb10d8fde4378b..67a5252047945a724ccc6d158ff96978
      jboolean getIsUserInteractionEnabled();
      void setIsUserInteractionEnabled(jboolean isUserInteractionEnabled);
  
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JReturnKeyType.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JReturnKeyType.hpp
+new file mode 100644
+index 0000000..aa37437
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JReturnKeyType.hpp
+@@ -0,0 +1,92 @@
++///
++/// JReturnKeyType.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <stdexcept>
++
++namespace margelo::nitro::renderer {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin enum ReturnKeyType. */
++  struct JReturnKeyType final : public jni::JavaClass<JReturnKeyType> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/renderer/ReturnKeyType;";
++
++    int32_t value() const {
++      static const auto field = javaClassStatic()->getField<jint>("value");
++      return getFieldValue(field);
++    }
++
++    static jni::local_ref<JReturnKeyType> fromValue(int32_t value) {
++      return jni::make_local(borrowedFromValue(value));
++    }
++
++    static jni::alias_ref<JReturnKeyType> borrowedFromValue(int32_t value) {
++      static const auto clazz = javaClassStatic();
++      switch (value) {
++        case 0: {
++          static const auto field_DEFAULT = clazz->getStaticField<JReturnKeyType>("DEFAULT");
++          static const auto instance_DEFAULT = jni::make_global(clazz->getStaticFieldValue(field_DEFAULT));
++          return instance_DEFAULT;
++        }
++        case 1: {
++          static const auto field_DONE = clazz->getStaticField<JReturnKeyType>("DONE");
++          static const auto instance_DONE = jni::make_global(clazz->getStaticFieldValue(field_DONE));
++          return instance_DONE;
++        }
++        case 2: {
++          static const auto field_GO = clazz->getStaticField<JReturnKeyType>("GO");
++          static const auto instance_GO = jni::make_global(clazz->getStaticFieldValue(field_GO));
++          return instance_GO;
++        }
++        case 3: {
++          static const auto field_NEXT = clazz->getStaticField<JReturnKeyType>("NEXT");
++          static const auto instance_NEXT = jni::make_global(clazz->getStaticFieldValue(field_NEXT));
++          return instance_NEXT;
++        }
++        case 4: {
++          static const auto field_SEARCH = clazz->getStaticField<JReturnKeyType>("SEARCH");
++          static const auto instance_SEARCH = jni::make_global(clazz->getStaticFieldValue(field_SEARCH));
++          return instance_SEARCH;
++        }
++        case 5: {
++          static const auto field_SEND = clazz->getStaticField<JReturnKeyType>("SEND");
++          static const auto instance_SEND = jni::make_global(clazz->getStaticFieldValue(field_SEND));
++          return instance_SEND;
++        }
++        default: [[unlikely]]
++          throw std::invalid_argument("Invalid ReturnKeyType value: " + std::to_string(value));
++      }
++    }
++  };
++
++} // namespace margelo::nitro::renderer
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::renderer::JReturnKeyType>> {
++    static jni::local_ref<margelo::nitro::renderer::JReturnKeyType> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::renderer::JReturnKeyType> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  protected:
++    static int32_t valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++  // These aliases borrow the immutable singleton owners in borrowedFromValue().
++  template <>
++  struct JSIConverter<jni::alias_ref<margelo::nitro::renderer::JReturnKeyType>> : JSIConverter<jni::local_ref<margelo::nitro::renderer::JReturnKeyType>> {
++    static jni::alias_ref<margelo::nitro::renderer::JReturnKeyType> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoCapitalize.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoCapitalize.kt
+new file mode 100644
+index 0000000..085400d
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoCapitalize.kt
+@@ -0,0 +1,52 @@
++///
++/// AutoCapitalize.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.renderer
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++/**
++ * Represents the JavaScript enum/union "AutoCapitalize".
++ */
++@DoNotStrip
++@Keep
++enum class AutoCapitalize(@DoNotStrip @Keep val value: Int) {
++  NONE(0),
++  SENTENCES(1),
++  WORDS(2),
++  CHARACTERS(3);
++
++  /**
++   * Get the String value this AutoCapitalize represents.
++   */
++  val stringValue: String
++    get() =
++      when (this) {
++        NONE -> "none"
++        SENTENCES -> "sentences"
++        WORDS -> "words"
++        CHARACTERS -> "characters"
++      }
++
++  override fun toString(): String = stringValue
++
++  companion object {
++    /**
++     * Get a AutoCapitalize for the given String value, or
++     * return `null` if the given value was invalid/unknown.
++     */
++    fun fromString(value: String): AutoCapitalize? =
++      when (value) {
++        "none" -> NONE
++        "sentences" -> SENTENCES
++        "words" -> WORDS
++        "characters" -> CHARACTERS
++        else -> null
++      }
++  }
++}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ClearButtonMode.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ClearButtonMode.kt
+new file mode 100644
+index 0000000..be90faf
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ClearButtonMode.kt
+@@ -0,0 +1,52 @@
++///
++/// ClearButtonMode.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.renderer
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++/**
++ * Represents the JavaScript enum/union "ClearButtonMode".
++ */
++@DoNotStrip
++@Keep
++enum class ClearButtonMode(@DoNotStrip @Keep val value: Int) {
++  NEVER(0),
++  ALWAYS(1),
++  WHILE_EDITING(2),
++  UNLESS_EDITING(3);
++
++  /**
++   * Get the String value this ClearButtonMode represents.
++   */
++  val stringValue: String
++    get() =
++      when (this) {
++        NEVER -> "never"
++        ALWAYS -> "always"
++        WHILE_EDITING -> "while-editing"
++        UNLESS_EDITING -> "unless-editing"
++      }
++
++  override fun toString(): String = stringValue
++
++  companion object {
++    /**
++     * Get a ClearButtonMode for the given String value, or
++     * return `null` if the given value was invalid/unknown.
++     */
++    fun fromString(value: String): ClearButtonMode? =
++      when (value) {
++        "never" -> NEVER
++        "always" -> ALWAYS
++        "while-editing" -> WHILE_EDITING
++        "unless-editing" -> UNLESS_EDITING
++        else -> null
++      }
++  }
++}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLongPressGestureRecognizerSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLongPressGestureRecognizerSpec.kt
-index cca10fa1603bfa66abe0da04181af880983edf4a..e9a522352f391160d800dbdda33bdb09005656f5 100644
+index cca10fa..e9a5223 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLongPressGestureRecognizerSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLongPressGestureRecognizerSpec.kt
 @@ -65,7 +65,9 @@ abstract class HybridLongPressGestureRecognizerSpec: HybridGestureRecognizerSpec
@@ -324,8 +1507,78 @@ index cca10fa1603bfa66abe0da04181af880983edf4a..e9a522352f391160d800dbdda33bdb09
  
    // Default implementation of `HybridObject.toString()`
    override fun toString(): String {
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTextInputSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTextInputSpec.kt
+index 5a566ca..1c250ac 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTextInputSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTextInputSpec.kt
+@@ -53,6 +53,54 @@ abstract class HybridTextInputSpec: HybridViewSpec() {
+   @get:Keep
+   abstract val isFocused: Boolean
+ 
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var color: Double
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var fontSize: Double
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var font: String?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var secureTextEntry: Boolean
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var autoCapitalize: AutoCapitalize
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var autoCorrect: Boolean
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var returnKeyType: ReturnKeyType
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var clearButtonMode: ClearButtonMode
++
+   // Methods
+   @DoNotStrip
+   @Keep
+@@ -78,6 +126,10 @@ abstract class HybridTextInputSpec: HybridViewSpec() {
+   @Keep
+   abstract fun addOnSelectionChangedListener(listener: Callback<(change: TextInputChange) -> Unit>): ListenerSubscription
+ 
++  @DoNotStrip
++  @Keep
++  abstract fun addOnSubmitEditingListener(listener: Callback<() -> Unit>): ListenerSubscription
++
+   @DoNotStrip
+   @Keep
+   abstract fun addOnLayoutInvalidatedListener(listener: Callback<() -> Unit>): ListenerSubscription
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt
-index 1b6c65334bfa8426e6ba764b501b20229e554b84..aa244451b735a919e44ecda7c194e3b5eae715e2 100644
+index 1b6c653..aa24445 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt
 @@ -95,6 +95,24 @@ abstract class HybridViewSpec: HybridObject() {
@@ -353,8 +1606,72 @@ index 1b6c65334bfa8426e6ba764b501b20229e554b84..aa244451b735a919e44ecda7c194e3b5
    @get:DoNotStrip
    @get:Keep
    @set:DoNotStrip
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ReturnKeyType.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ReturnKeyType.kt
+new file mode 100644
+index 0000000..ab067dc
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ReturnKeyType.kt
+@@ -0,0 +1,58 @@
++///
++/// ReturnKeyType.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.renderer
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++/**
++ * Represents the JavaScript enum/union "ReturnKeyType".
++ */
++@DoNotStrip
++@Keep
++enum class ReturnKeyType(@DoNotStrip @Keep val value: Int) {
++  DEFAULT(0),
++  DONE(1),
++  GO(2),
++  NEXT(3),
++  SEARCH(4),
++  SEND(5);
++
++  /**
++   * Get the String value this ReturnKeyType represents.
++   */
++  val stringValue: String
++    get() =
++      when (this) {
++        DEFAULT -> "default"
++        DONE -> "done"
++        GO -> "go"
++        NEXT -> "next"
++        SEARCH -> "search"
++        SEND -> "send"
++      }
++
++  override fun toString(): String = stringValue
++
++  companion object {
++    /**
++     * Get a ReturnKeyType for the given String value, or
++     * return `null` if the given value was invalid/unknown.
++     */
++    fun fromString(value: String): ReturnKeyType? =
++      when (value) {
++        "default" -> DEFAULT
++        "done" -> DONE
++        "go" -> GO
++        "next" -> NEXT
++        "search" -> SEARCH
++        "send" -> SEND
++        else -> null
++      }
++  }
++}
 diff --git a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
-index f6b848d792e73dad659e5a41decc9a0792bb5e5d..af99ac82864e58be2fbe1d769b78c8cc97261613 100644
+index f6b848d..a954cf8 100644
 --- a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
 +++ b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
 @@ -45,6 +45,7 @@ namespace swift { template <class T> class Array; }
@@ -373,8 +1690,137 @@ index f6b848d792e73dad659e5a41decc9a0792bb5e5d..af99ac82864e58be2fbe1d769b78c8cc
  #include <NitroModules/ArrayBuffer.hpp>
  // Forward declaration of `GestureRecognizerState` to properly resolve imports.
  namespace NitroUIRenderer { class GestureRecognizerState; }
+@@ -132,6 +132,12 @@ namespace NitroUIRenderer { class ContentInsetAdjustmentBehavior; }
+ namespace NitroUIRenderer { class HybridScrollViewContentSpec_cxx; }
+ // Forward declaration of `TextRange` to properly resolve imports.
+ namespace NitroUIRenderer { class TextRange; }
++// Forward declaration of `AutoCapitalize` to properly resolve imports.
++namespace NitroUIRenderer { class AutoCapitalize; }
++// Forward declaration of `ReturnKeyType` to properly resolve imports.
++namespace NitroUIRenderer { class ReturnKeyType; }
++// Forward declaration of `ClearButtonMode` to properly resolve imports.
++namespace NitroUIRenderer { class ClearButtonMode; }
+ // Forward declaration of `TextInputEdit` to properly resolve imports.
+ namespace NitroUIRenderer { class TextInputEdit; }
+ // Forward declaration of `TextInputChange` to properly resolve imports.
+diff --git a/nitrogen/generated/apple/c++/AutoCapitalize-Swift.cpp b/nitrogen/generated/apple/c++/AutoCapitalize-Swift.cpp
+new file mode 100644
+index 0000000..39d558f
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/AutoCapitalize-Swift.cpp
+@@ -0,0 +1,52 @@
++///
++/// AutoCapitalize-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUIRenderer/private/AutoCapitalize-Swift.hpp>
++#include <NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/NitroDefines.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUIRenderer::AutoCapitalize JSIConverter<::NitroUIRenderer::AutoCapitalize>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("none"): return ::NitroUIRenderer::AutoCapitalize::fromRawValue(0);
++      case hashString("sentences"): return ::NitroUIRenderer::AutoCapitalize::fromRawValue(1);
++      case hashString("words"): return ::NitroUIRenderer::AutoCapitalize::fromRawValue(2);
++      case hashString("characters"): return ::NitroUIRenderer::AutoCapitalize::fromRawValue(3);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum AutoCapitalize - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<::NitroUIRenderer::AutoCapitalize>::toJSI(jsi::Runtime& runtime, const ::NitroUIRenderer::AutoCapitalize& value) {
++    switch (value.getRawValue()) {
++      case 0: return createJSIString<"none">(runtime);
++      case 1: return createJSIString<"sentences">(runtime);
++      case 2: return createJSIString<"words">(runtime);
++      case 3: return createJSIString<"characters">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert AutoCapitalize to JS - invalid value: " + std::to_string(value.getRawValue()) + "!");
++    }
++  }
++
++  bool JSIConverter<::NitroUIRenderer::AutoCapitalize>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("none"): return true;
++      case hashString("sentences"): return true;
++      case hashString("words"): return true;
++      case hashString("characters"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/ClearButtonMode-Swift.cpp b/nitrogen/generated/apple/c++/ClearButtonMode-Swift.cpp
+new file mode 100644
+index 0000000..1611a66
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/ClearButtonMode-Swift.cpp
+@@ -0,0 +1,52 @@
++///
++/// ClearButtonMode-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUIRenderer/private/ClearButtonMode-Swift.hpp>
++#include <NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/NitroDefines.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUIRenderer::ClearButtonMode JSIConverter<::NitroUIRenderer::ClearButtonMode>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("never"): return ::NitroUIRenderer::ClearButtonMode::fromRawValue(0);
++      case hashString("always"): return ::NitroUIRenderer::ClearButtonMode::fromRawValue(1);
++      case hashString("while-editing"): return ::NitroUIRenderer::ClearButtonMode::fromRawValue(2);
++      case hashString("unless-editing"): return ::NitroUIRenderer::ClearButtonMode::fromRawValue(3);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum ClearButtonMode - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<::NitroUIRenderer::ClearButtonMode>::toJSI(jsi::Runtime& runtime, const ::NitroUIRenderer::ClearButtonMode& value) {
++    switch (value.getRawValue()) {
++      case 0: return createJSIString<"never">(runtime);
++      case 1: return createJSIString<"always">(runtime);
++      case 2: return createJSIString<"while-editing">(runtime);
++      case 3: return createJSIString<"unless-editing">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert ClearButtonMode to JS - invalid value: " + std::to_string(value.getRawValue()) + "!");
++    }
++  }
++
++  bool JSIConverter<::NitroUIRenderer::ClearButtonMode>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("never"): return true;
++      case hashString("always"): return true;
++      case hashString("while-editing"): return true;
++      case hashString("unless-editing"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/HybridLongPressGestureRecognizerSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridLongPressGestureRecognizerSpecSwift.cpp
-index 83a986074ec31ff1c34ddb1948784969fbf99ad7..137555eb126f2c33379ce76e63cd7918fe9cb6e8 100644
+index 83a9860..137555e 100644
 --- a/nitrogen/generated/apple/c++/HybridLongPressGestureRecognizerSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridLongPressGestureRecognizerSpecSwift.cpp
 @@ -68,6 +68,16 @@ namespace margelo::nitro::renderer {
@@ -402,8 +1848,124 @@ index 83a986074ec31ff1c34ddb1948784969fbf99ad7..137555eb126f2c33379ce76e63cd7918
        clazz.registerHybridConstructor(&HybridLongPressGestureRecognizerSpecSwift::constructor);
      });
      return hybridClass;
+diff --git a/nitrogen/generated/apple/c++/HybridTextInputSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridTextInputSpecSwift.cpp
+index 5c8f572..2e548c3 100644
+--- a/nitrogen/generated/apple/c++/HybridTextInputSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridTextInputSpecSwift.cpp
+@@ -46,6 +46,70 @@ namespace margelo::nitro::renderer {
+     return _swiftPart.getIsFocused();
+   }
+ 
++  double HybridTextInputSpecSwift::getColor() {
++    return _swiftPart.getColor();
++  }
++
++  void HybridTextInputSpecSwift::setColor(double color) {
++    return _swiftPart.setColor(color);
++  }
++
++  double HybridTextInputSpecSwift::getFontSize() {
++    return _swiftPart.getFontSize();
++  }
++
++  void HybridTextInputSpecSwift::setFontSize(double fontSize) {
++    return _swiftPart.setFontSize(fontSize);
++  }
++
++  swift::Optional<swift::String> HybridTextInputSpecSwift::getFont() {
++    return _swiftPart.getFont();
++  }
++
++  void HybridTextInputSpecSwift::setFont(const swift::Optional<swift::String>& font) {
++    return _swiftPart.setFont(font);
++  }
++
++  bool HybridTextInputSpecSwift::getSecureTextEntry() {
++    return _swiftPart.getSecureTextEntry();
++  }
++
++  void HybridTextInputSpecSwift::setSecureTextEntry(bool secureTextEntry) {
++    return _swiftPart.setSecureTextEntry(secureTextEntry);
++  }
++
++  ::NitroUIRenderer::AutoCapitalize HybridTextInputSpecSwift::getAutoCapitalize() {
++    return _swiftPart.getAutoCapitalize();
++  }
++
++  void HybridTextInputSpecSwift::setAutoCapitalize(::NitroUIRenderer::AutoCapitalize autoCapitalize) {
++    return _swiftPart.setAutoCapitalize(autoCapitalize);
++  }
++
++  bool HybridTextInputSpecSwift::getAutoCorrect() {
++    return _swiftPart.getAutoCorrect();
++  }
++
++  void HybridTextInputSpecSwift::setAutoCorrect(bool autoCorrect) {
++    return _swiftPart.setAutoCorrect(autoCorrect);
++  }
++
++  ::NitroUIRenderer::ReturnKeyType HybridTextInputSpecSwift::getReturnKeyType() {
++    return _swiftPart.getReturnKeyType();
++  }
++
++  void HybridTextInputSpecSwift::setReturnKeyType(::NitroUIRenderer::ReturnKeyType returnKeyType) {
++    return _swiftPart.setReturnKeyType(returnKeyType);
++  }
++
++  ::NitroUIRenderer::ClearButtonMode HybridTextInputSpecSwift::getClearButtonMode() {
++    return _swiftPart.getClearButtonMode();
++  }
++
++  void HybridTextInputSpecSwift::setClearButtonMode(::NitroUIRenderer::ClearButtonMode clearButtonMode) {
++    return _swiftPart.setClearButtonMode(clearButtonMode);
++  }
++
+   // Methods
+ 
+   void HybridTextInputSpecSwift::setText(const swift::String& text) {
+@@ -102,6 +166,18 @@ namespace margelo::nitro::renderer {
+     return std::move(__result.value());
+   }
+ 
++  ::NitroUIRenderer::ListenerSubscription HybridTextInputSpecSwift::addOnSubmitEditingListener(const Callback<void()>& listener) {
++    auto __result = ([&](const void* listener) {
++      return receiveSwiftResult<::NitroUIRenderer::ListenerSubscription>([&](const void* __onResult) {
++        return _swiftPart.addOnSubmitEditingListener(listener, __onResult);
++      });
++    })(std::addressof(listener));
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++    return std::move(__result.value());
++  }
++
+   ::NitroUIRenderer::ListenerSubscription HybridTextInputSpecSwift::addOnLayoutInvalidatedListener(const Callback<void()>& listener) {
+     auto __result = ([&](const void* listener) {
+       return receiveSwiftResult<::NitroUIRenderer::ListenerSubscription>([&](const void* __onResult) {
+@@ -122,12 +198,21 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridProperty("markedTextRange", &HybridTextInputSpecSwift::getMarkedTextRange);
+       clazz.registerHybridProperty("placeholder", &HybridTextInputSpecSwift::getPlaceholder, &HybridTextInputSpecSwift::setPlaceholder);
+       clazz.registerHybridProperty("isFocused", &HybridTextInputSpecSwift::getIsFocused);
++      clazz.registerHybridProperty("color", &HybridTextInputSpecSwift::getColor, &HybridTextInputSpecSwift::setColor);
++      clazz.registerHybridProperty("fontSize", &HybridTextInputSpecSwift::getFontSize, &HybridTextInputSpecSwift::setFontSize);
++      clazz.registerHybridProperty("font", &HybridTextInputSpecSwift::getFont, &HybridTextInputSpecSwift::setFont);
++      clazz.registerHybridProperty("secureTextEntry", &HybridTextInputSpecSwift::getSecureTextEntry, &HybridTextInputSpecSwift::setSecureTextEntry);
++      clazz.registerHybridProperty("autoCapitalize", &HybridTextInputSpecSwift::getAutoCapitalize, &HybridTextInputSpecSwift::setAutoCapitalize);
++      clazz.registerHybridProperty("autoCorrect", &HybridTextInputSpecSwift::getAutoCorrect, &HybridTextInputSpecSwift::setAutoCorrect);
++      clazz.registerHybridProperty("returnKeyType", &HybridTextInputSpecSwift::getReturnKeyType, &HybridTextInputSpecSwift::setReturnKeyType);
++      clazz.registerHybridProperty("clearButtonMode", &HybridTextInputSpecSwift::getClearButtonMode, &HybridTextInputSpecSwift::setClearButtonMode);
+       clazz.registerHybridMethod("setText", &HybridTextInputSpecSwift::setText);
+       clazz.registerHybridMethod("setOnBeforeTextChange", &HybridTextInputSpecSwift::setOnBeforeTextChange);
+       clazz.registerHybridMethod("focus", &HybridTextInputSpecSwift::focus);
+       clazz.registerHybridMethod("blur", &HybridTextInputSpecSwift::blur);
+       clazz.registerHybridMethod("addOnTextChangedListener", &HybridTextInputSpecSwift::addOnTextChangedListener);
+       clazz.registerHybridMethod("addOnSelectionChangedListener", &HybridTextInputSpecSwift::addOnSelectionChangedListener);
++      clazz.registerHybridMethod("addOnSubmitEditingListener", &HybridTextInputSpecSwift::addOnSubmitEditingListener);
+       clazz.registerHybridMethod("addOnLayoutInvalidatedListener", &HybridTextInputSpecSwift::addOnLayoutInvalidatedListener);
+     });
+     return hybridClass;
 diff --git a/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp
-index bd6280e4f82a9c7b6945393cdf5ff66c195a875e..d2d7914d33b3a35d60a7a367805c594dc906d48d 100644
+index bd6280e..d2d7914 100644
 --- a/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp
 @@ -98,6 +98,30 @@ namespace margelo::nitro::renderer {
@@ -447,8 +2009,130 @@ index bd6280e4f82a9c7b6945393cdf5ff66c195a875e..d2d7914d33b3a35d60a7a367805c594d
        clazz.registerHybridProperty("isUserInteractionEnabled", &HybridViewSpecSwift::getIsUserInteractionEnabled, &HybridViewSpecSwift::setIsUserInteractionEnabled);
        clazz.registerHybridMethod("setBackgroundColor", &HybridViewSpecSwift::setBackgroundColor);
        clazz.registerHybridMethod("setHidden", &HybridViewSpecSwift::setHidden);
+diff --git a/nitrogen/generated/apple/c++/ReturnKeyType-Swift.cpp b/nitrogen/generated/apple/c++/ReturnKeyType-Swift.cpp
+new file mode 100644
+index 0000000..3186fd8
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/ReturnKeyType-Swift.cpp
+@@ -0,0 +1,58 @@
++///
++/// ReturnKeyType-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUIRenderer/private/ReturnKeyType-Swift.hpp>
++#include <NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/NitroDefines.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUIRenderer::ReturnKeyType JSIConverter<::NitroUIRenderer::ReturnKeyType>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("default"): return ::NitroUIRenderer::ReturnKeyType::fromRawValue(0);
++      case hashString("done"): return ::NitroUIRenderer::ReturnKeyType::fromRawValue(1);
++      case hashString("go"): return ::NitroUIRenderer::ReturnKeyType::fromRawValue(2);
++      case hashString("next"): return ::NitroUIRenderer::ReturnKeyType::fromRawValue(3);
++      case hashString("search"): return ::NitroUIRenderer::ReturnKeyType::fromRawValue(4);
++      case hashString("send"): return ::NitroUIRenderer::ReturnKeyType::fromRawValue(5);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum ReturnKeyType - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<::NitroUIRenderer::ReturnKeyType>::toJSI(jsi::Runtime& runtime, const ::NitroUIRenderer::ReturnKeyType& value) {
++    switch (value.getRawValue()) {
++      case 0: return createJSIString<"default">(runtime);
++      case 1: return createJSIString<"done">(runtime);
++      case 2: return createJSIString<"go">(runtime);
++      case 3: return createJSIString<"next">(runtime);
++      case 4: return createJSIString<"search">(runtime);
++      case 5: return createJSIString<"send">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert ReturnKeyType to JS - invalid value: " + std::to_string(value.getRawValue()) + "!");
++    }
++  }
++
++  bool JSIConverter<::NitroUIRenderer::ReturnKeyType>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("default"): return true;
++      case hashString("done"): return true;
++      case hashString("go"): return true;
++      case hashString("next"): return true;
++      case hashString("search"): return true;
++      case hashString("send"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoCapitalize-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoCapitalize-Swift.hpp
+new file mode 100644
+index 0000000..b5226f6
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoCapitalize-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// AutoCapitalize-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `AutoCapitalize` to properly resolve imports.
++namespace NitroUIRenderer { class AutoCapitalize; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUIRenderer::AutoCapitalize> {
++    static ::NitroUIRenderer::AutoCapitalize fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUIRenderer::AutoCapitalize& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ClearButtonMode-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ClearButtonMode-Swift.hpp
+new file mode 100644
+index 0000000..6916172
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ClearButtonMode-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// ClearButtonMode-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `ClearButtonMode` to properly resolve imports.
++namespace NitroUIRenderer { class ClearButtonMode; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUIRenderer::ClearButtonMode> {
++    static ::NitroUIRenderer::ClearButtonMode fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUIRenderer::ClearButtonMode& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLongPressGestureRecognizerSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLongPressGestureRecognizerSpecSwift.hpp
-index 8a915f876da9c8aa38184a74bb2ee8a9fa9042f1..3dd30dd8c4b6402d519e77a0051224849089061b 100644
+index 8a915f8..3dd30dd 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLongPressGestureRecognizerSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLongPressGestureRecognizerSpecSwift.hpp
 @@ -69,6 +69,7 @@ namespace margelo::nitro::renderer {
@@ -459,8 +2143,43 @@ index 8a915f876da9c8aa38184a74bb2ee8a9fa9042f1..3dd30dd8c4b6402d519e77a005122484
      // Constructor
      static ::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx constructor();
  
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTextInputSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTextInputSpecSwift.hpp
+index 97b5189..12e45a7 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTextInputSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTextInputSpecSwift.hpp
+@@ -63,6 +63,22 @@ namespace margelo::nitro::renderer {
+     swift::Optional<swift::String> getPlaceholder();
+     void setPlaceholder(const swift::Optional<swift::String>& placeholder);
+     bool getIsFocused();
++    double getColor();
++    void setColor(double color);
++    double getFontSize();
++    void setFontSize(double fontSize);
++    swift::Optional<swift::String> getFont();
++    void setFont(const swift::Optional<swift::String>& font);
++    bool getSecureTextEntry();
++    void setSecureTextEntry(bool secureTextEntry);
++    ::NitroUIRenderer::AutoCapitalize getAutoCapitalize();
++    void setAutoCapitalize(::NitroUIRenderer::AutoCapitalize autoCapitalize);
++    bool getAutoCorrect();
++    void setAutoCorrect(bool autoCorrect);
++    ::NitroUIRenderer::ReturnKeyType getReturnKeyType();
++    void setReturnKeyType(::NitroUIRenderer::ReturnKeyType returnKeyType);
++    ::NitroUIRenderer::ClearButtonMode getClearButtonMode();
++    void setClearButtonMode(::NitroUIRenderer::ClearButtonMode clearButtonMode);
+     // Methods
+     void setText(const swift::String& text);
+     void setOnBeforeTextChange(const swift::Optional<Callback<swift::String(const ::NitroUIRenderer::TextInputEdit&)>>& callback);
+@@ -70,6 +86,7 @@ namespace margelo::nitro::renderer {
+     bool blur();
+     ::NitroUIRenderer::ListenerSubscription addOnTextChangedListener(const Callback<void(const ::NitroUIRenderer::TextInputChange&)>& listener);
+     ::NitroUIRenderer::ListenerSubscription addOnSelectionChangedListener(const Callback<void(const ::NitroUIRenderer::TextInputChange&)>& listener);
++    ::NitroUIRenderer::ListenerSubscription addOnSubmitEditingListener(const Callback<void()>& listener);
+     ::NitroUIRenderer::ListenerSubscription addOnLayoutInvalidatedListener(const Callback<void()>& listener);
+ 
+   protected:
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp
-index 90b0663ebb3d870c3e5f766f223e085df9a7ebb0..d622718c570b8fbeb9b03eea9054e0abdafed8da 100644
+index 90b0663..d622718 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp
 @@ -76,6 +76,12 @@ namespace margelo::nitro::renderer {
@@ -477,7 +2196,7 @@ index 90b0663ebb3d870c3e5f766f223e085df9a7ebb0..d622718c570b8fbeb9b03eea9054e0ab
      void setIsUserInteractionEnabled(bool isUserInteractionEnabled);
      // Methods
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
-index c9afccf1c95db46de58c9e17c3ab92a64a0f0592..bb6ee82652974cddaf54983ff1ea68a623d7f4d2 100644
+index c9afccf..0e34531 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
 @@ -59,6 +59,8 @@
@@ -498,8 +2217,187 @@ index c9afccf1c95db46de58c9e17c3ab92a64a0f0592..bb6ee82652974cddaf54983ff1ea68a6
  #include <NitroModules/ArrayBuffer.hpp>
  #include <NitroUIRenderer/private/GestureRecognizerState-Swift.hpp>
  #include <NitroUIRenderer/private/HybridLongPressGestureRecognizerSpec_cxx-Swift.hpp>
+@@ -105,6 +105,9 @@
+ #include <NitroUIRenderer/private/ContentInsetAdjustmentBehavior-Swift.hpp>
+ #include <NitroUIRenderer/private/HybridScrollViewContentSpec_cxx-Swift.hpp>
+ #include <NitroUIRenderer/private/TextRange-Swift.hpp>
++#include <NitroUIRenderer/private/AutoCapitalize-Swift.hpp>
++#include <NitroUIRenderer/private/ReturnKeyType-Swift.hpp>
++#include <NitroUIRenderer/private/ClearButtonMode-Swift.hpp>
+ #include <NitroUIRenderer/private/TextInputEdit-Swift.hpp>
+ #include <NitroUIRenderer/private/TextInputChange-Swift.hpp>
+ #include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ReturnKeyType-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ReturnKeyType-Swift.hpp
+new file mode 100644
+index 0000000..12336cd
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ReturnKeyType-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// ReturnKeyType-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `ReturnKeyType` to properly resolve imports.
++namespace NitroUIRenderer { class ReturnKeyType; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUIRenderer::ReturnKeyType> {
++    static ::NitroUIRenderer::ReturnKeyType fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUIRenderer::ReturnKeyType& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/swift/AutoCapitalize.swift b/nitrogen/generated/apple/swift/AutoCapitalize.swift
+new file mode 100644
+index 0000000..efcbbcc
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/AutoCapitalize.swift
+@@ -0,0 +1,64 @@
++///
++/// AutoCapitalize.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++
++
++/**
++ * Represents the JS union `AutoCapitalize`.
++ */
++@_expose(Cxx)
++public enum AutoCapitalize: Int32, CaseIterable, Sendable, CustomStringConvertible {
++  case `none` = 0
++  case `sentences` = 1
++  case `words` = 2
++  case `characters` = 3
++
++  public static func fromRawValue(_ value: Int32) -> Self {
++    return Self(rawValue: value)!
++  }
++}
++
++public extension AutoCapitalize {
++  /**
++   * Get a AutoCapitalize for the given String value, or
++   * return `nil` if the given value was invalid/unknown.
++   */
++  init?(fromString string: String) {
++    switch string {
++      case "none":
++        self = .none
++      case "sentences":
++        self = .sentences
++      case "words":
++        self = .words
++      case "characters":
++        self = .characters
++      default:
++        return nil
++    }
++  }
++
++  /**
++   * Get the String value this AutoCapitalize represents.
++   */
++  var stringValue: String {
++    switch self {
++      case .none:
++        return "none"
++      case .sentences:
++        return "sentences"
++      case .words:
++        return "words"
++      case .characters:
++        return "characters"
++    }
++  }
++
++  var description: String {
++    return stringValue
++  }
++}
+diff --git a/nitrogen/generated/apple/swift/ClearButtonMode.swift b/nitrogen/generated/apple/swift/ClearButtonMode.swift
+new file mode 100644
+index 0000000..76f960b
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/ClearButtonMode.swift
+@@ -0,0 +1,64 @@
++///
++/// ClearButtonMode.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++
++
++/**
++ * Represents the JS union `ClearButtonMode`.
++ */
++@_expose(Cxx)
++public enum ClearButtonMode: Int32, CaseIterable, Sendable, CustomStringConvertible {
++  case `never` = 0
++  case `always` = 1
++  case `whileEditing` = 2
++  case `unlessEditing` = 3
++
++  public static func fromRawValue(_ value: Int32) -> Self {
++    return Self(rawValue: value)!
++  }
++}
++
++public extension ClearButtonMode {
++  /**
++   * Get a ClearButtonMode for the given String value, or
++   * return `nil` if the given value was invalid/unknown.
++   */
++  init?(fromString string: String) {
++    switch string {
++      case "never":
++        self = .never
++      case "always":
++        self = .always
++      case "while-editing":
++        self = .whileEditing
++      case "unless-editing":
++        self = .unlessEditing
++      default:
++        return nil
++    }
++  }
++
++  /**
++   * Get the String value this ClearButtonMode represents.
++   */
++  var stringValue: String {
++    switch self {
++      case .never:
++        return "never"
++      case .always:
++        return "always"
++      case .whileEditing:
++        return "while-editing"
++      case .unlessEditing:
++        return "unless-editing"
++    }
++  }
++
++  var description: String {
++    return stringValue
++  }
++}
 diff --git a/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec.swift b/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec.swift
-index bce3fd7714a666cfce0863a77ebc981c3db37946..847e742aa4d410a3a207785efc986ec33ef9ca67 100644
+index bce3fd7..847e742 100644
 --- a/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec.swift
 @@ -21,7 +21,7 @@ public protocol HybridLongPressGestureRecognizerSpec_protocol: HybridLongPressGe
@@ -512,7 +2410,7 @@ index bce3fd7714a666cfce0863a77ebc981c3db37946..847e742aa4d410a3a207785efc986ec3
    // Static Properties
  
 diff --git a/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec_cxx.swift
-index e2f036d9423f161e0752eef6dbb17aa660247143..3e70056a2da8cae8d2dd158b6109d33083b61be3 100644
+index e2f036d..3e70056 100644
 --- a/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec_cxx.swift
 @@ -7,6 +7,7 @@
@@ -542,8 +2440,137 @@ index e2f036d9423f161e0752eef6dbb17aa660247143..3e70056a2da8cae8d2dd158b6109d330
    // Constructor
  
    public class func constructor() -> bridge.Result_void_ {
+diff --git a/nitrogen/generated/apple/swift/HybridTextInputSpec.swift b/nitrogen/generated/apple/swift/HybridTextInputSpec.swift
+index 20ea9a6..e077bd8 100644
+--- a/nitrogen/generated/apple/swift/HybridTextInputSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridTextInputSpec.swift
+@@ -19,6 +19,14 @@ public protocol HybridTextInputSpec_protocol: HybridTextInputSpec_base, HybridOb
+   var markedTextRange: TextRange? { get }
+   var placeholder: String? { get set }
+   var isFocused: Bool { get }
++  var color: Double { get set }
++  var fontSize: Double { get set }
++  var font: String? { get set }
++  var secureTextEntry: Bool { get set }
++  var autoCapitalize: AutoCapitalize { get set }
++  var autoCorrect: Bool { get set }
++  var returnKeyType: ReturnKeyType { get set }
++  var clearButtonMode: ClearButtonMode { get set }
+ 
+   // Methods
+   func setText(text: String) throws -> Void
+@@ -27,6 +35,7 @@ public protocol HybridTextInputSpec_protocol: HybridTextInputSpec_base, HybridOb
+   func blur() throws -> Bool
+   func addOnTextChangedListener(listener: any Callback<(/* change */ TextInputChange), Void>) throws -> ListenerSubscription
+   func addOnSelectionChangedListener(listener: any Callback<(/* change */ TextInputChange), Void>) throws -> ListenerSubscription
++  func addOnSubmitEditingListener(listener: any Callback<(), Void>) throws -> ListenerSubscription
+   func addOnLayoutInvalidatedListener(listener: any Callback<(), Void>) throws -> ListenerSubscription
+ 
+   // Static Properties
+diff --git a/nitrogen/generated/apple/swift/HybridTextInputSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridTextInputSpec_cxx.swift
+index f60cd1d..00caf05 100644
+--- a/nitrogen/generated/apple/swift/HybridTextInputSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridTextInputSpec_cxx.swift
+@@ -165,6 +165,78 @@ public final class HybridTextInputSpec_cxx: HybridViewSpec_cxx {
+     return value
+   }
+ 
++  public final func getColor() -> Double {
++    let value = __implementation.color
++    return value
++  }
++
++  public final func setColor(color: Double) -> Void {
++    __implementation.color = color
++  }
++
++  public final func getFontSize() -> Double {
++    let value = __implementation.fontSize
++    return value
++  }
++
++  public final func setFontSize(fontSize: Double) -> Void {
++    __implementation.fontSize = fontSize
++  }
++
++  public final func getFont() -> String? {
++    let value = __implementation.font
++    return value
++  }
++
++  public final func setFont(font: String?) -> Void {
++    __implementation.font = font
++  }
++
++  public final func getSecureTextEntry() -> Bool {
++    let value = __implementation.secureTextEntry
++    return value
++  }
++
++  public final func setSecureTextEntry(secureTextEntry: Bool) -> Void {
++    __implementation.secureTextEntry = secureTextEntry
++  }
++
++  public final func getAutoCapitalize() -> AutoCapitalize {
++    let value = __implementation.autoCapitalize
++    return value
++  }
++
++  public final func setAutoCapitalize(autoCapitalize: AutoCapitalize) -> Void {
++    __implementation.autoCapitalize = autoCapitalize
++  }
++
++  public final func getAutoCorrect() -> Bool {
++    let value = __implementation.autoCorrect
++    return value
++  }
++
++  public final func setAutoCorrect(autoCorrect: Bool) -> Void {
++    __implementation.autoCorrect = autoCorrect
++  }
++
++  public final func getReturnKeyType() -> ReturnKeyType {
++    let value = __implementation.returnKeyType
++    return value
++  }
++
++  public final func setReturnKeyType(returnKeyType: ReturnKeyType) -> Void {
++    __implementation.returnKeyType = returnKeyType
++  }
++
++  public final func getClearButtonMode() -> ClearButtonMode {
++    let value = __implementation.clearButtonMode
++    return value
++  }
++
++  public final func setClearButtonMode(clearButtonMode: ClearButtonMode) -> Void {
++    __implementation.clearButtonMode = clearButtonMode
++  }
++
+   // Methods
+ 
+   public final func setText(text: String) -> bridge.Result_void {
+@@ -227,6 +299,18 @@ public final class HybridTextInputSpec_cxx: HybridViewSpec_cxx {
+     }
+   }
+ 
++  public final func addOnSubmitEditingListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
++    do {
++      let value = try __implementation.addOnSubmitEditingListener(listener: listener.load(as: margelo.nitro.renderer.swift_bridge.Callback_void.self))
++      withUnsafePointer(to: value) { pointer in
++        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
++      }
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
+   public final func addOnLayoutInvalidatedListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
+     do {
+       let value = try __implementation.addOnLayoutInvalidatedListener(listener: listener.load(as: margelo.nitro.renderer.swift_bridge.Callback_void.self))
 diff --git a/nitrogen/generated/apple/swift/HybridViewSpec.swift b/nitrogen/generated/apple/swift/HybridViewSpec.swift
-index 1db11b249dfbaf00dc9a45bf48f771ad112c4f7a..834777e2f2c4dfe25be685d79b89dc055cf20f2f 100644
+index 1db11b2..834777e 100644
 --- a/nitrogen/generated/apple/swift/HybridViewSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridViewSpec.swift
 @@ -27,6 +27,9 @@ public protocol HybridViewSpec_protocol: HybridViewSpec_base, HybridObject, View
@@ -557,7 +2584,7 @@ index 1db11b249dfbaf00dc9a45bf48f771ad112c4f7a..834777e2f2c4dfe25be685d79b89dc05
  
    // Methods
 diff --git a/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift
-index 2f79927397902214d917d61d0c2d2c6c3feb24fb..11013bcc2b20389e468e30f1fa526d8b32e7a687 100644
+index 2f79927..11013bc 100644
 --- a/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift
 @@ -219,6 +219,33 @@ open class HybridViewSpec_cxx {
@@ -594,8 +2621,88 @@ index 2f79927397902214d917d61d0c2d2c6c3feb24fb..11013bcc2b20389e468e30f1fa526d8b
    public final func getIsUserInteractionEnabled() -> Bool {
      let value = __implementation.isUserInteractionEnabled
      return value
+diff --git a/nitrogen/generated/apple/swift/ReturnKeyType.swift b/nitrogen/generated/apple/swift/ReturnKeyType.swift
+new file mode 100644
+index 0000000..a34a784
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/ReturnKeyType.swift
+@@ -0,0 +1,74 @@
++///
++/// ReturnKeyType.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++
++
++/**
++ * Represents the JS union `ReturnKeyType`.
++ */
++@_expose(Cxx)
++public enum ReturnKeyType: Int32, CaseIterable, Sendable, CustomStringConvertible {
++  case `default` = 0
++  case `done` = 1
++  case `go` = 2
++  case `next` = 3
++  case `search` = 4
++  case `send` = 5
++
++  public static func fromRawValue(_ value: Int32) -> Self {
++    return Self(rawValue: value)!
++  }
++}
++
++public extension ReturnKeyType {
++  /**
++   * Get a ReturnKeyType for the given String value, or
++   * return `nil` if the given value was invalid/unknown.
++   */
++  init?(fromString string: String) {
++    switch string {
++      case "default":
++        self = .default
++      case "done":
++        self = .done
++      case "go":
++        self = .go
++      case "next":
++        self = .next
++      case "search":
++        self = .search
++      case "send":
++        self = .send
++      default:
++        return nil
++    }
++  }
++
++  /**
++   * Get the String value this ReturnKeyType represents.
++   */
++  var stringValue: String {
++    switch self {
++      case .default:
++        return "default"
++      case .done:
++        return "done"
++      case .go:
++        return "go"
++      case .next:
++        return "next"
++      case .search:
++        return "search"
++      case .send:
++        return "send"
++    }
++  }
++
++  var description: String {
++    return stringValue
++  }
++}
 diff --git a/src/ViewPropSetters.ts b/src/ViewPropSetters.ts
-index 1559456fe3b692b628f844a0e2f2064ff443f685..93f207df64d53e0ab4ca35a76cd9e90da5fa1546 100644
+index 1559456..93f207d 100644
 --- a/src/ViewPropSetters.ts
 +++ b/src/ViewPropSetters.ts
 @@ -17,6 +17,10 @@ export type ViewProps<Background = ColorValue> = ViewPropsExtension & {
@@ -623,8 +2730,115 @@ index 1559456fe3b692b628f844a0e2f2064ff443f685..93f207df64d53e0ab4ca35a76cd9e90d
 +    view.accessible = value
 +  },
  };
+diff --git a/src/components/TextInput/TextInput.tsx b/src/components/TextInput/TextInput.tsx
+index c96dbd1..c2f97fe 100644
+--- a/src/components/TextInput/TextInput.tsx
++++ b/src/components/TextInput/TextInput.tsx
+@@ -13,7 +13,7 @@ import type { TextInputProps } from './TextInputProps'
+  * @see {@linkcode TextInputProps}
+  */
+ export function TextInput(props: TextInputProps) {
+-  const { defaultValue, multiline = false, placeholder, onBeforeTextChange, onTextChanged, onSelectionChanged, ref, layout, ...viewProps } = props
++  const { defaultValue, multiline = false, placeholder, onBeforeTextChange, onTextChanged, onSelectionChanged, onSubmitEditing, ref, layout, ...viewProps } = props
+   const requestLayout = useContext(RootLayoutContext)
+   if (requestLayout === undefined) {
+     throw new Error('TextInput must be used inside a NitroUI root created by renderRoot().')
+@@ -71,6 +71,21 @@ export function TextInput(props: TextInputProps) {
+     return subscription.remove
+   }, [observesSelection])
+ 
++  const observesSubmit = onSubmitEditing !== undefined
++  useLayoutEffect(() => {
++    if (observesSubmit === false) {
++      return
++    }
++    const input = inputRef.current
++    if (input === null) {
++      return
++    }
++    const subscription = input.addOnSubmitEditingListener(() => {
++      committedProps.current.onSubmitEditing?.()
++    })
++    return subscription.remove
++  }, [observesSubmit])
++
+   useImperativeHandle(ref, () => {
+     const input = inputRef.current
+     if (input === null) {
+diff --git a/src/components/TextInput/TextInputHost.ts b/src/components/TextInput/TextInputHost.ts
+index d44d3f7..83d4b03 100644
+--- a/src/components/TextInput/TextInputHost.ts
++++ b/src/components/TextInput/TextInputHost.ts
+@@ -2,9 +2,14 @@ import { Application } from '../../hybrids'
+ import { registerView } from '../../ViewRegistry'
+ import { viewPropsSetters } from '../../ViewPropSetters'
+ import type { SharedViewProps } from '../View'
++import { processColor } from '../../ColorValue'
++import type { TextInputProps } from './TextInputProps'
+ 
+ /** Construction and view props for the internal TextInput host. */
+-export type TextInputHostProps = Omit<SharedViewProps, 'children'> & {
++export type TextInputHostProps = Omit<SharedViewProps, 'children'> & Pick<TextInputProps,
++  'color' | 'fontSize' | 'font' | 'secureTextEntry' | 'autoCapitalize' |
++  'autoCorrect' | 'returnKeyType' | 'clearButtonMode'
++> & {
+   /** The backing view choice, applied at construction. */
+   multiline: boolean
+   /** The initial text, applied at construction. */
+@@ -23,4 +28,12 @@ export const TextInputHost = registerView('TextInput', (props) => {
+   placeholder(input, value) {
+     input.placeholder = value
+   },
++  color(input, value) { input.color = value === undefined ? 0x000000ff : processColor(value) },
++  fontSize(input, value) { input.fontSize = value ?? 17 },
++  font(input, value) { input.font = value },
++  secureTextEntry(input, value) { input.secureTextEntry = value ?? false },
++  autoCapitalize(input, value) { input.autoCapitalize = value ?? 'sentences' },
++  autoCorrect(input, value) { input.autoCorrect = value ?? true },
++  returnKeyType(input, value) { input.returnKeyType = value ?? 'default' },
++  clearButtonMode(input, value) { input.clearButtonMode = value ?? 'never' },
+ })
+diff --git a/src/components/TextInput/TextInputProps.ts b/src/components/TextInput/TextInputProps.ts
+index d326f0c..e6bc63b 100644
+--- a/src/components/TextInput/TextInputProps.ts
++++ b/src/components/TextInput/TextInputProps.ts
+@@ -3,6 +3,9 @@ import type { TextInput } from '../../specs/TextInput/TextInput.nitro'
+ import type { TextInputChange } from '../../specs/TextInput/TextInputChange'
+ import type { TextInputEdit } from '../../specs/TextInput/TextInputEdit'
+ import type { SharedViewProps } from '../View'
++import type { ColorValue } from '../../ColorValue'
++import type { FontAsset } from '../../types/FontAsset'
++import type { AutoCapitalize, ClearButtonMode, ReturnKeyType } from '../../specs/TextInput/TextInput.nitro'
+ 
+ /** Props for the TextInput component. The ref exposes the native {@linkcode TextInput}. */
+ export type TextInputProps = Omit<SharedViewProps, 'children'> & RefAttributes<TextInput> & {
+@@ -14,6 +17,24 @@ export type TextInputProps = Omit<SharedViewProps, 'children'> & RefAttributes<T
+   onTextChanged?: (change: TextInputChange) => void
+   /** Reports native selection or marked-text changes, including changes without a text edit. */
+   onSelectionChanged?: (change: TextInputChange) => void
++  /** Text color. Defaults to opaque black. */
++  color?: ColorValue
++  /** Text size, in points on iOS and scaled pixels on Android. @default 17 */
++  fontSize?: number
++  /** Font face imported from a .ttf or .otf file. Omit to use the system font. */
++  font?: FontAsset
++  /** Masks the text. @default false */
++  secureTextEntry?: boolean
++  /** @default 'sentences' */
++  autoCapitalize?: AutoCapitalize
++  /** @default true */
++  autoCorrect?: boolean
++  /** The keyboard's return key. @default 'default' */
++  returnKeyType?: ReturnKeyType
++  /** When the iOS clear button shows. Ignored on Android. @default 'never' */
++  clearButtonMode?: ClearButtonMode
++  /** Called when the return key is pressed on a single-line input, before it resigns first responder. */
++  onSubmitEditing?: () => void
+   /** The initial text. Later changes are ignored. @default '' */
+   defaultValue?: string
+   /**
 diff --git a/src/specs/Gestures/LongPressGestureRecognizer.nitro.ts b/src/specs/Gestures/LongPressGestureRecognizer.nitro.ts
-index dfc7b5c810f5fb5953aa3a31b0188582cf9b5f4f..4636d747a49aef9af53c0e3feb38d3edbbf93e4b 100644
+index dfc7b5c..4636d74 100644
 --- a/src/specs/Gestures/LongPressGestureRecognizer.nitro.ts
 +++ b/src/specs/Gestures/LongPressGestureRecognizer.nitro.ts
 @@ -1,6 +1,7 @@
@@ -645,8 +2859,64 @@ index dfc7b5c810f5fb5953aa3a31b0188582cf9b5f4f..4636d747a49aef9af53c0e3feb38d3ed
      gestureRecognizerShouldBegin?: GestureShouldBegin<LongPressGestureRecognizer>;
  
      /** Called when the long press begins, changes, ends, or is cancelled, with the attached view. */
+diff --git a/src/specs/TextInput/TextInput.nitro.ts b/src/specs/TextInput/TextInput.nitro.ts
+index fd9e20d..c48f741 100644
+--- a/src/specs/TextInput/TextInput.nitro.ts
++++ b/src/specs/TextInput/TextInput.nitro.ts
+@@ -8,6 +8,13 @@ import type { TextRange } from '../TextRange'
+ 
+ export * from '#nitro/TextInput'
+ 
++/** Automatic capitalization applied while typing. */
++export type AutoCapitalize = 'none' | 'sentences' | 'words' | 'characters'
++/** The label of the keyboard's return key, and the action it triggers. */
++export type ReturnKeyType = 'default' | 'done' | 'go' | 'next' | 'search' | 'send'
++/** When the iOS clear button shows. Ignored on Android. */
++export type ClearButtonMode = 'never' | 'while-editing' | 'unless-editing' | 'always'
++
+ /** An editable view created by {@linkcode Application.createTextInput}. */
+ @Android({ language: 'kotlin', allowMultipleImplementations: true })
+ @iOS({ language: 'swift', allowMultipleImplementations: true })
+@@ -24,6 +31,25 @@ export declare class TextInput extends View {
+   placeholder?: string
+   /** Whether this input is the first responder. */
+   readonly isFocused: boolean
++  /** Text color as 0xRRGGBBAA. Defaults to opaque black. */
++  color: number
++  /** Positive text size, in points on iOS and scaled pixels on Android. Defaults to 17. */
++  fontSize: number
++  /**
++   * Resource identifier from an imported .ttf or .otf file.
++   * Removing this property selects the system font.
++   */
++  font?: string
++  /** Whether the text is masked. Defaults to false. */
++  secureTextEntry: boolean
++  /** Automatic capitalization. Defaults to sentences. */
++  autoCapitalize: AutoCapitalize
++  /** Whether the keyboard corrects text as it is typed. Defaults to true. */
++  autoCorrect: boolean
++  /** The keyboard's return key. Defaults to default. */
++  returnKeyType: ReturnKeyType
++  /** When the iOS clear button shows. Defaults to never. */
++  clearButtonMode: ClearButtonMode
+ 
+   /**
+    * Replaces the text without emitting a native edit event. Equal values are ignored.
+@@ -47,6 +73,11 @@ export declare class TextInput extends View {
+   addOnTextChangedListener(listener: (change: TextInputChange) => void): ListenerSubscription
+   /** Observes native selection or marked-text changes, including changes without a text edit. */
+   addOnSelectionChangedListener(listener: (change: TextInputChange) => void): ListenerSubscription
++  /**
++   * Observes the keyboard's return key on a single-line input. The input resigns first responder after the listeners run.
++   * Remove the subscription when observation ends.
++   */
++  addOnSubmitEditingListener(listener: () => void): ListenerSubscription
+   /**
+    * Requests a renderer layout pass when text or placeholder measurement changes.
+    * Includes programmatic updates. Remove the subscription when observation ends.
 diff --git a/src/specs/View.nitro.ts b/src/specs/View.nitro.ts
-index 86ebf71c51715a26ba9c9c651c2fb763913c50ff..76167275ae14b43469cbbc18f98224b648d8360c 100644
+index 86ebf71..7616727 100644
 --- a/src/specs/View.nitro.ts
 +++ b/src/specs/View.nitro.ts
 @@ -121,6 +121,16 @@ export declare class View extends HybridObject {
