@@ -1,12 +1,10 @@
 import { createMaterialTopTabNavigator } from '../../screens/static'
-import placeholderScreen from '../../screens/placeholder'
 import LibraryTabBar from './tab-bar'
+import AlbumsTab from './components/albums-tab'
 import ArtistsTab from './components/artists-tab'
 import PlaylistsTab from './components/playlists-tab'
 import TracksTab from './components/tracks-tab'
 import i18n from '../../i18n'
-
-const AlbumsTab = placeholderScreen('AlbumsTab')
 
 const LibraryTabs = createMaterialTopTabNavigator({
 	tabBar: (props) => <LibraryTabBar {...props} />,
