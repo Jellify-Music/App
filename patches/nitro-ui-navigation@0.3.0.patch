@@ -83,10 +83,11 @@ diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/Nit
 index 51580e6..89b3c33 100644
 --- a/Sources/NitroUINavigation/HybridNavigationStack.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationStack.swift
-@@ -28,6 +28,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -28,6 +28,8 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
        guard let self else { return }
        guard let screen = screens.first(where: { $0.viewController.viewController === controller }) else { return }
        navigationController.setNavigationBarHidden(!screen.headerShown, animated: animated)
++      controller.edgesForExtendedLayout = screen.headerShown ? [] : .all
 +      NavigationControllerDelegate.setPopGesturesEnabled(screen.gestureEnabled, in: navigationController)
        updateBarTint(for: controller)
      }
