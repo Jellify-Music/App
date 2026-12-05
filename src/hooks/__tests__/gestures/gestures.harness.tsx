@@ -68,7 +68,7 @@ describe('animated values', () => {
 		x.timing(-160, { duration: 140, easing: Easing.out(Easing.cubic) })
 		await waitFor(() => expect(Math.round(view.translation.x)).toBe(-160))
 		x.spring(0)
-		await waitFor(() => expect(Math.round(view.translation.x)).toBe(0))
+		await waitFor(() => expect(view.translation.x).toBeCloseTo(0, 0))
 		const opacity = new AnimatedValue(1)
 		opacity.bind(view, applyOpacity)
 		const stop = opacity.repeat(1, 0.5, { duration: 50 })

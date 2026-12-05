@@ -46,6 +46,7 @@ describe('GeneratePlaylist', () => {
 	})
 
 	it('shows the failure toast when generating without an api', async () => {
+		useJellifyStore.getState().setServer(undefined)
 		const shown: (string | undefined)[] = []
 		const state: { error?: boolean } = {}
 

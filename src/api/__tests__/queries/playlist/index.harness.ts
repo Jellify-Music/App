@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'nitro-ui-harness'
+import { afterAll, describe, expect, it } from 'nitro-ui-harness'
 import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication-api'
 import AXIOS_INSTANCE from '../../../../configs/networking/axios.config'
 import { JellyfinInfo } from '../../../info'
@@ -22,6 +22,10 @@ async function signIn() {
 }
 
 describe('playlist queries against a Jellyfin server', () => {
+	afterAll(() => {
+		useJellifyStore.setState({ server: undefined, user: undefined, library: undefined })
+	})
+
 	it('fetches user and public playlists and their tracks', async () => {
 		const { api, user } = await signIn()
 

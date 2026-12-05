@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'nitro-ui-harness'
+import { afterAll, beforeAll, describe, expect, it } from 'nitro-ui-harness'
 import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication-api'
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
@@ -36,6 +36,10 @@ describe('artist queries against the hosted server', () => {
 			limit: 1,
 		})
 		artistId = albums.data.Items![0].AlbumArtists![0].Id!
+	})
+
+	afterAll(() => {
+		useJellifyStore.setState({ server: undefined, user: undefined, library: undefined })
 	})
 
 	it('fetches album artists', async () => {

@@ -11,6 +11,7 @@ describe('auth store persistence on native MMKV', () => {
 	afterAll(async () => {
 		if (previous === undefined) storage.remove('jellify-context-storage')
 		else storage.set('jellify-context-storage', previous)
+		useJellifyStore.setState({ server: undefined, user: undefined, library: undefined })
 		await useJellifyStore.persist.rehydrate()
 	})
 
