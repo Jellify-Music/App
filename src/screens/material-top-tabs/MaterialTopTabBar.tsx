@@ -141,7 +141,8 @@ function TabItem({
 				}}
 				isUserInteractionEnabled={false}>
 				{showLabel ? (
-					<View>
+					// Android lays Text out 1px narrower than measured and clips the last letter: #277
+					<View layout={{ alignSelf: 'stretch' }}>
 						<View ref={inactiveRef}>{label(false)}</View>
 						<View ref={activeRef} layout={FILL}>
 							{label(true)}
