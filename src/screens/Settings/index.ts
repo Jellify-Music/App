@@ -1,20 +1,30 @@
 import { createNativeStackNavigator } from '../static'
 import placeholderScreen from '../placeholder'
+import Settings from '../../components/Settings/component'
 import type { SettingsStackParamList } from './types'
 import { bottomSheetOptions } from '../../utils/navigating/form-sheet'
 import { stackScreenOptions } from '../navigation'
 import i18n from '../../i18n'
 
-const Settings = placeholderScreen('Settings')
+// TODO(#10): sign out sheet.
 const SignOutModal = placeholderScreen('SignOut')
+// TODO(#8): Select Library screen.
 const LibrarySelectionScreen = placeholderScreen('LibrarySelection')
+// TODO(#70): Storage Management screen.
 const StorageManagementScreen = placeholderScreen('StorageManagement')
+// TODO(#69): storage selection review sheet.
 const StorageSelectionModal = placeholderScreen('StorageSelectionReview')
+// TODO(#9): Account screen.
 const AccountScreen = placeholderScreen('Account')
+// TODO(#67): About screen.
 const AboutScreen = placeholderScreen('About')
+// TODO(#66): Privacy & Developer screen.
 const PrivacyDeveloperScreen = placeholderScreen('PrivacyDeveloper')
+// TODO(#65): Playback screen.
 const PlaybackScreen = placeholderScreen('Playback')
+// TODO(#64): Gestures screen.
 const GesturesScreen = placeholderScreen('Gestures')
+// TODO(#62): Appearance screen.
 const AppearanceScreen = placeholderScreen('Appearance')
 
 const SettingsStack = createNativeStackNavigator<SettingsStackParamList>({
