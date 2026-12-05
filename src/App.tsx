@@ -6,6 +6,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import { ToastHost } from './components/Toast'
 import JellifyToastConfig from './configs/styling/toast'
 import QueryPersistenceConfig from './configs/querying/persistence.config'
+import { useOtaUpdate } from './hooks/ota'
 import Root from './screens'
 import { WindowSafeAreaProvider } from './providers/WindowSafeArea'
 import { setThemeSettingsSource, ThemeProvider, useTheme } from './theme'
@@ -22,6 +23,7 @@ function Toasts() {
 }
 
 export function App() {
+	useOtaUpdate()
 	useImageMemoryWarning()
 
 	const [reloader, setReloader] = useState(0)
