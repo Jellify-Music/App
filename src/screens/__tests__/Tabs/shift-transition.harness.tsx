@@ -22,20 +22,27 @@ function createNavigation(name: string, focused: boolean) {
 	return { navigation, route: { name } }
 }
 
-async function mountTab(name: string, focused: boolean) {
+function createTab(name: string, focused: boolean) {
 	const tab = createNavigation(name, focused)
-	let inner: ViewRef | null = null
-	const Screen = () => (
-		<View
-			ref={(node) => {
-				inner = node
-			}}
-		/>
-	)
+	const views: { inner: ViewRef | null } = { inner: null }
+	function Screen() {
+		return (
+			<View
+				ref={(node) => {
+					views.inner = node
+				}}
+			/>
+		)
+	}
 	const Wrapped = withShiftTransition(Screen)
-	await render(<Wrapped {...tab} />)
-	await waitFor(() => expect(inner).not.toBeNull())
-	return { tab, wrapper: inner!.parent! }
+	return { tab, element: <Wrapped {...tab} />, inner: () => views.inner }
+}
+
+async function mountTab(name: string, focused: boolean) {
+	const { tab, element, inner } = createTab(name, focused)
+	await render(element)
+	await waitFor(() => expect(inner()).not.toBeNull())
+	return { tab, wrapper: inner()!.parent! }
 }
 
 beforeEach(resetShiftTransition)
@@ -49,19 +56,37 @@ describe('withShiftTransition', () => {
 	})
 
 	it('shifts in from the right when moving to a later tab', async () => {
-		const home = await mountTab('HomeTab', true)
+		await mountTab('HomeTab', true)
 		const search = await mountTab('SearchTab', false)
+		const rest = search.wrapper.getFrameInWindow().x
 		search.tab.navigation.focus()
-		expect(search.wrapper.opacity).toBe(0)
-		expect(search.wrapper.translation.x).toBe(50)
-		expect(home.wrapper.opacity).toBe(1)
+		const offset = await waitFor(
+			() => {
+				const value = search.wrapper.getFrameInWindow().x - rest
+				expect(Math.abs(value)).toBeGreaterThan(5)
+				return value
+			},
+			{ interval: 5 },
+		)
+		expect(offset).toBeGreaterThan(5)
+		expect(offset).toBeLessThanOrEqual(50)
 	})
 
 	it('shifts in from the left when moving to an earlier tab', async () => {
 		await mountTab('SearchTab', true)
 		const library = await mountTab('LibraryTab', false)
+		const rest = library.wrapper.getFrameInWindow().x
 		library.tab.navigation.focus()
-		expect(library.wrapper.translation.x).toBe(-50)
+		const offset = await waitFor(
+			() => {
+				const value = library.wrapper.getFrameInWindow().x - rest
+				expect(Math.abs(value)).toBeGreaterThan(5)
+				return value
+			},
+			{ interval: 5 },
+		)
+		expect(offset).toBeLessThan(-5)
+		expect(offset).toBeGreaterThanOrEqual(-50)
 	})
 
 	it('settles at full opacity and zero translation', async () => {

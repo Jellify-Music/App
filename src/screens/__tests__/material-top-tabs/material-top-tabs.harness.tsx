@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createNavigationContainerRef, type ParamListBase } from '@react-navigation/core'
 import { NavigationContainer } from 'nitro-ui-navigation'
 import { View, type ViewRef } from 'nitro-ui-renderer'
@@ -81,7 +82,7 @@ describe('material top tabs', () => {
 	it('slides the pages to the selected route when a tab is pressed', async () => {
 		const { element, views, ref, bar } = setup({ lazy: false })
 		await render(element)
-		await waitFor(() => expect(views.Second).not.toBeNull())
+		await waitFor(() => expect(views.Second ?? null).not.toBeNull())
 		const width = views.First!.parent!.getFrame().width
 		expect(width).toBeGreaterThan(0)
 		expect(pageX(views.First)).toBeCloseTo(0, 0)
@@ -98,7 +99,7 @@ describe('material top tabs', () => {
 	it('follows a navigation action that selects another route', async () => {
 		const { element, views, ref } = setup({ lazy: false })
 		await render(element)
-		await waitFor(() => expect(views.Third).not.toBeNull())
+		await waitFor(() => expect(views.Third ?? null).not.toBeNull())
 		ref.navigate('Third')
 		await waitFor(() => expect(pageX(views.Third)).toBeCloseTo(0, 0))
 	})
@@ -108,9 +109,11 @@ describe('Library tabs', () => {
 	it('lists the tabs in upstream order and starts on Artists', async () => {
 		const ref = createNavigationContainerRef<ParamListBase>()
 		await render(
-			<NavigationContainer ref={ref} theme={theme}>
-				<LibraryTabs />
-			</NavigationContainer>,
+			<QueryClientProvider client={new QueryClient()}>
+				<NavigationContainer ref={ref} theme={theme}>
+					<LibraryTabs />
+				</NavigationContainer>
+			</QueryClientProvider>,
 		)
 		await waitFor(() => expect(ref.isReady()).toBe(true))
 		const state = ref.getRootState()!
