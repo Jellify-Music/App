@@ -35,6 +35,7 @@ const RootStack = createNativeStackNavigator<RootStackParamList>({
 			screen: Tabs,
 			options: {
 				headerShown: false,
+				gestureEnabled: false,
 			},
 		},
 		DeletePlaylist: {

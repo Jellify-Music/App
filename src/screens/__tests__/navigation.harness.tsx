@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, render, waitFor } from 'nitro-ui-harne
 import { CommonActions, StackActions } from '@react-navigation/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Root from '..'
-import navigationRef from '../navigation'
+import navigationRef, { stackScreenOptions } from '../navigation'
+import { BaseStackScreens } from '../base-stack'
+import { getJellifyNavTheme } from '../../components/theme'
 import useJellifyStore from '../../stores/auth'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
@@ -72,6 +74,33 @@ describe('root navigation', () => {
 		await waitFor(() => expect(currentRouteName()).toBe('Album'))
 		navigationRef.goBack()
 		await waitFor(() => expect(currentRouteName()).toBe('Artist'))
+	})
+
+	it('centres header titles and hides Artist, Album and Playlist titles', () => {
+		expect(stackScreenOptions.headerTitleAlign).toBe('center')
+		expect(stackScreenOptions.headerTitleStyle?.font).toBeDefined()
+		expect(stackScreenOptions.headerBackTitleStyle?.font).toBeDefined()
+		const theme = getJellifyNavTheme('haze', 'dark')
+		const key = 'route'
+		const colors = [
+			BaseStackScreens.Artist.options({
+				route: { key, name: 'Artist', params: { artist: {} } },
+				theme,
+			}),
+			BaseStackScreens.Album.options({
+				route: { key, name: 'Album', params: { album: {} } },
+				theme,
+			}),
+			BaseStackScreens.Playlist.options({
+				route: { key, name: 'Playlist', params: { playlist: {} } },
+				theme,
+			}),
+		].map((options) => options.headerTitleStyle.color)
+		expect(colors).toEqual([
+			theme.colors.background,
+			theme.colors.background,
+			theme.colors.background,
+		])
 	})
 
 	it('opens and closes root sheets', async () => {

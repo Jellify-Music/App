@@ -1,5 +1,33 @@
+diff --git a/Sources/NitroUINavigation/HeaderFonts.swift b/Sources/NitroUINavigation/HeaderFonts.swift
+new file mode 100644
+index 0000000..c21cdf4
+--- /dev/null
++++ b/Sources/NitroUINavigation/HeaderFonts.swift
+@@ -0,0 +1,22 @@
++internal import CoreText
++internal import NitroModules
++internal import UIKit
++
++enum HeaderFonts {
++  private static var descriptors: [String: CTFontDescriptor] = [:]
++
++  static func load(name: String, size: CGFloat) throws -> UIFont {
++    let descriptor: CTFontDescriptor
++    if let cached = descriptors[name] {
++      descriptor = cached
++    } else {
++      guard let asset = NSDataAsset(name: name),
++            let loaded = CTFontManagerCreateFontDescriptorFromData(asset.data as CFData) else {
++        throw RuntimeError("Font asset \(name) is missing from the app's asset catalog or could not be decoded.")
++      }
++      descriptors[name] = loaded
++      descriptor = loaded
++    }
++    return CTFontCreateWithFontDescriptor(descriptor, size, nil) as UIFont
++  }
++}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30..dc35cc0 100644
+index 4f57d30..a1c8189 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -40,6 +40,25 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -28,7 +56,20 @@ index 4f57d30..dc35cc0 100644
    var title: String? {
      get { return viewController.viewController.title }
      set { viewController.viewController.title = newValue }
-@@ -80,10 +99,16 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -49,6 +68,12 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+     didSet { needsHeaderTintUpdate = true }
+   }
+ 
++  var headerTitleColor: Double? { didSet { needsHeaderTintUpdate = true } }
++  var headerTitleFont: String? { didSet { needsHeaderTintUpdate = true } }
++  var headerBackTitleFont: String? { didSet { needsHeaderTintUpdate = true } }
++  var headerTitleAlign: HeaderTitleAlign = .left
++  var headerBackgroundColor: Double? { didSet { needsHeaderTintUpdate = true } }
++
+   /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
+   private(set) var headerTint: UIColor?
+   private var needsHeaderTintUpdate = false
+@@ -80,10 +105,16 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      didSet { needsSheetUpdate = true }
    }
  
@@ -45,7 +86,71 @@ index 4f57d30..dc35cc0 100644
    var sheetGrabberVisible: Bool? {
      didSet { needsSheetUpdate = true }
    }
-@@ -154,7 +179,24 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -111,25 +142,54 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+ 
+   private func updateHeaderTint() throws {
+     let controller = viewController.viewController
+-    if let headerTintColor {
+-      guard let rgba = UInt32(exactly: headerTintColor) else {
+-        throw RuntimeError("Invalid header tint color.")
+-      }
+-      let color = UIColor(rgba: rgba)
++    let tint = try headerTintColor.map { try color(from: $0) }
++    headerTint = tint
++    let usesAppearance = tint != nil || headerTitleColor != nil || headerTitleFont != nil
++      || headerBackTitleFont != nil || headerBackgroundColor != nil
++    if usesAppearance {
+       let appearance = UINavigationBarAppearance()
+-      appearance.titleTextAttributes = [.foregroundColor: color]
+-      appearance.largeTitleTextAttributes = [.foregroundColor: color]
+-      headerTint = color
++      appearance.configureWithOpaqueBackground()
++      if let headerBackgroundColor {
++        appearance.backgroundColor = try color(from: headerBackgroundColor)
++      }
++      var title: [NSAttributedString.Key: Any] = [:]
++      if let titleColor = try headerTitleColor.map({ try color(from: $0) }) ?? tint {
++        title[.foregroundColor] = titleColor
++      }
++      if let name = headerTitleFont {
++        title[.font] = try HeaderFonts.load(name: name, size: 17)
++      }
++      appearance.titleTextAttributes = title
++      appearance.largeTitleTextAttributes = title
++      if let name = headerBackTitleFont {
++        let attributes: [NSAttributedString.Key: Any] = [.font: try HeaderFonts.load(name: name, size: 17)]
++        let back = UIBarButtonItemAppearance(style: .plain)
++        back.normal.titleTextAttributes = attributes
++        back.highlighted.titleTextAttributes = attributes
++        back.disabled.titleTextAttributes = attributes
++        back.focused.titleTextAttributes = attributes
++        appearance.backButtonAppearance = back
++      }
+       controller.navigationItem.standardAppearance = appearance
++      controller.navigationItem.scrollEdgeAppearance = appearance
++      controller.navigationItem.compactAppearance = appearance
+     } else {
+-      headerTint = nil
+       controller.navigationItem.standardAppearance = nil
++      controller.navigationItem.scrollEdgeAppearance = nil
++      controller.navigationItem.compactAppearance = nil
+     }
+     // The stack or split that shows the screen tints the back button for it.
+     (parentReference as? HybridNavigationStack)?.headerTintChanged(in: controller)
+     (parentReference as? HybridNavigationSplit)?.headerTintChanged(in: controller)
+   }
+ 
++  private func color(from value: Double) throws -> UIColor {
++    guard let rgba = UInt32(exactly: value) else {
++      throw RuntimeError("Invalid header color.")
++    }
++    return UIColor(rgba: rgba)
++  }
++
+   /// The sheet's heights, where an empty list means the system's default, like no list.
+   private var sheetDetents: [Double]? {
+     guard let detents = sheetAllowedDetents, detents.isEmpty == false else { return nil }
+@@ -154,7 +214,24 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    /// Sets the sheet's heights, grabber and corners.
    func applySheetOptions(to sheet: UISheetPresentationController) {
@@ -71,7 +176,7 @@ index 4f57d30..dc35cc0 100644
        var detents: [UISheetPresentationController.Detent] = []
        for (index, fraction) in fractions.enumerated() {
          detents.append(.custom(identifier: detentIdentifier(index)) { context in context.maximumDetentValue * fraction })
-@@ -169,6 +211,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -169,6 +246,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    /// The height the sheet opens at.
    func initialSheetDetent() -> UISheetPresentationController.Detent.Identifier? {
@@ -139,11 +244,71 @@ index 82709f7..d4829fd 100644
    func updatePopGestures(in controller: UINavigationController) {
      guard controller.isNavigationBarHidden else {
        restorePopGestures()
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/HeaderFonts.kt b/android/src/main/java/com/margelo/nitro/navigation/HeaderFonts.kt
+new file mode 100644
+index 0000000..f24d884
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitro/navigation/HeaderFonts.kt
+@@ -0,0 +1,13 @@
++package com.margelo.nitro.navigation
++
++import android.content.Context
++import android.graphics.Typeface
++
++internal object HeaderFonts {
++  fun load(context: Context, name: String): Typeface {
++    val resources = context.resources
++    val id = resources.getIdentifier(name, "font", context.packageName)
++    require(id != 0) { "Font asset $name is missing from the app's resources. Import the font file and rebuild the app." }
++    return resources.getFont(id)
++  }
++}
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-index 2a0023b..342731a 100644
+index 2a0023b..199dd4c 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-@@ -62,6 +62,10 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -54,6 +54,40 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+   internal var headerTintArgb: Int? = null
+     private set
+ 
++  override var headerTitleColor: Double? = null
++    set(value) {
++      headerTitleArgb = value?.let(ViewState::colorToArgb)
++      field = value
++      onOptionsChanged?.invoke()
++    }
++
++  internal var headerTitleArgb: Int? = null
++    private set
++
++  override var headerTitleFont: String? = null
++    set(value) {
++      field = value
++      onOptionsChanged?.invoke()
++    }
++
++  override var headerBackTitleFont: String? = null
++
++  override var headerTitleAlign: HeaderTitleAlign = HeaderTitleAlign.LEFT
++    set(value) {
++      field = value
++      onOptionsChanged?.invoke()
++    }
++
++  override var headerBackgroundColor: Double? = null
++    set(value) {
++      headerBackgroundArgb = value?.let(ViewState::colorToArgb)
++      field = value
++      onOptionsChanged?.invoke()
++    }
++
++  internal var headerBackgroundArgb: Int? = null
++    private set
++
+   override var headerShown: Boolean = true
+     set(value) {
+       field = value
+@@ -62,6 +96,10 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
  
    override var presentation: ScreenPresentation = ScreenPresentation.CARD
  
@@ -154,7 +319,7 @@ index 2a0023b..342731a 100644
    internal var onOptionsChanged: (() -> Unit)? = null
  
    override var tabBarImage: TabBarImage? = null
-@@ -132,6 +136,16 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -132,6 +170,16 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
        needsSheetUpdate = true
      }
  
@@ -171,6 +336,21 @@ index 2a0023b..342731a 100644
    override var sheetInitialDetentIndex: Double? = null
      set(value) {
        field = value
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
+index 55b13fc..153469b 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
+@@ -396,9 +396,7 @@ private constructor(
+     val surface = screen.fragment.view as? NavigationStackScreenView ?: return
+     val canGoBack = index >= minimumScreens
+     val action = if (canGoBack && active) onToolbarBack else null
+-    val visibilityChanged = surface.updateHeader(
+-      screen.title, screen.headerTintArgb, screen.headerShown, canGoBack, action,
+-    )
++    val visibilityChanged = surface.updateHeader(screen, canGoBack, action)
+     val gesture = backGesture
+     if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
+       (gesture.outgoing === screen || gesture.incoming === screen)) {
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 index 800bdfa..14fe8ed 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
@@ -197,11 +377,14 @@ index 800bdfa..14fe8ed 100644
      updateMenu()
      bindFragment()
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt b/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
-index b9f7918..d9c2173 100644
+index b9f7918..4d5c477 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
-@@ -34,6 +34,11 @@ class ModalSheet : BottomSheetDialogFragment() {
+@@ -32,8 +32,14 @@ class ModalSheet : BottomSheetDialogFragment() {
+   lateinit var onUserDismiss: () -> Unit
+   private lateinit var handle: BottomSheetDragHandleView
    private lateinit var toolbar: Toolbar
++  private lateinit var title: ToolbarTitle
    private lateinit var content: FragmentContainerView
    private var defaultShape: ShapeAppearanceModel? = null
 +  private var observedContent: View? = null
@@ -212,7 +395,15 @@ index b9f7918..d9c2173 100644
    private val back =
      object : OnBackPressedCallback(false) {
        override fun handleOnBackPressed() {
-@@ -93,7 +98,6 @@ class ModalSheet : BottomSheetDialogFragment() {
+@@ -62,6 +68,7 @@ class ModalSheet : BottomSheetDialogFragment() {
+     handleLayout.gravity = Gravity.CENTER_HORIZONTAL
+     root.addView(handle, handleLayout)
+     toolbar = Toolbar(context)
++    title = ToolbarTitle(toolbar)
+     val density = resources.displayMetrics.density
+     val toolbarHeight = (56 * density).toInt()
+     val toolbarLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, toolbarHeight)
+@@ -93,7 +100,6 @@ class ModalSheet : BottomSheetDialogFragment() {
      // Material sheets are only as tall as their content, so this one is stretched to fill the screen.
      val dialog = requireDialog() as BottomSheetDialog
      val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)!!
@@ -220,7 +411,7 @@ index b9f7918..d9c2173 100644
      dialog.behavior.setShouldRemoveExpandedCorners(false)
      // The screen inside paints the page color, so the sheet uses it too and looks like one surface.
      // The sheet also sits flat, because Material lightens a raised sheet's color in dark mode.
-@@ -113,6 +117,42 @@ class ModalSheet : BottomSheetDialogFragment() {
+@@ -113,6 +119,42 @@ class ModalSheet : BottomSheetDialogFragment() {
      val dialog = requireDialog() as BottomSheetDialog
      val behavior = dialog.behavior
      val window = requireActivity().window.decorView
@@ -263,7 +454,7 @@ index b9f7918..d9c2173 100644
      val detents = screen.sheetDetents
      val heights = detents.map { (window.height * it).toInt() }
      // Material adds the navigation bar's height to the lowest stop, so it's taken off here to stop where asked.
-@@ -137,12 +177,10 @@ class ModalSheet : BottomSheetDialogFragment() {
+@@ -137,12 +179,10 @@ class ModalSheet : BottomSheetDialogFragment() {
          behavior.expandedOffset = window.height - heights[2]
        }
      }
@@ -277,7 +468,7 @@ index b9f7918..d9c2173 100644
      val count = screen.sheetDetents.size
      val index = screen.sheetInitialDetentIndex?.toInt() ?: 0
      val position = if (index == -1) count - 1 else index
-@@ -168,6 +206,11 @@ class ModalSheet : BottomSheetDialogFragment() {
+@@ -168,6 +208,11 @@ class ModalSheet : BottomSheetDialogFragment() {
        .build()
    }
  
@@ -289,11 +480,150 @@ index b9f7918..d9c2173 100644
    // Android only calls this when the user drags the sheet down, taps outside it, or presses Back, not when our code closes it.
    override fun onCancel(dialog: DialogInterface) {
      super.onCancel(dialog)
+@@ -175,7 +220,7 @@ class ModalSheet : BottomSheetDialogFragment() {
+   }
+ 
+   fun updateHeader() {
+-    toolbar.title = screen.title ?: ""
++    title.apply(screen)
+     toolbar.visibility = if (screen.headerShown) View.VISIBLE else View.GONE
+     back.isEnabled = screen.onAndroidBackPress != null
+   }
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
+index effd689..acfd3ae 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
+@@ -1,9 +1,6 @@
+ package com.margelo.nitro.navigation
+ 
+ import android.content.Context
+-import android.text.SpannableString
+-import android.text.Spanned
+-import android.text.style.ForegroundColorSpan
+ import android.view.MotionEvent
+ import android.view.View
+ import android.view.ViewGroup
+@@ -17,7 +14,8 @@ import com.google.android.material.color.MaterialColors
+ // Keep the fragment transition on its own view so app updates can still style the content.
+ internal class NavigationStackScreenView(context: Context, val content: View) : LinearLayout(context) {
+   private val toolbar = Toolbar(context)
+-  private val headerBackground =
++  private val title = ToolbarTitle(toolbar)
++  private val defaultHeaderBackground =
+     MaterialColors.getColor(context, android.R.attr.colorBackground, "NavigationStackScreen")
+   private var navigationIconTint: Int? = null
+   private var systemInsets = Insets.NONE
+@@ -37,13 +35,13 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+   }
+ 
+   fun updateHeader(
+-    title: String?,
+-    tint: Int?,
+-    shown: Boolean,
++    screen: HybridNavigationScreen,
+     canGoBack: Boolean,
+     onBack: View.OnClickListener?,
+   ): Boolean {
+-    toolbar.title = headerTitle(title.orEmpty(), tint)
++    val tint = screen.headerTintArgb
++    title.apply(screen)
++    val shown = screen.headerShown
+     if (canGoBack != (toolbar.navigationIcon != null) || (canGoBack && tint != navigationIconTint)) {
+       if (canGoBack) {
+         toolbar.setNavigationIcon(com.margelo.nitroui.runtime.R.drawable.nitro_arrow_back)
+@@ -55,9 +53,12 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+     }
+     toolbar.setNavigationOnClickListener(onBack)
+     val visibility = if (shown) VISIBLE else GONE
++    val background = screen.headerBackgroundArgb ?: defaultHeaderBackground
++    if (shown) setBackgroundColor(background) else this.background = null
++    toolbar.setBackgroundColor(background)
++    toolbar.elevation = HEADER_ELEVATION_DP * resources.displayMetrics.density
+     if (toolbar.visibility == visibility) return false
+     toolbar.visibility = visibility
+-    if (shown) setBackgroundColor(headerBackground) else background = null
+     updatePadding()
+     return true
+   }
+@@ -66,13 +67,6 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+     toolbar.setNavigationOnClickListener(null)
+   }
+ 
+-  private fun headerTitle(title: String, tint: Int?): CharSequence {
+-    if (tint == null) return title
+-    val styled = SpannableString(title)
+-    styled.setSpan(ForegroundColorSpan(tint), 0, title.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+-    return styled
+-  }
+-
+   private fun updatePadding() {
+     val insets = if (toolbar.visibility == VISIBLE) systemInsets else Insets.NONE
+     setPadding(insets.left, insets.top, insets.right, 0)
+@@ -82,3 +76,5 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+     return isEnabled && super.dispatchTouchEvent(event)
+   }
+ }
++
++private const val HEADER_ELEVATION_DP = 4f
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/ToolbarTitle.kt b/android/src/main/java/com/margelo/nitro/navigation/ToolbarTitle.kt
+new file mode 100644
+index 0000000..cad1eba
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitro/navigation/ToolbarTitle.kt
+@@ -0,0 +1,48 @@
++package com.margelo.nitro.navigation
++
++import android.graphics.Typeface
++import android.text.TextUtils
++import android.util.TypedValue
++import android.view.Gravity
++import android.view.View
++import android.view.ViewGroup
++import android.widget.TextView
++import android.widget.Toolbar
++
++/** Styles a toolbar's title and, when the screen centres it, shows the title in a view of its own. */
++internal class ToolbarTitle(private val toolbar: Toolbar) {
++  private val centered = TextView(toolbar.context)
++
++  init {
++    centered.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
++    centered.isSingleLine = true
++    centered.ellipsize = TextUtils.TruncateAt.END
++    toolbar.addView(
++      centered,
++      Toolbar.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER),
++    )
++  }
++
++  fun apply(screen: HybridNavigationScreen) {
++    val title = screen.title.orEmpty()
++    val color = screen.headerTitleArgb ?: screen.headerTintArgb
++    val font = screen.headerTitleFont?.let { HeaderFonts.load(toolbar.context, it) }
++    val isCentered = screen.headerTitleAlign == HeaderTitleAlign.CENTER
++    toolbar.title = if (isCentered) "" else title
++    if (color != null) toolbar.setTitleTextColor(color)
++    centered.visibility = if (isCentered) View.VISIBLE else View.GONE
++    centered.text = title
++    if (color != null) centered.setTextColor(color)
++    if (font != null) {
++      centered.typeface = font
++      toolbar.post { styleToolbarTitle(font) }
++    }
++  }
++
++  private fun styleToolbarTitle(font: Typeface) {
++    for (index in 0 until toolbar.childCount) {
++      val child = toolbar.getChildAt(index)
++      if (child is TextView && child !== centered) child.typeface = font
++    }
++  }
++}
 diff --git a/nitrogen/generated/android/NitroUINavigation+autolinking.cmake b/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
-index d8b9f36..0ff093a 100644
+index d8b9f36..7a7d430 100644
 --- a/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
 +++ b/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
-@@ -17,6 +17,7 @@ target_sources(NitroUINavigation PRIVATE
+@@ -17,11 +17,13 @@ target_sources(NitroUINavigation PRIVATE
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackTransitionFrame.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackTransitionInput.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackTransitionStyle.cpp"
@@ -301,6 +631,12 @@ index d8b9f36..0ff093a 100644
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_SplitDisplayMode.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_bool.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHeaderTitleAlign.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationScreenSpec.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationSharedElementSpec.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationSplitSpec.cpp"
 diff --git a/nitrogen/generated/android/c++/JBackButtonDisplayMode.cpp b/nitrogen/generated/android/c++/JBackButtonDisplayMode.cpp
 new file mode 100644
 index 0000000..3334a82
@@ -362,22 +698,86 @@ index 0000000..3334a82
 +  }
 +
 +} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/JHeaderTitleAlign.cpp b/nitrogen/generated/android/c++/JHeaderTitleAlign.cpp
+new file mode 100644
+index 0000000..1c106ba
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JHeaderTitleAlign.cpp
+@@ -0,0 +1,52 @@
++///
++/// JHeaderTitleAlign.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JHeaderTitleAlign.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign> JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JHeaderTitleAlign::fromValue(valueFromJSI(runtime, value));
++  }
++
++  jni::alias_ref<margelo::nitro::navigation::JHeaderTitleAlign> JSIConverter<jni::alias_ref<margelo::nitro::navigation::JHeaderTitleAlign>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JHeaderTitleAlign::borrowedFromValue(valueFromJSI(runtime, value));
++  }
++
++  int32_t JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("left"): return 0;
++      case hashString("center"): return 1;
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum HeaderTitleAlign - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JHeaderTitleAlign> value) {
++    switch (value->value()) {
++      case 0: return createJSIString<"left">(runtime);
++      case 1: return createJSIString<"center">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert HeaderTitleAlign to JS - invalid value: " + std::to_string(value->value()) + "!");
++    }
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("left"): return true;
++      case hashString("center"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
-index c26c8fc..a8762ce 100644
+index c26c8fc..e88f5b4 100644
 --- a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
-@@ -21,6 +21,7 @@
+@@ -21,6 +21,8 @@
  #include <NitroUINavigation/private/JAndroidBackTransitionInput.hpp>
  #include <NitroModules/JNIConverter+String.hpp>
  #include <NitroModules/JSIConverter+JString.hpp>
++#include <NitroUINavigation/private/JHeaderTitleAlign.hpp>
 +#include <NitroUINavigation/private/JBackButtonDisplayMode.hpp>
  #include <NitroUINavigation/private/JTabBarImage.hpp>
  #include <NitroUIRenderer/private/JHybridImageSpec.hpp>
  #include <NitroUIRenderer/private/JHybridImageLoaderSpec.hpp>
-@@ -47,11 +48,14 @@ namespace margelo::nitro::navigation {
+@@ -47,11 +49,19 @@ namespace margelo::nitro::navigation {
        clazz.registerHybridProperty("androidBackTransition", &JHybridNavigationScreenSpec::getAndroidBackTransition, &JHybridNavigationScreenSpec::setAndroidBackTransition);
        clazz.registerHybridProperty("title", &JHybridNavigationScreenSpec::getTitle, &JHybridNavigationScreenSpec::setTitle);
        clazz.registerHybridProperty("headerTintColor", &JHybridNavigationScreenSpec::getHeaderTintColor, &JHybridNavigationScreenSpec::setHeaderTintColor);
++      clazz.registerHybridProperty("headerTitleColor", &JHybridNavigationScreenSpec::getHeaderTitleColor, &JHybridNavigationScreenSpec::setHeaderTitleColor);
++      clazz.registerHybridProperty("headerTitleFont", &JHybridNavigationScreenSpec::getHeaderTitleFont, &JHybridNavigationScreenSpec::setHeaderTitleFont);
++      clazz.registerHybridProperty("headerBackTitleFont", &JHybridNavigationScreenSpec::getHeaderBackTitleFont, &JHybridNavigationScreenSpec::setHeaderBackTitleFont);
++      clazz.registerHybridProperty("headerTitleAlign", &JHybridNavigationScreenSpec::getHeaderTitleAlign, &JHybridNavigationScreenSpec::setHeaderTitleAlign);
++      clazz.registerHybridProperty("headerBackgroundColor", &JHybridNavigationScreenSpec::getHeaderBackgroundColor, &JHybridNavigationScreenSpec::setHeaderBackgroundColor);
 +      clazz.registerHybridProperty("gestureEnabled", &JHybridNavigationScreenSpec::getGestureEnabled, &JHybridNavigationScreenSpec::setGestureEnabled);
 +      clazz.registerHybridProperty("headerBackButtonDisplayMode", &JHybridNavigationScreenSpec::getHeaderBackButtonDisplayMode, &JHybridNavigationScreenSpec::setHeaderBackButtonDisplayMode);
        clazz.registerHybridProperty("sharedElementId", &JHybridNavigationScreenSpec::getSharedElementId, &JHybridNavigationScreenSpec::setSharedElementId);
@@ -389,10 +789,55 @@ index c26c8fc..a8762ce 100644
        clazz.registerHybridProperty("sheetInitialDetentIndex", &JHybridNavigationScreenSpec::getSheetInitialDetentIndex, &JHybridNavigationScreenSpec::setSheetInitialDetentIndex);
        clazz.registerHybridProperty("sheetGrabberVisible", &JHybridNavigationScreenSpec::getSheetGrabberVisible, &JHybridNavigationScreenSpec::setSheetGrabberVisible);
        clazz.registerHybridProperty("sheetCornerRadius", &JHybridNavigationScreenSpec::getSheetCornerRadius, &JHybridNavigationScreenSpec::setSheetCornerRadius);
-@@ -153,6 +157,24 @@ namespace margelo::nitro::navigation {
+@@ -153,6 +163,69 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* headerTintColor */)>("setHeaderTintColor");
      __method(_javaPart, CxxPart::getClass(), headerTintColor);
    }
++  jni::local_ref<JOptional<jni::JDouble>> JHybridNavigationScreenSpec::getHeaderTitleColor() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JDouble>>()>("getHeaderTitleColor");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setHeaderTitleColor(const jni::local_ref<JOptional<jni::JDouble>>& headerTitleColor) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* headerTitleColor */)>("setHeaderTitleColor");
++    __method(_javaPart, CxxPart::getClass(), headerTitleColor);
++  }
++  jni::local_ref<JOptional<jni::JString>> JHybridNavigationScreenSpec::getHeaderTitleFont() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JString>>()>("getHeaderTitleFont");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setHeaderTitleFont(const jni::local_ref<JOptional<jni::JString>>& headerTitleFont) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* headerTitleFont */)>("setHeaderTitleFont");
++    __method(_javaPart, CxxPart::getClass(), headerTitleFont);
++  }
++  jni::local_ref<JOptional<jni::JString>> JHybridNavigationScreenSpec::getHeaderBackTitleFont() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JString>>()>("getHeaderBackTitleFont");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setHeaderBackTitleFont(const jni::local_ref<JOptional<jni::JString>>& headerBackTitleFont) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* headerBackTitleFont */)>("setHeaderBackTitleFont");
++    __method(_javaPart, CxxPart::getClass(), headerBackTitleFont);
++  }
++  jni::local_ref<JHeaderTitleAlign> JHybridNavigationScreenSpec::getHeaderTitleAlign() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JHeaderTitleAlign>()>("getHeaderTitleAlign");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setHeaderTitleAlign(const jni::local_ref<JHeaderTitleAlign>& headerTitleAlign) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JHeaderTitleAlign> /* headerTitleAlign */)>("setHeaderTitleAlign");
++    __method(_javaPart, CxxPart::getClass(), headerTitleAlign);
++  }
++  jni::local_ref<JOptional<jni::JDouble>> JHybridNavigationScreenSpec::getHeaderBackgroundColor() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JDouble>>()>("getHeaderBackgroundColor");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setHeaderBackgroundColor(const jni::local_ref<JOptional<jni::JDouble>>& headerBackgroundColor) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* headerBackgroundColor */)>("setHeaderBackgroundColor");
++    __method(_javaPart, CxxPart::getClass(), headerBackgroundColor);
++  }
 +  jboolean JHybridNavigationScreenSpec::getGestureEnabled() {
 +    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getGestureEnabled");
 +    auto __result = __method(_javaPart, CxxPart::getClass());
@@ -414,7 +859,7 @@ index c26c8fc..a8762ce 100644
    jni::local_ref<JOptional<jni::JString>> JHybridNavigationScreenSpec::getSharedElementId() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JString>>()>("getSharedElementId");
      auto __result = __method(_javaPart, CxxPart::getClass());
-@@ -198,6 +220,15 @@ namespace margelo::nitro::navigation {
+@@ -198,6 +271,15 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JArrayDouble>> /* sheetAllowedDetents */)>("setSheetAllowedDetents");
      __method(_javaPart, CxxPart::getClass(), sheetAllowedDetents);
    }
@@ -541,22 +986,111 @@ index 0000000..2391097
 +  };
 +
 +} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderTitleAlign.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderTitleAlign.hpp
+new file mode 100644
+index 0000000..af91a23
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderTitleAlign.hpp
+@@ -0,0 +1,72 @@
++///
++/// JHeaderTitleAlign.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <stdexcept>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin enum HeaderTitleAlign. */
++  struct JHeaderTitleAlign final : public jni::JavaClass<JHeaderTitleAlign> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/HeaderTitleAlign;";
++
++    int32_t value() const {
++      static const auto field = javaClassStatic()->getField<jint>("value");
++      return getFieldValue(field);
++    }
++
++    static jni::local_ref<JHeaderTitleAlign> fromValue(int32_t value) {
++      return jni::make_local(borrowedFromValue(value));
++    }
++
++    static jni::alias_ref<JHeaderTitleAlign> borrowedFromValue(int32_t value) {
++      static const auto clazz = javaClassStatic();
++      switch (value) {
++        case 0: {
++          static const auto field_LEFT = clazz->getStaticField<JHeaderTitleAlign>("LEFT");
++          static const auto instance_LEFT = jni::make_global(clazz->getStaticFieldValue(field_LEFT));
++          return instance_LEFT;
++        }
++        case 1: {
++          static const auto field_CENTER = clazz->getStaticField<JHeaderTitleAlign>("CENTER");
++          static const auto instance_CENTER = jni::make_global(clazz->getStaticFieldValue(field_CENTER));
++          return instance_CENTER;
++        }
++        default: [[unlikely]]
++          throw std::invalid_argument("Invalid HeaderTitleAlign value: " + std::to_string(value));
++      }
++    }
++  };
++
++} // namespace margelo::nitro::navigation
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign>> {
++    static jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JHeaderTitleAlign> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  protected:
++    static int32_t valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++  // These aliases borrow the immutable singleton owners in borrowedFromValue().
++  template <>
++  struct JSIConverter<jni::alias_ref<margelo::nitro::navigation::JHeaderTitleAlign>> : JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign>> {
++    static jni::alias_ref<margelo::nitro::navigation::JHeaderTitleAlign> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
-index 32fad44..0ac1858 100644
+index 32fad44..850d00c 100644
 --- a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
-@@ -27,6 +27,7 @@
+@@ -27,6 +27,8 @@
  #include <NitroUINavigation/private/JAndroidBackTransitionInput.hpp>
  #include <NitroModules/JNIConverter+String.hpp>
  #include <NitroModules/JSIConverter+JString.hpp>
++#include <NitroUINavigation/private/JHeaderTitleAlign.hpp>
 +#include <NitroUINavigation/private/JBackButtonDisplayMode.hpp>
  #include <NitroUINavigation/private/JTabBarImage.hpp>
  #include <NitroUIRenderer/private/JHybridImageSpecJavaPart.hpp>
  #include <NitroUIRenderer/private/JHybridImageLoaderSpecJavaPart.hpp>
-@@ -95,6 +96,10 @@ namespace margelo::nitro::navigation {
+@@ -95,6 +97,20 @@ namespace margelo::nitro::navigation {
      void setTitle(const jni::local_ref<JOptional<jni::JString>>& title);
      jni::local_ref<JOptional<jni::JDouble>> getHeaderTintColor();
      void setHeaderTintColor(const jni::local_ref<JOptional<jni::JDouble>>& headerTintColor);
++    jni::local_ref<JOptional<jni::JDouble>> getHeaderTitleColor();
++    void setHeaderTitleColor(const jni::local_ref<JOptional<jni::JDouble>>& headerTitleColor);
++    jni::local_ref<JOptional<jni::JString>> getHeaderTitleFont();
++    void setHeaderTitleFont(const jni::local_ref<JOptional<jni::JString>>& headerTitleFont);
++    jni::local_ref<JOptional<jni::JString>> getHeaderBackTitleFont();
++    void setHeaderBackTitleFont(const jni::local_ref<JOptional<jni::JString>>& headerBackTitleFont);
++    jni::local_ref<JHeaderTitleAlign> getHeaderTitleAlign();
++    void setHeaderTitleAlign(const jni::local_ref<JHeaderTitleAlign>& headerTitleAlign);
++    jni::local_ref<JOptional<jni::JDouble>> getHeaderBackgroundColor();
++    void setHeaderBackgroundColor(const jni::local_ref<JOptional<jni::JDouble>>& headerBackgroundColor);
 +    jboolean getGestureEnabled();
 +    void setGestureEnabled(jboolean gestureEnabled);
 +    jni::local_ref<JBackButtonDisplayMode> getHeaderBackButtonDisplayMode();
@@ -564,7 +1098,7 @@ index 32fad44..0ac1858 100644
      jni::local_ref<JOptional<jni::JString>> getSharedElementId();
      void setSharedElementId(const jni::local_ref<JOptional<jni::JString>>& sharedElementId);
      jni::local_ref<JOptional<JTabBarImage>> getTabBarImage();
-@@ -105,6 +110,8 @@ namespace margelo::nitro::navigation {
+@@ -105,6 +121,8 @@ namespace margelo::nitro::navigation {
      void setTabBarBadge(const jni::local_ref<JOptional<jni::JString>>& tabBarBadge);
      jni::local_ref<JOptional<jni::JArrayDouble>> getSheetAllowedDetents();
      void setSheetAllowedDetents(const jni::local_ref<JOptional<jni::JArrayDouble>>& sheetAllowedDetents);
@@ -641,14 +1175,96 @@ index 0000000..1126406
 +      }
 +  }
 +}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderTitleAlign.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderTitleAlign.kt
+new file mode 100644
+index 0000000..1badafa
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderTitleAlign.kt
+@@ -0,0 +1,46 @@
++///
++/// HeaderTitleAlign.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++/**
++ * Represents the JavaScript enum/union "HeaderTitleAlign".
++ */
++@DoNotStrip
++@Keep
++enum class HeaderTitleAlign(@DoNotStrip @Keep val value: Int) {
++  LEFT(0),
++  CENTER(1);
++
++  /**
++   * Get the String value this HeaderTitleAlign represents.
++   */
++  val stringValue: String
++    get() =
++      when (this) {
++        LEFT -> "left"
++        CENTER -> "center"
++      }
++
++  override fun toString(): String = stringValue
++
++  companion object {
++    /**
++     * Get a HeaderTitleAlign for the given String value, or
++     * return `null` if the given value was invalid/unknown.
++     */
++    fun fromString(value: String): HeaderTitleAlign? =
++      when (value) {
++        "left" -> LEFT
++        "center" -> CENTER
++        else -> null
++      }
++  }
++}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
-index 0467de1..1317444 100644
+index 0467de1..6cf23ee 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
-@@ -72,6 +72,18 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+@@ -72,6 +72,48 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
    @set:Keep
    abstract var headerTintColor: Double?
  
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var headerTitleColor: Double?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var headerTitleFont: String?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var headerBackTitleFont: String?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var headerTitleAlign: HeaderTitleAlign
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var headerBackgroundColor: Double?
++
 +  @get:DoNotStrip
 +  @get:Keep
 +  @set:DoNotStrip
@@ -664,7 +1280,7 @@ index 0467de1..1317444 100644
    @get:DoNotStrip
    @get:Keep
    @set:DoNotStrip
-@@ -102,6 +114,12 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+@@ -102,6 +144,12 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
    @set:Keep
    abstract var sheetAllowedDetents: DoubleArray?
  
@@ -695,7 +1311,7 @@ index b1b5466..094c958 100644
    @get:Keep
    @set:DoNotStrip
 diff --git a/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h b/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
-index 324ffd7..86b288a 100644
+index 324ffd7..55268c4 100644
 --- a/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
 +++ b/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
 @@ -26,6 +26,7 @@ namespace swift { template <class T> class Array; }
@@ -706,11 +1322,13 @@ index 324ffd7..86b288a 100644
  // Forward declaration of `Frame` to properly resolve imports.
  namespace NitroUIRenderer { class Frame; }
  // Forward declaration of `HybridAnimatorSpec_cxx` to properly resolve imports.
-@@ -50,7 +51,8 @@ namespace NitroUINavigation { class AndroidBackTransitionFrame; }
+@@ -50,7 +51,10 @@ namespace NitroUINavigation { class AndroidBackTransitionFrame; }
  namespace NitroUINavigation { class AndroidBackSwipeEdge; }
  // Forward declaration of `AndroidBackTransitionInput` to properly resolve imports.
  namespace NitroUINavigation { class AndroidBackTransitionInput; }
 -namespace swift { class String; }
++// Forward declaration of `HeaderTitleAlign` to properly resolve imports.
++namespace NitroUINavigation { class HeaderTitleAlign; }
 +// Forward declaration of `BackButtonDisplayMode` to properly resolve imports.
 +namespace NitroUINavigation { class BackButtonDisplayMode; }
  // Forward declaration of `HybridImageSpec_cxx` to properly resolve imports.
@@ -771,14 +1389,106 @@ index 0000000..fe20458
 +  }
 +
 +} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/HeaderTitleAlign-Swift.cpp b/nitrogen/generated/apple/c++/HeaderTitleAlign-Swift.cpp
+new file mode 100644
+index 0000000..e315785
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/HeaderTitleAlign-Swift.cpp
+@@ -0,0 +1,46 @@
++///
++/// HeaderTitleAlign-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/HeaderTitleAlign-Swift.hpp>
++#include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/NitroDefines.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUINavigation::HeaderTitleAlign JSIConverter<::NitroUINavigation::HeaderTitleAlign>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("left"): return ::NitroUINavigation::HeaderTitleAlign::fromRawValue(0);
++      case hashString("center"): return ::NitroUINavigation::HeaderTitleAlign::fromRawValue(1);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum HeaderTitleAlign - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<::NitroUINavigation::HeaderTitleAlign>::toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::HeaderTitleAlign& value) {
++    switch (value.getRawValue()) {
++      case 0: return createJSIString<"left">(runtime);
++      case 1: return createJSIString<"center">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert HeaderTitleAlign to JS - invalid value: " + std::to_string(value.getRawValue()) + "!");
++    }
++  }
++
++  bool JSIConverter<::NitroUINavigation::HeaderTitleAlign>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("left"): return true;
++      case hashString("center"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
-index 0bdd7ac..6e22f32 100644
+index 0bdd7ac..7dca113 100644
 --- a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
-@@ -70,6 +70,22 @@ namespace margelo::nitro::navigation {
+@@ -70,6 +70,62 @@ namespace margelo::nitro::navigation {
      return _swiftPart.setHeaderTintColor(headerTintColor);
    }
  
++  swift::Optional<double> HybridNavigationScreenSpecSwift::getHeaderTitleColor() {
++    return _swiftPart.getHeaderTitleColor();
++  }
++
++  void HybridNavigationScreenSpecSwift::setHeaderTitleColor(const swift::Optional<double>& headerTitleColor) {
++    return _swiftPart.setHeaderTitleColor(headerTitleColor);
++  }
++
++  swift::Optional<swift::String> HybridNavigationScreenSpecSwift::getHeaderTitleFont() {
++    return _swiftPart.getHeaderTitleFont();
++  }
++
++  void HybridNavigationScreenSpecSwift::setHeaderTitleFont(const swift::Optional<swift::String>& headerTitleFont) {
++    return _swiftPart.setHeaderTitleFont(headerTitleFont);
++  }
++
++  swift::Optional<swift::String> HybridNavigationScreenSpecSwift::getHeaderBackTitleFont() {
++    return _swiftPart.getHeaderBackTitleFont();
++  }
++
++  void HybridNavigationScreenSpecSwift::setHeaderBackTitleFont(const swift::Optional<swift::String>& headerBackTitleFont) {
++    return _swiftPart.setHeaderBackTitleFont(headerBackTitleFont);
++  }
++
++  ::NitroUINavigation::HeaderTitleAlign HybridNavigationScreenSpecSwift::getHeaderTitleAlign() {
++    return _swiftPart.getHeaderTitleAlign();
++  }
++
++  void HybridNavigationScreenSpecSwift::setHeaderTitleAlign(::NitroUINavigation::HeaderTitleAlign headerTitleAlign) {
++    return _swiftPart.setHeaderTitleAlign(headerTitleAlign);
++  }
++
++  swift::Optional<double> HybridNavigationScreenSpecSwift::getHeaderBackgroundColor() {
++    return _swiftPart.getHeaderBackgroundColor();
++  }
++
++  void HybridNavigationScreenSpecSwift::setHeaderBackgroundColor(const swift::Optional<double>& headerBackgroundColor) {
++    return _swiftPart.setHeaderBackgroundColor(headerBackgroundColor);
++  }
++
 +  bool HybridNavigationScreenSpecSwift::getGestureEnabled() {
 +    return _swiftPart.getGestureEnabled();
 +  }
@@ -798,7 +1508,7 @@ index 0bdd7ac..6e22f32 100644
    swift::Optional<swift::String> HybridNavigationScreenSpecSwift::getSharedElementId() {
      return _swiftPart.getSharedElementId();
    }
-@@ -110,6 +126,14 @@ namespace margelo::nitro::navigation {
+@@ -110,6 +166,14 @@ namespace margelo::nitro::navigation {
      return _swiftPart.setSheetAllowedDetents(sheetAllowedDetents);
    }
  
@@ -813,10 +1523,15 @@ index 0bdd7ac..6e22f32 100644
    swift::Optional<double> HybridNavigationScreenSpecSwift::getSheetInitialDetentIndex() {
      return _swiftPart.getSheetInitialDetentIndex();
    }
-@@ -155,11 +179,14 @@ namespace margelo::nitro::navigation {
+@@ -155,11 +219,19 @@ namespace margelo::nitro::navigation {
        clazz.registerHybridProperty("androidBackTransition", &HybridNavigationScreenSpecSwift::getAndroidBackTransition, &HybridNavigationScreenSpecSwift::setAndroidBackTransition);
        clazz.registerHybridProperty("title", &HybridNavigationScreenSpecSwift::getTitle, &HybridNavigationScreenSpecSwift::setTitle);
        clazz.registerHybridProperty("headerTintColor", &HybridNavigationScreenSpecSwift::getHeaderTintColor, &HybridNavigationScreenSpecSwift::setHeaderTintColor);
++      clazz.registerHybridProperty("headerTitleColor", &HybridNavigationScreenSpecSwift::getHeaderTitleColor, &HybridNavigationScreenSpecSwift::setHeaderTitleColor);
++      clazz.registerHybridProperty("headerTitleFont", &HybridNavigationScreenSpecSwift::getHeaderTitleFont, &HybridNavigationScreenSpecSwift::setHeaderTitleFont);
++      clazz.registerHybridProperty("headerBackTitleFont", &HybridNavigationScreenSpecSwift::getHeaderBackTitleFont, &HybridNavigationScreenSpecSwift::setHeaderBackTitleFont);
++      clazz.registerHybridProperty("headerTitleAlign", &HybridNavigationScreenSpecSwift::getHeaderTitleAlign, &HybridNavigationScreenSpecSwift::setHeaderTitleAlign);
++      clazz.registerHybridProperty("headerBackgroundColor", &HybridNavigationScreenSpecSwift::getHeaderBackgroundColor, &HybridNavigationScreenSpecSwift::setHeaderBackgroundColor);
 +      clazz.registerHybridProperty("gestureEnabled", &HybridNavigationScreenSpecSwift::getGestureEnabled, &HybridNavigationScreenSpecSwift::setGestureEnabled);
 +      clazz.registerHybridProperty("headerBackButtonDisplayMode", &HybridNavigationScreenSpecSwift::getHeaderBackButtonDisplayMode, &HybridNavigationScreenSpecSwift::setHeaderBackButtonDisplayMode);
        clazz.registerHybridProperty("sharedElementId", &HybridNavigationScreenSpecSwift::getSharedElementId, &HybridNavigationScreenSpecSwift::setSharedElementId);
@@ -884,14 +1599,53 @@ index 0000000..5f1243b
 +  };
 +
 +} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderTitleAlign-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderTitleAlign-Swift.hpp
+new file mode 100644
+index 0000000..28656ce
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderTitleAlign-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// HeaderTitleAlign-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `HeaderTitleAlign` to properly resolve imports.
++namespace NitroUINavigation { class HeaderTitleAlign; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUINavigation::HeaderTitleAlign> {
++    static ::NitroUINavigation::HeaderTitleAlign fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::HeaderTitleAlign& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
-index 5f3938c..e83c718 100644
+index 5f3938c..8761c37 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
-@@ -69,6 +69,10 @@ namespace margelo::nitro::navigation {
+@@ -69,6 +69,20 @@ namespace margelo::nitro::navigation {
      void setTitle(const swift::Optional<swift::String>& title);
      swift::Optional<double> getHeaderTintColor();
      void setHeaderTintColor(const swift::Optional<double>& headerTintColor);
++    swift::Optional<double> getHeaderTitleColor();
++    void setHeaderTitleColor(const swift::Optional<double>& headerTitleColor);
++    swift::Optional<swift::String> getHeaderTitleFont();
++    void setHeaderTitleFont(const swift::Optional<swift::String>& headerTitleFont);
++    swift::Optional<swift::String> getHeaderBackTitleFont();
++    void setHeaderBackTitleFont(const swift::Optional<swift::String>& headerBackTitleFont);
++    ::NitroUINavigation::HeaderTitleAlign getHeaderTitleAlign();
++    void setHeaderTitleAlign(::NitroUINavigation::HeaderTitleAlign headerTitleAlign);
++    swift::Optional<double> getHeaderBackgroundColor();
++    void setHeaderBackgroundColor(const swift::Optional<double>& headerBackgroundColor);
 +    bool getGestureEnabled();
 +    void setGestureEnabled(bool gestureEnabled);
 +    ::NitroUINavigation::BackButtonDisplayMode getHeaderBackButtonDisplayMode();
@@ -899,7 +1653,7 @@ index 5f3938c..e83c718 100644
      swift::Optional<swift::String> getSharedElementId();
      void setSharedElementId(const swift::Optional<swift::String>& sharedElementId);
      swift::Optional<::NitroUINavigation::TabBarImage_cxx> getTabBarImage();
-@@ -79,6 +83,8 @@ namespace margelo::nitro::navigation {
+@@ -79,6 +93,8 @@ namespace margelo::nitro::navigation {
      void setTabBarBadge(const swift::Optional<swift::String>& tabBarBadge);
      swift::Optional<swift::Array<double>> getSheetAllowedDetents();
      void setSheetAllowedDetents(const swift::Optional<swift::Array<double>>& sheetAllowedDetents);
@@ -922,7 +1676,7 @@ index b4379b9..f896e70 100644
      void setSelectedIndex(double selectedIndex);
      // Methods
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
-index c3199d7..0b4f822 100644
+index c3199d7..d84c92d 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
 @@ -42,6 +42,8 @@
@@ -934,12 +1688,13 @@ index c3199d7..0b4f822 100644
  #include <NitroUIRenderer/private/Frame-Swift.hpp>
  #include <NitroUIRenderer/private/HybridAnimatorSpec_cxx-Swift.hpp>
  #include <NitroUIRenderer/private/HybridGestureRecognizerSpec_cxx-Swift.hpp>
-@@ -55,8 +57,7 @@
+@@ -55,8 +57,8 @@
  #include <NitroUINavigation/private/AndroidBackTransitionFrame-Swift.hpp>
  #include <NitroUINavigation/private/AndroidBackSwipeEdge-Swift.hpp>
  #include <NitroUINavigation/private/AndroidBackTransitionInput-Swift.hpp>
 -#include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
 -#include <NitroModules/JSIConverter+SwiftString.hpp>
++#include <NitroUINavigation/private/HeaderTitleAlign-Swift.hpp>
 +#include <NitroUINavigation/private/BackButtonDisplayMode-Swift.hpp>
  #include <NitroUIRenderer/private/HybridImageSpec_cxx-Swift.hpp>
  #include <NitroUIRenderer/private/HybridImageLoaderSpec_cxx-Swift.hpp>
@@ -1009,14 +1764,79 @@ index 0000000..77d91b6
 +    return stringValue
 +  }
 +}
+diff --git a/nitrogen/generated/apple/swift/HeaderTitleAlign.swift b/nitrogen/generated/apple/swift/HeaderTitleAlign.swift
+new file mode 100644
+index 0000000..5c52a9f
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/HeaderTitleAlign.swift
+@@ -0,0 +1,54 @@
++///
++/// HeaderTitleAlign.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++
++
++/**
++ * Represents the JS union `HeaderTitleAlign`.
++ */
++@_expose(Cxx)
++public enum HeaderTitleAlign: Int32, CaseIterable, Sendable, CustomStringConvertible {
++  case `left` = 0
++  case `center` = 1
++
++  public static func fromRawValue(_ value: Int32) -> Self {
++    return Self(rawValue: value)!
++  }
++}
++
++public extension HeaderTitleAlign {
++  /**
++   * Get a HeaderTitleAlign for the given String value, or
++   * return `nil` if the given value was invalid/unknown.
++   */
++  init?(fromString string: String) {
++    switch string {
++      case "left":
++        self = .left
++      case "center":
++        self = .center
++      default:
++        return nil
++    }
++  }
++
++  /**
++   * Get the String value this HeaderTitleAlign represents.
++   */
++  var stringValue: String {
++    switch self {
++      case .left:
++        return "left"
++      case .center:
++        return "center"
++    }
++  }
++
++  var description: String {
++    return stringValue
++  }
++}
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
-index c2e97a4..710068f 100644
+index c2e97a4..c85fd42 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
-@@ -21,11 +21,14 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
+@@ -21,11 +21,19 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
    var androidBackTransition: (any Callback<(/* input */ AndroidBackTransitionInput), AndroidBackTransitionFrame>)? { get set }
    var title: String? { get set }
    var headerTintColor: Double? { get set }
++  var headerTitleColor: Double? { get set }
++  var headerTitleFont: String? { get set }
++  var headerBackTitleFont: String? { get set }
++  var headerTitleAlign: HeaderTitleAlign { get set }
++  var headerBackgroundColor: Double? { get set }
 +  var gestureEnabled: Bool { get set }
 +  var headerBackButtonDisplayMode: BackButtonDisplayMode { get set }
    var sharedElementId: String? { get set }
@@ -1029,13 +1849,58 @@ index c2e97a4..710068f 100644
    var sheetGrabberVisible: Bool? { get set }
    var sheetCornerRadius: Double? { get set }
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
-index 1b21520..13e4bbd 100644
+index 1b21520..e5561ab 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
-@@ -193,6 +193,24 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+@@ -193,6 +193,69 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
      __implementation.headerTintColor = headerTintColor
    }
  
++  public final func getHeaderTitleColor() -> Double? {
++    let value = __implementation.headerTitleColor
++    return value
++  }
++
++  public final func setHeaderTitleColor(headerTitleColor: Double?) -> Void {
++    __implementation.headerTitleColor = headerTitleColor
++  }
++
++  public final func getHeaderTitleFont() -> String? {
++    let value = __implementation.headerTitleFont
++    return value
++  }
++
++  public final func setHeaderTitleFont(headerTitleFont: String?) -> Void {
++    __implementation.headerTitleFont = headerTitleFont
++  }
++
++  public final func getHeaderBackTitleFont() -> String? {
++    let value = __implementation.headerBackTitleFont
++    return value
++  }
++
++  public final func setHeaderBackTitleFont(headerBackTitleFont: String?) -> Void {
++    __implementation.headerBackTitleFont = headerBackTitleFont
++  }
++
++  public final func getHeaderTitleAlign() -> HeaderTitleAlign {
++    let value = __implementation.headerTitleAlign
++    return value
++  }
++
++  public final func setHeaderTitleAlign(headerTitleAlign: HeaderTitleAlign) -> Void {
++    __implementation.headerTitleAlign = headerTitleAlign
++  }
++
++  public final func getHeaderBackgroundColor() -> Double? {
++    let value = __implementation.headerBackgroundColor
++    return value
++  }
++
++  public final func setHeaderBackgroundColor(headerBackgroundColor: Double?) -> Void {
++    __implementation.headerBackgroundColor = headerBackgroundColor
++  }
++
 +  public final func getGestureEnabled() -> Bool {
 +    let value = __implementation.gestureEnabled
 +    return value
@@ -1057,7 +1922,7 @@ index 1b21520..13e4bbd 100644
    public final func getSharedElementId() -> String? {
      let value = __implementation.sharedElementId
      return value
-@@ -238,6 +256,15 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+@@ -238,6 +301,15 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
      __implementation.sheetAllowedDetents = sheetAllowedDetents
    }
  
@@ -1106,20 +1971,25 @@ index a4ccfd8..92cd4f7 100644
      let value = __implementation.selectedIndex
      return value
 diff --git a/src/NativeScreenHost.ts b/src/NativeScreenHost.ts
-index bfc34ce..5dda295 100644
+index bfc34ce..5c264cf 100644
 --- a/src/NativeScreenHost.ts
 +++ b/src/NativeScreenHost.ts
 @@ -1,5 +1,5 @@
  import { processColor, registerView, viewPropsSetters, type ColorValue, type SharedViewProps } from 'nitro-ui-renderer'
 -import type { NavigationScreen, ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
-+import type { BackButtonDisplayMode, NavigationScreen, ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
++import type { BackButtonDisplayMode, HeaderTitleAlign, NavigationScreen, ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
  
  interface NativeScreenHostProps extends SharedViewProps {
    screen: NavigationScreen
-@@ -7,8 +7,11 @@ interface NativeScreenHostProps extends SharedViewProps {
+@@ -7,8 +7,16 @@ interface NativeScreenHostProps extends SharedViewProps {
    headerShown: boolean
    headerTintColor: ColorValue | undefined
    presentation: ScreenPresentation
++  headerTitleColor: ColorValue | undefined
++  headerTitleFont: string | undefined
++  headerBackTitleFont: string | undefined
++  headerTitleAlign: HeaderTitleAlign | undefined
++  headerBackgroundColor: ColorValue | undefined
 +  gestureEnabled: boolean | undefined
 +  headerBackButtonDisplayMode: BackButtonDisplayMode | undefined
    sharedElementId: string | undefined
@@ -1128,10 +1998,15 @@ index bfc34ce..5dda295 100644
    sheetInitialDetentIndex: number | undefined
    sheetGrabberVisible: boolean | undefined
    sheetCornerRadius: number | undefined
-@@ -29,8 +32,11 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
+@@ -29,8 +37,16 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
    presentation: (screen, presentation) => { screen.presentation = presentation },
    title: (screen, title) => { screen.title = title },
    headerTintColor: (screen, color) => { screen.headerTintColor = color === undefined ? undefined : processColor(color) },
++  headerTitleColor: (screen, color) => { screen.headerTitleColor = color === undefined ? undefined : processColor(color) },
++  headerTitleFont: (screen, font) => { screen.headerTitleFont = font },
++  headerBackTitleFont: (screen, font) => { screen.headerBackTitleFont = font },
++  headerTitleAlign: (screen, align) => { screen.headerTitleAlign = align ?? 'left' },
++  headerBackgroundColor: (screen, color) => { screen.headerBackgroundColor = color === undefined ? undefined : processColor(color) },
 +  gestureEnabled: (screen, enabled) => { screen.gestureEnabled = enabled ?? true },
 +  headerBackButtonDisplayMode: (screen, mode) => { screen.headerBackButtonDisplayMode = mode ?? 'default' },
    sharedElementId: (screen, id) => { screen.sharedElementId = id },
@@ -1159,22 +2034,32 @@ index b3b4fd3..2759c69 100644
 +  tabBarHidden: (tabs, hidden) => { tabs.tabBarHidden = hidden },
  })
 diff --git a/src/StackNavigationOptions.ts b/src/StackNavigationOptions.ts
-index 79c7b9c..de139a7 100644
+index 79c7b9c..080a19a 100644
 --- a/src/StackNavigationOptions.ts
 +++ b/src/StackNavigationOptions.ts
-@@ -2,7 +2,7 @@ import type { ColorValue } from 'nitro-ui-renderer'
+@@ -1,8 +1,8 @@
+-import type { ColorValue } from 'nitro-ui-renderer'
++import type { ColorValue, FontAsset } from 'nitro-ui-renderer'
  import type { createStackNavigator } from './createStackNavigator'
  import type { SharedElement } from './SharedElement'
  import type { AndroidBackTransition } from './specs/AndroidBackTransition'
 -import type { ScreenPresentation } from './specs/NavigationScreen.nitro'
-+import type { BackButtonDisplayMode, ScreenPresentation } from './specs/NavigationScreen.nitro'
++import type { BackButtonDisplayMode, HeaderTitleAlign, ScreenPresentation } from './specs/NavigationScreen.nitro'
  
  /** Screen options accepted by {@link createStackNavigator}. */
  export interface StackNavigationOptions {
-@@ -16,12 +16,16 @@ export interface StackNavigationOptions {
+@@ -16,12 +16,24 @@ export interface StackNavigationOptions {
    title?: string
    /** The color of the native navigation bar title and back button. Defaults to the system color, which follows light and dark mode. */
    headerTintColor?: ColorValue
++  /** Where the Android header places its title. iOS always centres it. Defaults to `left`. */
++  headerTitleAlign?: HeaderTitleAlign
++  /** The header title's color, which defaults to the theme's text color, and its bundled font, which defaults to the system font. */
++  headerTitleStyle?: { color?: ColorValue; font?: FontAsset }
++  /** The bundled font of the iOS back button title. Defaults to the system font. */
++  headerBackTitleStyle?: { font?: FontAsset }
++  /** The header background, which defaults to the theme's card color. */
++  headerStyle?: { backgroundColor?: ColorValue }
 +  /** Whether the iOS swipe-back gesture can pop this screen. Defaults to true. */
 +  gestureEnabled?: boolean
 +  /** How the iOS back button shows the previous screen's title. `minimal` shows the chevron only. Defaults to `default`. */
@@ -1191,22 +2076,32 @@ index 79c7b9c..de139a7 100644
    sheetInitialDetentIndex?: number | 'last'
    /** Whether a `modal` sheet shows a grabber at its top edge. Defaults to hidden on iOS and shown on Android. */
 diff --git a/src/StackScreen.tsx b/src/StackScreen.tsx
-index b645789..5129a31 100644
+index b645789..625a877 100644
 --- a/src/StackScreen.tsx
 +++ b/src/StackScreen.tsx
-@@ -3,7 +3,7 @@ import { ViewControllerContext, type ColorValue } from 'nitro-ui-renderer'
+@@ -1,9 +1,10 @@
+ import { useLayoutEffect, useState, type ReactNode } from 'react'
+-import { ViewControllerContext, type ColorValue } from 'nitro-ui-renderer'
++import { Platform } from 'nitro-ui-core'
++import { View, ViewControllerContext, type ColorValue } from 'nitro-ui-renderer'
  import { NativeScreenHost } from './NativeScreenHost'
- import { useViewControllerSize } from './useViewControllerSize'
+-import { useViewControllerSize } from './useViewControllerSize'
++import { useViewControllerSize, useViewControllerTopInset } from './useViewControllerSize'
  import type { AndroidBackTransition } from './specs/AndroidBackTransition'
 -import { NavigationScreen, type ScreenPresentation, type TabBarImage } from './specs/NavigationScreen.nitro'
-+import { NavigationScreen, type BackButtonDisplayMode, type ScreenPresentation, type TabBarImage } from './specs/NavigationScreen.nitro'
++import { NavigationScreen, type BackButtonDisplayMode, type HeaderTitleAlign, type ScreenPresentation, type TabBarImage } from './specs/NavigationScreen.nitro'
  
  export function StackScreen({
    children,
-@@ -11,10 +11,13 @@ export function StackScreen({
+@@ -11,10 +12,18 @@ export function StackScreen({
    headerShown,
    headerTintColor,
    presentation,
++  headerTitleColor,
++  headerTitleFont,
++  headerBackTitleFont,
++  headerTitleAlign,
++  headerBackgroundColor,
 +  gestureEnabled,
 +  headerBackButtonDisplayMode,
    onAndroidBackPress,
@@ -1217,10 +2112,15 @@ index b645789..5129a31 100644
    sheetInitialDetentIndex,
    sheetGrabberVisible,
    sheetCornerRadius,
-@@ -27,10 +30,13 @@ export function StackScreen({
+@@ -27,10 +36,18 @@ export function StackScreen({
    headerShown: boolean
    headerTintColor: ColorValue | undefined
    presentation: ScreenPresentation
++  headerTitleColor?: ColorValue | undefined
++  headerTitleFont?: string | undefined
++  headerBackTitleFont?: string | undefined
++  headerTitleAlign?: HeaderTitleAlign | undefined
++  headerBackgroundColor?: ColorValue | undefined
 +  gestureEnabled?: boolean
 +  headerBackButtonDisplayMode?: BackButtonDisplayMode
    onAndroidBackPress?: () => void
@@ -1231,10 +2131,24 @@ index b645789..5129a31 100644
    sheetInitialDetentIndex: number | undefined
    sheetGrabberVisible: boolean | undefined
    sheetCornerRadius: number | undefined
-@@ -58,8 +64,11 @@ export function StackScreen({
+@@ -40,6 +57,8 @@ export function StackScreen({
+ }) {
+   const [screen] = useState(() => new NavigationScreen())
+   const size = useViewControllerSize(screen.viewController)
++  const safeAreaTop = useViewControllerTopInset(screen.viewController)
++  const insetsContent = Platform.OS === 'ios' && presentation === 'modal' && headerShown && !sheetFitToContents
+   useLayoutEffect(() => {
+     if (onAndroidBackPress === undefined) return
+     screen.onAndroidBackPress = onAndroidBackPress
+@@ -58,8 +77,16 @@ export function StackScreen({
          headerShown={headerShown}
          headerTintColor={headerTintColor}
          presentation={presentation}
++        headerTitleColor={headerTitleColor}
++        headerTitleFont={headerTitleFont}
++        headerBackTitleFont={headerBackTitleFont}
++        headerTitleAlign={headerTitleAlign}
++        headerBackgroundColor={headerBackgroundColor}
 +        gestureEnabled={gestureEnabled}
 +        headerBackButtonDisplayMode={headerBackButtonDisplayMode}
          sharedElementId={sharedElementId}
@@ -1243,6 +2157,15 @@ index b645789..5129a31 100644
          sheetInitialDetentIndex={sheetInitialDetentIndex}
          sheetGrabberVisible={sheetGrabberVisible}
          sheetCornerRadius={sheetCornerRadius}
+@@ -68,7 +95,7 @@ export function StackScreen({
+         tabBarBadge={tabBarBadge}
+         layout={{ position: 'absolute', top: 0, left: 0, width: size.width, height: size.height }}
+       >
+-        {children}
++        {insetsContent ? <View layout={{ position: 'absolute', top: safeAreaTop, left: 0, right: 0, bottom: 0 }}>{children}</View> : children}
+       </NativeScreenHost>
+     </ViewControllerContext.Provider>
+   )
 diff --git a/src/TabNavigationOptions.ts b/src/TabNavigationOptions.ts
 index 7c7203e..8729518 100644
 --- a/src/TabNavigationOptions.ts
@@ -1353,21 +2276,36 @@ index ea6b201..c941433 100644
    Navigator: typeof BottomTabNavigator
  }
 diff --git a/src/createStackNavigator.tsx b/src/createStackNavigator.tsx
-index af85a32..5f1d8cb 100644
+index af85a32..daa0f0e 100644
 --- a/src/createStackNavigator.tsx
 +++ b/src/createStackNavigator.tsx
-@@ -6,8 +6,8 @@ import {
+@@ -1,13 +1,15 @@
+ import {
+   createNavigatorFactory,
++  useTheme,
+   useNavigationBuilder,
+   type DefaultNavigatorOptions,
+   type ParamListBase,
    type TypedNavigator,
  } from '@react-navigation/core'
  import { StackActions, StackRouter, type StackActionHelpers, type StackNavigationState, type StackRouterOptions } from '@react-navigation/routers'
 -import { useLayoutEffect, useState } from 'react'
 -import { useRootContext } from 'nitro-ui-renderer'
 +import { useEffect, useLayoutEffect, useState } from 'react'
++import { Platform } from 'nitro-ui-core'
 +import { useRootContext, View } from 'nitro-ui-renderer'
  import { defaultBackTransition } from './androidBackTransitions'
  import { NativeStackHost } from './NativeStackHost'
  import { StackScreen } from './StackScreen'
-@@ -40,6 +40,17 @@ function StackNavigator(props: NavigatorProps) {
+@@ -26,6 +28,7 @@ function StackNavigator(props: NavigatorProps) {
+     StackActionHelpers<ParamListBase>, StackNavigationOptions, {}
+   >(StackRouter, props)
+   const parent = useRootContext()
++  const { colors } = useTheme()
+   const [stack] = useState(() => new NavigationStack())
+ 
+   useLayoutEffect(() => {
+@@ -40,6 +43,17 @@ function StackNavigator(props: NavigatorProps) {
      }
    }, [stack, parent, navigation, state.key])
  
@@ -1385,7 +2323,7 @@ index af85a32..5f1d8cb 100644
    const screens = state.routes.map((route) => {
      const descriptor = descriptors[route.key]
      if (descriptor === undefined) {
-@@ -48,10 +59,13 @@ function StackNavigator(props: NavigatorProps) {
+@@ -48,22 +62,34 @@ function StackNavigator(props: NavigatorProps) {
      const title = descriptor.options.title ?? route.name
      const headerShown = descriptor.options.headerShown ?? true
      const presentation = descriptor.options.presentation ?? 'card'
@@ -1398,13 +2336,21 @@ index af85a32..5f1d8cb 100644
 -    const element = descriptor.render()
 +    const content = descriptor.render()
 +    const element = sheetFitToContents ? <View layout={{ position: 'absolute', top: 0, left: 0, right: 0 }}>{content}</View> : content
++    const { headerTintColor } = descriptor.options
      const androidBackTransition = descriptor.options.androidBackTransition ?? defaultBackTransition
      return (
        <StackScreen
-@@ -60,10 +74,13 @@ function StackNavigator(props: NavigatorProps) {
+         key={route.key}
+         title={title}
          headerShown={headerShown}
-         headerTintColor={descriptor.options.headerTintColor}
+-        headerTintColor={descriptor.options.headerTintColor}
++        headerTintColor={headerTintColor ?? (Platform.OS === 'android' ? colors.text : undefined)}
          presentation={presentation}
++        headerTitleColor={descriptor.options.headerTitleStyle?.color ?? headerTintColor ?? colors.text}
++        headerTitleFont={descriptor.options.headerTitleStyle?.font}
++        headerBackTitleFont={descriptor.options.headerBackTitleStyle?.font}
++        headerTitleAlign={descriptor.options.headerTitleAlign}
++        headerBackgroundColor={descriptor.options.headerStyle?.backgroundColor ?? colors.card}
 +        gestureEnabled={descriptor.options.gestureEnabled}
 +        headerBackButtonDisplayMode={descriptor.options.headerBackButtonDisplayMode}
          onAndroidBackPress={descriptor.options.onAndroidBackPress}
@@ -1416,7 +2362,7 @@ index af85a32..5f1d8cb 100644
          sheetGrabberVisible={sheetGrabberVisible}
          sheetCornerRadius={sheetCornerRadius}
 diff --git a/src/index.ts b/src/index.ts
-index 7172c64..ad1bcb6 100644
+index 7172c64..2bac1df 100644
 --- a/src/index.ts
 +++ b/src/index.ts
 @@ -1,5 +1,5 @@
@@ -1426,24 +2372,46 @@ index 7172c64..ad1bcb6 100644
  export { createSplitNavigator } from './createSplitNavigator'
  export { createStackNavigator } from './createStackNavigator'
  export { defaultBackTransition, zoomBackTransition } from './androidBackTransitions'
+@@ -15,7 +15,7 @@ export type { SplitNavigationOptions } from './SplitNavigationOptions'
+ export type { SplitNavigationProp } from './SplitNavigationProp'
+ export type { StackNavigationOptions } from './StackNavigationOptions'
+ export type { StackNavigationProp } from './StackNavigationProp'
+-export type { ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
++export type { HeaderTitleAlign, ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
+ export type { SplitBehavior, SplitDisplayMode } from './specs/NavigationSplit.nitro'
+ export type { TabBarIcon, TabBarSymbol, TabNavigationOptions } from './TabNavigationOptions'
+ export type { TabNavigationProp } from './TabNavigationProp'
 diff --git a/src/specs/NavigationScreen.nitro.ts b/src/specs/NavigationScreen.nitro.ts
-index a159b88..7c03a6a 100644
+index a159b88..ece7355 100644
 --- a/src/specs/NavigationScreen.nitro.ts
 +++ b/src/specs/NavigationScreen.nitro.ts
-@@ -10,6 +10,9 @@ export type TabBarImage = Image | ImageLoader
+@@ -10,6 +10,12 @@ export type TabBarImage = Image | ImageLoader
  /** How a stack shows a screen: pushed onto it, or presented as a sheet over the screens below. */
  export type ScreenPresentation = 'card' | 'modal'
  
 +/** How the iOS back button shows the previous screen's title. */
 +export type BackButtonDisplayMode = 'default' | 'generic' | 'minimal'
 +
++/** Where the Android header places its title. iOS always centres it. */
++export type HeaderTitleAlign = 'left' | 'center'
++
  /** A React host view whose native placement is managed by the stack controller. */
  @Android({
    language: 'kotlin',
-@@ -35,6 +38,10 @@ export declare class NavigationScreen extends View {
+@@ -35,6 +41,20 @@ export declare class NavigationScreen extends View {
    title: string | undefined
    /** The color of the navigation bar title and back button as an unsigned 32-bit 0xRRGGBBAA sRGB number. Defaults to the system color. */
    headerTintColor: number | undefined
++  /** The color of the navigation bar title as an unsigned 32-bit 0xRRGGBBAA sRGB number. Defaults to the tint color. */
++  headerTitleColor: number | undefined
++  /** The name of a bundled font asset the navigation bar title uses. Defaults to the system font. */
++  headerTitleFont: string | undefined
++  /** The name of a bundled font asset the iOS back button title uses. Defaults to the system font. */
++  headerBackTitleFont: string | undefined
++  /** Where the Android navigation bar places the title. iOS always centres it. */
++  headerTitleAlign: HeaderTitleAlign
++  /** The navigation bar background as an unsigned 32-bit 0xRRGGBBAA sRGB number. Defaults to the system background. */
++  headerBackgroundColor: number | undefined
 +  /** Whether the swipe-back gesture can pop this screen on iOS. */
 +  gestureEnabled: boolean
 +  /** How the iOS back button shows the previous screen's title on this screen. */
@@ -1451,7 +2419,7 @@ index a159b88..7c03a6a 100644
    /** Identifies the view pair used when entering and leaving this screen. */
    sharedElementId: string | undefined
    /** The native tab bar image. */
-@@ -45,6 +52,8 @@ export declare class NavigationScreen extends View {
+@@ -45,6 +65,8 @@ export declare class NavigationScreen extends View {
    tabBarBadge: string | undefined
    /** Heights a modal sheet can rest at, as fractions of the screen height, from lowest to highest. Android allows at most 3. */
    sheetAllowedDetents: number[] | undefined
@@ -1473,3 +2441,20 @@ index a3adc1b..e10f960 100644
    /** The index of the selected tab. */
    selectedIndex: number
    /** Observes the index of a tab the user selects in the native tab bar. */
+diff --git a/src/useViewControllerSize.ts b/src/useViewControllerSize.ts
+index 5bb5747..f616db1 100644
+--- a/src/useViewControllerSize.ts
++++ b/src/useViewControllerSize.ts
+@@ -24,3 +24,12 @@ export function useViewControllerSize(controller: ViewController) {
+   }, [controller])
+   return useSyncExternalStore(store.subscribe, store.getSnapshot)
+ }
++
++/** Observes the top safe area inset of a screen's native content, which the screen's header covers. */
++export function useViewControllerTopInset(controller: ViewController) {
++  const store = useMemo(() => ({
++    getSnapshot: () => controller.view.safeAreaInsets.top,
++    subscribe: (onChange: () => void) => controller.addOnSafeAreaInsetsChangedListener(onChange).remove,
++  }), [controller])
++  return useSyncExternalStore(store.subscribe, store.getSnapshot)
++}

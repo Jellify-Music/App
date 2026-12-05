@@ -89,6 +89,20 @@ Fix (specs changed, nitrogen regenerated):
 
 Tracking issue: #215 (`upstream:nitro-ui`). Header styling gaps: #213.
 
+## nitro-ui-navigation@0.3.0 (stack header styling, #213)
+
+Patch file: `nitro-ui-navigation@0.3.0.patch` (same file as above)
+
+Gap: stack headers cannot be styled like `@react-navigation/native-stack`: no title colour or font, no back title font, no title alignment, no header background, and the iOS bar is transparent at the top edge, so there is no hairline.
+
+Fix (specs changed, nitrogen regenerated): `NavigationScreen.headerTitleColor`, `headerTitleFont`, `headerBackTitleFont`, `headerTitleAlign` and `headerBackgroundColor`, exposed as the stack options `headerTitleAlign`, `headerTitleStyle: { color, font }`, `headerBackTitleStyle: { font }` and `headerStyle: { backgroundColor }`. Fonts are bundled font asset names (as `Text.font`).
+
+- `createStackNavigator` reads the container theme (`useTheme`) and defaults the header background to `colors.card`, the tint to `colors.text` on Android (no default on iOS: react-native-screens applies native-stack's `colors.primary` only as the bar tint, which the iOS 26 back button ignores, while here any tint colours the back chevron), and the title colour to the tint when `headerTintColor` is set and `colors.text` otherwise, as native-stack does.
+- iOS: one `UINavigationBarAppearance` per screen (opaque background, so the hairline shadow shows at the scroll edge too) used as standard, scroll edge and compact appearance, with the title colour and font and the back button title font. Fonts load from the asset catalog (`NSDataAsset`).
+- Android: the toolbar title takes the colour and font; `headerTitleAlign: 'center'` shows the title in a centred view of its own, as `headerTitleAlign` does in native-stack; the header background follows `headerBackgroundColor`. The toolbar gets a 4 dp elevation, the shadow `AppBarLayout` gives in native-stack. The centred title ellipsizes when it is too long.
+- iOS modal screens with a header (not `'fitToContents'`): in a sheet UIKit places the content 16 pt above the bottom of the bar, so the content sat under the bar. `StackScreen` wraps the content in a view inset by the screen's top safe area, which is that overlap. Android modal sheets draw their toolbar above the content and need no inset.
+
+
 ## nitro-ui-bundler@0.3.0, nitro-ui-harness@0.3.0 (browser resolve conditions)
 
 - Bug: the bundler builds with Rolldown's `neutral` platform and only the `nitro-ui` condition, so package `exports` resolve to the `default`/Node entry. `axios` then pulls `lib/platform/node` and `lib/adapters/http.js` and the bundle fails with `Could not resolve 'http'` / `'crypto'`, for release, dev server and test bundles on both platforms.
