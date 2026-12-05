@@ -26,7 +26,7 @@ Bun.serve({
 		if (pathname.startsWith('/aborted/')) {
 			return new Response(String(aborted.get(pathname.slice('/aborted'.length)) ?? 0))
 		}
-		if (pathname.startsWith('/slow/')) {
+		if (pathname.startsWith('/slow/') || pathname.startsWith('/Items/slow-')) {
 			counts.set(pathname, (counts.get(pathname) ?? 0) + 1)
 			return new Promise<Response>((resolve) => {
 				const timer = setTimeout(
@@ -40,9 +40,12 @@ Bun.serve({
 				})
 			})
 		}
-		if (pathname.startsWith('/image/')) {
+		if (pathname.startsWith('/image/') || pathname.startsWith('/Items/item-')) {
 			counts.set(pathname, (counts.get(pathname) ?? 0) + 1)
 			return new Response(png, { headers: { 'Content-Type': 'image/png' } })
+		}
+		if (pathname.startsWith('/Items/missing-')) {
+			counts.set(pathname, (counts.get(pathname) ?? 0) + 1)
 		}
 		return new Response('missing', { status: 404 })
 	},

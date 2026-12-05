@@ -9,6 +9,7 @@ import QueryPersistenceConfig from './configs/querying/persistence.config'
 import Root from './screens'
 import { WindowSafeAreaProvider } from './providers/WindowSafeArea'
 import { setThemeSettingsSource, ThemeProvider, useTheme } from './theme'
+import useImageMemoryWarning from './hooks/use-image-memory-warning'
 import { useColorPresetSetting, useThemeSetting } from './stores/settings/app'
 
 setThemeSettingsSource({ useThemeSetting, useColorPresetSetting })
@@ -21,6 +22,8 @@ function Toasts() {
 }
 
 export function App() {
+	useImageMemoryWarning()
+
 	const [reloader, setReloader] = useState(0)
 
 	const handleRetry = () => setReloader((r) => r + 1)

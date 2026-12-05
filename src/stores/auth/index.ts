@@ -12,6 +12,7 @@ import AXIOS_INSTANCE from '../../configs/networking/axios.config'
 import { queryClient } from '../../api/client'
 import type JellifyStore from './types'
 import { setServer, setUser } from './utils/set'
+import { clearImageCache } from '../../services/storage/images'
 
 const useJellifyStore = create<JellifyStore>()(
 	devtools(
@@ -84,6 +85,8 @@ export const useSignOut = () => {
 		queryClient.clear()
 
 		storage.clearAll()
+
+		clearImageCache()
 	}
 }
 

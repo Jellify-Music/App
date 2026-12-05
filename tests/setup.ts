@@ -1,16 +1,22 @@
 import { mock } from 'bun:test'
 import * as deviceInfo from './mocks/app-deviceinfo'
+import * as imageCache from './mocks/app-imagecache'
+import * as memoryWarning from './mocks/app-memorywarning'
 import * as clipboard from './mocks/nitro-ui-clipboard'
 import * as core from './mocks/nitro-ui-core'
 import * as glass from './mocks/nitro-ui-glass'
 import * as mmkv from './mocks/nitro-mmkv'
 import * as player from './mocks/nitro-ui-player'
 import * as renderer from './mocks/nitro-ui-renderer'
+import * as rendererHybrids from './mocks/nitro-ui-renderer-hybrids'
 
 mock.module('app-deviceinfo', () => deviceInfo)
+mock.module('app-imagecache', () => imageCache)
+mock.module('app-memorywarning', () => memoryWarning)
 mock.module('nitro-ui-clipboard', () => clipboard)
 mock.module('nitro-ui-core', () => core)
 mock.module('nitro-ui-glass', () => glass)
 mock.module('nitro-mmkv', () => mmkv)
 mock.module('nitro-ui-player', () => player)
 mock.module('nitro-ui-renderer', () => renderer)
+mock.module('nitro-ui-renderer/hybrids', () => rendererHybrids)

@@ -2,6 +2,7 @@ import {
 	clearImageMemoryCache as clearMemoryCache,
 	imageCache,
 } from '../../components/Global/utils/image'
+import { captureError, LoggingContext } from '../../utils/logging'
 
 /** Clears the in-memory image cache; the on-disk cache is left intact. */
 export function clearImageMemoryCache(): void {
@@ -15,7 +16,7 @@ export async function clearImageCache(): Promise<void> {
 	try {
 		await imageCache.clear()
 	} catch (error) {
-		console.error('Failed to clear image disk cache', error)
+		captureError(error, LoggingContext.ImageCache, 'Failed to clear image disk cache')
 	}
 }
 
