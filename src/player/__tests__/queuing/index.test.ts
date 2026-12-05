@@ -13,6 +13,8 @@ const mapDtosToTracks = mock()
 const filterTracksOnNetworkStatus = mock()
 const getNetworkState = mock()
 const applyHapticFeedback = mock()
+const resolveTrackUrls = mock()
+const updateTrackMediaInfo = mock()
 
 mock.module('../../../stores/player/queue', () => ({
 	usePlayerQueueStore: { getState: getQueueState, setState: mock() },
@@ -28,6 +30,11 @@ mock.module('../../../hooks/downloads/utils', () => ({
 	ensureDownloadedTracks: mock(async () => []),
 }))
 mock.module('../../../utils/haptics', () => ({ applyHapticFeedback }))
+mock.module('../../../utils/fetching/track-media-info', () => ({
+	__esModule: true,
+	default: resolveTrackUrls,
+}))
+mock.module('../../../services/player/utils/track-media-info', () => ({ updateTrackMediaInfo }))
 mock.module('react-native-uuid', () => ({ default: { v4: mock(() => 'test-uuid') } }))
 
 const { loadNewQueue, addToQueue } = await import('../../queuing')
@@ -103,7 +110,7 @@ describe('Queue - loadNewQueue', () => {
 		expect(TrackPlayer.skipToIndex).not.toHaveBeenCalled()
 	})
 
-	it('does not resolve URLs directly when starting track URL is empty (resolved by native onTracksNeedUpdate)', async () => {
+	it('does not call updateTrackMediaInfo directly when starting track URL is empty (resolved by native onTracksNeedUpdate)', async () => {
 		const dto = createDto('a')
 		filterTracksOnNetworkStatus.mockReturnValue([dto])
 		mapDtoToTrack.mockReturnValue(createTrackItem('a', ''))
@@ -116,10 +123,11 @@ describe('Queue - loadNewQueue', () => {
 			startPlayback: false,
 		})
 
-		expect(TrackPlayer.updateTracks).not.toHaveBeenCalled()
+		expect(resolveTrackUrls).not.toHaveBeenCalled()
+		expect(updateTrackMediaInfo).not.toHaveBeenCalled()
 	})
 
-	it('does not resolve URLs directly for a downloaded starting track that already has a local URL', async () => {
+	it('does not call updateTrackMediaInfo for a downloaded starting track that already has a local URL', async () => {
 		const dto = createDto('a')
 		filterTracksOnNetworkStatus.mockReturnValue([dto])
 		mapDtoToTrack.mockReturnValue(createTrackItem('a', 'file:///local/path/a.mp3'))
@@ -132,10 +140,11 @@ describe('Queue - loadNewQueue', () => {
 			startPlayback: false,
 		})
 
-		expect(TrackPlayer.updateTracks).not.toHaveBeenCalled()
+		expect(resolveTrackUrls).not.toHaveBeenCalled()
+		expect(updateTrackMediaInfo).not.toHaveBeenCalled()
 	})
 
-	it('does not resolve URLs directly when all track URLs are empty (resolved by native onTracksNeedUpdate)', async () => {
+	it('does not call updateTrackMediaInfo directly when all track URLs are empty (resolved by native onTracksNeedUpdate)', async () => {
 		const dtos = [createDto('a'), createDto('b')]
 		const trackA = createTrackItem('a', '')
 		const trackB = createTrackItem('b', '')
@@ -150,7 +159,7 @@ describe('Queue - loadNewQueue', () => {
 			startPlayback: false,
 		})
 
-		expect(TrackPlayer.updateTracks).not.toHaveBeenCalled()
+		expect(updateTrackMediaInfo).not.toHaveBeenCalled()
 		expect(setNewQueue).toHaveBeenCalledWith(
 			expect.arrayContaining([
 				expect.objectContaining({ id: 'a', url: '' }),
