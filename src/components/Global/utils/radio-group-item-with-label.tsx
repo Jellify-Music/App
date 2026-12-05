@@ -1,6 +1,12 @@
 import { View } from 'nitro-ui-renderer'
 import { usePressable } from '../../../theme/pressable'
-import { sizeTokens, spaceTokens, type SizeToken } from '../../../theme/tokens'
+import {
+	bodyLineHeights,
+	sizableTextMetrics,
+	sizeTokens,
+	spaceTokens,
+	type SizeToken,
+} from '../../../theme/tokens'
 import { useRadioGroup } from '../components/radio-group'
 import JText from '../components/text'
 
@@ -48,7 +54,10 @@ export function RadioGroupItemWithLabel({ size, value, label }: RadioGroupItemWi
 				) : null}
 			</View>
 			<View layout={{ flexShrink: 1 }} gestureRecognizers={labelPress}>
-				<JText fontSize='2' fontWeight='6'>
+				<JText
+					fontSize='2'
+					fontWeight='6'
+					{...sizableTextMetrics('2', undefined, bodyLineHeights['3'])}>
 					{label}
 				</JText>
 			</View>
