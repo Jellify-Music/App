@@ -79,14 +79,10 @@ export default function Button({
 	const backgroundKey = themeKeyOf(backgroundColor ?? 'background')
 	const borderKey = themeKeyOf(borderColor ?? 'borderColor')
 	const radiusStyle = circular ? 'rounded-full' : radiusClass[borderRadius ?? '2']
-	const rawStyle =
-		backgroundKey === undefined || borderKey === undefined
-			? {
-					background:
-						backgroundKey === undefined ? (backgroundColor as ColorValue) : undefined,
-					borderColor: borderKey === undefined ? (borderColor as ColorValue) : undefined,
-				}
-			: undefined
+	const rawStyle = {
+		...(backgroundKey === undefined ? { background: backgroundColor as ColorValue } : {}),
+		...(borderKey === undefined ? { borderColor: borderColor as ColorValue } : {}),
+	}
 
 	return (
 		<View

@@ -70,6 +70,18 @@ describe('Button', () => {
 		expect(frame.width).toBeGreaterThan(38)
 	})
 
+	it('draws a themed background next to a transparent border like the sign in button', async () => {
+		for (const backgroundColor of ['primary', 'neutral'] as const) {
+			const button = await renderButton({ backgroundColor, borderColor: 'transparent' })
+			const frame = button.getFrame()
+
+			expect(frame.width).toBeGreaterThan(0)
+			expect(frame.height).toBeCloseTo(38, 0)
+			expect(button.backgroundColor).toBeDefined()
+			expect(button.backgroundColor).not.toBe(0)
+		}
+	})
+
 	it('renders element children without wrapping them in text', async () => {
 		const frame = await frameOf(
 			<Button>
