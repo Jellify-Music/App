@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "ota"],
+	"apple": {
+		"moduleName": "Ota"
+	},
+	"android": {
+		"namespace": ["app", "ota"],
+		"cxxLibName": "Ota"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

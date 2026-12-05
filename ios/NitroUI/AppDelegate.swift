@@ -2,10 +2,15 @@ import CarPlay
 import NitroUIApp
 import NitroUIDev
 import NitroUIRuntime
+import Ota
 import UIKit
 
 @main
 final class AppDelegate: NitroUIAppDelegate {
+  override var bundledJavaScriptURL: URL {
+    OtaBundle.storedBundleURL() ?? super.bundledJavaScriptURL
+  }
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?

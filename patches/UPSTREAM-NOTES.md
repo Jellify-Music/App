@@ -101,3 +101,13 @@ Not found: why the Android traversal skips the unflagged parent's `onLayout` for
 ## nitro-ui-renderer@0.3.0 (iOS text line box, TextInput height; no patch)
 
 Not patched, worked around in the app: iOS `Text` puts all the leading of a taller line box above the glyphs where React Native centres them (`sizableTextMetrics`, `src/theme/tokens.ts`), and iOS `TextInput` reports 21.7 pt content height for 16 pt Figtree where RN reports 19.2 pt (explicit height in `src/components/Global/utils/Input/index.tsx`). The 22 pt line box itself is derived: Tamagui `SizableText` takes `lineHeight` from the body font at size `true` (key `4`), `round(v5NativeSystemFontSizes[4] + 5)` = 22, whatever `fontSize` is passed. Tracking issue: #281 (`upstream:nitro-ui`).
+
+## nitro-ui-runtime@0.3.0
+
+Patch file: `nitro-ui-runtime@0.3.0.patch`
+
+Gap: a Release app can only run the JavaScript it embeds (Android asset `main.js`, iOS `main.hbc`), so a downloaded OTA bundle cannot replace it.
+
+Fix: Android `NitroActivity` gets an overridable `bundleFile` (a file to run instead of the asset) and iOS `NitroUIAppDelegate` an overridable `bundledJavaScriptURL`. `MainActivity` and `AppDelegate` return the stored OTA bundle from `Modules/Ota`.
+
+Remove: once NitroUI lets the app choose the bundle it starts, replace the overrides and delete the patch.

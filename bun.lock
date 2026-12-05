@@ -17,6 +17,7 @@
         "app-deviceinfo": "workspace:*",
         "app-hapticpresets": "workspace:*",
         "app-netinfo": "workspace:*",
+        "app-ota": "workspace:*",
         "app-reducedmotion": "workspace:*",
         "app-spinner": "workspace:*",
         "app-statusbar": "workspace:*",
@@ -97,6 +98,13 @@
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
       },
     },
+    "Modules/Ota": {
+      "name": "app-ota",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
     "Modules/ReducedMotion": {
       "name": "app-reducedmotion",
       "version": "0.0.0",
@@ -131,6 +139,7 @@
   "patchedDependencies": {
     "nitro-ui-renderer@0.3.0": "patches/nitro-ui-renderer@0.3.0.patch",
     "nitro-ui-harness@0.3.0": "patches/nitro-ui-harness@0.3.0.patch",
+    "nitro-ui-runtime@0.3.0": "patches/nitro-ui-runtime@0.3.0.patch",
     "nitro-ui-cli@0.3.0": "patches/nitro-ui-cli@0.3.0.patch",
     "nitro-ui-navigation@0.3.0": "patches/nitro-ui-navigation@0.3.0.patch",
     "nitro-ui-bundler@0.3.0": "patches/nitro-ui-bundler@0.3.0.patch",
@@ -429,6 +438,8 @@
     "app-hapticpresets": ["app-hapticpresets@workspace:Modules/HapticPresets"],
 
     "app-netinfo": ["app-netinfo@workspace:Modules/NetInfo"],
+
+    "app-ota": ["app-ota@workspace:Modules/Ota"],
 
     "app-reducedmotion": ["app-reducedmotion@workspace:Modules/ReducedMotion"],
 

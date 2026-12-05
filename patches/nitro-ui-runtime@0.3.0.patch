@@ -1,0 +1,56 @@
+diff --git a/Sources/NitroUIRuntime/NitroUIAppDelegate.swift b/Sources/NitroUIRuntime/NitroUIAppDelegate.swift
+index 93dd01444ef176ffbdeccef984cd0594f00c96e4..5b740a63b15f805579ef393459ff3b7f65721e5c 100644
+--- a/Sources/NitroUIRuntime/NitroUIAppDelegate.swift
++++ b/Sources/NitroUIRuntime/NitroUIAppDelegate.swift
+@@ -56,13 +56,17 @@ open class NitroUIAppDelegate: UIResponder, UIApplicationDelegate, @MainActor Ru
+     }
+   }
+ 
+-  private func runJavaScript() {
++  open var bundledJavaScriptURL: URL {
+     #if DEBUG
+     let file = "main.js"
+     #else
+     let file = "main.hbc"
+     #endif
+-    let url = Bundle.main.bundleURL.appendingPathComponent(file)
++    return Bundle.main.bundleURL.appendingPathComponent(file)
++  }
++
++  private func runJavaScript() {
++    let url = bundledJavaScriptURL
+     do {
+       _ = try runtime.runJavaScript(fromFileURL: url, sourceURL: url)
+     } catch {
+diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
+index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..83466af7b8d4791e2304116e98f5f4b4a8948f8a 100644
+--- a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
++++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
+@@ -13,11 +13,13 @@ import androidx.lifecycle.LifecycleEventObserver
+ import androidx.lifecycle.ViewModelProvider
+ import com.margelo.nitro.renderer.AndroidHost
+ import com.margelo.nitro.renderer.HybridApplication
++import java.io.File
+ 
+ /** Hosts a JS application whose runtime survives Activity recreation. */
+ open class NitroActivity : AppCompatActivity() {
+   internal lateinit var session: NitroSession
+   protected open val bundleAsset = "main.js"
++  protected open val bundleFile: File? get() = null
+   private val reloadOnStart = LifecycleEventObserver { _, event ->
+     if (event == Lifecycle.Event.ON_START) reload()
+   }
+@@ -58,9 +60,10 @@ open class NitroActivity : AppCompatActivity() {
+ 
+   private fun startBundled() {
+     session.close()
+-    val source = filesDir.resolve(bundleAsset)
+-    assets.open(bundleAsset).use { input ->
+-      source.outputStream().use { output -> input.copyTo(output) }
++    val source = bundleFile ?: filesDir.resolve(bundleAsset).also { file ->
++      assets.open(bundleAsset).use { input ->
++        file.outputStream().use { output -> input.copyTo(output) }
++      }
+     }
+     val runtime = JSRuntime(this)
+     session.runtime = runtime
