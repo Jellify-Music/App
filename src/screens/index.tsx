@@ -11,10 +11,10 @@ import { getJellifyNavTheme } from '../components/theme'
 import { useColorPresetSetting, useThemeSetting } from '../stores/settings/app'
 import LoginStack from './Login'
 import placeholderScreen from './placeholder'
+import DeletePlaylist from './Library/delete-playlist'
 import { createNativeStackNavigator } from './static'
 import i18n from '../i18n'
 
-const DeletePlaylist = placeholderScreen('DeletePlaylist')
 const PrivacyPolicyScreen = placeholderScreen('PrivacyPolicy')
 const OtaScreen = placeholderScreen('Ota')
 

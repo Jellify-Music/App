@@ -6,6 +6,7 @@ mock.module('app-deviceinfo', () => ({
 	getUniqueIdSync: () => 'device-id-1',
 	getDeviceNameSync: () => 'Test Phone',
 }))
+mock.module('nitro-ui-navigation', () => ({ useNavigation: () => ({ goBack: () => {} }) }))
 mock.module('@tanstack/react-query', () => {
 	const actual = require('@tanstack/react-query')
 	return { ...actual, useMutation: (options: unknown) => options }

@@ -1,11 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
 import Toast from '../../../components/Toast/toast-ref'
-import {
-	navigationRef,
-	refreshAndroidAutoLibrary,
-	refreshCarPlayLibrary,
-	useLibraryStackNavigation,
-} from './stand-ins'
+import { useNavigation } from 'nitro-ui-navigation'
+import { refreshAndroidAutoLibrary, refreshCarPlayLibrary } from './stand-ins'
+import navigationRef from '../../../screens/navigation'
+import type LibraryStackParamList from '../../../screens/Library/types'
+import type { NativeStackNavigationProp } from '../../../screens/types'
 import {
 	addManyToPlaylist,
 	createPlaylist,
@@ -39,7 +38,7 @@ import i18n from '../../../i18n'
  * @returns A mutation object for creating the playlist
  */
 export const useAddPlaylist = () => {
-	const libraryStackNavigation = useLibraryStackNavigation()
+	const libraryStackNavigation = useNavigation<NativeStackNavigationProp<LibraryStackParamList>>()
 
 	return useMutation({
 		mutationFn: ({ name }: { name: string }) => createPlaylist(name),

@@ -6,7 +6,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import { ToastHost } from './components/Toast'
 import JellifyToastConfig from './configs/styling/toast'
 import Root from './screens'
-import { WindowTopInsetProvider } from './providers/Login/window-top-inset'
+import { WindowSafeAreaProvider } from './providers/WindowSafeArea'
 import { setThemeSettingsSource, ThemeProvider, useTheme } from './theme'
 import { useColorPresetSetting, useThemeSetting } from './stores/settings/app'
 
@@ -28,9 +28,9 @@ export function App() {
 		<ErrorBoundary reloader={reloader} onRetry={handleRetry}>
 			<QueryClientProvider client={queryClient}>
 				<ThemeProvider>
-					<WindowTopInsetProvider>
+					<WindowSafeAreaProvider>
 						<Root />
-					</WindowTopInsetProvider>
+					</WindowSafeAreaProvider>
 					<Toasts />
 				</ThemeProvider>
 			</QueryClientProvider>
