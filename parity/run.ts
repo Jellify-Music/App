@@ -18,6 +18,7 @@ import {
 	type Gap,
 	type Steps,
 } from './lib/continuation'
+import { detectMutations } from './lib/detection'
 import { applyKnownFailures, loadKnownFailures } from './lib/known'
 import {
 	classify,
@@ -27,6 +28,9 @@ import {
 	runMaestro,
 	type Outcome,
 } from './lib/maestro'
+import { checkStability } from './lib/stability'
+import { readStamps } from './lib/timestamps'
+import { MUTATIONS, type MutationName } from './mutations'
 import { startProxy } from './proxy'
 import { redactTree } from './redact'
 import { renderReport, renderSummary, type IterationResult, type ParityResult } from './report'
@@ -52,13 +56,14 @@ const { values } = parseArgs({
 		'control-port': { type: 'string', default: '8097' },
 		server: { type: 'string' },
 		username: { type: 'string' },
+		'expect-detected': { type: 'string' },
 	},
 })
 
 const platform = values.platform as Platform
 if (platform !== 'android' && platform !== 'ios') {
 	console.error(
-		'Usage: bun parity/run.ts --platform android|ios [--apps upstream,rewrite] [--iterations upstream,rewrite,upstream] [--flows setup,home] [--no-proxy] [--out parity-out] [--device <serial|udid>]',
+		'Usage: bun parity/run.ts --platform android|ios [--apps upstream,rewrite] [--iterations upstream,rewrite,upstream] [--flows setup,home] [--no-proxy] [--out parity-out] [--device <serial|udid>] [--expect-detected testid,limit,move]',
 	)
 	process.exit(2)
 }
@@ -68,6 +73,9 @@ const apps = list(values.apps)
 const iterations = list(values.iterations).length > 0 ? list(values.iterations) : apps
 for (const app of iterations)
 	if (app !== 'upstream' && app !== 'rewrite') throw new Error(`Unknown app: ${app}`)
+const expectDetected = list(values['expect-detected']) as MutationName[]
+for (const name of expectDetected)
+	if (!MUTATIONS.some((m) => m.name === name)) throw new Error(`Unknown mutation: ${name}`)
 const only = list(values.flows).length > 0 ? list(values.flows) : undefined
 const proxied = !values['no-proxy']
 const server = values.server ?? process.env.MAESTRO_SERVER_ADDRESS ?? upstream.server
@@ -237,6 +245,7 @@ async function runIteration(iteration: number, app: string, dir: string): Promis
 }
 
 const results: IterationResult[] = []
+const timestamps: ParityResult['timestamps'] = {}
 for (const [index, app] of iterations.entries()) {
 	const iteration = index + 1
 	const dir = path.join(platformDir, `${iteration}-${app}`)
@@ -250,6 +259,7 @@ for (const [index, app] of iterations.entries()) {
 	await control('stop', {})
 	redactTree(dir)
 	const relative = path.relative(platformDir, dir)
+	timestamps[relative] = Object.fromEntries(readStamps(dir, platformDir))
 	const videos = [...new Bun.Glob('**/*.mp4').scanSync({ cwd: dir, dot: true })]
 		.sort()
 		.map((video) => `${relative}/${video}`)
@@ -290,13 +300,15 @@ const result: ParityResult = {
 	areas: null,
 	screenshots: [],
 	requests: null,
+	stability: null,
+	timestamps,
 }
 
-function compare(upstreamRun: IterationResult, rewriteRun: IterationResult) {
+function compare(upstreamRun: IterationResult, rewriteRun: IterationResult, label = 'rewrite') {
 	const captures = (run: IterationResult) => path.join(platformDir, run.dir, 'captures')
 	result.compared = {
 		upstream: `${upstreamRun.iteration}-upstream`,
-		rewrite: `${rewriteRun.iteration}-rewrite`,
+		rewrite: `${rewriteRun.iteration}-${label}`,
 		...(upstreamAgain ? { upstreamAgain: `${upstreamAgain.iteration}-upstream` } : {}),
 	}
 	const pairs = diffScreens({
@@ -338,6 +350,23 @@ if (upstreamRun && rewriteRun) {
 	}
 }
 
+if (!rewriteRun && upstreamRun && upstreamAgain) {
+	try {
+		compare(upstreamRun, upstreamAgain, 'upstream')
+		result.areas = compareAreas(upstreamRun, upstreamAgain)
+		result.stability = checkStability({
+			areas: result.areas,
+			screenshots: result.screenshots,
+			requests: result.requests,
+		})
+	} catch (error) {
+		result.error = `Comparing the runs failed: ${error instanceof Error ? error.stack : error}`
+		console.error(result.error)
+	}
+}
+
+if (expectDetected.length > 0) result.detections = detectMutations(result, expectDetected)
+
 writeFileSync(path.join(platformDir, 'result.json'), JSON.stringify(result, null, '\t'))
 writeFileSync(path.join(platformDir, 'report.html'), renderReport(result))
 const summary = renderSummary(result)
@@ -352,9 +381,12 @@ const failing = result.areas
 	: (judged.length > 0 ? judged : results).some(
 			(r) => r.maestro !== 'passed' && r.maestro !== 'known-failure',
 		)
+const unstable = result.stability !== null && !result.stability.stable
+const undetected = result.detections?.some((d) => !d.detected) ?? false
 if (process.env.GITHUB_OUTPUT)
 	appendFileSync(
 		process.env.GITHUB_OUTPUT,
 		`maestro_result=${(judged[0] ?? results[0])?.maestro ?? 'infra'}\n`,
 	)
-process.exit(failing ? 1 : 0)
+if (expectDetected.length > 0) process.exit(undetected ? 1 : 0)
+process.exit(failing || unstable ? 1 : 0)

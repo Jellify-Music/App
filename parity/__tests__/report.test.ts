@@ -120,7 +120,33 @@ describe('report', () => {
 			pair('home/home', 'missing-rewrite'),
 		],
 		requests: { ...requests, accepted: [] },
+		stability: null,
+		timestamps: {
+			'1-upstream': {
+				'home/home#1': { video: '1-upstream/full_test_suite.mp4', seconds: 83.4 },
+			},
+		},
 	}
+
+	it('links each screenshot to its moment in the recording', () => {
+		const html = renderReport(result)
+		expect(html).toContain('href="1-upstream/full_test_suite.mp4#t=83.4">video 1:23</a>')
+		expect(html.match(/class="stamp"/g)).toHaveLength(1)
+	})
+
+	it('renders the stability verdict and the deliberate-change table', () => {
+		const checked: ParityResult = {
+			...result,
+			stability: { stable: false, problems: ['screenshot home/home #1 is missing-rewrite'] },
+			detections: [{ mutation: 'limit', detected: true, evidence: 'home: a | b' }],
+		}
+		const html = renderReport(checked)
+		expect(html).toContain('not stable')
+		expect(html).toContain('<td>limit</td><td class="v-parity">yes</td>')
+		const summary = renderSummary(checked)
+		expect(summary).toContain('**Stability (upstream against upstream):** not stable')
+		expect(summary).toContain('| limit | yes | home: a \\| b |')
+	})
 
 	it('renders the Maestro, screenshot and request sections', () => {
 		const html = renderReport(result)

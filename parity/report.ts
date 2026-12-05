@@ -1,8 +1,11 @@
 import { upstreamFailures, type AreaComparison } from './lib/areas'
 import type { Gap, Steps } from './lib/continuation'
 import type { AcceptedPair, AcceptedRequest } from './lib/expected'
+import type { Detection } from './lib/detection'
 import type { FlowStatus } from './lib/flows'
 import type { MaestroResult } from './lib/maestro'
+import type { Stability } from './lib/stability'
+import { formatSeconds, type Stamp } from './lib/timestamps'
 import { differenceCount, type FlowDiff, type RequestsDiff } from './requests-diff'
 
 export type IterationResult = {
@@ -29,6 +32,9 @@ export type ParityResult = {
 	areas: AreaComparison[] | null
 	screenshots: AcceptedPair[]
 	requests: (RequestsDiff & { accepted: AcceptedRequest[] }) | null
+	stability: Stability | null
+	timestamps: Record<string, Record<string, Stamp>>
+	detections?: Detection[]
 	error?: string
 }
 
@@ -92,12 +98,17 @@ function maestroSection(result: ParityResult) {
 	return `<section><h2>Maestro results</h2><table><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table>${perArea}${coverage}</section>`
 }
 
-const image = (src: string | null) =>
-	src ? `<a href="${escape(src)}"><img loading="lazy" src="${escape(src)}"></a>` : '<em>none</em>'
+const image = (src: string | null, stamp?: Stamp) =>
+	src
+		? `<a href="${escape(src)}"><img loading="lazy" src="${escape(src)}"></a>${stamp ? `<a class="stamp" href="${escape(stamp.video)}#t=${stamp.seconds.toFixed(1)}">video ${formatSeconds(stamp.seconds)}</a>` : ''}`
+		: '<em>none</em>'
+
+const stampOf = (result: ParityResult, src: string | null, pair: AcceptedPair) =>
+	src ? result.timestamps[src.split('/')[0]!]?.[`${pair.path}#${pair.occurrence}`] : undefined
 
 function screenshotSection(result: ParityResult) {
 	if (!result.compared)
-		return '<section><h2>Screenshot pairs</h2><p>Needs an upstream and a rewrite run.</p></section>'
+		return '<section><h2>Screenshot pairs</h2><p>Needs an upstream and a rewrite run, or two upstream runs.</p></section>'
 	const counts = screenshotCounts(result.screenshots)
 	const filters = ['all', ...statuses, 'accepted']
 		.map(
@@ -126,7 +137,7 @@ function screenshotSection(result: ParityResult) {
 		const sizes = pair.sizes
 			? `<br>sizes ${pair.sizes.upstream.join('×')} vs ${pair.sizes.rewrite.join('×')}`
 			: ''
-		return `<tr data-status="${tags}"><td><code>${escape(pair.path)}</code> #${pair.occurrence}<br><span class="s-${pair.status}">${pair.status}</span><br>${(pair.diffRatio * 100).toFixed(2)}% (${pair.diffPixels} px)${sizes}${accepted}</td><td>${image(pair.upstream)}</td><td>${image(pair.rewrite)}</td><td>${image(pair.diff)}</td></tr>`
+		return `<tr data-status="${tags}"><td><code>${escape(pair.path)}</code> #${pair.occurrence}<br><span class="s-${pair.status}">${pair.status}</span><br>${(pair.diffRatio * 100).toFixed(2)}% (${pair.diffPixels} px)${sizes}${accepted}</td><td>${image(pair.upstream, stampOf(result, pair.upstream, pair))}</td><td>${image(pair.rewrite, stampOf(result, pair.rewrite, pair))}</td><td>${image(pair.diff)}</td></tr>`
 	})
 	return `<section><h2>Screenshot pairs</h2><p>Compared ${escape(result.compared.upstream)} with ${escape(result.compared.rewrite)}${result.compared.upstreamAgain ? `; unstable against ${escape(result.compared.upstreamAgain)}` : ''}.</p>
 <table class="totals"><thead><tr><th>Area</th>${statuses.map((s) => `<th>${s}</th>`).join('')}</tr></thead><tbody>${totals}</tbody></table>
@@ -178,6 +189,26 @@ ${differenceCount(diff) ? `<h4>Copy as issue text</h4><textarea readonly rows="6
 	return `<section><h2>Request diff</h2><h3>Headers</h3>${headerIssues}<h3>Per flow</h3>${flows.join('')}${accepted}</section>`
 }
 
+function checkSection(result: ParityResult) {
+	const parts: string[] = []
+	if (result.stability) {
+		const { stable, problems } = result.stability
+		parts.push(
+			`<h3 class="${stable ? 'v-parity' : 'v-differs'}">Stability (upstream against upstream): ${stable ? 'stable' : 'not stable'}</h3>${list('Not stable', problems)}`,
+		)
+	}
+	if (result.detections)
+		parts.push(
+			`<h3>Deliberate changes</h3><table><thead><tr><th>Change</th><th>Caught</th><th>Evidence</th></tr></thead><tbody>${result.detections
+				.map(
+					(d) =>
+						`<tr><td>${escape(d.mutation)}</td><td class="${d.detected ? 'v-parity' : 'v-differs'}">${d.detected ? 'yes' : 'no'}</td><td><code>${escape(d.evidence)}</code></td></tr>`,
+				)
+				.join('')}</tbody></table>`,
+		)
+	return parts.length ? `<section><h2>Checks</h2>${parts.join('')}</section>` : ''
+}
+
 export function renderReport(result: ParityResult) {
 	return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Parity report (${escape(result.platform)})</title>
@@ -189,12 +220,13 @@ table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #ddd;padding:
 .v-parity{color:#17803d}.v-differs{color:#c62828;font-weight:600}.v-no-reference,.r-infra,.f-skipped,.s-unstable,.r-known-failure,.f-known-failure{color:#8a6d00}
 .ordered tr.mismatch td{background:#fff4e5}
 .filters button{margin:0 4px 8px 0}textarea{width:100%;font:12px monospace}
-details{margin:8px 0}code{font-size:12px;overflow-wrap:anywhere}.step{min-width:280px}
+details{margin:8px 0}.stamp{font-size:12px}code{font-size:12px;overflow-wrap:anywhere}.step{min-width:280px}
 </style></head><body>
 <h1>Parity report: ${escape(result.platform)}</h1>
 <p>${escape(result.generatedAt)} · server ${escape(result.server)} · ${result.proxied ? 'through the recording proxy' : 'direct (--no-proxy)'}</p>
 ${result.error ? `<pre class="r-crash">${escape(result.error)}</pre>` : ''}
 ${maestroSection(result)}
+${checkSection(result)}
 ${screenshotSection(result)}
 ${requestSection(result)}
 <script>
@@ -239,6 +271,23 @@ export function renderSummary(result: ParityResult) {
 		)
 	for (const it of result.iterations)
 		lines.push(`### ${it.iteration}-${it.app}: ${it.maestro}`, '', it.detail, '')
+	if (result.stability)
+		lines.push(
+			`**Stability (upstream against upstream):** ${result.stability.stable ? 'stable' : 'not stable'}`,
+			'',
+			...result.stability.problems.map((p) => `- ${p}`),
+			'',
+		)
+	if (result.detections)
+		lines.push(
+			'| Deliberate change | Caught | Evidence |',
+			'|---|---|---|',
+			...result.detections.map(
+				(d) =>
+					`| ${d.mutation} | ${d.detected ? 'yes' : 'no'} | ${d.evidence.replaceAll('|', '\\|')} |`,
+			),
+			'',
+		)
 	if (result.compared) {
 		const counts = screenshotCounts(result.screenshots)
 		lines.push(

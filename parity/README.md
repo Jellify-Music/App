@@ -68,6 +68,30 @@ On CI, dispatch **Parity** (`.github/workflows/test-parity.yml`) with the platfo
 
 Tokens never reach the logs: `api_key`/`ApiKey`/`Token` query values are replaced by `<redacted>`, the `Authorization` header is reduced to client, version and device, and request bodies are not stored (sign-ins and session reports keep only their key names).
 
+## Checking the harness itself
+
+**Stability.** `--iterations upstream,upstream` runs the pinned upstream twice and compares run 2 with run 1. Run 2 is also the "again" run, so every differing screenshot and request is `unstable` by definition and only two things can fail the run: an area that ends differently, and a screenshot pair one run never reached (`missing-*`). The result shows under "Checks" in the report and in `result.json` (`stability`).
+
+**Deliberate changes.** `parity/mutate.ts` applies three changes to a copy of the upstream checkout (never to the reference checkout):
+
+| Name     | Change                                                             | Must show up as                                               |
+| -------- | ------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `testid` | `recently-played-${index}` becomes `recently-played-item-${index}` | the `home` area failing where upstream passes                 |
+| `limit`  | `ApiLimits.Recents` 50 becomes 40                                  | the same Jellyfin request with another `Limit` under one flow |
+| `move`   | 24 px top margin on the "Play it again" row                        | a `different` Home screenshot pair with a diff overlay        |
+
+```sh
+cp -cR <upstream checkout> parity-work/mutated-upstream
+bun parity/mutate.ts --dir parity-work/mutated-upstream
+bun parity/build.ts --platform android --app upstream --upstream-dir parity-work/mutated-upstream
+mv parity-work/builds/android-upstream parity-work/builds/android-mutated
+bun parity/run.ts --platform android --apps upstream,rewrite --upstream-build <unmodified build> --rewrite-build parity-work/builds/android-mutated --expect-detected testid,limit,move
+```
+
+With `--expect-detected` the run exits 0 only when every named change is visible in the report ("Deliberate changes" table), and non-zero otherwise.
+
+**Screenshot times.** Each screenshot cell links the recording at the moment the screenshot was taken (`#t=<seconds>`), computed from the timestamps in Maestro's per-flow `commands.json` relative to its `startRecording` step.
+
 ## Accepting a difference
 
 Add an entry to `parity/expected-differences.yaml` with a reason and the issue that tracks it:
