@@ -1,4 +1,4 @@
-import { GestureRecognizerState } from 'nitro-ui-renderer'
+import { GestureRecognizerState, type LongPressGestureRecognizer } from 'nitro-ui-renderer'
 import jsxRuntime from 'react/jsx-runtime'
 
 type PressHandler = (event: { state: GestureRecognizerState }, view: unknown) => void
@@ -67,4 +67,11 @@ export function press(text: string, occurrence = 0) {
 	const handler = target[0].onLongPress
 	handler({ state: GestureRecognizerState.Began }, pressView)
 	handler({ state: GestureRecognizerState.Ended }, pressView)
+}
+
+/** The recognizer recorded for an element with the given text, to drive its callbacks directly. */
+export function recognizerOf(text: string, occurrence = 0) {
+	const target = [...recorded].filter(([, label]) => label === text)[occurrence]
+	if (!target) throw new Error(`No recognizer ${occurrence} with text ${text}`)
+	return target[0] as unknown as LongPressGestureRecognizer
 }

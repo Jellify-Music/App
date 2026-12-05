@@ -19,6 +19,7 @@ const pan = usePanGesture({
 - `useSimultaneousGestures(a, b)`: all may activate.
 - `useExclusiveGestures(a, b, c)`: competing, plus a single tap waits 300 ms (Android's double-tap timeout; RNGH uses 500 ms) for a higher-priority multi-tap. It is not `requireToFail` for other gesture types.
 - Compositions nest, e.g. `useExclusiveGestures(useSimultaneousGestures(a, b), doubleTap, tap)`.
+- `ReorderableList` (`src/components/Global/components/Lists/reorderable-list.tsx`) is the drax replacement: one long-press recognizer (250 ms) on the list container that only begins over a `ReorderHandle`, so the drag survives the row being recycled while auto-scrolling. `useLongPressGesture`'s `shouldBegin(e)` receives the touch location for that.
 - `useDragReorder({ index, count, itemHeight, hoverStyle, onReorder })`: a pan for a drag handle. It applies the `hoverStyle` you pass (e.g. `itemDraxViewProps.hoverStyle`) on activation and reports `onReorder(from, to)`; apply it with `List.moveItem`.
 
 ## Platform gaps (need `upstream:nitro-ui`)

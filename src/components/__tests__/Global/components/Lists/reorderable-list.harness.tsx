@@ -1,0 +1,121 @@
+import { describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
+import { GestureRecognizerState, Text, View, type ViewRef } from 'nitro-ui-renderer'
+import ReorderableList, {
+	ReorderHandle,
+	type ReorderEvent,
+} from '../../../../Global/components/Lists/reorderable-list'
+import {
+	recognizerOf,
+	recordPresses,
+	stopRecordingPresses,
+} from '../../../../../__tests__/support/press'
+
+const ROW = 50
+const HANDLE = 40
+
+const rows = Array.from({ length: 12 }, (_, index) => ({ Id: `row-${index}` }))
+
+const frames = new Map<string, ViewRef>()
+
+function Row({ id }: { id: string }) {
+	return (
+		<View
+			ref={(view) => {
+				if (view) frames.set(id, view)
+			}}
+			layout={{ height: ROW, flexDirection: 'row', alignItems: 'center' }}>
+			<ReorderHandle layout={{ width: HANDLE, height: ROW }} />
+			<Text>{id}</Text>
+		</View>
+	)
+}
+
+async function mount(onReorder: (event: ReorderEvent<(typeof rows)[number]>) => void) {
+	frames.clear()
+	recordPresses()
+	let box: ViewRef | null = null
+	await render(
+		<View
+			ref={(view) => {
+				box = view
+			}}
+			layout={{ width: 300, height: 400 }}>
+			<ReorderableList
+				data={rows}
+				keyExtractor={(item) => item.Id}
+				itemHeight={ROW}
+				renderItem={({ item }) => <Row id={item.Id} />}
+				onReorder={onReorder}
+			/>
+		</View>,
+	)
+	await waitFor(() => expect(frames.get('row-3')).toBeTruthy())
+	return box!
+}
+
+function touch(box: ViewRef, x: number, y: number) {
+	const recognizer = recognizerOf('')
+	let at = { x, y }
+	Object.defineProperty(recognizer, 'location', { value: () => at, configurable: true })
+	const send = (state: GestureRecognizerState) =>
+		recognizer.onLongPress?.({ state } as unknown as typeof recognizer, box)
+	return {
+		shouldBegin: () => recognizer.gestureRecognizerShouldBegin?.(recognizer, box),
+		begin: () => send(GestureRecognizerState.Began),
+		move: (nextY: number) => {
+			at = { x, y: nextY }
+			send(GestureRecognizerState.Changed)
+		},
+		end: () => send(GestureRecognizerState.Ended),
+	}
+}
+
+describe('ReorderableList', () => {
+	it('reports from and to after a long press on a handle and a drag over two rows', async () => {
+		const onReorder = fn((_: ReorderEvent<(typeof rows)[number]>) => {})
+		const box = await mount(onReorder)
+		const startY = 2 * ROW + ROW / 2
+		const drag = touch(box, HANDLE / 2, startY)
+		expect(drag.shouldBegin()).toBe(true)
+		drag.begin()
+		drag.move(startY + 20)
+		drag.move(startY + 2 * ROW)
+		drag.end()
+		await waitFor(() => expect(onReorder).toHaveBeenCalledTimes(1), { timeout: 3000 })
+		const event = onReorder.mock.calls[0]![0]
+		expect(event.fromIndex).toBe(2)
+		expect(event.toIndex).toBe(4)
+		expect(event.fromItem.Id).toBe('row-2')
+		expect(event.toItem.Id).toBe('row-3')
+		expect(event.data.map((row) => row.Id).slice(0, 6)).toEqual([
+			'row-0',
+			'row-1',
+			'row-3',
+			'row-4',
+			'row-2',
+			'row-5',
+		])
+		stopRecordingPresses()
+	})
+
+	it('does not begin a press that is not on a handle', async () => {
+		const onReorder = fn((_: ReorderEvent<(typeof rows)[number]>) => {})
+		const box = await mount(onReorder)
+		const drag = touch(box, HANDLE + 80, ROW + ROW / 2)
+		expect(drag.shouldBegin()).toBe(false)
+		stopRecordingPresses()
+	})
+
+	it('does not reorder when the drag ends where it started', async () => {
+		const onReorder = fn((_: ReorderEvent<(typeof rows)[number]>) => {})
+		const box = await mount(onReorder)
+		const startY = ROW + ROW / 2
+		const drag = touch(box, HANDLE / 2, startY)
+		drag.begin()
+		drag.move(startY + 3)
+		drag.end()
+		await new Promise((resolve) => setTimeout(resolve, 600))
+		expect(onReorder).not.toHaveBeenCalled()
+		stopRecordingPresses()
+	})
+})

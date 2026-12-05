@@ -118,3 +118,23 @@ describe('tap location', () => {
 		expect(o.onDeactivate.mock.calls[0]?.[0]).toMatchObject({ x: 3, y: 7 })
 	})
 })
+
+describe('long press shouldBegin', () => {
+	test('is asked with the touch location and can veto the press', () => {
+		const shouldBegin = mock((e: { x: number }) => e.x < 10)
+		const m = createLongPressMachine(() => ({ shouldBegin }))
+		const at = (x: number) => ({
+			translationX: 0,
+			translationY: 0,
+			velocityX: 0,
+			velocityY: 0,
+			x,
+			y: 0,
+		})
+		expect(m.shouldBegin(at(5))).toBe(true)
+		expect(m.shouldBegin(at(20))).toBe(false)
+		expect(shouldBegin).toHaveBeenCalledTimes(2)
+		expect(createLongPressMachine(() => ({ enabled: false })).shouldBegin(at(5))).toBe(false)
+		expect(createLongPressMachine(() => ({})).shouldBegin()).toBe(true)
+	})
+})

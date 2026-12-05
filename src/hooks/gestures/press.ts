@@ -25,6 +25,8 @@ export type TapOptions = {
 
 export type LongPressOptions = {
 	enabled?: boolean
+	/** Called when the press duration is reached with the touch location; returning false fails the press. */
+	shouldBegin?: (e: GestureEvent) => boolean
 	minDuration?: number
 	maxDistance?: number
 	onBegin?: (e: GestureEvent) => void
@@ -120,7 +122,12 @@ export const createLongPressMachine = (getOptions: () => LongPressOptions) => {
 
 	return {
 		leaf,
-		shouldBegin: () => getOptions().enabled !== false,
+		shouldBegin: (e?: GestureEvent) => {
+			const options = getOptions()
+			return (
+				options.enabled !== false && (e === undefined || options.shouldBegin?.(e) !== false)
+			)
+		},
 		handle(phase: PressPhase, target?: ViewSpec, location?: Point) {
 			view = target ?? view
 			point = location ?? point
@@ -185,7 +192,8 @@ export const useLongPressGesture = (options: LongPressOptions): Gesture => {
 		recognizer.minimumPressDuration =
 			(options.minDuration ?? DEFAULT_LONG_PRESS_MIN_DURATION) / 1000
 		if (options.maxDistance !== undefined) recognizer.allowableMovement = options.maxDistance
-		recognizer.gestureRecognizerShouldBegin = () => machine.shouldBegin()
+		recognizer.gestureRecognizerShouldBegin = (_, view) =>
+			machine.shouldBegin({ ...ZERO, ...recognizer.location(view), view })
 		recognizer.onLongPress = (r, view) => {
 			const phase = phaseOf(r.state)
 			if (phase) machine.handle(phase, view, recognizer.location(view))

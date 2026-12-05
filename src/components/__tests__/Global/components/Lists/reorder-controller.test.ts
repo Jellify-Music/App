@@ -1,0 +1,352 @@
+import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import {
+	ReorderController,
+	type ReorderHost,
+	type ReorderTimers,
+	type ReorderView,
+} from '../../../../Global/components/Lists/reorder-controller'
+
+type Frame = { x: number; y: number; width: number; height: number }
+
+function fakeView(frame: Frame) {
+	const state = {
+		frame,
+		ty: 0,
+		scale: 1,
+		opacity: 1,
+		animated: [] as string[],
+	}
+	const animator = (kind: string, changes: () => void) => {
+		state.animated.push(kind)
+		changes()
+		return { startAnimation: () => {} }
+	}
+	const view = {
+		get opacity() {
+			return state.opacity
+		},
+		set opacity(value: number) {
+			state.opacity = value
+		},
+		translation: { x: 0, y: 0, z: 0 },
+		setTranslation: (_x: number, y: number) => {
+			state.ty = y
+		},
+		setScale: (x: number) => {
+			state.scale = x
+		},
+		getFrameInWindow: () => state.frame,
+		animate: (_d: number, _c: number, changes: () => void) => animator('timing', changes),
+		animateSpring: (_d: number, _r: number, changes: () => void) => animator('spring', changes),
+	}
+	return { view: view as unknown as ReorderView, state }
+}
+
+class ManualTimers {
+	now = 0
+	private id = 0
+	private tasks = new Map<number, { at: number; fn: () => void; every?: number }>()
+	api = {
+		setTimeout: (fn: () => void, ms = 0) => {
+			this.tasks.set(++this.id, { at: this.now + ms, fn })
+			return this.id
+		},
+		setInterval: (fn: () => void, ms: number) => {
+			this.tasks.set(++this.id, { at: this.now + ms, fn, every: ms })
+			return this.id
+		},
+		clearTimeout: (id: number) => void this.tasks.delete(id),
+		clearInterval: (id: number) => void this.tasks.delete(id),
+	} as unknown as ReorderTimers
+
+	advance(ms: number) {
+		const end = this.now + ms
+		for (;;) {
+			const next = [...this.tasks]
+				.filter(([, t]) => t.at <= end)
+				.sort((a, b) => a[1].at - b[1].at)[0]
+			if (!next) break
+			const [id, task] = next
+			this.now = task.at
+			if (task.every) task.at += task.every
+			else this.tasks.delete(id)
+			task.fn()
+		}
+		this.now = end
+	}
+}
+
+const ROW = 50
+const CONTAINER_TOP = 100
+const items = ['a', 'b', 'c', 'd', 'e', 'f']
+
+function setup(count = items.length, opts: { reducedMotion?: boolean } = {}) {
+	const timers = new ManualTimers()
+	const data = items.slice(0, count)
+	const host = {
+		data: () => data,
+		itemHeight: () => ROW,
+		hoverStyle: () => ({ opacity: 0.9, scale: 1.05 }),
+		reducedMotion: () => opts.reducedMotion ?? false,
+		showHover: mock((_: number | null) => {}),
+		scrollToOffset: mock((_: number) => {}),
+		onReorder: mock((_: unknown) => {}),
+		onDragStart: mock((_: unknown) => {}),
+		onDragEnd: mock((_: unknown) => {}),
+	}
+	const controller = new ReorderController<string>(timers.api)
+	controller.setHost(host as ReorderHost<string>)
+	const container = fakeView({ x: 0, y: CONTAINER_TOP, width: 300, height: 300 })
+	controller.setContainer(container.view)
+	const rows = data.map((_, i) => {
+		const row = fakeView({ x: 0, y: CONTAINER_TOP + i * ROW, width: 300, height: ROW })
+		controller.registerRow(i, row.view)
+		return row
+	})
+	const hover = fakeView({ x: 0, y: 0, width: 300, height: ROW })
+	return { controller, host, rows, hover, timers, container }
+}
+
+const middleOf = (row: number) => row * ROW + ROW / 2
+
+describe('ReorderController drag', () => {
+	let ctx: ReturnType<typeof setup>
+	beforeEach(() => {
+		ctx = setup()
+	})
+
+	test('begin lifts the row into the hover copy under the finger', () => {
+		const { controller, host, rows, hover } = ctx
+		expect(controller.begin(2, middleOf(2))).toBe(true)
+		expect(host.showHover).toHaveBeenCalledWith(2)
+		expect(host.onDragStart).toHaveBeenCalledWith({ index: 2, item: 'c' })
+		controller.setHoverView(hover.view)
+		expect(rows[2]?.state.opacity).toBe(0)
+		expect(hover.state.ty).toBe(2 * ROW)
+		expect(hover.state.scale).toBe(1.05)
+		expect(hover.state.opacity).toBe(0.9)
+		controller.update(middleOf(2) + 20)
+		expect(hover.state.ty).toBe(2 * ROW + 20)
+	})
+
+	test('ignores moves under the jitter threshold', () => {
+		const { controller, rows, hover } = ctx
+		controller.begin(2, middleOf(2))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(2) + 4)
+		expect(rows.every((r) => r.state.ty === 0)).toBe(true)
+		controller.update(middleOf(2) + 30)
+		expect(rows[3]?.state.ty).toBe(-ROW)
+	})
+
+	test('shifts rows with a spring as the hover passes them', () => {
+		const { controller, rows, hover } = ctx
+		controller.begin(1, middleOf(1))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(1) + 2 * ROW)
+		expect(rows.map((r) => r.state.ty)).toEqual([0, 0, -ROW, -ROW, 0, 0])
+		expect(rows[2]?.state.animated).toEqual(['spring'])
+		controller.update(middleOf(1) - ROW)
+		expect(rows.map((r) => r.state.ty)).toEqual(
+			[0, 0, 0, 0, 0, 0].map((_, i) => (i === 0 ? ROW : 0)),
+		)
+	})
+
+	test('reduced motion moves rows without animating', () => {
+		const reduced = setup(6, { reducedMotion: true })
+		reduced.controller.begin(1, middleOf(1))
+		reduced.controller.update(middleOf(1) + ROW)
+		expect(reduced.rows[2]?.state.ty).toBe(-ROW)
+		expect(reduced.rows[2]?.state.animated).toEqual([])
+	})
+
+	test('drop snaps the hover to the slot, then reports from and to', () => {
+		const { controller, host, hover, timers } = ctx
+		controller.begin(1, middleOf(1))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(1) + 2 * ROW)
+		controller.end(false)
+		expect(host.onDragEnd).toHaveBeenCalledWith({
+			index: 1,
+			item: 'b',
+			toIndex: 3,
+			cancelled: false,
+		})
+		timers.advance(99)
+		expect(hover.state.animated).toEqual([])
+		timers.advance(1)
+		expect(hover.state.animated).toEqual(['timing'])
+		expect(hover.state.ty).toBe(3 * ROW)
+		expect(host.onReorder).not.toHaveBeenCalled()
+		timers.advance(250)
+		expect(host.onReorder).toHaveBeenCalledWith({
+			data: ['a', 'c', 'd', 'b', 'e', 'f'],
+			fromIndex: 1,
+			toIndex: 3,
+			fromItem: 'b',
+			toItem: 'c',
+		})
+	})
+
+	test('a drop on the same slot snaps back and reports nothing', () => {
+		const { controller, host, rows, hover, timers } = ctx
+		controller.begin(2, middleOf(2))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(2) + ROW)
+		controller.update(middleOf(2) + 5)
+		controller.end(false)
+		timers.advance(350)
+		expect(hover.state.ty).toBe(2 * ROW)
+		expect(host.onReorder).not.toHaveBeenCalled()
+		expect(host.showHover).toHaveBeenLastCalledWith(null)
+		expect(rows.every((r) => r.state.opacity === 1 && r.state.ty === 0)).toBe(true)
+	})
+
+	test('a cancelled drag still reorders like drax', () => {
+		const { controller, host, hover, timers } = ctx
+		controller.begin(0, middleOf(0))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(0) + ROW)
+		controller.end(true)
+		timers.advance(350)
+		expect(host.onDragEnd).toHaveBeenCalledWith({
+			index: 0,
+			item: 'a',
+			toIndex: 1,
+			cancelled: true,
+		})
+		expect(host.onReorder).toHaveBeenCalledTimes(1)
+	})
+
+	test('rows that appear mid-drag get their shift, and fresh rows after the drop stay put', () => {
+		const { controller, hover, timers } = ctx
+		controller.begin(1, middleOf(1))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(1) + 2 * ROW)
+		const late = fakeView({ x: 0, y: 0, width: 300, height: ROW })
+		controller.registerRow(3, late.view)
+		expect(late.state.ty).toBe(-ROW)
+		const dragged = fakeView({ x: 0, y: 0, width: 300, height: ROW })
+		controller.registerRow(1, dragged.view)
+		expect(dragged.state.opacity).toBe(0)
+		controller.end(false)
+		timers.advance(350)
+		const moved = fakeView({ x: 0, y: 0, width: 300, height: ROW })
+		moved.state.ty = -ROW
+		moved.state.opacity = 0
+		controller.registerRow(3, moved.view)
+		expect(moved.state.ty).toBe(0)
+		expect(moved.state.opacity).toBe(1)
+	})
+
+	test('keeps the hover until the data changes, then settles', () => {
+		const { controller, host, rows, hover, timers } = ctx
+		controller.begin(1, middleOf(1))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(1) + ROW)
+		controller.end(false)
+		timers.advance(350)
+		expect(host.showHover).not.toHaveBeenLastCalledWith(null)
+		controller.dataChanged()
+		timers.advance(32)
+		expect(host.showHover).toHaveBeenLastCalledWith(null)
+		expect(rows.every((r) => r.state.opacity === 1 && r.state.ty === 0)).toBe(true)
+	})
+
+	test('settles after a second when the data never changes', () => {
+		const { controller, host, hover, timers } = ctx
+		controller.begin(1, middleOf(1))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(1) + ROW)
+		controller.end(false)
+		timers.advance(350 + 999)
+		expect(host.showHover).not.toHaveBeenLastCalledWith(null)
+		timers.advance(1)
+		expect(host.showHover).toHaveBeenLastCalledWith(null)
+	})
+
+	test('a data change during the drag abandons it', () => {
+		const { controller, host, rows, hover } = ctx
+		controller.begin(1, middleOf(1))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(1) + ROW)
+		controller.dataChanged()
+		expect(host.showHover).toHaveBeenLastCalledWith(null)
+		expect(controller.dragging).toBe(false)
+		expect(rows.every((r) => r.state.opacity === 1 && r.state.ty === 0)).toBe(true)
+		controller.end(false)
+		expect(host.onReorder).not.toHaveBeenCalled()
+	})
+})
+
+describe('ReorderController auto-scroll', () => {
+	const scrollEvent = (offset: number) => ({ offset, contentLength: 1200, viewportLength: 300 })
+
+	test('scrolls 20% of the viewport every 250 ms near the bottom and stops when the finger leaves', () => {
+		const { controller, host, hover, timers } = setup()
+		controller.onScroll(scrollEvent(0))
+		controller.begin(2, middleOf(2))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(2) + 160)
+		expect(host.scrollToOffset).toHaveBeenCalledTimes(1)
+		expect(host.scrollToOffset).toHaveBeenLastCalledWith(60)
+		controller.onScroll(scrollEvent(60))
+		timers.advance(250)
+		expect(host.scrollToOffset).toHaveBeenLastCalledWith(120)
+		controller.onScroll(scrollEvent(120))
+		controller.update(middleOf(2))
+		timers.advance(500)
+		expect(host.scrollToOffset).toHaveBeenCalledTimes(2)
+	})
+
+	test('scrolls back near the top and not past the start', () => {
+		const { controller, host, hover, timers } = setup()
+		controller.onScroll(scrollEvent(100))
+		controller.begin(2, middleOf(2))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(2) - 110)
+		expect(host.scrollToOffset).toHaveBeenLastCalledWith(40)
+		controller.onScroll(scrollEvent(40))
+		timers.advance(250)
+		expect(host.scrollToOffset).toHaveBeenLastCalledWith(0)
+		controller.onScroll(scrollEvent(0))
+		timers.advance(250)
+		expect(host.scrollToOffset).toHaveBeenCalledTimes(2)
+	})
+
+	test('the slot follows the scroll offset while the finger is still', () => {
+		const { controller, rows, hover } = setup()
+		controller.onScroll(scrollEvent(0))
+		controller.begin(0, middleOf(0))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(0) + 100)
+		expect(rows.map((r) => r.state.ty)).toEqual([0, -ROW, -ROW, 0, 0, 0])
+		controller.onScroll(scrollEvent(100))
+		expect(rows.map((r) => r.state.ty)).toEqual([0, -ROW, -ROW, -ROW, -ROW, 0])
+	})
+
+	test('stops scrolling on drop', () => {
+		const { controller, host, hover, timers } = setup()
+		controller.onScroll(scrollEvent(0))
+		controller.begin(2, middleOf(2))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(2) + 160)
+		controller.end(false)
+		timers.advance(1000)
+		expect(host.scrollToOffset).toHaveBeenCalledTimes(1)
+	})
+})
+
+describe('ReorderController handles', () => {
+	test('finds the row whose handle is under the touch, including hit slop', () => {
+		const { controller } = setup()
+		const handle = fakeView({ x: 10, y: CONTAINER_TOP + 2 * ROW + 10, width: 20, height: 30 })
+		controller.registerHandle(2, handle.view, 5)
+		expect(controller.handleAt(20, 2 * ROW + 20)).toBe(2)
+		expect(controller.handleAt(6, 2 * ROW + 20)).toBe(2)
+		expect(controller.handleAt(4, 2 * ROW + 20)).toBeUndefined()
+		expect(controller.handleAt(20, 3 * ROW + 20)).toBeUndefined()
+		controller.registerHandle(2, null)
+		expect(controller.handleAt(20, 2 * ROW + 20)).toBeUndefined()
+	})
+})
