@@ -1,0 +1,114 @@
+import { afterAll, beforeAll, describe, expect, it } from 'nitro-ui-harness'
+import { PlayerQueue, TrackPlayer } from 'nitro-ui-player'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication-api'
+import AXIOS_INSTANCE from '../../../configs/networking/axios.config'
+import { JellyfinInfo } from '../../../api/info'
+import useJellifyStore from '../../../stores/auth'
+import { storage } from '../../../constants/storage'
+import { usePlayerQueueStore } from '../../../stores/player/queue'
+import { loadNewQueue } from '../../queuing'
+import resetQueue from '../../queuing/reset'
+import { AA_PLAYLIST_NAME_PREFIX } from '../../../services/auto/android-auto'
+
+const ADDRESS = 'jellyfin.jellify.app'
+const SERVER = `https://${ADDRESS}`
+
+describe('loadNewQueue against jellyfin.jellify.app', () => {
+	const previous = storage.getString('jellify-context-storage')
+	const initialQueue = usePlayerQueueStore.getState()
+	let tracks: BaseItemDto[] = []
+	let accessToken = ''
+	const created: string[] = []
+
+	beforeAll(async () => {
+		const api = JellyfinInfo.createApi(SERVER, undefined, AXIOS_INSTANCE)
+		const { data } = await getAuthenticationApi(api).authenticateUserByName({
+			authenticateUserByName: { Username: 'jerry', Pw: '' },
+		})
+		accessToken = data.AccessToken!
+		useJellifyStore.setState({
+			server: { url: SERVER, address: ADDRESS },
+			user: { id: data.User!.Id!, name: 'jerry', accessToken },
+			library: undefined,
+		})
+		const response = await fetch(
+			`${SERVER}/Items?userId=${data.User!.Id}&IncludeItemTypes=Audio&Recursive=true&Limit=6`,
+			{ headers: { Authorization: `MediaBrowser Token="${accessToken}"` } },
+		)
+		tracks = ((await response.json()) as { Items: BaseItemDto[] }).Items
+	})
+
+	afterAll(async () => {
+		await TrackPlayer.pause()
+		for (const id of created) await PlayerQueue.deletePlaylist(id).catch(() => undefined)
+		const current = PlayerQueue.getCurrentPlaylistId()
+		if (current) await PlayerQueue.deletePlaylist(current).catch(() => undefined)
+		if (previous === undefined) storage.remove('jellify-context-storage')
+		else storage.set('jellify-context-storage', previous)
+		useJellifyStore.setState({ server: undefined, user: undefined, library: undefined })
+		await useJellifyStore.persist.rehydrate()
+		usePlayerQueueStore.setState(initialQueue, true)
+	})
+
+	it('loads the whole list, starts at the requested index and sends auth headers', async () => {
+		expect(tracks.length).toBeGreaterThan(2)
+		await loadNewQueue({
+			track: tracks[2],
+			index: 2,
+			tracklist: tracks,
+			queue: 'Library',
+			startPlayback: false,
+		})
+
+		const playlistId = PlayerQueue.getCurrentPlaylistId()
+		expect(playlistId).not.toBeNull()
+		const playlist = PlayerQueue.getPlaylist(playlistId!)!
+		expect(playlist.tracks.map((t) => t.id)).toEqual(tracks.map((t) => t.Id!))
+
+		const state = usePlayerQueueStore.getState()
+		expect(state.queue.map((t) => t.id)).toEqual(tracks.map((t) => t.Id!))
+		expect(state.currentIndex).toBe(2)
+		expect(state.queueRef).toBe('Library')
+		expect(state.shuffled).toBe(false)
+		expect(state.unShuffledQueue).toHaveLength(tracks.length)
+		expect(
+			(state.queue[2].extraPayload as { headers?: { AUTHORIZATION: string } }).headers,
+		).toEqual({ AUTHORIZATION: accessToken })
+	})
+
+	it('replaces the previous playlists but keeps Android Auto folders', async () => {
+		const aa = await PlayerQueue.createPlaylist(`${AA_PLAYLIST_NAME_PREFIX}Harness`)
+		const other = await PlayerQueue.createPlaylist('harness-other')
+		created.push(aa, other)
+
+		await loadNewQueue({ track: tracks[0], tracklist: tracks, queue: 'Library' })
+
+		const names = PlayerQueue.getAllPlaylists().map((p) => p.id)
+		expect(names).toContain(aa)
+		expect(names).not.toContain(other)
+		expect(PlayerQueue.getCurrentPlaylistId()).not.toBe(aa)
+	})
+
+	it('keeps the starting track first when shuffled and resets on demand', async () => {
+		await loadNewQueue({
+			track: tracks[3],
+			index: 3,
+			tracklist: tracks,
+			queue: 'Library',
+			shuffled: true,
+		})
+		const state = usePlayerQueueStore.getState()
+		expect(state.shuffled).toBe(true)
+		expect(state.queue[state.currentIndex!].id).toBe(tracks[3].Id!)
+		expect(state.unShuffledQueue.map((t) => t.id)).toEqual(tracks.map((t) => t.Id!))
+
+		resetQueue()
+
+		const reset = usePlayerQueueStore.getState()
+		expect(reset.queue).toEqual([])
+		expect(reset.currentIndex).toBeUndefined()
+		expect(reset.queueRef).toBe('Recently Played')
+		expect(PlayerQueue.getCurrentPlaylistId()).not.toBeNull()
+	})
+})
