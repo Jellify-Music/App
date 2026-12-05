@@ -1,5 +1,6 @@
 import { createMaterialTopTabNavigator } from '../../screens/static'
 import placeholderScreen from '../../screens/placeholder'
+import LibraryTabBar from './tab-bar'
 import i18n from '../../i18n'
 
 const PlaylistsTab = placeholderScreen('PlaylistsTab')
@@ -8,6 +9,7 @@ const ArtistsTab = placeholderScreen('ArtistsTab')
 const AlbumsTab = placeholderScreen('AlbumsTab')
 
 const LibraryTabs = createMaterialTopTabNavigator({
+	tabBar: (props) => <LibraryTabBar {...props} />,
 	screenOptions: ({ theme }) => ({
 		swipeEnabled: false, // Disable tab swiped to prevent conflicts with SwipeableRow gestures
 		tabBarIndicatorStyle: {

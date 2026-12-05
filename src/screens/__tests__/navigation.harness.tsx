@@ -41,7 +41,7 @@ describe('root navigation', () => {
 			'SettingsTab',
 		])
 		const roots = {
-			LibraryTab: 'LibraryScreen',
+			LibraryTab: 'Artists',
 			SearchTab: 'SearchScreen',
 			DiscoverTab: 'Discover',
 			SettingsTab: 'Settings',

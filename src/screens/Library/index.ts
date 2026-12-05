@@ -4,6 +4,7 @@ import { bottomSheetOptions, modalOptions } from '../../utils/navigating/form-sh
 import placeholderScreen from '../placeholder'
 import { BaseStackScreens } from '../base-stack'
 import { stackScreenOptions } from '../navigation'
+import LibraryTabs from '../../components/Library/component'
 import i18n from '../../i18n'
 
 const AddPlaylist = placeholderScreen('AddPlaylist')
@@ -12,7 +13,6 @@ const SortOptionsSheet = placeholderScreen('SortOptions')
 const YearSelectionScreen = placeholderScreen('YearSelection')
 const GenreSelectionScreen = placeholderScreen('GenreSelection')
 const DeletePlaylist = placeholderScreen('DeletePlaylist')
-const LibraryTabs = placeholderScreen('LibraryScreen')
 const GeneratePlaylistScreen = placeholderScreen('GeneratePlaylist')
 
 const LibraryStack = createNativeStackNavigator<LibraryStackParamList>({
