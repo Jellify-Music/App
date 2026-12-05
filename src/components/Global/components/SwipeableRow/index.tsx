@@ -195,7 +195,7 @@ export default function SwipeableRow({
 
 	return (
 		<View
-			layout={{ position: 'relative', overflow: 'hidden', flex: 1 }}
+			layout={{ position: 'relative', overflow: 'hidden' }}
 			gestureRecognizers={panRecognizers}>
 			{leftAction && !leftActions && (
 				<View ref={leftSingleRef} layout={FILL} isUserInteractionEnabled={false}>
