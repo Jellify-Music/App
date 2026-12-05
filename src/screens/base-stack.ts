@@ -1,10 +1,10 @@
 import type { RouteProp } from '@react-navigation/core'
 import type { BaseStackParamList } from './types'
 import placeholderScreen from './placeholder'
+import AlbumScreen from './Album'
 import i18n from '../i18n'
 import TracksScreen from './Tracks'
 
-const AlbumScreen = placeholderScreen('Album')
 const ArtistScreen = placeholderScreen('Artist')
 const PlaylistScreen = placeholderScreen('Playlist')
 const InstantMixScreen = placeholderScreen('InstantMix')
