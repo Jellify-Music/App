@@ -33,6 +33,7 @@
 		"app-hapticpresets": "workspace:*",
 		"app-imagecache": "workspace:*",
 		"app-memorywarning": "workspace:*",
+		"app-modal": "workspace:*",
 		"app-netinfo": "workspace:*",
 		"app-ota": "workspace:*",
 		"app-reducedmotion": "workspace:*",

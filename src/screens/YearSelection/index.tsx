@@ -1,12 +1,12 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { useNavigation } from '@react-navigation/core'
 import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { Modal } from 'app-modal'
 import { useTranslation } from 'react-i18next'
 import Button from '../../components/Global/utils/button'
 import Icon from '../../components/Global/components/icon'
 import JText from '../../components/Global/components/text'
 import Spinner from '../../components/Global/components/spinner'
-import { useAnimatedValue, useBoundRef, applyOpacity } from '../../components/Global/utils/Animated'
 import { usePressable } from '../../theme/pressable'
 import { bodyLineHeights, radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
 import useLibraryStore from '../../stores/library'
@@ -20,7 +20,6 @@ const ANY = 'any'
 type Picking = 'min' | 'max' | null
 
 const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const
-const FADE_MS = 300
 const PICKER_MAX_HEIGHT = 330
 const BUTTON_LAYOUT = { paddingHorizontal: spaceTokens['3-5'] } as const
 
@@ -77,7 +76,7 @@ function YearField({ value, onPress }: { value: string; onPress: () => void }) {
 	)
 }
 
-type PickerOverlayProps = {
+type PickerSheetProps = {
 	title: string
 	options: number[]
 	currentValue: number | typeof ANY
@@ -86,25 +85,18 @@ type PickerOverlayProps = {
 	onClose: () => void
 }
 
-// Switches to Modules/Modal once it lands: #294
-function PickerOverlay({
+function PickerSheet({
 	title,
 	options,
 	currentValue,
 	anyLabel,
 	onSelect,
 	onClose,
-}: PickerOverlayProps) {
-	const opacity = useAnimatedValue(0)
-	const ref = useBoundRef(opacity, applyOpacity)
+}: PickerSheetProps) {
 	const dismiss = usePressable({ onPress: onClose })
 
-	useEffect(() => {
-		opacity.timing(1, { duration: FADE_MS })
-	}, [opacity])
-
 	return (
-		<View ref={ref} layout={{ ...FILL, justifyContent: 'flex-end' }}>
+		<View layout={{ flex: 1, justifyContent: 'flex-end' }}>
 			<View layout={FILL} style={{ background: 0x00000080 }} gestureRecognizers={dismiss} />
 			<View layout={{ justifyContent: 'flex-end' }}>
 				<View
@@ -157,12 +149,6 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 	const [minYear, setMinYear] = useState<number | typeof ANY>(storeFilters.yearMin ?? ANY)
 	const [maxYear, setMaxYear] = useState<number | typeof ANY>(storeFilters.yearMax ?? ANY)
 	const [picking, setPicking] = useState<Picking>(null)
-
-	useEffect(() => {
-		if (picking === null) return
-		libraryStackNavigation.setOptions({ onAndroidBackPress: () => setPicking(null) })
-		return () => libraryStackNavigation.setOptions({ onAndroidBackPress: undefined })
-	}, [picking, libraryStackNavigation])
 
 	const minYearOptions = (() => {
 		if (availableYears.length === 0) return []
@@ -352,8 +338,12 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 				</>
 			)}
 
-			{picking !== null && (
-				<PickerOverlay
+			<Modal
+				visible={picking !== null}
+				transparent
+				animationType='fade'
+				onRequestClose={() => setPicking(null)}>
+				<PickerSheet
 					title={picking === 'min' ? t('years.selectMin') : t('years.selectMax')}
 					options={pickerOptions}
 					currentValue={currentValue}
@@ -361,7 +351,7 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 					onSelect={onSelectOption}
 					onClose={() => setPicking(null)}
 				/>
-			)}
+			</Modal>
 		</View>
 	)
 }
