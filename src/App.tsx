@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useSafeAreaInsets } from 'nitro-ui-renderer'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { queryClient } from './api/client'
 import ErrorBoundary from './components/ErrorBoundary'
 import { ToastHost } from './components/Toast'
 import JellifyToastConfig from './configs/styling/toast'
+import QueryPersistenceConfig from './configs/querying/persistence.config'
 import Root from './screens'
 import { WindowSafeAreaProvider } from './providers/WindowSafeArea'
 import { setThemeSettingsSource, ThemeProvider, useTheme } from './theme'
@@ -26,14 +27,16 @@ export function App() {
 
 	return (
 		<ErrorBoundary reloader={reloader} onRetry={handleRetry}>
-			<QueryClientProvider client={queryClient}>
+			<PersistQueryClientProvider
+				client={queryClient}
+				persistOptions={QueryPersistenceConfig}>
 				<ThemeProvider>
 					<WindowSafeAreaProvider>
 						<Root />
 					</WindowSafeAreaProvider>
 					<Toasts />
 				</ThemeProvider>
-			</QueryClientProvider>
+			</PersistQueryClientProvider>
 		</ErrorBoundary>
 	)
 }
