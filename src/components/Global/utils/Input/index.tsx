@@ -30,11 +30,17 @@ export default function Input(props: InputProps): React.JSX.Element {
 		testID,
 		title,
 		flex,
+		style,
+		autoFocus,
 		ref,
 		...inputProps
 	} = props
 
 	const input = useRef<TextInputRef | null>(null)
+
+	useEffect(() => {
+		if (autoFocus) input.current?.focus()
+	}, [])
 
 	const attach = (node: TextInputRef | null) => {
 		input.current = node
@@ -101,7 +107,7 @@ export default function Input(props: InputProps): React.JSX.Element {
 					onTextChanged={onChangeText ? (change) => onChangeText(change.text) : undefined}
 					testID={testID}
 					clearButtonMode={resolvedClearButtonMode}
-					color={theme.color}
+					color={style?.color ?? theme.color}
 					fontSize={16}
 					font={getFigtreeFont('4')}
 					layout={{
@@ -114,7 +120,7 @@ export default function Input(props: InputProps): React.JSX.Element {
 						paddingVertical: spaceTokens['2'],
 					}}
 					style={{
-						background: theme.background,
+						background: style?.backgroundColor ?? theme.background,
 						borderColor: theme.borderColor,
 						cornerRadius: radiusTokens['2'],
 					}}

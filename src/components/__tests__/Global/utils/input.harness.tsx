@@ -61,6 +61,26 @@ describe('Input', () => {
 		expect(input!.returnKeyType).toBe('done')
 	})
 
+	it('passes the autofill configuration to the native input', async () => {
+		let input: TextInputRef | null = null
+		await render(
+			<ThemeProvider>
+				<Input
+					autoComplete='username'
+					textContentType='username'
+					importantForAutofill='yes'
+					ref={(node) => {
+						input = node
+					}}
+				/>
+			</ThemeProvider>,
+		)
+		await waitFor(() => expect(input).not.toBeNull())
+		expect(input!.autoComplete).toBe('username')
+		expect(input!.textContentType).toBe('username')
+		expect(input!.importantForAutofill).toBe('yes')
+	})
+
 	it('defaults the iOS clear button to always, and to never beside an appendElement', async () => {
 		let plain: TextInputRef | null = null
 		let appended: TextInputRef | null = null

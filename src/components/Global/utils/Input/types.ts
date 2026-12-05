@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react'
-import type { TextInputProps, TextInputRef } from 'nitro-ui-renderer'
+import type { ColorValue, TextInputProps, TextInputRef } from 'nitro-ui-renderer'
 
 /**
  * Props for the custom Input component.
@@ -13,6 +13,9 @@ export type InputProps = Pick<
 	| 'returnKeyType'
 	| 'clearButtonMode'
 	| 'onSubmitEditing'
+	| 'autoComplete'
+	| 'textContentType'
+	| 'importantForAutofill'
 > & {
 	/**
 	 * A ref to the underlying native text input.
@@ -37,6 +40,13 @@ export type InputProps = Pick<
 	onChangeText?: ((text: string) => void) | undefined
 
 	flex?: number | undefined
+
+	style?: { backgroundColor?: ColorValue | undefined; color?: ColorValue | undefined } | undefined
+
+	/**
+	 * Focuses the input when it mounts.
+	 */
+	autoFocus?: boolean | undefined
 
 	/**
 	 * The element displayed before the input field.
