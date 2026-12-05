@@ -25,7 +25,7 @@ import {
 } from '../../utils/Animated'
 import { usePressable } from '../../../../theme/pressable'
 import { backgroundColorClass } from '../../../../theme/classes'
-import { spaceTokens } from '../../../../theme/tokens'
+import { getTokenValue } from '../../../../theme/helpers'
 
 type SwipeableRowProps = {
 	children: React.ReactNode
@@ -205,7 +205,7 @@ export default function SwipeableRow({
 							flex: 1,
 							flexDirection: 'row',
 							alignItems: 'center',
-							paddingLeft: spaceTokens['3'],
+							paddingLeft: getTokenValue('3'),
 						}}>
 						<Icon name={leftAction.icon} color='background' size={ICON_SIZE} />
 					</View>
@@ -255,7 +255,7 @@ export default function SwipeableRow({
 							flexDirection: 'row',
 							alignItems: 'center',
 							justifyContent: 'flex-end',
-							paddingRight: spaceTokens['3'],
+							paddingRight: getTokenValue('3'),
 						}}>
 						<Icon name={rightAction.icon} color='background' size={ICON_SIZE} />
 					</View>
