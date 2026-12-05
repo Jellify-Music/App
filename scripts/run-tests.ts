@@ -1,6 +1,6 @@
 import { availableParallelism } from 'node:os'
 
-const pattern = new Bun.Glob('{src,Modules}/**/__tests__/**/*.test.{ts,tsx}')
+const pattern = new Bun.Glob('{src,Modules,parity}/**/__tests__/**/*.test.{ts,tsx}')
 const files: string[] = []
 for await (const file of pattern.scan('.')) files.push(file)
 files.sort()

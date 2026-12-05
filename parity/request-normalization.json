@@ -1,0 +1,15 @@
+{
+	"placeholders": [
+		"PlaySessionId",
+		"playSessionId",
+		"DeviceId",
+		"deviceId",
+		"StartTimeTicks",
+		"startTimeTicks",
+		"PositionTicks",
+		"positionTicks",
+		"_",
+		"api_key",
+		"ApiKey"
+	]
+}

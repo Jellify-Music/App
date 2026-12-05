@@ -1,0 +1,16 @@
+# Differences between upstream and the rewrite that are accepted. The report marks matching
+# entries as accepted instead of listing them as differences. Every entry needs a reason and
+# a link to the issue that tracks it.
+#
+# screenshots:
+#   - path: settings/settings_hub   # screenshot path after `screenshots/`, globs allowed
+#     platform: ios                 # optional: android or ios
+#     reason: Why the difference is accepted
+#     issue: https://github.com/Jellify-Music/Re-Jellify/issues/<n>
+# requests:
+#   - flow: home                    # optional: Maestro flow area
+#     request: GET /Items?*         # normalised request (see request-normalization.json), globs allowed
+#     reason: Why the difference is accepted
+#     issue: https://github.com/Jellify-Music/Re-Jellify/issues/<n>
+screenshots: []
+requests: []

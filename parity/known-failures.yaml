@@ -1,0 +1,21 @@
+# Steps that fail on upstream itself at the pinned SHA. A run that fails exactly here is reported
+# as a known upstream failure; the rewrite must fail the same step the same way.
+failures:
+    - flow: player
+      subflow: header-link.yaml
+      platform: android
+      step: 'Tap on id: library-albums-tab-button'
+      reason: Fails on upstream's own Maestro CI at 1a189101
+      run: https://github.com/Jellify-Music/App/actions/runs/47374771722
+    - flow: player
+      subflow: header-link.yaml
+      platform: ios
+      step: 'Assert that id: player-close-button is not visible'
+      reason: Fails on upstream's own Maestro CI at 1a189101
+      run: https://github.com/Jellify-Music/App/actions/runs/47374771722
+    - flow: player
+      subflow: header-link.yaml
+      platform: ios
+      step: 'Tap on id: miniplayer-test-id'
+      reason: header-link is flaky on iOS at 1a189101 and also fails one step earlier (parity runs 47456534094, 47458839485)
+      run: https://github.com/Jellify-Music/Re-Jellify/actions/runs/47458839485

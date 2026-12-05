@@ -57,6 +57,7 @@
 		"@eslint/js": "9.39.4",
 		"@types/bun": "^1.4.5",
 		"@types/lodash": "4.17.28",
+		"@types/pngjs": "6.0.5",
 		"@types/react": "19.3.0",
 		"@typescript-eslint/eslint-plugin": "8.71.2",
 		"@typescript-eslint/parser": "8.71.2",
@@ -68,6 +69,8 @@
 		"husky": "9.1.7",
 		"lint-staged": "17.6.2",
 		"nitro-ui-harness": "0.3.0",
+		"pixelmatch": "8.0.0",
+		"pngjs": "7.0.0",
 		"prettier": "3",
 		"typescript": "7.0.2"
 	},

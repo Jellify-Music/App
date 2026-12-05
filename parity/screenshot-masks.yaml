@@ -1,0 +1,8 @@
+# Regions excluded from the screenshot diff, for areas proven to change between two runs of
+# the same app. The status bar is frozen by the device setup and is not masked here.
+#
+# masks:
+#   - screenshot: home/home_initial_screen   # screenshot path after `screenshots/`, globs allowed
+#     rects: [[0, 0.1, 1, 0.05]]             # [x, y, width, height] as fractions of the image
+#     reason: Why this region changes between runs
+masks: []
