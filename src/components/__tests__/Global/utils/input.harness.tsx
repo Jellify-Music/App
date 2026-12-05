@@ -1,8 +1,55 @@
 import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import { useRef, useState } from 'react'
 import { Platform } from 'nitro-ui-core'
 import { View, type TextInputRef } from 'nitro-ui-renderer'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import Input from '../../../Global/utils/Input'
+import useControlledText from '../../../Global/utils/Input/use-controlled-text'
+
+function makeNative(initial: string) {
+	const native = {
+		text: initial,
+		writes: [] as string[],
+		setText: (text: string) => {
+			native.writes.push(text)
+			native.text = text
+		},
+	}
+	return native
+}
+
+function renderParent(
+	native: ReturnType<typeof makeNative>,
+	initial = '',
+	accept: (text: string) => string = (text) => text,
+) {
+	let current = initial
+	let typeNative: (text: string) => void = () => {}
+	let setValueState: (text: string) => void = () => {}
+	function Parent() {
+		const [value, setValue] = useState(initial)
+		const target = useRef(native)
+		const handle = useControlledText(value, target, (text) => {
+			current = accept(text)
+			setValue(current)
+		})
+		typeNative = (text) => {
+			native.text = text
+			handle(text)
+		}
+		setValueState = (text) => {
+			current = text
+			setValue(text)
+		}
+		return <View />
+	}
+	return {
+		element: <Parent />,
+		type: (text: string) => typeNative(text),
+		setValue: (text: string) => setValueState(text),
+		value: () => current,
+	}
+}
 
 describe('Input', () => {
 	// Android's TextInput crashes on launch when fontSize reaches it as a
@@ -37,6 +84,51 @@ describe('Input', () => {
 		await waitFor(() => expect(input!.text).toBe('first'))
 		await view.rerender(element('second'))
 		await waitFor(() => expect(input!.text).toBe('second'))
+	})
+
+	it('keeps fast native typing when several changes commit in one render', async () => {
+		const native = makeNative('')
+		const parent = renderParent(native)
+		await render(parent.element)
+		for (const text of ['a', '', 'a', 'ab', 'a', 'ab', 'abc']) parent.type(text)
+		await waitFor(() => expect(parent.value()).toBe('abc'))
+		expect(native.text).toBe('abc')
+		expect(native.writes).toEqual([])
+	})
+
+	it('still clears after repeated texts were committed together', async () => {
+		const native = makeNative('')
+		const parent = renderParent(native)
+		await render(parent.element)
+		for (const text of ['a', '', 'a']) parent.type(text)
+		await waitFor(() => expect(parent.value()).toBe('a'))
+		parent.setValue('')
+		await waitFor(() => expect(native.text).toBe(''))
+	})
+
+	it('resyncs native text when the parent rejects a change', async () => {
+		const native = makeNative('a')
+		const parent = renderParent(native, 'a', (text) => (text === 'ab' ? 'a' : text))
+		await render(parent.element)
+		parent.type('ab')
+		await waitFor(() => expect(native.text).toBe('a'))
+		expect(parent.value()).toBe('a')
+	})
+
+	it('still pushes programmatic value changes, such as clearing', async () => {
+		let input: TextInputRef | null = null
+		const capture = (node: TextInputRef | null) => {
+			input = node
+		}
+		const element = (value: string) => (
+			<ThemeProvider>
+				<Input value={value} onChangeText={() => {}} ref={capture} />
+			</ThemeProvider>
+		)
+		const view = await render(element('abc'))
+		await waitFor(() => expect(input!.text).toBe('abc'))
+		await view.rerender(element(''))
+		await waitFor(() => expect(input!.text).toBe(''))
 	})
 
 	it('passes the keyboard configuration to the native input', async () => {

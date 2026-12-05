@@ -147,3 +147,15 @@ App side: `NSBonjourServices` (`_googlecast._tcp`, `_CC1AD845._googlecast._tcp`)
 Remove: once nitro-ui-player links the Google Cast SDK itself, drop the patch and its `patchedDependencies` entry.
 
 Tracking issue: #304 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 (TextInput setText during IME composition)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Gap: `HybridTextInput.setText` defers the text while a composition is active (Android composing span, iOS marked text). When the composition ends the listeners first receive the old native text and the deferred text is applied silently afterwards, so a controlled input ends up with state and field out of sync (type "jerry" on Gboard, clear from JS, move focus: empty field, state "jerry").
+
+Fix: `setText` ends the composition and applies the text immediately, as React Native does (`ReactEditText.maybeSetText`, `RCTTextInputComponentView._setAttributedString`). Android `NativeTextInputView.replaceText` removes the composing spans, resets its composition bookkeeping and restarts the input method; iOS assigns the text, which ends marked text. `pendingText` and the deferred application in `didChange` are removed on both platforms.
+
+Remove: once NitroUI applies `setText` immediately during composition.
+
+Tracking issue: #341 (`upstream:nitro-ui`).

@@ -9,6 +9,7 @@ import { useTheme } from '../../../../theme/ThemeProvider'
 import Icon from '../../components/icon'
 import JText from '../../components/text'
 import type { InputProps } from './types'
+import useControlledText from './use-controlled-text'
 
 /**
  * On Android, `clearButtonMode` is iOS-only and produces no UI. We render a
@@ -48,10 +49,7 @@ export default function Input(props: InputProps): React.JSX.Element {
 		else if (ref) ref.current = node
 	}
 
-	useEffect(() => {
-		if (value !== undefined && input.current && input.current.text !== value)
-			input.current.setText(value)
-	}, [value])
+	const handleTextChanged = useControlledText(value, input, onChangeText)
 
 	const showAndroidClearButton =
 		Platform.OS === 'android' &&
@@ -104,7 +102,7 @@ export default function Input(props: InputProps): React.JSX.Element {
 					{...inputProps}
 					ref={attach}
 					defaultValue={value}
-					onTextChanged={onChangeText ? (change) => onChangeText(change.text) : undefined}
+					onTextChanged={(change) => handleTextChanged(change.text)}
 					testID={testID}
 					clearButtonMode={resolvedClearButtonMode}
 					color={style?.color ?? theme.color}

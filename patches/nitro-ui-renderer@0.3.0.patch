@@ -317,10 +317,17 @@ index 0000000..b014707
 +  let offset: CGFloat
 +}
 diff --git a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
-index edebe69..020d7c7 100644
+index edebe69..1a1dbf2 100644
 --- a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
 +++ b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
-@@ -19,6 +19,7 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+@@ -12,13 +12,13 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+   var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
+   let multiline: Bool
+ 
+-  private var pendingText: String?
+   private var compositionStartText: String?
+   private var beforeTextChange: (any Callback<TextInputEdit, String>)?
+   private var isApplyingText = false
    private var lastChange: TextInputChange
    private var listeners: [UUID: any Callback<TextInputChange, Void>] = [:]
    private var layoutListeners: [UUID: any Callback<(), Void>] = [:]
@@ -328,7 +335,7 @@ index edebe69..020d7c7 100644
    private var selectionListeners: [UUID: any Callback<TextInputChange, Void>] = [:]
  
    init(view: InputView, multiline: Bool) throws {
-@@ -33,6 +34,110 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+@@ -33,6 +33,110 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
        return self?.shouldChangeText(in: range, replacement: replacement) ?? true
      }
      view.observeChanges { [weak self] in self?.didChange() }
@@ -439,6 +446,37 @@ index edebe69..020d7c7 100644
    }
  
    var text: String {
+@@ -61,15 +165,7 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+   }
+ 
+   func setText(text: String) throws {
+-    if self.text == text {
+-      pendingText = nil
+-      return
+-    }
+-    if view.markedTextRange != nil {
+-      pendingText = text
+-      return
+-    }
+-    pendingText = nil
++    if self.text == text { return }
+     compositionStartText = nil
+     replaceText(text: text)
+     lastChange = Self.getChange(for: view)
+@@ -224,13 +320,6 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+     if change.text != previousChange.text {
+       invalidateLayout()
+     }
+-    if view.markedTextRange == nil, let pendingText {
+-      do {
+-        try setText(text: pendingText)
+-      } catch {
+-        UIErrorHandler.report(error)
+-      }
+-    }
+   }
+ 
+   private func emit(_ change: TextInputChange, to listeners: [UUID: any Callback<TextInputChange, Void>]) {
 diff --git a/Sources/NitroUIRenderer/Components/TextInput/MultilineTextInputView.swift b/Sources/NitroUIRenderer/Components/TextInput/MultilineTextInputView.swift
 index b71f9da..20d3b80 100644
 --- a/Sources/NitroUIRenderer/Components/TextInput/MultilineTextInputView.swift
@@ -1010,7 +1048,7 @@ index 85fd4be..0eef659 100644
        MotionEvent.ACTION_DOWN -> {
          if (event.eventTime - lastUp > ViewConfiguration.getDoubleTapTimeout()) taps = 0
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
-index 2fce484..a300aef 100644
+index 2fce484..92f6d13 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
 @@ -1,8 +1,12 @@
@@ -1026,7 +1064,12 @@ index 2fce484..a300aef 100644
  import android.view.inputmethod.InputMethodManager
  import com.margelo.nitro.core.Callback
  import com.margelo.nitro.core.ErrorSource
-@@ -22,6 +26,7 @@ private constructor(
+@@ -17,11 +21,11 @@ private constructor(
+   override val nativeState: ViewState,
+ ) : HybridTextInputSpec(), NativeView, ViewOperations by nativeState {
+   private var beforeChange: Callback<(TextInputEdit) -> String>? = null
+-  private var pendingText: String? = null
+   private var previous: TextInputChange
    private val textListeners = mutableSetOf<Callback<(TextInputChange) -> Unit>>()
    private val selectionListeners = mutableSetOf<Callback<(TextInputChange) -> Unit>>()
    private val layoutListeners = mutableSetOf<Callback<() -> Unit>>()
@@ -1034,7 +1077,7 @@ index 2fce484..a300aef 100644
  
    init {
      nativeState.bind(this)
-@@ -40,6 +45,133 @@ private constructor(
+@@ -40,6 +44,133 @@ private constructor(
        }
      }
      editor.onNativeChange = ::didChange
@@ -1168,7 +1211,35 @@ index 2fce484..a300aef 100644
    }
  
    override val text: String
-@@ -142,6 +274,10 @@ private constructor(
+@@ -71,15 +202,7 @@ private constructor(
+     get() = editor.hasFocus()
+ 
+   override fun setText(text: String) {
+-    if (this.text == text) {
+-      pendingText = null
+-      return
+-    }
+-    if (markedTextRange != null) {
+-      pendingText = text
+-      return
+-    }
+-    pendingText = null
++    if (this.text == text) return
+     editor.replaceText(text)
+     previous = snapshot()
+     invalidateLayout()
+@@ -122,10 +245,6 @@ private constructor(
+       for (listener in current) listener.callOnUI(change)
+     }
+     if (change.text != old.text) invalidateLayout()
+-    if (change.markedTextRange == null) {
+-      val pending = pendingText
+-      if (pending != null) setText(pending)
+-    }
+   }
+ 
+   private fun invalidateLayout() {
+@@ -142,6 +261,10 @@ private constructor(
      listener: Callback<(TextInputChange) -> Unit>
    ): ListenerSubscription = subscribe(selectionListeners, listener)
  
@@ -1179,7 +1250,7 @@ index 2fce484..a300aef 100644
    override fun addOnLayoutInvalidatedListener(
      listener: Callback<() -> Unit>
    ): ListenerSubscription = subscribe(layoutListeners, listener)
-@@ -163,7 +299,9 @@ private constructor(
+@@ -163,7 +286,9 @@ private constructor(
      fun create(multiline: Boolean): HybridTextInput {
        val editor = NativeTextInputView(AndroidHost.context)
        editor.setTextColor(Color.BLACK)
@@ -6083,3 +6154,35 @@ index 86ebf71..7616727 100644
    setGestureRecognizers(gestureRecognizers?: GestureRecognizer[]): void
    isUserInteractionEnabled: boolean
  
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt b/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt
+index dddd9ca..f5cdfec 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt
+@@ -8,6 +8,7 @@ import android.text.TextWatcher
+ import android.view.inputmethod.BaseInputConnection
+ import android.view.inputmethod.EditorInfo
+ import android.view.inputmethod.InputConnection
++import android.view.inputmethod.InputMethodManager
+ import android.widget.EditText
+ import android.widget.TextView
+ 
+@@ -89,8 +90,11 @@ internal class NativeTextInputView(context: Context) : EditText(context) {
+   fun replaceText(value: String, caret: Int? = null) {
+     val previousStart = selectionStart
+     val previousEnd = selectionEnd
++    val composing = markedRange != null
++    compositionStart = null
+     applyingText = true
+     try {
++      if (composing) BaseInputConnection.removeComposingSpans(text)
+       setText(value)
+       val start = caret ?: previousStart
+       val end = caret ?: previousEnd
+@@ -102,6 +106,7 @@ internal class NativeTextInputView(context: Context) : EditText(context) {
+     } finally {
+       applyingText = false
+     }
++    if (composing) context.getSystemService(InputMethodManager::class.java)?.restartInput(this)
+   }
+ 
+   override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
