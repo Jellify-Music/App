@@ -4,6 +4,7 @@ mock.module('app-androidpermissions', () => ({ AndroidPermissions: class {} }))
 import { TrackPlayer } from 'nitro-ui-player'
 import type { StreamingQuality } from '../../../../enums/audio-quality'
 
+const { usePlayerQueueStore } = await import('../../../player/queue')
 const { storage } = await import('../../../../constants/storage')
 const { usePlayerSettingsStore } = await import('../../../settings/player/index')
 const { useUsageSettingsStore } = await import('../../../settings/usage')
@@ -39,6 +40,32 @@ describe('player settings store', () => {
 			...getDeviceProfile('low' as StreamingQuality, 'stream'),
 			Id: '',
 		})
+	})
+
+	it('re-applies volume to the current track when normalization is toggled', async () => {
+		const setVolume = TrackPlayer.setVolume as ReturnType<typeof mock>
+		const track = {
+			id: 't',
+			title: 't',
+			artist: 'a',
+			album: 'b',
+			url: '',
+			extraPayload: { item: JSON.stringify({ NormalizationGain: -7.2 }) },
+			duration: 1,
+		}
+		usePlayerQueueStore.setState({ queue: [track as never], currentIndex: 0 })
+		setVolume.mockClear()
+
+		await usePlayerSettingsStore.getState().setEnableAudioNormalization(true)
+		expect(setVolume).toHaveBeenLastCalledWith(Math.pow(10, -7.2 / 20) * 100)
+
+		await usePlayerSettingsStore.getState().setEnableAudioNormalization(false)
+		expect(setVolume).toHaveBeenLastCalledWith(100)
+
+		usePlayerQueueStore.setState({ queue: [], currentIndex: undefined })
+		setVolume.mockClear()
+		await usePlayerSettingsStore.getState().setEnableAudioNormalization(true)
+		expect(setVolume).not.toHaveBeenCalled()
 	})
 
 	it('persists normalization and badge settings', async () => {
