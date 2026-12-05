@@ -1,0 +1,165 @@
+import {
+	afterEach,
+	beforeEach,
+	cleanup,
+	describe,
+	expect,
+	it,
+	render,
+	waitFor,
+} from 'nitro-ui-harness'
+import { CommonActions } from '@react-navigation/core'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { View } from 'nitro-ui-renderer'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import Root from '../../index'
+import navigationRef from '../../navigation'
+import GesturesScreen from '../../Settings/gestures'
+import Track from '../../../components/Global/components/Track'
+import useJellifyStore from '../../../stores/auth'
+import { useSwipeSettingsStore } from '../../../stores/settings/gestures'
+import { useNetworkStore } from '../../../stores/network'
+import { storage } from '../../../constants/storage'
+import { ThemeProvider } from '../../../theme/ThemeProvider'
+import {
+	hasPress,
+	hasTestID,
+	press,
+	pressTestID,
+	recordPresses,
+	stopRecordingPresses,
+} from '../../../__tests__/support/press'
+
+const user = { id: 'user', name: 'demo', accessToken: 'token' }
+
+const chips = ['favorite', 'add-to-playlist', 'add-to-queue', 'play-next'] as const
+
+const track: BaseItemDto = {
+	Id: 'track-1',
+	Name: 'Song',
+	IndexNumber: 3,
+	RunTimeTicks: 2_450_000_000,
+	ArtistItems: [{ Name: 'Artist' }],
+	UserData: { Key: 'track-1', IsFavorite: false },
+}
+
+function currentRouteName() {
+	return navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined
+}
+
+async function renderScreen(withTrack = false) {
+	recordPresses()
+	useJellifyStore.getState().setUser(user)
+	await render(
+		<ThemeProvider>
+			<QueryClientProvider client={new QueryClient()}>
+				<View layout={{ width: 400, height: 800 }}>
+					{withTrack && <Track track={track} index={0} queue='Test' />}
+					<GesturesScreen />
+				</View>
+			</QueryClientProvider>
+		</ThemeProvider>,
+	)
+	await waitFor(() => expect(hasTestID('swipe-right-chip-play-next')).toBe(true))
+}
+
+function persisted() {
+	return JSON.parse(storage.getString('swipe-settings-storage') ?? '{}').state
+}
+
+beforeEach(() => {
+	useNetworkStore.setState({ networkStatus: null })
+	useSwipeSettingsStore.setState({
+		left: ['ToggleFavorite', 'AddToPlaylist'],
+		right: ['AddToQueue'],
+	})
+})
+
+afterEach(async () => {
+	await cleanup()
+	stopRecordingPresses()
+	useJellifyStore.getState().setUser(undefined)
+	useSwipeSettingsStore.setState({
+		left: ['ToggleFavorite', 'AddToPlaylist'],
+		right: ['AddToQueue'],
+	})
+})
+
+describe('Gestures settings', () => {
+	it('opens from the settings hub with every action chip on both sides', async () => {
+		recordPresses()
+		useJellifyStore.getState().setUser(user)
+		await render(
+			<QueryClientProvider client={new QueryClient()}>
+				<Root />
+			</QueryClientProvider>,
+		)
+		await waitFor(() => expect(currentRouteName()).toBe('HomeScreen'))
+		navigationRef.dispatch(CommonActions.navigate('SettingsTab'))
+		await waitFor(() => expect(hasPress('Gestures')).toBe(true))
+		press('Gestures')
+		await waitFor(() => expect(currentRouteName()).toBe('Gestures'))
+		for (const side of ['left', 'right']) {
+			for (const chip of chips) {
+				await waitFor(() => expect(hasTestID(`swipe-${side}-chip-${chip}`)).toBe(true))
+			}
+		}
+		for (const label of ['Favorite', 'Add to Playlist', 'Play Later', 'Play Next']) {
+			expect(hasPress(label)).toBe(true)
+		}
+		navigationRef.goBack()
+		await waitFor(() => expect(currentRouteName()).toBe('Settings'))
+	})
+
+	it('toggles Play Next on and off for each side and persists it', async () => {
+		await renderScreen()
+		pressTestID('swipe-left-chip-play-next')
+		await waitFor(() =>
+			expect(useSwipeSettingsStore.getState().left).toEqual([
+				'ToggleFavorite',
+				'AddToPlaylist',
+				'PlayNext',
+			]),
+		)
+		expect(persisted().left).toEqual(['ToggleFavorite', 'AddToPlaylist', 'PlayNext'])
+		pressTestID('swipe-left-chip-play-next')
+		await waitFor(() =>
+			expect(useSwipeSettingsStore.getState().left).toEqual([
+				'ToggleFavorite',
+				'AddToPlaylist',
+			]),
+		)
+		pressTestID('swipe-right-chip-play-next')
+		await waitFor(() =>
+			expect(useSwipeSettingsStore.getState().right).toEqual(['AddToQueue', 'PlayNext']),
+		)
+		pressTestID('swipe-right-chip-play-next')
+		await waitFor(() => expect(useSwipeSettingsStore.getState().right).toEqual(['AddToQueue']))
+		expect(persisted().right).toEqual(['AddToQueue'])
+	})
+
+	it('allows the same action on both sides and clearing a side', async () => {
+		await renderScreen()
+		pressTestID('swipe-right-chip-favorite')
+		pressTestID('swipe-right-chip-add-to-queue')
+		await waitFor(() =>
+			expect(useSwipeSettingsStore.getState().right).toEqual(['ToggleFavorite']),
+		)
+		expect(useSwipeSettingsStore.getState().left).toContain('ToggleFavorite')
+		pressTestID('swipe-right-chip-favorite')
+		await waitFor(() => expect(useSwipeSettingsStore.getState().right).toEqual([]))
+	})
+
+	it('updates the swipe actions of a track row immediately', async () => {
+		await renderScreen(true)
+		await waitFor(() => expect(hasTestID('quick-action-left-1')).toBe(true))
+		expect(hasTestID('quick-action-right-0')).toBe(false)
+
+		pressTestID('swipe-right-chip-play-next')
+		await waitFor(() => expect(hasTestID('quick-action-right-1')).toBe(true))
+
+		expect(hasTestID('quick-action-left-2')).toBe(false)
+		pressTestID('swipe-left-chip-play-next')
+		await waitFor(() => expect(hasTestID('quick-action-left-2')).toBe(true))
+	})
+})

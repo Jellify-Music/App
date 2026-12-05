@@ -2,20 +2,33 @@ import type { ReactNode } from 'react'
 import { View, type ColorValue, type ViewProps } from 'nitro-ui-renderer'
 import { BUTTON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { usePressable } from '../../../theme/pressable'
-import { backgroundColorClass, borderColorClass, radiusClass } from '../../../theme/classes'
+import {
+	backgroundColorClass,
+	borderColorClass,
+	paddingClass,
+	radiusClass,
+} from '../../../theme/classes'
 import type { ThemeKey } from '../../../theme/resolve'
-import { defaultSizing, type RadiusToken } from '../../../theme/tokens'
+import { defaultSizing, type RadiusToken, type SpaceToken } from '../../../theme/tokens'
 import JText, { themeKeyOf, type JTextProps } from '../components/text'
 import Spinner from '../components/spinner'
 
 type ButtonSize = keyof typeof defaultSizing.sizes
 
 const heightClass: Record<ButtonSize, string> = {
-	xs: 'h-[26px]',
+	xs: 'min-h-[26px]',
 	sm: 'h-[34px]',
 	md: 'h-[38px]',
 	lg: 'h-[42px]',
 	xl: 'h-[50px]',
+}
+
+const gapClass: Record<ButtonSize, string> = {
+	xs: 'gap-1-5',
+	sm: 'gap-2',
+	md: 'gap-2',
+	lg: 'gap-2',
+	xl: 'gap-2',
 }
 
 const widthClass: Record<ButtonSize, string> = {
@@ -39,6 +52,7 @@ interface ButtonProps {
 	borderColor?: ThemeKey | ColorValue | undefined
 	color?: JTextProps['color']
 	borderRadius?: RadiusToken | undefined
+	padding?: SpaceToken | undefined
 	opacity?: number | undefined
 	scale?: number | undefined
 	className?: string
@@ -59,6 +73,7 @@ export default function Button({
 	borderColor,
 	color,
 	borderRadius,
+	padding,
 	opacity,
 	scale,
 	className,
@@ -87,7 +102,9 @@ export default function Button({
 	return (
 		<View
 			className={[
-				'flex-row items-center justify-center p-1 gap-2 border',
+				'flex-row items-center justify-center border',
+				gapClass[resolvedSize],
+				paddingClass[padding ?? '1'],
 				heightClass[resolvedSize],
 				circular ? widthClass[resolvedSize] : undefined,
 				radiusStyle,

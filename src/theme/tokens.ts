@@ -147,6 +147,16 @@ export const sizableTextMetrics = (
 	return { lineHeight: lineBox - above, layout: { ...layout, paddingBottom: above } }
 }
 
+/** sizableTextMetrics for text that wraps: every line keeps the full line box. */
+export const sizableParagraphMetrics = (fontSize: FontSizeToken) => {
+	if (Platform.OS !== 'ios') return { lineHeight: sizableTextLineBox }
+	const above = (sizableTextLineBox - fontSizeTokens[fontSize] * 1.2) / 2
+	return {
+		lineHeight: sizableTextLineBox,
+		layout: { marginTop: -above, paddingBottom: above },
+	}
+}
+
 export const headingFontSizes = {
 	'1': 12,
 	'2': 13,

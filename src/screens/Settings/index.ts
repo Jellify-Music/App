@@ -3,6 +3,7 @@ import placeholderScreen from '../placeholder'
 import Settings from '../../components/Settings/component'
 import AppearanceScreen from './appearance'
 import PlaybackScreen from './playback'
+import GesturesScreen from './gestures'
 import type { SettingsStackParamList } from './types'
 import { bottomSheetOptions } from '../../utils/navigating/form-sheet'
 import { stackScreenOptions } from '../navigation'
@@ -22,8 +23,6 @@ const AccountScreen = placeholderScreen('Account')
 const AboutScreen = placeholderScreen('About')
 // TODO(#66): Privacy & Developer screen.
 const PrivacyDeveloperScreen = placeholderScreen('PrivacyDeveloper')
-// TODO(#64): Gestures screen.
-const GesturesScreen = placeholderScreen('Gestures')
 
 const SettingsStack = createNativeStackNavigator<SettingsStackParamList>({
 	initialRouteName: 'Settings',

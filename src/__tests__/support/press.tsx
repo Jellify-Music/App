@@ -8,6 +8,7 @@ type Runtime = Record<'jsx' | 'jsxs', (...args: unknown[]) => unknown>
 const runtime = jsxRuntime as unknown as Runtime
 const originals = { jsx: runtime.jsx, jsxs: runtime.jsxs }
 const recorded = new Map<Recognizer, string>()
+const recordedIDs = new Map<string, Recognizer>()
 
 const pressView = {
 	animateSpring: (_duration: number, _damping: number, changes: () => void) => {
@@ -26,9 +27,12 @@ function textOf(node: unknown): string {
 }
 
 function record(args: unknown[]) {
-	const props = args[1] as { gestureRecognizers?: Recognizer[]; children?: unknown } | undefined
+	const props = args[1] as
+		{ gestureRecognizers?: Recognizer[]; children?: unknown; testID?: string } | undefined
 	const recognizer = props?.gestureRecognizers?.[0]
-	if (recognizer) recorded.set(recognizer, textOf(props?.children))
+	if (!recognizer) return
+	recorded.set(recognizer, textOf(props?.children))
+	if (props?.testID) recordedIDs.set(props.testID, recognizer)
 }
 
 /**
@@ -49,11 +53,13 @@ export function stopRecordingPresses() {
 	runtime.jsx = originals.jsx
 	runtime.jsxs = originals.jsxs
 	recorded.clear()
+	recordedIDs.clear()
 }
 
 /** Forgets recorded elements, so a press can only target elements rendered afterwards. */
 export function resetPresses() {
 	recorded.clear()
+	recordedIDs.clear()
 }
 
 export function hasPress(text: string) {
@@ -67,6 +73,17 @@ export function press(text: string, occurrence = 0) {
 	const handler = target[0].onLongPress
 	handler({ state: GestureRecognizerState.Began }, pressView)
 	handler({ state: GestureRecognizerState.Ended }, pressView)
+}
+
+export function hasTestID(testID: string) {
+	return recordedIDs.has(testID)
+}
+
+export function pressTestID(testID: string) {
+	const recognizer = recordedIDs.get(testID)
+	if (!recognizer) throw new Error(`No pressable with testID ${testID}`)
+	recognizer.onLongPress({ state: GestureRecognizerState.Began }, pressView)
+	recognizer.onLongPress({ state: GestureRecognizerState.Ended }, pressView)
 }
 
 /** The recognizer recorded for an element with the given text, to drive its callbacks directly. */
