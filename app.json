@@ -34,7 +34,8 @@
 			{
 				"command": ["bun", "Modules/Ota/test-server/server.ts"],
 				"port": 8091
-			}
+			},
+			{ "command": ["bun", "testing/image-server/server.ts"], "port": 9878 }
 		]
 	}
 }

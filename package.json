@@ -31,6 +31,7 @@
 		"app-androidpermissions": "workspace:*",
 		"app-deviceinfo": "workspace:*",
 		"app-hapticpresets": "workspace:*",
+		"app-imagecache": "workspace:*",
 		"app-netinfo": "workspace:*",
 		"app-ota": "workspace:*",
 		"app-reducedmotion": "workspace:*",

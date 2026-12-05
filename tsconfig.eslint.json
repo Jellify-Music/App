@@ -1,5 +1,5 @@
 {
 	"extends": "./tsconfig.json",
-	"include": ["src", "tests", "scripts", "jest", "Modules", "parity", "*.ts", "*.js"],
+	"include": ["src", "tests", "scripts", "jest", "Modules", "parity", "testing", "*.ts", "*.js"],
 	"exclude": ["**/node_modules", "**/nitrogen", "Modules/*/android", "Modules/*/ios"]
 }

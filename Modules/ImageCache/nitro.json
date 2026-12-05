@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "imagecache"],
+	"apple": {
+		"moduleName": "ImageCache"
+	},
+	"android": {
+		"namespace": ["app", "imagecache"],
+		"cxxLibName": "ImageCache"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}
