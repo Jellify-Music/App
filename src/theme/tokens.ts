@@ -115,26 +115,26 @@ export const zIndexTokens = {
 } as const
 
 export const bodyLineHeights = {
-	'1': 18,
-	'2': 20,
-	'3': 21,
-	'4': 23,
-	'5': 24,
+	'1': 16,
+	'2': 17,
+	'3': 20,
+	'4': 22,
+	'5': 25,
 	'6': 27,
-	'7': 33,
-	'8': 38,
-	'9': 44,
-	'10': 57,
-	'11': 64,
-	'12': 71,
-	'13': 80,
-	'14': 91,
-	'15': 105,
-	'16': 118,
+	'7': 29,
+	'8': 33,
+	'9': 37,
+	'10': 45,
+	'11': 51,
+	'12': 57,
+	'13': 65,
+	'14': 75,
+	'15': 90,
+	'16': 105,
 } as const
 
-// SizableText gets lineHeight = body font lineHeight['4'] (size `true`): round(v5NativeSystemFontSizes[4] + 5) = 22
-export const sizableTextLineBox = 22
+// SizableText gets lineHeight = body font lineHeight['4'] (size `true`)
+export const sizableTextLineBox = bodyLineHeights['4']
 
 // iOS: RN centres glyphs in a taller line box, NitroUI puts all the extra leading above them (#281)
 export const sizableTextMetrics = (
