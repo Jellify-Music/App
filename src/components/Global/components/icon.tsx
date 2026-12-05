@@ -37,6 +37,7 @@ export default function Icon({
 	color,
 	flex,
 	layout,
+	testID,
 }: IconProps) {
 	const pressable = usePressable({
 		onPress,
@@ -62,6 +63,7 @@ export default function Icon({
 			gestureRecognizers={pressable}>
 			<Text
 				className={colorClass}
+				testID={testID}
 				font={mdiFont}
 				fontSize={getFontSize(size)}
 				textAlign='center'>

@@ -75,3 +75,10 @@ export function recognizerOf(text: string, occurrence = 0) {
 	if (!target) throw new Error(`No recognizer ${occurrence} with text ${text}`)
 	return target[0] as unknown as LongPressGestureRecognizer
 }
+
+export async function longPress(text: string, occurrence = 0, holdMs = 700) {
+	const handler = recognizerOf(text, occurrence).onLongPress as unknown as PressHandler
+	handler({ state: GestureRecognizerState.Began }, pressView)
+	await new Promise((resolve) => setTimeout(resolve, holdMs))
+	handler({ state: GestureRecognizerState.Ended }, pressView)
+}

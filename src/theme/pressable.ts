@@ -1,20 +1,23 @@
-import { useMemo, useRef } from 'react'
+import { useInsertionEffect, useMemo, useRef } from 'react'
 import {
 	GestureRecognizerState,
 	LongPressGestureRecognizer,
 	type ViewProps,
 } from 'nitro-ui-renderer'
+import type { SpringPreset } from '../components/Global/utils/sheet'
 
 export interface PressableOptions {
 	onPress?: (() => void) | undefined
 	onPressIn?: (() => void) | undefined
+	onLongPress?: (() => void) | undefined
 	disabled?: boolean | undefined
 	scale?: number | undefined
 	opacity?: number | undefined
+	spring?: SpringPreset | undefined
 }
 
-const SPRING_DURATION = 0.3
-const SPRING_DAMPING = 0.6
+const DEFAULT_SPRING: SpringPreset = { duration: 0.3, dampingRatio: 0.6 }
+const LONG_PRESS_DELAY_MS = 500
 
 /**
  * Press recognizer: animates scale and/or opacity to the pressed value while a finger is down
@@ -23,10 +26,13 @@ const SPRING_DAMPING = 0.6
  */
 export function usePressable(options: PressableOptions): ViewProps['gestureRecognizers'] {
 	const latest = useRef(options)
-	latest.current = options
+	useInsertionEffect(() => {
+		latest.current = options
+	})
 	const interactive =
 		options.onPress != null ||
 		options.onPressIn != null ||
+		options.onLongPress != null ||
 		options.scale != null ||
 		options.opacity != null
 
@@ -34,23 +40,43 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 		if (!interactive) return undefined
 
 		const press = new LongPressGestureRecognizer()
+		let longPressTimer: ReturnType<typeof setTimeout> | undefined
+		let longPressed = false
 		press.minimumPressDuration = 0
 		press.onLongPress = ({ state }, view) => {
-			const { scale, opacity, disabled, onPress, onPressIn } = latest.current
+			const {
+				scale,
+				opacity,
+				disabled,
+				onPress,
+				onPressIn,
+				spring = DEFAULT_SPRING,
+			} = latest.current
 			if (disabled) return
 			const began = state === GestureRecognizerState.Began
 			const ended = state === GestureRecognizerState.Ended
 			const cancelled = state === GestureRecognizerState.Cancelled
 			if (!began && !ended && !cancelled) return
-			if (began) onPressIn?.()
-			view.animateSpring(SPRING_DURATION, SPRING_DAMPING, () => {
+			if (began) {
+				onPressIn?.()
+				longPressed = false
+				if (latest.current.onLongPress) {
+					longPressTimer = setTimeout(() => {
+						longPressed = true
+						latest.current.onLongPress?.()
+					}, LONG_PRESS_DELAY_MS)
+				}
+			} else {
+				clearTimeout(longPressTimer)
+			}
+			view.animateSpring(spring.duration, spring.dampingRatio, () => {
 				if (scale != null) {
 					const value = began ? scale : 1
 					view.setScale(value, value, 1)
 				}
 				if (opacity != null) view.opacity = began ? opacity : 1
 			}).startAnimation()
-			if (ended) onPress?.()
+			if (ended && !longPressed) onPress?.()
 		}
 
 		return [press]
