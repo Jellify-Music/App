@@ -2,6 +2,7 @@ import { createNativeStackNavigator } from '../static'
 import type LibraryStackParamList from './types'
 import { bottomSheetOptions, modalOptions } from '../../utils/navigating/form-sheet'
 import placeholderScreen from '../placeholder'
+import GeneratePlaylistScreen from './generate-playlist'
 import { BaseStackScreens } from '../base-stack'
 import { stackScreenOptions } from '../navigation'
 import SortOptionsSheet from '../SortOptions'
@@ -13,7 +14,6 @@ const AddPlaylist = placeholderScreen('AddPlaylist')
 const YearSelectionScreen = placeholderScreen('YearSelection')
 const GenreSelectionScreen = placeholderScreen('GenreSelection')
 const DeletePlaylist = placeholderScreen('DeletePlaylist')
-const GeneratePlaylistScreen = placeholderScreen('GeneratePlaylist')
 
 const LibraryStack = createNativeStackNavigator<LibraryStackParamList>({
 	initialRouteName: 'LibraryScreen',

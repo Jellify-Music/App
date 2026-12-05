@@ -20,6 +20,7 @@
 		"prepare": "husky"
 	},
 	"dependencies": {
+		"@jellify-music/audiomuse-ai-jellyfin-sdk": "0.1.1",
 		"@jellyfin/sdk": "1.0.2",
 		"@react-navigation/core": "7.24.0",
 		"@sentry/core": "10.78.0",
