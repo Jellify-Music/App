@@ -1,0 +1,70 @@
+import { GestureRecognizerState } from 'nitro-ui-renderer'
+import jsxRuntime from 'react/jsx-runtime'
+
+type PressHandler = (event: { state: GestureRecognizerState }, view: unknown) => void
+type Recognizer = { onLongPress: PressHandler }
+type Runtime = Record<'jsx' | 'jsxs', (...args: unknown[]) => unknown>
+
+const runtime = jsxRuntime as unknown as Runtime
+const originals = { jsx: runtime.jsx, jsxs: runtime.jsxs }
+const recorded = new Map<Recognizer, string>()
+
+const pressView = {
+	animateSpring: (_duration: number, _damping: number, changes: () => void) => {
+		changes()
+		return { startAnimation: () => {} }
+	},
+	setScale: () => {},
+	opacity: 1,
+}
+
+function textOf(node: unknown): string {
+	if (typeof node === 'string' || typeof node === 'number') return String(node)
+	if (Array.isArray(node)) return node.map(textOf).join('')
+	const props = (node as { props?: { children?: unknown } } | null)?.props
+	return props ? textOf(props.children) : ''
+}
+
+function record(args: unknown[]) {
+	const props = args[1] as { gestureRecognizers?: Recognizer[]; children?: unknown } | undefined
+	const recognizer = props?.gestureRecognizers?.[0]
+	if (recognizer) recorded.set(recognizer, textOf(props?.children))
+}
+
+/**
+ * The harness has no view queries, so presses are found through the elements React creates:
+ * every element with a gesture recognizer is recorded with its text. Tracked in #245.
+ */
+export function recordPresses() {
+	recorded.clear()
+	for (const name of ['jsx', 'jsxs'] as const) {
+		runtime[name] = (...args: unknown[]) => {
+			record(args)
+			return originals[name](...args)
+		}
+	}
+}
+
+export function stopRecordingPresses() {
+	runtime.jsx = originals.jsx
+	runtime.jsxs = originals.jsxs
+	recorded.clear()
+}
+
+/** Forgets recorded elements, so a press can only target elements rendered afterwards. */
+export function resetPresses() {
+	recorded.clear()
+}
+
+export function hasPress(text: string) {
+	return [...recorded.values()].includes(text)
+}
+
+export function press(text: string, occurrence = 0) {
+	const matches = [...recorded].filter(([, label]) => label === text)
+	const target = matches[occurrence]
+	if (!target) throw new Error(`No pressable ${occurrence} with text ${text}`)
+	const handler = target[0].onLongPress
+	handler({ state: GestureRecognizerState.Began }, pressView)
+	handler({ state: GestureRecognizerState.Ended }, pressView)
+}

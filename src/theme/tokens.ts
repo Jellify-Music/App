@@ -140,10 +140,11 @@ export const sizableTextLineBox = 22
 export const sizableTextMetrics = (
 	fontSize: FontSizeToken,
 	layout: { flexShrink?: number } = {},
+	lineBox: number = sizableTextLineBox,
 ) => {
-	if (Platform.OS !== 'ios') return { lineHeight: sizableTextLineBox, layout }
-	const above = (sizableTextLineBox - fontSizeTokens[fontSize] * 1.2) / 2
-	return { lineHeight: sizableTextLineBox - above, layout: { ...layout, paddingBottom: above } }
+	if (Platform.OS !== 'ios') return { lineHeight: lineBox, layout }
+	const above = (lineBox - fontSizeTokens[fontSize] * 1.2) / 2
+	return { lineHeight: lineBox - above, layout: { ...layout, paddingBottom: above } }
 }
 
 export const headingFontSizes = {

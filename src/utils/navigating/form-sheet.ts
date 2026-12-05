@@ -14,8 +14,6 @@ export const bottomSheetOptions: StackNavigationOptions =
 		? { presentation: 'modal', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true }
 		: { presentation: 'card' }
 
-/** Upstream's `presentation: 'modal'` with `sheetGrabberVisible: true`. */
+/** Upstream's `presentation: 'modal'`; react-native-screens ignores the grabber on a plain page sheet. */
 export const modalOptions: StackNavigationOptions =
-	Platform.OS === 'ios'
-		? { presentation: 'modal', sheetGrabberVisible: true }
-		: { presentation: 'card' }
+	Platform.OS === 'ios' ? { presentation: 'modal' } : { presentation: 'card' }

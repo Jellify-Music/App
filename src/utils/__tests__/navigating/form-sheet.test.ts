@@ -30,7 +30,7 @@ describe('form sheet presentation', () => {
 			sheetAllowedDetents: 'fitToContents',
 			sheetGrabberVisible: true,
 		})
-		expect(sheet.modalOptions).toEqual({ presentation: 'modal', sheetGrabberVisible: true })
+		expect(sheet.modalOptions).toEqual({ presentation: 'modal' })
 	})
 
 	it('uses a form sheet on Android 15 and later', async () => {

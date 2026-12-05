@@ -1,5 +1,5 @@
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30..ba35758 100644
+index 4f57d30..dc35cc0 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -40,6 +40,25 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -80,7 +80,7 @@ index 4f57d30..ba35758 100644
      let index = Int(sheetInitialDetentIndex ?? 0)
      return detentIdentifier(index == -1 ? fractions.count - 1 : index)
 diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/NitroUINavigation/HybridNavigationStack.swift
-index 51580e6..89b3c33 100644
+index 51580e6..0249a8b 100644
 --- a/Sources/NitroUINavigation/HybridNavigationStack.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationStack.swift
 @@ -28,6 +28,8 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
@@ -92,6 +92,14 @@ index 51580e6..89b3c33 100644
        updateBarTint(for: controller)
      }
      delegate.onDidShow = { [weak self] in self?.didShow() }
+@@ -148,6 +150,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+     for screen in added {
+       let controller = UINavigationController(rootViewController: screen.viewController.viewController)
+       controller.setNavigationBarHidden(!screen.headerShown, animated: false)
++      screen.viewController.viewController.edgesForExtendedLayout = screen.headerShown ? [] : .all
+       controller.presentationController?.delegate = modalDelegate
+       let sheet = controller.sheetPresentationController!
+       screen.applySheetOptions(to: sheet)
 diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
 index 261bc62..bd710ce 100644
 --- a/Sources/NitroUINavigation/HybridNavigationTabs.swift

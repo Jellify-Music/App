@@ -14,6 +14,7 @@ const { fetchAlbums } = await import('../../../queries/album/utils/album')
 const { ALL_MUSIC_LIBRARIES, MusicLibraryQueryKey } =
 	await import('../../../queries/libraries/keys')
 const { fetchRecentlyAdded } = await import('../../../queries/recents/utils')
+const { fetchLibraryYears } = await import('../../../queries/years/utils')
 
 type Request = { url: string; params: URLSearchParams }
 
@@ -107,5 +108,21 @@ describe('querying without a selected music library', () => {
 
 		expect(parentIds('/Items/Latest')).toEqual(['music-a'])
 		expect(parentIds('/UserViews')).toEqual([])
+	})
+
+	it('merges the album years of each music library', async () => {
+		respond = ({ url, params }) => {
+			if (url === '/UserViews') return userViews
+			return { Years: params.get('parentId') === 'music-a' ? [2024, 1999] : [2004, 2024] }
+		}
+
+		await expect(fetchLibraryYears(api, undefined, user.id)).resolves.toEqual([
+			1999, 2004, 2024,
+		])
+
+		expect(parentIds('/Items/Filters')).toEqual(['music-a', 'music-b'])
+		expect(
+			requests.find(({ url }) => url === '/Items/Filters')!.params.getAll('includeItemTypes'),
+		).toEqual([BaseItemKind.MusicAlbum])
 	})
 })

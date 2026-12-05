@@ -10,9 +10,9 @@ import { stackScreenOptions } from '../navigation'
 import SortOptionsSheet from '../SortOptions'
 import LibraryTabs from '../../components/Library/component'
 import FiltersSheet from '../Filters'
+import YearSelectionScreen from '../YearSelection'
 import i18n from '../../i18n'
 
-const YearSelectionScreen = placeholderScreen('YearSelection')
 const GenreSelectionScreen = placeholderScreen('GenreSelection')
 
 const LibraryStack = createNativeStackNavigator<LibraryStackParamList>({

@@ -66,6 +66,8 @@ Fix (specs changed, nitrogen regenerated):
 
 - `'fitToContents'` header measurement (iOS): the detent resolver ran before the header was laid out, so the first detent excluded it and the sheet was as tall as the content alone. The header then took that space, the content was squeezed to the remaining few points, and the squeezed height fed the next measurement, so sheets with little content (one row) stayed collapsed to their header. The resolver now adds the navigation bar's bottom edge (or the view's top edge once laid out, whichever is larger) to the content height from the first resolve.
 
+- Full-height modal screens (`presentation: 'modal'` without `fitToContents`, iOS): `present` sets `edgesForExtendedLayout = []` when `headerShown` (`.all` otherwise) on the screen's controller inside the modal navigation controller, so the content starts below the header as for pushed screens.
+
 Tracking issue: #215 (`upstream:nitro-ui`). Header styling gaps: #213.
 
 ## nitro-ui-bundler@0.3.0, nitro-ui-harness@0.3.0 (browser resolve conditions)
