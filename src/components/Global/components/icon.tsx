@@ -42,7 +42,7 @@ export default function Icon({
 		onPress,
 		onPressIn,
 		disabled,
-		opacity: ICON_PRESS_STYLES.press,
+		opacity: onPress || onPressIn ? ICON_PRESS_STYLES.press : undefined,
 	})
 
 	const colorClass = disabled ? 'text-neutral' : textColorClass[themeKeyOf(color) ?? 'color']

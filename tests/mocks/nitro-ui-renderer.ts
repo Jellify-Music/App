@@ -21,3 +21,8 @@ export class TapGestureRecognizer extends Recognizer {}
 export class LongPressGestureRecognizer extends Recognizer {}
 
 export const Application = { supportsShadows: true }
+
+export const View = () => null
+export const Text = () => null
+export const useSafeAreaInsets = () => ({ top: 0, bottom: 0, left: 0, right: 0 })
+export const useColorScheme = () => 'light'
