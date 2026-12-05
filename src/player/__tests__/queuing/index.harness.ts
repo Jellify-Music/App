@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'nitro-ui-harness'
-import { PlayerQueue, TrackPlayer } from 'nitro-ui-player'
+import { PlayerQueue, type TrackItem, TrackPlayer } from 'nitro-ui-player'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication-api'
 import AXIOS_INSTANCE from '../../../configs/networking/axios.config'
@@ -7,13 +7,47 @@ import { JellyfinInfo } from '../../../api/info'
 import useJellifyStore from '../../../stores/auth'
 import { storage } from '../../../constants/storage'
 import { usePlayerQueueStore } from '../../../stores/player/queue'
-import { addToQueue, loadNewQueue } from '../../queuing'
+import { addToQueue, loadNewQueue, removeItemFromQueue } from '../../queuing'
+import reorderQueue from '../../queuing/reorder'
 import { QueuingType } from '../../../enums/queuing-type'
 import resetQueue from '../../queuing/reset'
 import { AA_PLAYLIST_NAME_PREFIX } from '../../../services/auto/android-auto'
 
 const ADDRESS = 'jellyfin.jellify.app'
 const SERVER = `https://${ADDRESS}`
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const until = async <T>(read: () => T | Promise<T>, expected: T) => {
+	const end = Date.now() + 2000
+	let value = await read()
+	while (JSON.stringify(value) !== JSON.stringify(expected) && Date.now() < end) {
+		await wait(100)
+		value = await read()
+	}
+	return value
+}
+const storeOrder = () => usePlayerQueueStore.getState().queue.map((t) => t.id)
+const playlistOrder = () =>
+	PlayerQueue.getPlaylist(PlayerQueue.getCurrentPlaylistId()!)?.tracks.map((t) => t.id)
+const nativeOrder = async () => (await TrackPlayer.getActualQueue()).map((t) => t.id)
+const nativeCurrent = async () => (await TrackPlayer.getState()).currentTrack?.id
+
+const startThenPause = async () => {
+	const playable: TrackItem[] = (await TrackPlayer.getActualQueue()).map((track) => ({
+		...track,
+		url: `${SERVER}/Audio/${track.id}/stream?static=true`,
+	}))
+	await TrackPlayer.updateTracks(playable)
+	await TrackPlayer.play()
+	const end = Date.now() + 20000
+	let reached = (await TrackPlayer.getState()).currentState
+	while (reached !== 'playing' && Date.now() < end) {
+		await wait(250)
+		reached = (await TrackPlayer.getState()).currentState
+	}
+	await TrackPlayer.pause()
+	return reached
+}
 
 describe('queuing against jellyfin.jellify.app', () => {
 	const previous = storage.getString('jellify-context-storage')
@@ -143,5 +177,66 @@ describe('queuing against jellyfin.jellify.app', () => {
 		expect(state.currentIndex).toBe(0)
 		const playlist = PlayerQueue.getPlaylist(PlayerQueue.getCurrentPlaylistId()!)!
 		expect(playlist.tracks.map((t) => t.id)).toEqual(expected)
+	})
+
+	it('moves and removes queue items around the current track', async () => {
+		const o = tracks.map((t) => t.Id!)
+		expect(o).toHaveLength(6)
+		await loadNewQueue({
+			track: tracks[2],
+			index: 2,
+			tracklist: tracks,
+			queue: 'Library',
+			startPlayback: false,
+		})
+		expect(await startThenPause()).toBe('playing')
+		expect(await nativeCurrent()).toBe(o[2])
+
+		const check = async (step: string, expected: string[], currentIndex: number) => {
+			const state = usePlayerQueueStore.getState()
+			expect({ step, order: storeOrder() }).toEqual({ step, order: expected })
+			expect({ step, currentIndex: state.currentIndex }).toEqual({ step, currentIndex })
+			expect({ step, id: state.queue[currentIndex].id }).toEqual({ step, id: o[2] })
+			expect({ step, order: await until(playlistOrder, expected) }).toEqual({
+				step,
+				order: expected,
+			})
+			expect({ step, order: await until(nativeOrder, expected) }).toEqual({
+				step,
+				order: expected,
+			})
+			expect({ step, id: await nativeCurrent() }).toEqual({ step, id: o[2] })
+			expect({ step, unShuffled: state.unShuffledQueue.map((t) => t.id) }).toEqual({
+				step,
+				unShuffled: o.filter((id) => expected.includes(id)),
+			})
+		}
+
+		await reorderQueue({ fromIndex: 0, toIndex: 4 })
+		await check('move first to 4', [o[1], o[2], o[3], o[4], o[0], o[5]], 1)
+
+		await removeItemFromQueue(0)
+		await check('remove before current', [o[2], o[3], o[4], o[0], o[5]], 0)
+
+		await removeItemFromQueue(3)
+		await check('remove after current', [o[2], o[3], o[4], o[5]], 0)
+
+		await reorderQueue({ fromIndex: 0, toIndex: 2 })
+		await check('move current to 2', [o[3], o[4], o[2], o[5]], 2)
+
+		expect(await TrackPlayer.getState()).toMatchObject({ currentState: 'paused' })
+	}, 60000)
+
+	it('tears the queue down when the last item is removed', async () => {
+		await loadNewQueue({ track: tracks[0], tracklist: [tracks[0]], queue: 'Library' })
+		const playlistId = PlayerQueue.getCurrentPlaylistId()!
+
+		await removeItemFromQueue(0)
+
+		const state = usePlayerQueueStore.getState()
+		expect(state.queue).toEqual([])
+		expect(state.unShuffledQueue).toEqual([])
+		expect(state.currentIndex).toBeUndefined()
+		expect(await until(() => PlayerQueue.getPlaylist(playlistId), null)).toBeNull()
 	})
 })

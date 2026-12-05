@@ -1,4 +1,5 @@
 import type { AddToQueueMutation, QueueMutation } from '../interfaces'
+import { usePlayerQueueStore } from '../../stores/player/queue'
 import { PlayerQueue, TrackPlayer } from 'nitro-ui-player'
 import Toast from '../../components/Toast/toast-ref'
 import { QueuingType } from '../../enums/queuing-type'
@@ -62,4 +63,52 @@ export const addToQueue = async (variables: AddToQueueMutation) => {
 			variables.queuingType === QueuingType.PlayNext ? 'playNext' : 'playLater',
 		)
 	}
+}
+
+export const removeItemFromQueue = async (index: number) => {
+	applyHapticFeedback('info')
+
+	const playlistId = PlayerQueue.getCurrentPlaylistId()
+
+	if (!playlistId) return
+
+	const playlist = PlayerQueue.getPlaylist(playlistId)!
+	const trackIdToRemove = playlist.tracks[index].id
+
+	PlayerQueue.removeTrackFromPlaylist(playlistId, trackIdToRemove)
+
+	const {
+		queue: prevQueue,
+		unShuffledQueue: prevUnshuffledQueue,
+		currentIndex,
+	} = usePlayerQueueStore.getState()
+
+	const newQueue = prevQueue.filter((_, i) => i !== index)
+
+	// Also remove from unShuffledQueue to prevent orphaned tracks
+	const newUnshuffledQueue = prevUnshuffledQueue.filter((t) => t.id !== trackIdToRemove)
+
+	// If queue is now empty, stop playback and tear down
+	if (newQueue.length === 0) {
+		TrackPlayer.pause()
+		usePlayerQueueStore.setState((state) => ({
+			...state,
+			queue: newQueue,
+			unShuffledQueue: newUnshuffledQueue,
+		}))
+		usePlayerQueueStore.getState().setCurrentIndex(undefined)
+		PlayerQueue.deletePlaylist(playlistId)
+		return
+	}
+
+	// If a track before the current one was removed, shift the index down so it
+	// keeps pointing at the same still-playing track.
+	const newCurrentIndex = index < (currentIndex ?? 0) ? (currentIndex ?? 0) - 1 : currentIndex
+
+	usePlayerQueueStore.setState((state) => ({
+		...state,
+		queue: newQueue,
+		unShuffledQueue: newUnshuffledQueue,
+		currentIndex: newCurrentIndex,
+	}))
 }

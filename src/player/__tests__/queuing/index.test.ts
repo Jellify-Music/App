@@ -7,6 +7,7 @@ import Toast from '../../../components/Toast/toast-ref'
 import { QueuingType } from '../../../enums/queuing-type'
 
 const getQueueState = mock()
+const setQueueState = mock()
 const setNewQueue = mock()
 const mapDtoToTrack = mock()
 const mapDtosToTracks = mock()
@@ -17,7 +18,7 @@ const resolveTrackUrls = mock()
 const updateTrackMediaInfo = mock()
 
 mock.module('../../../stores/player/queue', () => ({
-	usePlayerQueueStore: { getState: getQueueState, setState: mock() },
+	usePlayerQueueStore: { getState: getQueueState, setState: setQueueState },
 	setNewQueue,
 }))
 mock.module('../../../utils/mapping/item-to-track', () => ({ mapDtoToTrack, mapDtosToTracks }))
@@ -37,7 +38,7 @@ mock.module('../../../utils/fetching/track-media-info', () => ({
 mock.module('../../../services/player/utils/track-media-info', () => ({ updateTrackMediaInfo }))
 mock.module('react-native-uuid', () => ({ default: { v4: mock(() => 'test-uuid') } }))
 
-const { loadNewQueue, addToQueue } = await import('../../queuing')
+const { loadNewQueue, addToQueue, removeItemFromQueue } = await import('../../queuing')
 
 const createDto = (id: string): BaseItemDto =>
 	({ Id: id, Name: `Track ${id}`, RunTimeTicks: 1_800_000_000 }) as BaseItemDto
@@ -273,7 +274,6 @@ describe('Queue - loadNewQueue', () => {
 describe('Queue - addToQueue', () => {
 	let toastShow: ReturnType<typeof spyOn>
 	let consoleError: ReturnType<typeof spyOn>
-	const setQueueState = mock()
 
 	const asMock = (fn: unknown) => fn as ReturnType<typeof mock>
 	const queueState = (currentIndex: number | undefined, ids: string[]) => {
@@ -411,5 +411,119 @@ describe('Queue - addToQueue', () => {
 		})
 		expect(applyHapticFeedback).toHaveBeenCalledWith('error')
 		expect(applyHapticFeedback).not.toHaveBeenCalledWith('success')
+	})
+})
+
+describe('Queue - removeItemFromQueue', () => {
+	const setCurrentIndex = mock()
+	const asMock = (fn: unknown) => fn as ReturnType<typeof mock>
+
+	const queueState = (currentIndex: number | undefined, ids: string[], unShuffled = ids) => {
+		const queue = ids.map((id) => createTrackItem(id))
+		getQueueState.mockReturnValue({
+			currentIndex,
+			queue,
+			unShuffledQueue: unShuffled.map((id) => createTrackItem(id)),
+			setCurrentIndex,
+		})
+		asMock(PlayerQueue.getPlaylist).mockReturnValue({ id: 'playlist-1', tracks: queue })
+		return queue
+	}
+
+	const nextState = (prev: Record<string, unknown> = {}) =>
+		setQueueState.mock.calls[0][0](prev) as {
+			queue: TrackItem[]
+			unShuffledQueue: TrackItem[]
+			currentIndex: number | undefined
+		}
+	const ids = (tracks: TrackItem[]) => tracks.map((t) => t.id)
+
+	beforeEach(() => {
+		resetNitroPlayerMock()
+		for (const fn of [getQueueState, setQueueState, setCurrentIndex, applyHapticFeedback])
+			fn.mockReset()
+		asMock(PlayerQueue.getCurrentPlaylistId).mockReturnValue('playlist-1')
+	})
+
+	it('shifts currentIndex down when removing a track before the current one', async () => {
+		queueState(2, ['a', 'b', 'c', 'd'])
+
+		await removeItemFromQueue(0)
+
+		expect(applyHapticFeedback).toHaveBeenCalledWith('info')
+		expect(PlayerQueue.removeTrackFromPlaylist).toHaveBeenCalledWith('playlist-1', 'a')
+		const state = nextState({ shuffled: false })
+		expect(ids(state.queue)).toEqual(['b', 'c', 'd'])
+		expect(ids(state.unShuffledQueue)).toEqual(['b', 'c', 'd'])
+		expect(state.currentIndex).toBe(1)
+		expect(state).toMatchObject({ shuffled: false })
+	})
+
+	it('keeps currentIndex when removing the current track', async () => {
+		queueState(1, ['a', 'b', 'c'])
+
+		await removeItemFromQueue(1)
+
+		expect(PlayerQueue.removeTrackFromPlaylist).toHaveBeenCalledWith('playlist-1', 'b')
+		const state = nextState()
+		expect(ids(state.queue)).toEqual(['a', 'c'])
+		expect(state.currentIndex).toBe(1)
+	})
+
+	it('keeps currentIndex when removing a track after the current one', async () => {
+		queueState(1, ['a', 'b', 'c'])
+
+		await removeItemFromQueue(2)
+
+		expect(PlayerQueue.removeTrackFromPlaylist).toHaveBeenCalledWith('playlist-1', 'c')
+		const state = nextState()
+		expect(ids(state.queue)).toEqual(['a', 'b'])
+		expect(state.currentIndex).toBe(1)
+		expect(TrackPlayer.pause).not.toHaveBeenCalled()
+		expect(PlayerQueue.deletePlaylist).not.toHaveBeenCalled()
+		expect(setCurrentIndex).not.toHaveBeenCalled()
+	})
+
+	it('keeps an undefined currentIndex', async () => {
+		queueState(undefined, ['a', 'b'])
+
+		await removeItemFromQueue(1)
+
+		expect(nextState().currentIndex).toBeUndefined()
+	})
+
+	it('removes every unshuffled entry with the removed id', async () => {
+		queueState(0, ['c', 'a', 'b'], ['a', 'b', 'c', 'b'])
+
+		await removeItemFromQueue(2)
+
+		const state = nextState()
+		expect(ids(state.queue)).toEqual(['c', 'a'])
+		expect(ids(state.unShuffledQueue)).toEqual(['a', 'c'])
+	})
+
+	it('pauses, clears the current index and deletes the playlist when removing the last item', async () => {
+		queueState(0, ['a'])
+
+		await removeItemFromQueue(0)
+
+		expect(TrackPlayer.pause).toHaveBeenCalled()
+		const state = nextState()
+		expect(state.queue).toEqual([])
+		expect(state.unShuffledQueue).toEqual([])
+		expect(state.currentIndex).toBeUndefined()
+		expect(setCurrentIndex).toHaveBeenCalledWith(undefined)
+		expect(PlayerQueue.deletePlaylist).toHaveBeenCalledWith('playlist-1')
+	})
+
+	it('returns early when there is no active playlist', async () => {
+		asMock(PlayerQueue.getCurrentPlaylistId).mockReturnValue(null)
+
+		await removeItemFromQueue(0)
+
+		expect(applyHapticFeedback).toHaveBeenCalledWith('info')
+		expect(PlayerQueue.getPlaylist).not.toHaveBeenCalled()
+		expect(PlayerQueue.removeTrackFromPlaylist).not.toHaveBeenCalled()
+		expect(setQueueState).not.toHaveBeenCalled()
 	})
 })
