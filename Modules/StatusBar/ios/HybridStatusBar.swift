@@ -6,6 +6,7 @@ nonisolated(unsafe) private var patchedClasses: Set<ObjectIdentifier> = []
 
 final class HybridStatusBar: HybridStatusBarSpec {
   func setStyle(style: StatusBarStyleName) throws {
+    if #available(iOS 27, *) { return }
     currentStyle =
       switch style {
       case .light: .lightContent
