@@ -1,10 +1,10 @@
 import { createNativeStackNavigator } from '../static'
 import placeholderScreen from '../placeholder'
 import ServerAddressScreen from './server-address'
+import QuickConnectScreen from './quick-connect'
 import type LoginStackParamList from './types'
 
 const ServerAuthenticationScreen = placeholderScreen('ServerAuthentication')
-const QuickConnectScreen = placeholderScreen('QuickConnect')
 
 const LoginStack = createNativeStackNavigator<LoginStackParamList>({
 	initialRouteName: 'ServerAddress',
