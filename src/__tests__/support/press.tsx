@@ -12,7 +12,7 @@ const recorded = new Map<Recognizer, string>()
 const pressView = {
 	animateSpring: (_duration: number, _damping: number, changes: () => void) => {
 		changes()
-		return { startAnimation: () => {} }
+		return { startAnimation: () => {}, stopAnimation: () => {} }
 	},
 	setScale: () => {},
 	opacity: 1,

@@ -14,7 +14,7 @@ import { themeKeyOf } from './text'
 
 export type { MaterialDesignIconsIconName }
 
-const HIT_SLOP = 10
+export const ICON_HIT_SLOP = 10
 const displayScale = getDisplayScaleSync()
 const platform = Platform.OS === 'ios' ? 'ios' : 'android'
 
@@ -53,7 +53,7 @@ export default function Icon({
 
 	const colorClass = disabled ? 'text-neutral' : textColorClass[themeKeyOf(color) ?? 'color']
 	const marginValue = typeof margin === 'number' ? margin : margin ? spaceTokens[margin] : 0
-	const slop = pressable ? HIT_SLOP : 0
+	const slop = pressable ? ICON_HIT_SLOP : 0
 	const fontSize = getFontSize(size)
 
 	return (

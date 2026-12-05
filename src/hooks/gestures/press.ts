@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { Platform } from 'nitro-ui-core'
 import {
 	GestureRecognizerState,
 	LongPressGestureRecognizer,
@@ -22,6 +23,8 @@ export type TapOptions = {
 	onDeactivate?: (e: FinalizeEvent) => void
 	onFinalize?: (e: FinalizeEvent) => void
 }
+
+export type PressOptions = Omit<TapOptions, 'numberOfTaps'>
 
 export type LongPressOptions = {
 	enabled?: boolean
@@ -205,3 +208,31 @@ export const useLongPressGesture = (options: LongPressOptions): Gesture => {
 
 	return gesture
 }
+
+const useTouchDownPressGesture = (options: PressOptions): Gesture => {
+	const latest = useRef(options)
+	latest.current = options
+
+	const gesture = useMemo(() => {
+		const machine = createTapMachine(() => latest.current)
+		const recognizer = new LongPressGestureRecognizer()
+		recognizer.minimumPressDuration = 0
+		recognizer.gestureRecognizerShouldBegin = () => machine.shouldBegin()
+		recognizer.onLongPress = (r, view) => {
+			const phase = phaseOf(r.state)
+			if (phase) machine.handle(phase, view, recognizer.location(view))
+		}
+		return { recognizers: [recognizer], node: machine.leaf }
+	}, [])
+
+	useEffect(() => () => gesture.recognizers[0]?.dispose(), [gesture])
+
+	return gesture
+}
+
+/**
+ * Tap that begins on touch down and activates on release unless a competing gesture won.
+ * On iOS a recognizer that begins on touch down blocks enclosing pans, so there it is a native tap.
+ */
+export const usePressGesture: (options: PressOptions) => Gesture =
+	Platform.OS === 'ios' ? useTapGesture : useTouchDownPressGesture

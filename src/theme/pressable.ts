@@ -2,6 +2,7 @@ import { useInsertionEffect, useMemo, useRef } from 'react'
 import {
 	GestureRecognizerState,
 	LongPressGestureRecognizer,
+	type Animator,
 	type ViewProps,
 } from 'nitro-ui-renderer'
 import type { SpringPreset } from '../components/Global/utils/sheet'
@@ -42,6 +43,7 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 		const press = new LongPressGestureRecognizer()
 		let longPressTimer: ReturnType<typeof setTimeout> | undefined
 		let longPressed = false
+		let animator: Animator | undefined
 		press.minimumPressDuration = 0
 		press.onLongPress = ({ state }, view) => {
 			const {
@@ -69,13 +71,15 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 			} else {
 				clearTimeout(longPressTimer)
 			}
-			view.animateSpring(spring.duration, spring.dampingRatio, () => {
+			animator?.stopAnimation(true)
+			animator = view.animateSpring(spring.duration, spring.dampingRatio, () => {
 				if (scale != null) {
 					const value = began ? scale : 1
 					view.setScale(value, value, 1)
 				}
 				if (opacity != null) view.opacity = began ? opacity : 1
-			}).startAnimation()
+			})
+			animator.startAnimation()
 			if (ended && !longPressed) onPress?.()
 		}
 

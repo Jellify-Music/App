@@ -1,6 +1,184 @@
-/**
- * TODO(#91): the miniplayer above the tab bar.
- */
-export default function Miniplayer() {
-	return null
+import React from 'react'
+import { View, useRootContext, type ViewRef } from 'nitro-ui-renderer'
+import { useNowPlaying } from 'nitro-ui-player'
+import { useTranslation } from 'react-i18next'
+import usePlayerStore from '../../stores/player'
+import { useCurrentTrack } from '../../stores/player/queue'
+import getTrackDto, { getTypedExtraPayload } from '../../utils/mapping/track-extra-payload'
+import { ICON_PRESS_STYLES } from '../../configs/styling/elements'
+import { PAN_GESTURE_THRESHOLD } from '../../configs/gesturing/miniplayer'
+import { previous, skip } from '../../player/controls'
+import {
+	useCompetingGestures,
+	usePanGesture,
+	usePressGesture,
+	type Gesture,
+} from '../../hooks/gestures'
+import { useReducedMotion } from '../../hooks/use-reduced-motion'
+import { useTheme } from '../../theme/ThemeProvider'
+import { fontSizeTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { PlayPauseIcon } from '../Player/components/buttons'
+import ItemImage from '../Global/components/image'
+import { ICON_HIT_SLOP } from '../Global/components/icon'
+import JText from '../Global/components/text'
+import { Ticker } from '../Global/utils/Animated/text'
+import {
+	applyOpacity,
+	applyTranslateY,
+	useAnimatedValue,
+	useBoundRef,
+} from '../Global/utils/Animated'
+import FadeInView from './fade-in-view'
+import MiniPlayerProgress from './progress'
+
+const PRESS_SPRING = { duration: 0.22, dampingRatio: 0.7 }
+const PLAY_PAUSE_WIDTH = spaceTokens['2'] + fontSizeTokens['8'] + ICON_HIT_SLOP
+const textMetrics = sizableTextMetrics('2')
+
+export default function Miniplayer(): React.JSX.Element | null {
+	const { t } = useTranslation()
+
+	const nowPlaying = useCurrentTrack()
+	const item = getTrackDto(nowPlaying)
+	const payload = getTypedExtraPayload(nowPlaying)
+
+	const theme = useTheme()
+
+	const setPlayerOpen = usePlayerStore((state) => state.setPlayerOpen)
+
+	const reducedMotion = useReducedMotion()
+	const rootContext = useRootContext()
+	const slide = useAnimatedValue(0)
+	const bindSlide = useBoundRef(slide, applyTranslateY)
+	const slideIn = (view: ViewRef | null) => {
+		bindSlide(view)
+		if (!view || reducedMotion) return
+		slide.set(rootContext.view.getFrame().height)
+		slide.spring(0)
+	}
+
+	const opacity = useAnimatedValue(ICON_PRESS_STYLES.rest)
+	const opacityRef = useBoundRef(opacity, applyOpacity)
+	const setPressed = (pressed: boolean) =>
+		opacity.springFor(
+			pressed ? ICON_PRESS_STYLES.press : ICON_PRESS_STYLES.rest,
+			PRESS_SPRING.duration,
+			PRESS_SPRING.dampingRatio,
+		)
+
+	const handleSwipe = (direction: string) => {
+		if (direction === 'Swiped Left') {
+			skip(undefined)
+		} else if (direction === 'Swiped Right') {
+			previous()
+		} else if (direction === 'Swiped Up') {
+			setPlayerOpen(true)
+		}
+	}
+
+	const pan = usePanGesture({
+		onDeactivate: (event) => {
+			if (event.translationX > PAN_GESTURE_THRESHOLD) handleSwipe('Swiped Right')
+			else if (event.translationX < -PAN_GESTURE_THRESHOLD) handleSwipe('Swiped Left')
+			else if (event.translationY < -PAN_GESTURE_THRESHOLD) handleSwipe('Swiped Up')
+		},
+	})
+
+	const press = usePressGesture({
+		onBegin: () => setPressed(true),
+		onDeactivate: () => setPlayerOpen(true),
+		onFinalize: () => setPressed(false),
+	})
+
+	useCompetingGestures(pan, press)
+
+	if (!nowPlaying) return null
+
+	if (!item) {
+		return (
+			<View
+				layout={{
+					padding: spaceTokens['2'],
+					alignItems: 'center',
+					justifyContent: 'center',
+				}}
+				style={{ background: theme.background }}>
+				<JText {...textMetrics}> </JText>
+			</View>
+		)
+	}
+
+	const customBlurhash = typeof payload?.blurhash === 'string' ? payload.blurhash : undefined
+
+	return (
+		<View ref={slideIn} testID='miniplayer-test-id' gestureRecognizers={pan.recognizers}>
+			<View ref={opacityRef} style={{ background: theme.background }}>
+				<MiniPlayerProgress />
+				<View
+					layout={{
+						flexDirection: 'row',
+						alignItems: 'center',
+						padding: spaceTokens['2'],
+					}}>
+					<View layout={{ justifyContent: 'center', alignItems: 'center' }}>
+						<FadeInView>
+							<ItemImage
+								key={item.AlbumId}
+								item={item}
+								{...(customBlurhash === undefined ? {} : { customBlurhash })}
+								width='3'
+								height='3'
+								imageOptions={{ maxWidth: 120, maxHeight: 120 }}
+								elevate
+							/>
+						</FadeInView>
+					</View>
+
+					<View
+						layout={{
+							justifyContent: 'center',
+							marginHorizontal: spaceTokens['2'],
+							flex: 1,
+						}}>
+						<FadeInView key={`${nowPlaying.id}-mini-player-song-info`}>
+							<Ticker>
+								<JText fontWeight='6' fontSize='2' {...textMetrics}>
+									{nowPlaying.title ?? t('player.nothingPlaying')}
+								</JText>
+							</Ticker>
+
+							<Ticker>
+								<JText fontSize='2' {...textMetrics}>
+									{nowPlaying.artist ?? t('placeholders.unknownArtist')}
+								</JText>
+							</Ticker>
+						</FadeInView>
+					</View>
+
+					<View
+						layout={{ justifyContent: 'center', alignItems: 'center', flexShrink: 1 }}>
+						<PlayPauseIcon />
+					</View>
+				</View>
+				<PressArea press={press} />
+			</View>
+		</View>
+	)
+}
+
+function PressArea({ press }: { press: Gesture }): React.JSX.Element {
+	const { currentState } = useNowPlaying()
+
+	return (
+		<View
+			layout={{
+				position: 'absolute',
+				left: 0,
+				top: 0,
+				bottom: 0,
+				right: currentState === 'buffering' ? 0 : PLAY_PAUSE_WIDTH,
+			}}
+			gestureRecognizers={press.recognizers}
+		/>
+	)
 }

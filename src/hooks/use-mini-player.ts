@@ -1,6 +1,5 @@
-/**
- * TODO(#80): `!!useCurrentTrack()` once the player queue store lands.
- */
+import { useCurrentTrack } from '../stores/player/queue'
+
 export default function useIsMiniPlayerActive(): boolean {
-	return false
+	return !!useCurrentTrack()
 }

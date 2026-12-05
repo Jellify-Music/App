@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from 'bun:test'
 import { createLongPressMachine, createTapMachine } from '../../gestures/press'
 import { GestureGroup } from '../../gestures/arbiter'
+import { createPanMachine } from '../../gestures/pan'
 
 describe('tap machine', () => {
 	test('tap fires begin, activate, deactivate and finalize', () => {
@@ -36,6 +37,33 @@ describe('tap machine', () => {
 		expect(tap.onFinalize.mock.calls[0]?.[0].canceled).toBe(true)
 		t.handle('ended')
 		expect(tap.onActivate).not.toHaveBeenCalled()
+	})
+
+	test('a press held from touch down is cancelled when a competing pan activates', () => {
+		const press = { onBegin: mock(), onDeactivate: mock(), onFinalize: mock() }
+		const swipe = { onDeactivate: mock() }
+		const t = createTapMachine(() => press)
+		const p = createPanMachine(() => swipe)
+		new GestureGroup('competing', [p.leaf, t.leaf])
+		const at = (translationX: number) => ({
+			translationX,
+			translationY: 0,
+			velocityX: 0,
+			velocityY: 0,
+			x: 0,
+			y: 0,
+		})
+		t.handle('began')
+		expect(press.onBegin).toHaveBeenCalledTimes(1)
+		p.handle('began', at(-10))
+		expect(press.onFinalize.mock.calls[0]?.[0].canceled).toBe(true)
+		t.handle('ended')
+		p.handle('ended', at(-150))
+		expect(press.onDeactivate).not.toHaveBeenCalled()
+		expect(swipe.onDeactivate.mock.calls[0]?.[0]).toMatchObject({
+			translationX: -150,
+			canceled: false,
+		})
 	})
 
 	test('single tap defers behind a double tap and is cancelled by it', async () => {

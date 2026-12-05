@@ -112,7 +112,7 @@ describe('usePressable', () => {
 		const view = {
 			animateSpring: (_d: number, _r: number, changes: () => void) => {
 				changes()
-				return { startAnimation: () => {} }
+				return { startAnimation: () => {}, stopAnimation: () => {} }
 			},
 			setScale: () => {},
 			opacity: 1,
