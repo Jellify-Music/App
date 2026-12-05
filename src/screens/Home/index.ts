@@ -4,8 +4,9 @@ import placeholderScreen from '../placeholder'
 import type HomeStackParamList from './types'
 import { BaseStackScreens } from '../base-stack'
 import i18n from '../../i18n'
+import { Home } from '../../components/Home'
 
-const HomeComponent = placeholderScreen('HomeScreen')
+const HomeComponent = Home
 const HomeArtistsScreen = placeholderScreen('HomeArtists')
 const HomeTracksScreen = placeholderScreen('HomeTracks')
 const RecentPlaylistsScreen = placeholderScreen('RecentPlaylists')

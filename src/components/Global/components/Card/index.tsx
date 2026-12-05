@@ -4,7 +4,13 @@ import warmItemContext from '../../../../utils/fetching/item-context'
 import { usePerformanceMonitor } from '../../../../hooks/use-performance-monitor'
 import { backgroundColorClass } from '../../../../theme/classes'
 import { usePressable } from '../../../../theme/pressable'
-import { colorTokens, radiusTokens, sizeTokens, spaceTokens } from '../../../../theme/tokens'
+import {
+	colorTokens,
+	radiusTokens,
+	sizeTokens,
+	spaceTokens,
+	type SpaceToken,
+} from '../../../../theme/tokens'
 import { BUTTON_PRESS_STYLES } from '../../../../configs/styling/elements'
 import { supportedShadow } from '../../../../utils/shadows'
 import type { SpringPreset } from '../../utils/sheet'
@@ -23,6 +29,7 @@ interface CardProps {
 	onPress?: (() => void) | undefined
 	onLongPress?: (() => void) | undefined
 	testID?: string | undefined
+	marginHorizontal?: SpaceToken | undefined
 }
 
 /** `bouncy` {duration: 400, bounce: 0.5} from `@tamagui/animation-helpers@3.3.3`; the duration puts the undamped period at 0.4 s with NitroUI's omega = 4.6 / (dampingRatio * duration). */
@@ -46,6 +53,7 @@ export default function ItemCard({
 	captionAlign = 'center',
 	size = '10',
 	testID,
+	marginHorizontal,
 }: CardProps) {
 	usePerformanceMonitor('ItemCard', 2)
 
@@ -71,7 +79,14 @@ export default function ItemCard({
 				testID={testID}
 				className={backgroundColorClass.background}
 				gestureRecognizers={pressable}
-				layout={{ width: sizeTokens[size], height: sizeTokens[size], overflow: 'hidden' }}
+				layout={{
+					width: sizeTokens[size],
+					height: sizeTokens[size],
+					overflow: 'hidden',
+					...(marginHorizontal === undefined
+						? {}
+						: { marginHorizontal: spaceTokens[marginHorizontal] }),
+				}}
 				style={{
 					cornerRadius: squared ? radiusTokens['2'] : radiusTokens['12'],
 					boxShadow: supportedShadow(shadow),

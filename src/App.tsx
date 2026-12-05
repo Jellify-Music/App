@@ -10,6 +10,7 @@ import { useOtaUpdate } from './hooks/ota'
 import Root from './screens'
 import ContextSheet from './components/Context'
 import { WindowSafeAreaProvider } from './providers/WindowSafeArea'
+import { DisplayProvider } from './providers/Display/display-provider'
 import { setThemeSettingsSource, ThemeProvider, useTheme } from './theme'
 import useImageMemoryWarning from './hooks/use-image-memory-warning'
 import { useColorPresetSetting, useThemeSetting } from './stores/settings/app'
@@ -38,8 +39,10 @@ export function App() {
 				persistOptions={QueryPersistenceConfig}>
 				<ThemeProvider>
 					<WindowSafeAreaProvider>
-						<Root />
-						<ContextSheet />
+						<DisplayProvider>
+							<Root />
+							<ContextSheet />
+						</DisplayProvider>
 					</WindowSafeAreaProvider>
 					<Toasts />
 				</ThemeProvider>
