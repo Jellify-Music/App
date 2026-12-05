@@ -16,6 +16,7 @@ import {
 import { usePanGesture, useTapGesture } from '../../../hooks/gestures'
 import { backgroundColorClass } from '../../../theme/classes'
 import type { ThemeKey } from '../../../theme/resolve'
+import { radiusTokens } from '../../../theme/tokens'
 import {
 	AnimatedValue,
 	applyOpacity,
@@ -108,6 +109,7 @@ function OverlayLayer({ opacity }: { opacity: number }) {
 	return (
 		<View
 			ref={ref}
+			className={backgroundColorClass['shadow-color']}
 			layout={FILL}
 			gestureRecognizers={tap.recognizers}
 			isUserInteractionEnabled={open}
@@ -120,6 +122,7 @@ function SheetBackground({ backgroundColor = 'background' }: { backgroundColor?:
 	return (
 		<View
 			className={backgroundColorClass[backgroundColor]}
+			style={{ cornerRadius: radiusTokens['6'], maskedCorners: ['topLeft', 'topRight'] }}
 			isUserInteractionEnabled={false}
 			layout={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: -frameSize }}
 		/>
