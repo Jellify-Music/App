@@ -138,6 +138,20 @@ Not found: why the Android traversal skips the unflagged parent's `onLayout` for
 
 Not patched, worked around in the app: iOS `Text` puts all the leading of a taller line box above the glyphs where React Native centres them (`sizableTextMetrics`, `src/theme/tokens.ts`), and iOS `TextInput` reports 21.7 pt content height for 16 pt Figtree where RN reports 19.2 pt (explicit height in `src/components/Global/utils/Input/index.tsx`). The 22 pt line box itself is derived: Tamagui `SizableText` takes `lineHeight` from the body font at size `true` (key `4`), `round(v5NativeSystemFontSizes[4] + 5)` = 22, whatever `fontSize` is passed. Tracking issue: #281 (`upstream:nitro-ui`).
 
+## nitro-ui-renderer@0.3.0 (iOS press recognizers block list scrolling)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: a `LongPressGestureRecognizer` with `minimumPressDuration = 0` (the press recognizer in `src/theme/pressable.ts`) recognizes on touch-down. A recognized gesture on a cell prevents the enclosing `UICollectionView`'s pan, so a drag that starts on a row never scrolls. It ends as a press, or as a long press after 500 ms. Android is not affected: `RecyclerView` intercepts the drag and the row gets `ACTION_CANCEL`.
+
+Fix: `GestureRecognizerDelegate` lets a long press that keeps UIKit's default `allowableMovement` (10 pt) recognize together with every enclosing scroll view's pan, kept in a weak `NSHashTable`. When any of them begins, it cancels the press (`isEnabled` off and on), as a `UIButton` in a `UIScrollView` gives way. With nested lists (a horizontal list in a vertical one), a vertical drag that starts on a card in the horizontal list therefore cancels the press too. Long presses with a larger `allowableMovement` (slider, A-Z scroller, reorderable list) block the scroll as before.
+
+Tracking issue: #342 (`upstream:nitro-ui`).
+
+## NitroUI layout: `flex: 1` in list cells, per-side borders (no patch)
+
+Not patched, worked around in `src/components/Global/components/Lists/list-sticky-header.tsx`. List cells are laid out with an undefined height. Under the default layout engine, a `flex: 1` child of such a cell gets height 0, where React Native's Yoga sizes it to its content. Upstream's `ListStickyHeader` is `flex={1}`, so the section headers took no space and did not show. NitroUI views also draw only a uniform `borderWidth`, so `borderBottomWidth` draws nothing. The header has no `flex-1`, and it draws its 2 pt underline as a child view. Tracking issue: #343 (`upstream:nitro-ui`).
+
 ## nitro-ui-runtime@0.3.0
 
 Patch file: `nitro-ui-runtime@0.3.0.patch`

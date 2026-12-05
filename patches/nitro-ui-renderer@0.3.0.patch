@@ -639,6 +639,69 @@ index a33af57..dc0f442 100644
    var opacity: Double {
      get {
        return view.alpha
+diff --git a/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift b/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift
+index c14de49..f8fbd61 100644
+--- a/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift
++++ b/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift
+@@ -2,12 +2,24 @@ internal import UIKit
+ 
+ final class GestureRecognizerDelegate: NSObject, UIGestureRecognizerDelegate {
+   private let shouldBegin: () throws -> Bool
++  private let yieldsToScrolling: (UIGestureRecognizer) -> Bool
++  private weak var yieldingRecognizer: UIGestureRecognizer?
++  private let scrollPans = NSHashTable<UIGestureRecognizer>.weakObjects()
+ 
+-  init<G: HybridGestureRecognizer>(_ gesture: G, shouldBegin: @escaping (G, any HybridViewSpec) throws -> Bool) {
++  init<G: HybridGestureRecognizer>(
++    _ gesture: G,
++    shouldBegin: @escaping (G, any HybridViewSpec) throws -> Bool,
++    yieldsToScrolling: @escaping (UIGestureRecognizer) -> Bool = { _ in false }
++  ) {
+     self.shouldBegin = { [weak gesture] in
+       guard let gesture, let view = gesture.owner else { return false }
+       return try shouldBegin(gesture, view)
+     }
++    self.yieldsToScrolling = yieldsToScrolling
++  }
++
++  deinit {
++    releaseScrollPans()
+   }
+ 
+   func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+@@ -18,4 +30,32 @@ final class GestureRecognizerDelegate: NSObject, UIGestureRecognizerDelegate {
+       return false
+     }
+   }
++
++  /// Runs alongside every enclosing scroll view's pan and is cancelled once any of them begins, like a UIButton in nested UIScrollViews.
++  func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
++    guard let scrollView = other.view as? UIScrollView, other === scrollView.panGestureRecognizer,
++          gestureRecognizer.view?.isDescendant(of: scrollView) == true,
++          yieldsToScrolling(gestureRecognizer) else { return false }
++    if !scrollPans.contains(other) {
++      other.addTarget(self, action: #selector(scrollPanChanged(_:)))
++      scrollPans.add(other)
++    }
++    yieldingRecognizer = gestureRecognizer
++    return true
++  }
++
++  @objc private func scrollPanChanged(_ pan: UIGestureRecognizer) {
++    guard pan.state == .began, let recognizer = yieldingRecognizer else { return }
++    releaseScrollPans()
++    guard recognizer.state == .began || recognizer.state == .changed else { return }
++    recognizer.isEnabled = false
++    recognizer.isEnabled = true
++  }
++
++  private func releaseScrollPans() {
++    for pan in scrollPans.allObjects {
++      pan.removeTarget(self, action: #selector(scrollPanChanged(_:)))
++    }
++    scrollPans.removeAllObjects()
++  }
+ }
 diff --git a/Sources/NitroUIRenderer/Gestures/HybridGestureRecognizer.swift b/Sources/NitroUIRenderer/Gestures/HybridGestureRecognizer.swift
 index bbe158f..bb232ed 100644
 --- a/Sources/NitroUIRenderer/Gestures/HybridGestureRecognizer.swift
@@ -654,10 +717,32 @@ index bbe158f..bb232ed 100644
 +  }
  }
 diff --git a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift b/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
-index 2634f98..9ad6999 100644
+index 2634f98..e40774e 100644
 --- a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
 +++ b/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
-@@ -59,6 +59,10 @@ final class HybridLongPressGestureRecognizer: HybridLongPressGestureRecognizerSp
+@@ -3,9 +3,18 @@ internal import UIKit
+ 
+ final class HybridLongPressGestureRecognizer: HybridLongPressGestureRecognizerSpec, HybridGestureRecognizer {
+   var gestureRecognizer: UILongPressGestureRecognizer = UILongPressGestureRecognizer()
+-  private lazy var recognitionDelegate = GestureRecognizerDelegate(self) { recognizer, view in
+-    try recognizer.gestureRecognizerShouldBegin?.callSync((recognizer, view)) ?? true
+-  }
++  /// A press that fails on movement before it begins (UIKit's default `allowableMovement`) gives way to scrolling after it begins too.
++  private static let pressAllowableMovement: CGFloat = 10
++  private lazy var recognitionDelegate = GestureRecognizerDelegate(
++    self,
++    shouldBegin: { recognizer, view in
++      try recognizer.gestureRecognizerShouldBegin?.callSync((recognizer, view)) ?? true
++    },
++    yieldsToScrolling: { recognizer in
++      guard let recognizer = recognizer as? UILongPressGestureRecognizer else { return false }
++      return recognizer.allowableMovement <= HybridLongPressGestureRecognizer.pressAllowableMovement
++    }
++  )
+   weak var owner: (any HybridViewSpec)?
+   var gestureRecognizerShouldBegin: (any Callback<(any HybridLongPressGestureRecognizerSpec, any HybridViewSpec), Bool>)?
+   var onLongPress: any Callback<(any HybridLongPressGestureRecognizerSpec, any HybridViewSpec), Void>?
+@@ -59,6 +68,10 @@ final class HybridLongPressGestureRecognizer: HybridLongPressGestureRecognizerSp
      }
    }
  

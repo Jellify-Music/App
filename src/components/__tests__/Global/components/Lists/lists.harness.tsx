@@ -1,4 +1,4 @@
-import { createRef } from 'react'
+import { Component, createRef, type ReactNode } from 'react'
 import { describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
 import {
 	LongPressGestureRecognizer,
@@ -13,6 +13,8 @@ import RecycledList, {
 	type RecycledListRef,
 } from '../../../../Global/components/Lists/recycled-list'
 import SectionList, { type SectionListRef } from '../../../../Global/components/Lists/section-list'
+import ListStickyHeader from '../../../../Global/components/Lists/list-sticky-header'
+import { ThemeProvider } from '../../../../../theme/ThemeProvider'
 import List from '../../../../Global/components/Lists/utils'
 
 const ROW_HEIGHT = 50
@@ -182,6 +184,89 @@ describe('SectionList', () => {
 		})
 		await waitFor(() => expect(top('D', 10)).toBe(true))
 		await waitFor(() => expect(top('C', 10 - HEADER_HEIGHT)).toBe(true))
+	})
+})
+
+class Probe extends Component<{ children: ReactNode }> {
+	render() {
+		return this.props.children
+	}
+}
+
+type Fiber = { tag: number; stateNode: unknown; child: Fiber | null; sibling: Fiber | null }
+
+const HOST_COMPONENT = 5
+
+function hostViews(probe: Probe): ViewRef[] {
+	const found: ViewRef[] = []
+	const walk = (fiber: Fiber) => {
+		for (let child = fiber.child; child; child = child.sibling) {
+			if (child.tag === HOST_COMPONENT) found.push(child.stateNode as ViewRef)
+			walk(child)
+		}
+	}
+	walk((probe as unknown as { _reactInternals: Fiber })._reactInternals)
+	return found
+}
+
+describe('ListStickyHeader', () => {
+	it('is 38 pt tall with a 2 pt underline at the bottom', async () => {
+		const probe = createRef<Probe>()
+		await render(
+			<ThemeProvider>
+				<View layout={{ width: 300 }}>
+					<Probe ref={probe}>
+						<ListStickyHeader text='A' />
+					</Probe>
+				</View>
+			</ThemeProvider>,
+		)
+		await waitFor(() => {
+			const hosts = hostViews(probe.current!)
+			const header = hosts[0]!.getFrameInWindow()
+			const underline = hosts[hosts.length - 1]!.getFrameInWindow()
+			expect(header.height).toBeCloseTo(38, 2)
+			expect(underline.height).toBeCloseTo(2, 2)
+			expect(underline.width).toBeCloseTo(header.width, 2)
+			expect(underline.y + underline.height).toBeCloseTo(header.y + header.height, 2)
+		})
+	})
+
+	it('takes its content height in a list row, above the section rows', async () => {
+		const box = createRef<ViewRef>()
+		views.clear()
+		await render(
+			<ThemeProvider>
+				<View ref={box} layout={{ width: 300, height: 400 }}>
+					<SectionList
+						sections={sections}
+						stickySectionHeadersEnabled
+						estimatedItemSize={ROW_HEIGHT}
+						renderSectionHeader={({ section }) => (
+							<View ref={track(section.title)}>
+								<ListStickyHeader text={section.title} />
+							</View>
+						)}
+						renderItem={({ item }) => <Row label={item.Id} />}
+					/>
+				</View>
+			</ThemeProvider>,
+		)
+		const frames = (label: string) =>
+			[...(views.get(label) ?? [])].flatMap((view) => {
+				try {
+					return [view.getFrameInWindow()]
+				} catch {
+					return []
+				}
+			})
+		await waitFor(() => {
+			const origin = box.current!.getFrameInWindow().y
+			const header = frames('A').find((frame) => Math.abs(frame.y - origin) < 1)
+			expect(header?.height ?? 0).toBeCloseTo(38, 2)
+			const firstRow = frames('A-0').map((frame) => frame.y - origin)
+			expect(firstRow.some((y) => Math.abs(y - 38) < 1)).toBe(true)
+		})
 	})
 })
 
