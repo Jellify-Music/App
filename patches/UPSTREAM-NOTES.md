@@ -133,3 +133,17 @@ Gap: a Release app can only run the JavaScript it embeds (Android asset `main.js
 Fix: Android `NitroActivity` gets an overridable `bundleFile` (a file to run instead of the asset) and iOS `NitroUIAppDelegate` an overridable `bundledJavaScriptURL`. `MainActivity` and `AppDelegate` return the stored OTA bundle from `Modules/Ota`.
 
 Remove: once NitroUI lets the app choose the bundle it starts, replace the overrides and delete the patch.
+
+## nitro-ui-player@0.1.0 (Google Cast on iOS)
+
+Patch file: `nitro-ui-player@0.1.0.patch`
+
+Gap: the package builds on iOS with Swift Package Manager and ships without the Google Cast SDK (a CocoaPod upstream), so `canImport(GoogleCast)` is false, the Cast code compiles to no-ops and `Cast` reports `no_devices_available`.
+
+Fix: `Package.swift` gets a `GoogleCast` binary target (Google Cast iOS SDK 4.8.4, the version react-native-nitro-player's `google-cast-sdk ~> 4.8` resolves to in upstream's `Podfile.lock`, dynamic xcframework from `dl.google.com`) as a dependency of the `NitroPlayer` target on iOS. The existing `#if canImport(GoogleCast)` code in `ios/core/CastSessionManager.swift` is now compiled. The dynamic xcframework is used so the SDK's resource bundles (Cast dialog UI) are embedded with the framework.
+
+App side: `NSBonjourServices` (`_googlecast._tcp`, `_CC1AD845._googlecast._tcp`) and `NSLocalNetworkUsageDescription` in `ios/NitroUI/Info.plist` already match upstream. `AppDelegate.swift` does not initialise `GCKCastContext` (the player library does, once).
+
+Remove: once nitro-ui-player links the Google Cast SDK itself, drop the patch and its `patchedDependencies` entry.
+
+Tracking issue: #304 (`upstream:nitro-ui`).

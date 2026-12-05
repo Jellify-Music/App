@@ -1,0 +1,34 @@
+diff --git a/Package.swift b/Package.swift
+index 290a664dcddbdb2f5d6a30a3f659b5f91229e1e7..41ff5aabc4dace154ebca15781fa96e0afefa6e4 100644
+--- a/Package.swift
++++ b/Package.swift
+@@ -8,6 +8,8 @@ let generated = "nitrogen/generated"
+ let nitroDependencies: [Target.Dependency] = [
+   .product(name: "NitroModules", package: "nitro-core")
+ ]
++let googleCastVersion = "4.8.4"
++let googleCastDependency: Target.Dependency = .target(name: "GoogleCast", condition: .when(platforms: [.iOS]))
+ let cxxSettings: [CXXSetting] = [
+   .define("DEBUG", .when(configuration: .debug)),
+   .define("NDEBUG", .when(configuration: .release)),
+@@ -46,6 +48,11 @@ let package = Package(
+     .package(path: "../nitro-core")
+   ],
+   targets: [
++    .binaryTarget(
++      name: "GoogleCast",
++      url: "https://dl.google.com/dl/chromecast/sdk/ios/GoogleCastSDK-ios-\(googleCastVersion)_dynamic.zip",
++      checksum: "c9c3a794e8585198b59c6bb7da5418a3194ffa1ffa6f9a1cbdf4dc0ea26dc6cf"
++    ),
+     .target(
+       name: "\(name)Cxx",
+       dependencies: nitroDependencies,
+@@ -63,7 +70,7 @@ let package = Package(
+     ),
+     .target(
+       name: name,
+-      dependencies: [.target(name: "\(name)AppleCxx")] + nitroDependencies,
++      dependencies: [.target(name: "\(name)AppleCxx"), googleCastDependency] + nitroDependencies,
+       path: ".",
+       exclude: excludes(in: ".", keeping: swiftSources),
+       sources: swiftSources,
