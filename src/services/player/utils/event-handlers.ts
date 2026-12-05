@@ -1,5 +1,25 @@
-import type { TrackItem, TrackPlayer } from 'nitro-ui-player'
+import type { Reason, TrackItem, TrackPlayer, TrackPlayerState } from 'nitro-ui-player'
+import reportPlaybackProgress from '../../../api/mutations/playback/functions/playback-progress'
+import reportPlaybackCompleted from '../../../api/mutations/playback/functions/playback-completed'
+import reportPlaybackStarted from '../../../api/mutations/playback/functions/playback-started'
+import { usePlayerPlaybackStore } from '../../../stores/player/playback'
+import { usePlayerQueueStore } from '../../../stores/player/queue'
 import { updateTrackMediaInfo } from './track-media-info'
+
+/**
+ * Tracks the most recent playback state so that resume-from-pause can be
+ * distinguished from a genuine first-play, and so that onSeek can include
+ * the correct IsPaused value in the progress report.
+ */
+let currentPlaybackState: TrackPlayerState | null = null
+
+/** Tracks the last second we processed to avoid redundant logic on sub-second ticks. */
+let lastProcessedPosition = -1
+
+/**
+ * Tracks whether we've reported this track as completed / listened to Jellyfin
+ */
+let trackMarkedAsListened = false
 
 /**
  * An event handler for the {@link TrackPlayer.onTracksNeedUpdate} event.
@@ -25,4 +45,125 @@ export async function onTracksNeedUpdate(tracks: TrackItem[], lookahead: number)
 	console.debug(`[Player Event] Updating media info for track lookahead ${tracksToUpdate.length}`)
 
 	await updateTrackMediaInfo(tracksToUpdate)
+}
+
+/**
+ * An event handler for the {@link TrackPlayer.onChangeTrack} event.
+ * This is called by the player when the currently playing track changes
+ * over to a new one.
+ *
+ * Updates the `currentIndex` in the {@link usePLayerQueueStore}, which will
+ * update the track being displayed in the player via Zustand.
+ *
+ * Also reports that playback has either stopped or completed for the previous
+ * track, depending on if the user listened past the detection threshold (80%)
+ *
+ * @param track The {@link TrackItem} the currently playing track
+ * @param _reason The {@link Reason} for the track changing
+ */
+export async function onChangeTrack(track: TrackItem, reason?: Reason) {
+	// Grab snapshot of the previous track and playback position for reporting
+	const { queue, currentIndex: prevIndex } = usePlayerQueueStore.getState()
+
+	trackMarkedAsListened = false
+
+	const updatedIndex = queue.findIndex((t) => t.id === track.id)
+
+	// Update the store immediately so the UI reflects the new track without waiting for network
+	usePlayerQueueStore.setState((state) => ({
+		...state,
+		currentIndex: updatedIndex !== -1 ? updatedIndex : prevIndex,
+	}))
+
+	reportPlaybackStarted(track)
+}
+
+/**
+ * An event handler for the {@link TrackPlayer.onPlaybackProgress} event.
+ * This is called by the {@link TrackPlayer} each second of playback.
+ *
+ * Always updates the `position` in the {@link usePlayerPlaybackStore} to
+ * update the progress components via Zustand.
+ *
+ * Reports playback progress back to Jellyfin every 10 seconds of playback.
+ *
+ * @param position The current position in seconds of the {@link TrackPlayer}
+ * @param totalDuration The total duration of the currently playing {@link TrackItem} in seconds
+ */
+export async function onPlaybackProgress(position: number, totalDuration: number) {
+	// Bail early if we are still within the same second
+	if (position === lastProcessedPosition) return
+
+	lastProcessedPosition = position
+
+	const { queue, currentIndex } = usePlayerQueueStore.getState()
+	const currentTrack = currentIndex !== undefined ? queue[currentIndex] : undefined
+
+	if (!currentTrack) return
+
+	usePlayerPlaybackStore.setState({
+		position,
+	})
+
+	// Mark the track as completed if 2/3s of the track has been completed
+	if (position > (totalDuration / 3) * 2 && !trackMarkedAsListened) {
+		reportPlaybackCompleted(currentTrack)
+		trackMarkedAsListened = true
+	}
+}
+
+/**
+ * An event handler for the {@link TrackPlayer.onPlaybackStateChange} event.
+ *
+ * @param state The updated {@link TrackPlayerState}
+ * @param reason The {@link Reason} or `undefined` as to why the playback state changed.
+ * @returns
+ */
+export function onPlaybackStateChange(state: TrackPlayerState, reason: Reason | undefined) {
+	const { queue, currentIndex } = usePlayerQueueStore.getState()
+	const currentTrack = currentIndex !== undefined ? queue[currentIndex] : undefined
+	const { position } = usePlayerPlaybackStore.getState()
+
+	const prevState = currentPlaybackState
+	currentPlaybackState = state
+
+	if (!currentTrack || reason === 'skip') return
+
+	switch (state) {
+		case 'playing': {
+			// Report playback progress if we're continuing from a pause
+			if (prevState === 'paused') {
+				reportPlaybackProgress(currentTrack, position, false)
+			}
+			break
+		}
+		default: {
+			// Report playback progress if we're pausing
+			if (prevState === 'playing') {
+				reportPlaybackProgress(currentTrack, position, true)
+			}
+			break
+		}
+	}
+}
+
+/**
+ * An event handler for the {@link TrackPlayer.onSeek} event.
+ *
+ * @param position The new position of the {@link TrackPlayer}
+ * @returns
+ */
+export function onSeek(position: number) {
+	const flooredPosition = Math.floor(position)
+
+	usePlayerPlaybackStore.setState({
+		position: flooredPosition,
+	})
+
+	const { queue, currentIndex } = usePlayerQueueStore.getState()
+	const currentTrack = currentIndex !== undefined ? queue[currentIndex] : undefined
+
+	if (!currentTrack) return
+
+	reportPlaybackProgress(currentTrack, flooredPosition, currentPlaybackState === 'paused')
 }
