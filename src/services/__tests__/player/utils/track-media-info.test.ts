@@ -13,7 +13,10 @@ mock.module('../../../../utils/fetching/track-media-info', () => ({
 mock.module('../../../../stores/player/queue', () => ({
 	usePlayerQueueStore: { getState: mock() },
 	updateQueueTracks,
+	setNewQueue: mock(),
 }))
+
+mock.module('../../../../utils/audio/normalization', () => ({ default: mock() }))
 
 const { updateTrackMediaInfo } = await import('../../../player/utils/track-media-info')
 const { onTracksNeedUpdate } = await import('../../../player/utils/event-handlers')

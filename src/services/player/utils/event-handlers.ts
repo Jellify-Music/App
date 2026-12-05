@@ -1,9 +1,11 @@
-import type { Reason, TrackItem, TrackPlayer, TrackPlayerState } from 'nitro-ui-player'
+import { PlayerQueue, TrackPlayer } from 'nitro-ui-player'
+import type { Reason, TrackItem, TrackPlayerState } from 'nitro-ui-player'
 import reportPlaybackProgress from '../../../api/mutations/playback/functions/playback-progress'
 import reportPlaybackCompleted from '../../../api/mutations/playback/functions/playback-completed'
 import reportPlaybackStarted from '../../../api/mutations/playback/functions/playback-started'
 import { usePlayerPlaybackStore } from '../../../stores/player/playback'
-import { usePlayerQueueStore } from '../../../stores/player/queue'
+import { setNewQueue, usePlayerQueueStore } from '../../../stores/player/queue'
+import applyAudioNormalizationIfEnabled from '../../../utils/audio/normalization'
 import { updateTrackMediaInfo } from './track-media-info'
 
 /**
@@ -70,12 +72,28 @@ export async function onChangeTrack(track: TrackItem, reason?: Reason) {
 	const updatedIndex = queue.findIndex((t) => t.id === track.id)
 
 	// Update the store immediately so the UI reflects the new track without waiting for network
-	usePlayerQueueStore.setState((state) => ({
-		...state,
-		currentIndex: updatedIndex !== -1 ? updatedIndex : prevIndex,
-	}))
+	if (updatedIndex !== -1 || !(await adoptNativeQueue(track)))
+		usePlayerQueueStore.setState((state) => ({
+			...state,
+			currentIndex: updatedIndex !== -1 ? updatedIndex : prevIndex,
+		}))
+
+	/**
+	 * Apply audio normalization if enabled in the settings, otherwise reset to default volume (100).
+	 */
+	await applyAudioNormalizationIfEnabled(track)
 
 	reportPlaybackStarted(track)
+}
+
+// Playback started outside the app (Android Auto, Assistant) runs a native playlist the queue store has never seen
+async function adoptNativeQueue(track: TrackItem): Promise<boolean> {
+	const { currentPlaylistId } = await TrackPlayer.getState()
+	const playlist = currentPlaylistId ? PlayerQueue.getPlaylist(currentPlaylistId) : null
+	const index = playlist?.tracks.findIndex((t) => t.id === track.id) ?? -1
+	if (!playlist || index < 0) return false
+	setNewQueue(playlist.tracks, 'Android Auto', index, false)
+	return true
 }
 
 /**

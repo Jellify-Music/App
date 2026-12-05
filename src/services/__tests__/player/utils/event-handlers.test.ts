@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, jest, mock, test } from 'bun:test'
 import type { TrackItem } from 'nitro-ui-player'
+import {
+	PlayerQueue,
+	TrackPlayer,
+	resetNitroPlayerMock,
+} from '../../../../../tests/mocks/nitro-ui-player'
 
 const started = mock((..._args: unknown[]) => {})
 const completed = mock((..._args: unknown[]) => {})
@@ -10,6 +15,12 @@ mock.module('../../../../api/mutations/playback/functions/playback-started', () 
 }))
 mock.module('../../../../api/mutations/playback/functions/playback-completed', () => ({
 	default: completed,
+}))
+
+const calls: string[] = []
+const normalize = mock(async (..._args: unknown[]) => {})
+mock.module('../../../../utils/audio/normalization', () => ({
+	default: normalize,
 }))
 
 const { SessionApi } = await import('@jellyfin/sdk/lib/generated-client')
@@ -37,12 +48,17 @@ let clock = 0
 const first = track('a')
 const second = track('b')
 
+const defaultState = TrackPlayer.getState.getMockImplementation()!
+
 beforeEach(() => {
+	resetNitroPlayerMock()
 	jest.useFakeTimers()
 	clock += 1_000_000
 	jest.setSystemTime(clock)
 	started.mockClear()
 	completed.mockClear()
+	normalize.mockClear()
+	calls.length = 0
 	progressInner.mockClear()
 	usePlayerQueueStore.setState({ queue: [first, second], currentIndex: 0 })
 	usePlayerPlaybackStore.setState({ position: 0 })
@@ -62,10 +78,71 @@ describe('onChangeTrack', () => {
 		expect(started).toHaveBeenCalledWith(second)
 	})
 
+	test('applies normalization for the new track after the index update and before reporting started', async () => {
+		started.mockImplementationOnce(() => {
+			calls.push('started')
+		})
+		normalize.mockImplementationOnce(async () => {
+			const index = usePlayerQueueStore.getState().currentIndex
+			await Promise.resolve()
+			calls.push(`normalize at index ${index}`)
+		})
+
+		await onChangeTrack(second, 'skip')
+
+		expect(normalize).toHaveBeenCalledWith(second)
+		expect(calls).toEqual(['normalize at index 1', 'started'])
+	})
+
 	test('keeps the previous index when the track is not in the queue', async () => {
 		await onChangeTrack(track('x'))
 
 		expect(usePlayerQueueStore.getState().currentIndex).toBe(0)
+	})
+
+	test('adopts the native playlist when the car started a track the store has never seen', async () => {
+		const carTracks = [track('x'), track('y'), track('z')]
+		TrackPlayer.getState.mockImplementation(async () => ({
+			...(await defaultState()),
+			currentPlaylistId: 'car',
+		}))
+		PlayerQueue.getPlaylist.mockImplementation(((id: string) =>
+			id === 'car' ? { id, name: 'Car', tracks: carTracks } : null) as never)
+		usePlayerQueueStore.setState({ queueRef: 'Recently Played', shuffled: true })
+
+		await onChangeTrack(carTracks[1])
+
+		const state = usePlayerQueueStore.getState()
+		expect(state.queue).toBe(carTracks)
+		expect(state.queueRef).toBe('Android Auto')
+		expect(state.currentIndex).toBe(1)
+		expect(state.shuffled).toBe(false)
+		expect(started).toHaveBeenCalledWith(carTracks[1])
+	})
+
+	test('keeps the previous index when the native playlist does not hold the track', async () => {
+		TrackPlayer.getState.mockImplementation(async () => ({
+			...(await defaultState()),
+			currentPlaylistId: 'car',
+		}))
+		PlayerQueue.getPlaylist.mockImplementation((() => ({
+			id: 'car',
+			name: 'Car',
+			tracks: [track('y')],
+		})) as never)
+
+		await onChangeTrack(track('x'))
+
+		const state = usePlayerQueueStore.getState()
+		expect(state.queue).toEqual([first, second])
+		expect(state.currentIndex).toBe(0)
+	})
+
+	test('does not read the native playlist when the track is in the queue', async () => {
+		await onChangeTrack(second)
+
+		expect(TrackPlayer.getState).not.toHaveBeenCalled()
+		expect(PlayerQueue.getPlaylist).not.toHaveBeenCalled()
 	})
 })
 

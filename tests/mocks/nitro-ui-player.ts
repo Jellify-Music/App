@@ -1,5 +1,5 @@
 import { mock } from 'bun:test'
-import type { DownloadQueueStatus, EqualizerState } from 'nitro-ui-player'
+import type { DownloadQueueStatus, EqualizerState, PlayerState } from 'nitro-ui-player'
 
 const defaults: Array<() => void> = []
 
@@ -68,7 +68,7 @@ export const TrackPlayer = {
 	addToUpNext: resolved(undefined),
 	playNext: resolved(undefined),
 	getActualQueue: resolvedEmpty(),
-	getState: fn(async () => ({ ...DEFAULT_PLAYER_STATE })),
+	getState: fn(async (): Promise<PlayerState> => ({ ...DEFAULT_PLAYER_STATE })),
 	setRepeatMode: resolved(undefined),
 	getRepeatMode: returns('off'),
 	configure: resolved(undefined),
