@@ -1,0 +1,23 @@
+import { useQuery } from '@tanstack/react-query'
+import type { DownloadedTrack } from 'nitro-ui-player'
+import ALL_DOWNLOADS_QUERY from './queries'
+
+// TODO(#68): replace with the full downloads data layer (useDownloads, useAreAllDownloaded, mutations)
+
+const selectDownloadedIds = (downloads: DownloadedTrack[]): Set<string> =>
+	new Set(downloads.map((d) => d.originalTrack.id))
+
+const DOWNLOADED_IDS_QUERY = {
+	...ALL_DOWNLOADS_QUERY,
+	select: selectDownloadedIds,
+}
+
+/**
+ * Returns true if the given track id is currently downloaded. O(1) per call.
+ */
+export const useIsDownloaded = (trackId: string | null | undefined): boolean => {
+	const { data: downloadedIds } = useQuery(DOWNLOADED_IDS_QUERY)
+
+	if (!trackId) return false
+	return downloadedIds?.has(trackId) ?? false
+}

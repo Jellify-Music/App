@@ -1,4 +1,29 @@
+import type { TextProps } from 'nitro-ui-renderer'
 import { convertRunTimeTicksToSeconds } from '../../../utils/mapping/ticks-to-seconds'
+import { sizableTextMetrics } from '../../../theme/tokens'
+import JText, { type JTextProps } from '../components/text'
+
+export function RunTimeTicks({
+	children,
+	textAlign,
+	layout,
+}: {
+	children?: number | null | undefined
+	textAlign?: JTextProps['textAlign']
+	layout?: TextProps['layout']
+}): React.JSX.Element | null {
+	if (!children) return null
+
+	return (
+		<JText
+			color='borderColor'
+			fontSize='2'
+			textAlign={textAlign}
+			{...sizableTextMetrics('2', layout)}>
+			{calculateRunTimeFromTicks(children)}
+		</JText>
+	)
+}
 
 function padRunTimeNumber(number: number): string {
 	if (number >= 10) return `${number}`
