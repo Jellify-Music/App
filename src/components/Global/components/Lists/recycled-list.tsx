@@ -1,0 +1,232 @@
+import {
+	createElement,
+	isValidElement,
+	useImperativeHandle,
+	useLayoutEffect,
+	useRef,
+	useState,
+	type ComponentType,
+	type ReactElement,
+	type ReactNode,
+	type Ref,
+} from 'react'
+import {
+	createListDataSource,
+	List as NativeList,
+	type ListHandle,
+	type ListItem,
+	type ListProps as NativeListProps,
+	type ListRenderers,
+	type ListScrollEvent,
+} from 'nitro-ui-renderer'
+import { createEdgeReachedTracker } from './edge-reached'
+
+export type RecycledListRenderItemInfo<T> = { item: T; index: number }
+
+type Slot = ComponentType | ReactElement | null | undefined
+
+export type RecycledListRef = {
+	scrollToIndex: (params: {
+		index: number
+		animated?: boolean
+		viewPosition?: number
+		viewOffset?: number
+	}) => void
+	scrollToOffset: (params: { offset: number; animated?: boolean }) => void
+	scrollToEnd: (params?: { animated?: boolean }) => void
+}
+
+export type RecycledListProps<T> = Pick<
+	NativeListProps<Rows<T>>,
+	| 'horizontal'
+	| 'estimatedItemSize'
+	| 'contentPadding'
+	| 'refreshControl'
+	| 'showsVerticalScrollIndicator'
+	| 'showsHorizontalScrollIndicator'
+	| 'layout'
+	| 'style'
+	| 'testID'
+> & {
+	ref?: Ref<RecycledListRef>
+	data: readonly T[]
+	renderItem: (info: RecycledListRenderItemInfo<T>) => ReactNode
+	keyExtractor: (item: T, index: number) => string
+	getItemType?: (item: T, index: number) => string
+	/** Indices into `data` of rows that pin to the top while scrolled past. */
+	stickyHeaderIndices?: readonly number[]
+	ListHeaderComponent?: Slot
+	ListFooterComponent?: Slot
+	ListEmptyComponent?: Slot
+	onScroll?: (event: ListScrollEvent) => void
+	onScrollBeginDrag?: () => void
+	onStartReached?: (info: { distanceFromStart: number }) => void
+	onStartReachedThreshold?: number
+	onEndReached?: (info: { distanceFromEnd: number }) => void
+	onEndReachedThreshold?: number
+	/** Animates inserts, removals and moves when the data changes. */
+	animateChanges?: boolean
+}
+
+type Row<T> = { item: T; index: number }
+
+type Rows<T> = Record<string, Row<T> | null>
+
+const HEADER = 'list-header'
+const FOOTER = 'list-footer'
+const EMPTY = 'list-empty'
+const ROW = 'row'
+
+const renderSlot = (slot: Slot): ReactNode =>
+	slot == null ? null : isValidElement(slot) ? slot : createElement(slot)
+
+const isSameRow = <T,>(before: ListItem<Rows<T>>, after: ListItem<Rows<T>>) =>
+	before.data?.item === after.data?.item && before.data?.index === after.data?.index
+
+const rowType = (type: string | undefined) => (type === undefined ? ROW : `${ROW}:${type}`)
+
+/**
+ * A recycled native list with LegendList's props: rows are keyed by `keyExtractor`,
+ * typed by `getItemType`, and header, footer and empty components render as their own rows.
+ */
+export default function RecycledList<T>({
+	ref,
+	data,
+	renderItem,
+	keyExtractor,
+	getItemType,
+	stickyHeaderIndices,
+	ListHeaderComponent,
+	ListFooterComponent,
+	ListEmptyComponent,
+	onScroll,
+	onStartReached,
+	onStartReachedThreshold,
+	onEndReached,
+	onEndReachedThreshold,
+	animateChanges,
+	...props
+}: RecycledListProps<T>) {
+	const [dataSource] = useState(() =>
+		createListDataSource<Rows<T>>({
+			isContentEqualByType: new Proxy(
+				{},
+				{
+					get: () => isSameRow<T>,
+				},
+			),
+		}),
+	)
+	const native = useRef<ListHandle<Rows<T>>>(null)
+
+	const hasHeader = !!ListHeaderComponent
+	const hasFooter = !!ListFooterComponent
+	const hasEmpty = !!ListEmptyComponent
+
+	const rows = (() => {
+		const items: ListItem<Rows<T>>[] = []
+		if (hasHeader) items.push({ type: HEADER, key: HEADER, data: null })
+		if (data.length === 0 && hasEmpty) items.push({ type: EMPTY, key: EMPTY, data: null })
+		const keys = new Set<string>()
+		data.forEach((item, index) => {
+			const key = keyExtractor(item, index)
+			items.push({
+				type: rowType(getItemType?.(item, index)),
+				key: keys.has(key) ? `${key}-${index}` : key,
+				data: { item, index },
+			})
+			keys.add(key)
+		})
+		if (hasFooter) items.push({ type: FOOTER, key: FOOTER, data: null })
+		return items
+	})()
+
+	const firstRow = hasHeader ? 1 : 0
+
+	const stickyItems = stickyHeaderIndices
+		?.map((index) => rows[index + firstRow])
+		.filter((row) => row !== undefined)
+		.map(({ type, key }) => ({ type, key }))
+
+	const renderers = (() => {
+		const renderRow: ListRenderers<Rows<T>>[string] = ({ item }) =>
+			item.data ? renderItem(item.data) : null
+		return new Proxy({} as ListRenderers<Rows<T>>, {
+			get: (_, type) =>
+				type === HEADER
+					? () => renderSlot(ListHeaderComponent)
+					: type === FOOTER
+						? () => renderSlot(ListFooterComponent)
+						: type === EMPTY
+							? () => renderSlot(ListEmptyComponent)
+							: renderRow,
+		})
+	})()
+
+	const latest = useRef({
+		dataLength: data.length,
+		onScroll,
+		onStartReached,
+		onStartReachedThreshold,
+		onEndReached,
+		onEndReachedThreshold,
+	})
+	useLayoutEffect(() => {
+		latest.current = {
+			dataLength: data.length,
+			onScroll,
+			onStartReached,
+			onStartReachedThreshold,
+			onEndReached,
+			onEndReachedThreshold,
+		}
+	})
+
+	const tracker = useRef<ReturnType<typeof createEdgeReachedTracker>>(null)
+	useLayoutEffect(() => {
+		tracker.current = createEdgeReachedTracker(() => latest.current)
+	}, [])
+
+	useLayoutEffect(() => {
+		dataSource.replaceData(rows, animateChanges ?? false)
+	}, [dataSource, rows, animateChanges])
+
+	const handleScroll = (event: ListScrollEvent) => {
+		latest.current.onScroll?.(event)
+		tracker.current?.(event)
+	}
+
+	const listensToScroll = !!(onScroll || onStartReached || onEndReached)
+
+	useImperativeHandle(
+		ref,
+		() => ({
+			scrollToIndex: ({ index, animated, viewPosition, viewOffset }) => {
+				const row = rows[index + firstRow]
+				if (row) native.current?.scrollToItem(row, { animated, viewPosition, viewOffset })
+			},
+			scrollToOffset: ({ offset, animated }) =>
+				native.current?.scrollToOffset(offset, { animated }),
+			scrollToEnd: (params) => {
+				const row = rows[rows.length - 1]
+				if (row)
+					native.current?.scrollToItem(row, {
+						animated: params?.animated,
+						viewPosition: 1,
+					})
+			},
+		}),
+		[rows, firstRow],
+	)
+
+	return (
+		<NativeList
+			{...props}
+			ref={native}
+			dataSource={dataSource}
+			renderers={renderers}
+			stickyItems={stickyItems}
+			onScroll={listensToScroll ? handleScroll : undefined}
+		/>
+	)
+}

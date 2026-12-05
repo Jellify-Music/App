@@ -7,6 +7,8 @@ const at = (translationX: number, translationY = 0, velocityX = 0) => ({
 	translationY,
 	velocityX,
 	velocityY: 0,
+	x: 0,
+	y: 0,
 })
 
 const rowOptions = () => ({

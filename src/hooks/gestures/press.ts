@@ -3,6 +3,7 @@ import {
 	GestureRecognizerState,
 	LongPressGestureRecognizer,
 	TapGestureRecognizer,
+	type Point,
 	type ViewSpec,
 } from 'nitro-ui-renderer'
 import { GestureLeaf } from './arbiter'
@@ -28,21 +29,23 @@ export type LongPressOptions = {
 	maxDistance?: number
 	onBegin?: (e: GestureEvent) => void
 	onActivate?: (e: GestureEvent) => void
+	onUpdate?: (e: GestureEvent) => void
 	onDeactivate?: (e: FinalizeEvent) => void
 	onTouchesCancel?: (e: GestureEvent) => void
 	onFinalize?: (e: FinalizeEvent) => void
 }
 
-export type PressPhase = 'began' | 'ended' | 'cancelled'
+export type PressPhase = 'began' | 'changed' | 'ended' | 'cancelled'
 
-const ZERO = { translationX: 0, translationY: 0, velocityX: 0, velocityY: 0 }
+const ZERO = { translationX: 0, translationY: 0, velocityX: 0, velocityY: 0, x: 0, y: 0 }
 
 export const DEFAULT_LONG_PRESS_MIN_DURATION = 500
 
 export const createTapMachine = (getOptions: () => TapOptions) => {
 	let begun = false
 	let view: ViewSpec | undefined
-	const ev = (): GestureEvent => ({ ...ZERO, view })
+	let point: Point = { x: 0, y: 0 }
+	const ev = (): GestureEvent => ({ ...ZERO, ...point, view })
 	let timer: ReturnType<typeof setTimeout> | undefined
 
 	const clearTimer = () => {
@@ -75,14 +78,15 @@ export const createTapMachine = (getOptions: () => TapOptions) => {
 	return {
 		leaf,
 		shouldBegin: () => getOptions().enabled !== false,
-		handle(phase: PressPhase, target?: ViewSpec) {
+		handle(phase: PressPhase, target?: ViewSpec, location?: Point) {
 			view = target ?? view
+			point = location ?? point
 			if (phase === 'began') {
 				begun = true
 				getOptions().onBegin?.(ev())
 				return
 			}
-			if (!begun) return
+			if (!begun || phase === 'changed') return
 			if (phase === 'cancelled') return finalize(true)
 			if (leaf.waitsForHigherPriorityTap()) {
 				timer = setTimeout(succeed, EXCLUSIVE_TAP_DELAY_MS)
@@ -97,7 +101,8 @@ export const createLongPressMachine = (getOptions: () => LongPressOptions) => {
 	let begun = false
 	let activated = false
 	let view: ViewSpec | undefined
-	const ev = (): GestureEvent => ({ ...ZERO, view })
+	let point: Point = { x: 0, y: 0 }
+	const ev = (): GestureEvent => ({ ...ZERO, ...point, view })
 
 	const finalize = (canceled: boolean) => {
 		if (!begun) return
@@ -116,8 +121,9 @@ export const createLongPressMachine = (getOptions: () => LongPressOptions) => {
 	return {
 		leaf,
 		shouldBegin: () => getOptions().enabled !== false,
-		handle(phase: PressPhase, target?: ViewSpec) {
+		handle(phase: PressPhase, target?: ViewSpec, location?: Point) {
 			view = target ?? view
+			point = location ?? point
 			if (phase === 'began') {
 				begun = true
 				activated = false
@@ -129,6 +135,10 @@ export const createLongPressMachine = (getOptions: () => LongPressOptions) => {
 				return
 			}
 			if (!begun) return
+			if (phase === 'changed') {
+				if (activated) getOptions().onUpdate?.(ev())
+				return
+			}
 			finalize(phase === 'cancelled')
 		},
 	}
@@ -136,6 +146,7 @@ export const createLongPressMachine = (getOptions: () => LongPressOptions) => {
 
 const phaseOf = (state: GestureRecognizerState): PressPhase | undefined => {
 	if (state === GestureRecognizerState.Began) return 'began'
+	if (state === GestureRecognizerState.Changed) return 'changed'
 	if (state === GestureRecognizerState.Ended) return 'ended'
 	if (state === GestureRecognizerState.Cancelled) return 'cancelled'
 	return undefined
@@ -152,8 +163,9 @@ export const useTapGesture = (options: TapOptions): Gesture => {
 		recognizer.numberOfTapsRequired = options.numberOfTaps ?? 1
 		recognizer.gestureRecognizerShouldBegin = () => machine.shouldBegin()
 		recognizer.onTap = (_, view) => {
-			machine.handle('began', view)
-			machine.handle('ended', view)
+			const location = recognizer.location(view)
+			machine.handle('began', view, location)
+			machine.handle('ended', view, location)
 		}
 		return { recognizers: [recognizer], node: machine.leaf }
 	}, [options.numberOfTaps])
@@ -176,7 +188,7 @@ export const useLongPressGesture = (options: LongPressOptions): Gesture => {
 		recognizer.gestureRecognizerShouldBegin = () => machine.shouldBegin()
 		recognizer.onLongPress = (r, view) => {
 			const phase = phaseOf(r.state)
-			if (phase) machine.handle(phase, view)
+			if (phase) machine.handle(phase, view, recognizer.location(view))
 		}
 		return { recognizers: [recognizer], node: machine.leaf }
 	}, [options.minDuration, options.maxDistance])

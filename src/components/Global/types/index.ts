@@ -4,3 +4,9 @@ export type LibrarySectionListData = {
 	title: string
 	data: BaseItemDto[]
 }
+
+export type LibrarySectionListRenderItemInfo = {
+	item: BaseItemDto
+	index: number
+	section: LibrarySectionListData
+}

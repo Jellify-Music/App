@@ -14,6 +14,9 @@ export type GestureEvent = {
 	translationY: number
 	velocityX: number
 	velocityY: number
+	/** Touch location in the attached view, in points. */
+	x: number
+	y: number
 	view?: ViewSpec
 }
 

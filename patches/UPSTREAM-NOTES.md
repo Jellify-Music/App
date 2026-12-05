@@ -35,6 +35,25 @@ Not covered yet: `accessibilityRole` and `accessibilityState`.
 
 Tracking issue: #196 (`upstream:nitro-ui`).
 
+## nitro-ui-renderer@0.3.0: list scrolling, sticky rows and tap/pan touch location
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as the testID entry above).
+
+Gaps: `List` has no scroll events, no programmatic scrolling and no sticky rows, so LegendList's `onEndReached`/`onStartReached`, `onScrollBeginDrag`, `scrollToIndex`/`scrollToLocation` and `stickySectionHeadersEnabled` cannot be built on it. Tap and pan recognizers report translation and velocity but not where the touch is, which the A-Z scroller needs to pick a letter.
+
+Fix: the nitro specs gain the members below, nitrogen is regenerated, and both platforms implement them.
+
+- `ListView`: `onScroll(offset, contentLength, viewportLength)` and `onScrollBeginDrag(offset, contentLength, viewportLength)` properties, `scrollToOffset(offset, animated)`, `scrollToItem(id, viewPosition, viewOffset, animated)` (keeps the row aligned through later size changes until the user drags, like `anchorItem`) and `setStickyItemIds(ids)`. `List` exposes them as `onScroll`, `onScrollBeginDrag` (a `() => void` JS adapter over the 3-argument native callback), `stickyItems` props and a `ref` handle with `scrollToItem(item, options)` / `scrollToOffset(offset, options)`.
+- iOS: scroll callbacks from the collection view delegate and `contentSize`; sticky rows render into an overlay cell above the collection view through the same cell renderer, pinned to the top edge (pushed out by the next sticky row). Pinning through the flow layout's attributes made `invalidateLayout` reset the self-sized rows and the content size oscillated under `scrollToItem`.
+- Android: scroll callbacks from `RecyclerView.OnScrollListener` and after each layout pass (lengths from `computeVerticalScroll*`); sticky rows render into an overlay cell above the `RecyclerView` through the same cell renderer; `scrollToItem` uses `scrollToPositionWithOffset` or a `LinearSmoothScroller` that places the row at `viewPosition`.
+- `TapGestureRecognizer`, `PanGestureRecognizer`: `location(inView)` (`LongPressGestureRecognizer.location` is in the touch location entry below). iOS uses `UIGestureRecognizer.location(in:)`; Android keeps the last raw touch point and maps it into the view with `getLocationOnScreen`.
+
+Gap (nitrogen): `ListView.onScrollBeginDrag` could not be `() => void`. `nitro-ui-renderer` and `nitro-ui-navigation` each emit a public Swift bridge named `Callback_void` (`Callback<void()>`), and a new `() => void` property on the public `HybridListViewSpec` made both `-Swift.h` headers define `isUsableInGenericContext`, `TypeMetadataTrait` and `isSwiftBridgedCxxRecord` for the same C++ type, so `nitro-ui-navigation` failed to compile (`redefinition of ...`). The 3-argument signature reuses `Callback_void_double_double_double`, which only the renderer defines. Any renderer or navigation spec that adds a callback signature the other module already bridges will hit the same clash.
+
+Tracking issue: #289 (`upstream:nitro-ui`).
+
+Limits: sticky rows are vertical only. On Android the scroll offset and content length are the layout manager's estimates for rows that are not laid out.
+
 ## nitro-ui-renderer@0.3.0 (touch location)
 
 Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)

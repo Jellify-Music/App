@@ -27,7 +27,14 @@ export const createPanMachine = (getOptions: () => PanOptions) => {
 	let begun = false
 	let activated = false
 	let dead = false
-	let last: GestureEvent = { translationX: 0, translationY: 0, velocityX: 0, velocityY: 0 }
+	let last: GestureEvent = {
+		translationX: 0,
+		translationY: 0,
+		velocityX: 0,
+		velocityY: 0,
+		x: 0,
+		y: 0,
+	}
 
 	const finish = (canceled: boolean) => {
 		if (!begun) return
@@ -114,11 +121,14 @@ export const usePanGesture = (options: PanOptions): Gesture => {
 		const read = (view: ViewSpec): GestureEvent => {
 			const translation = recognizer.translation(view)
 			const velocity = recognizer.velocity(view)
+			const location = recognizer.location(view)
 			return {
 				translationX: translation.x,
 				translationY: translation.y,
 				velocityX: velocity.x,
 				velocityY: velocity.y,
+				x: location.x,
+				y: location.y,
 				view,
 			}
 		}

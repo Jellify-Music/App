@@ -93,4 +93,28 @@ describe('long press machine', () => {
 		expect(o.onTouchesCancel).toHaveBeenCalledTimes(1)
 		expect(o.onDeactivate).not.toHaveBeenCalled()
 	})
+
+	test('reports touch locations on begin and on each update after activation', () => {
+		const o = { onBegin: mock(), onUpdate: mock(), onFinalize: mock() }
+		const m = createLongPressMachine(() => o)
+		m.handle('changed', undefined, { x: 1, y: 1 })
+		expect(o.onUpdate).not.toHaveBeenCalled()
+		m.handle('began', undefined, { x: 4, y: 10 })
+		m.handle('changed', undefined, { x: 5, y: 42 })
+		m.handle('ended', undefined, { x: 5, y: 60 })
+		expect(o.onBegin.mock.calls[0]?.[0]).toMatchObject({ x: 4, y: 10 })
+		expect(o.onUpdate.mock.calls[0]?.[0]).toMatchObject({ x: 5, y: 42 })
+		expect(o.onFinalize.mock.calls[0]?.[0]).toMatchObject({ x: 5, y: 60, canceled: false })
+	})
+})
+
+describe('tap location', () => {
+	test('passes the release location to every callback', () => {
+		const o = { onBegin: mock(), onDeactivate: mock() }
+		const m = createTapMachine(() => o)
+		m.handle('began', undefined, { x: 3, y: 7 })
+		m.handle('ended', undefined, { x: 3, y: 7 })
+		expect(o.onBegin.mock.calls[0]?.[0]).toMatchObject({ x: 3, y: 7 })
+		expect(o.onDeactivate.mock.calls[0]?.[0]).toMatchObject({ x: 3, y: 7 })
+	})
 })
