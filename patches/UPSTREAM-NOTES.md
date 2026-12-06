@@ -226,6 +226,16 @@ Tracking issue: #429 (`upstream:nitro-ui`).
 - Fix: the bundler's `define` replaces `import.meta.env` with `{ MODE, DEV, PROD }` for the mode being built, in both the dev server (`dev.ts`) and `buildOptions.ts`.
 - Remove: once NitroUI defines `import.meta.env` itself.
 
+## nitro-ui-renderer@0.3.0 (Android text width)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Gap: on Android a single-line `Text` can be laid out 1px narrower than the width its measure returned. At a fractional x position the layout engine's pixel-grid rounding takes the 1px off the width, the last glyph no longer fits, and `numberOfLines={1}` ellipsizes it ("Add to Playli..." in the context sheet, "Playlist" in the Library tab).
+
+Fix: `textMeasure` in `TextMeasurement.kt` adds `0.01px` to the measured width, so the rounded frame is never narrower than the text. iOS is unaffected.
+
+Tracking issue: #277 (`upstream:nitro-ui`).
+
 Tracking issue: #417 (`upstream:nitro-ui`).
 
 ## nitro-ui-renderer@0.3.0 (iOS press recognizers block enclosing pans)

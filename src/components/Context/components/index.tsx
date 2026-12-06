@@ -14,6 +14,7 @@ export default function ContextMenuRow({
 	label,
 	onPress,
 	disabled,
+	labelRef,
 }: ContextMenuRowProps): React.JSX.Element {
 	const pressable = usePressable({ onPress, disabled, opacity: 0.5 })
 
@@ -42,6 +43,7 @@ export default function ContextMenuRow({
 			<View layout={{ flex: 1 }}>
 				<Ticker>
 					<JText
+						ref={labelRef}
 						fontSize='3'
 						fontWeight='6'
 						numberOfLines={1}

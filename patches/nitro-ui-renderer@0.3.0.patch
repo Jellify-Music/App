@@ -1494,6 +1494,28 @@ index dddd9ca..f5cdfec 100644
    }
  
    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
+index d465380..436e22c 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
+@@ -3,6 +3,8 @@ package com.margelo.nitro.renderer
+ import android.view.View
+ import android.widget.TextView
+ 
++private const val WIDTH_SLACK_PX = 0.01f
++
+ internal fun textMeasure(label: TextView): LayoutNode.Measure =
+   LayoutNode.Measure { width, widthMode, height, heightMode ->
+     val density = label.resources.displayMetrics.density
+@@ -15,7 +17,7 @@ internal fun textMeasure(label: TextView): LayoutNode.Measure =
+     val bottom = label.paddingBottom
+     label.setPadding(0, 0, 0, 0)
+     label.measure(widthSpec, heightSpec)
+-    val measuredWidth = label.measuredWidth / density
++    val measuredWidth = (label.measuredWidth + WIDTH_SLACK_PX) / density
+     val measuredHeight = label.measuredHeight / density
+     label.setPadding(left, top, right, bottom)
+     val rawWidth = measuredWidth.toRawBits()
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
 index 32997ea..ecfde5d 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt

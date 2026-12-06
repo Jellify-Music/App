@@ -1,4 +1,6 @@
 import type { BaseItemDto, ImageType } from '@jellyfin/sdk/lib/generated-client/models'
+import type { ComponentProps } from 'react'
+import type JText from '../../Global/components/text'
 import type { MaterialDesignIconsIconName } from '../../Global/components/icon'
 import type { ThemeKey } from '../../../theme/resolve'
 
@@ -21,4 +23,5 @@ export interface ContextMenuRowProps {
 	label: string
 	onPress?: () => void
 	disabled?: boolean
+	labelRef?: ComponentProps<typeof JText>['ref']
 }
