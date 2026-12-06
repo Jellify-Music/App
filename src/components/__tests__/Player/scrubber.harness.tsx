@@ -155,6 +155,21 @@ describe('Player scrubber against jellyfin.jellify.app', () => {
 		)
 	}, 60000)
 
+	it('shows the new elapsed time after a tap-seek while paused', async () => {
+		await TrackPlayer.pause()
+		await renderScrubber()
+		const total = usePlayerQueueStore.getState().queue[0]!.duration
+		const slider = recognizerOf('') as unknown as Drag
+		const target = Math.round(total * 0.7)
+		slider.onLongPress(touch(GestureRecognizerState.Began, WIDTH * 0.7), column)
+		slider.onLongPress(touch(GestureRecognizerState.Ended, WIDTH * 0.7), column)
+		await waitFor(() => expect(hasText(calculateRunTimeFromSeconds(target))).toBe(true), {
+			timeout: 5000,
+		})
+		await wait(1500)
+		expect(hasText(calculateRunTimeFromSeconds(target))).toBe(true)
+	}, 30000)
+
 	it('hides the quality badge unless the setting is on', async () => {
 		usePlayerSettingsStore.setState({ displayAudioQualityBadge: false })
 		mediaSourceInfo({ Container: 'flac', Bitrate: 1_000_000 })

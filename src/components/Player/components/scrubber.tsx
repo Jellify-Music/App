@@ -50,6 +50,11 @@ export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.
 		if (isSeeking.current) Presets.wisp()
 	}
 
+	useEffect(
+		() => displayPosition.subscribe((value) => handleDisplaySecondChange(Math.round(value))),
+		[displayPosition],
+	)
+
 	useEffect(() => {
 		if (!isSeeking.current && isAppActive) {
 			lastDisplaySecond.current = Math.round(position)
@@ -75,7 +80,6 @@ export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.
 				backgroundColor={theme.neutral}
 				color={theme.primary}
 				onValueChange={handleValueChange}
-				onValueUpdate={(value) => handleDisplaySecondChange(Math.round(value))}
 				thumbWidth={getTokenValue('3')!}
 				trackHeight={getTokenValue('2')!}
 				gestureActiveRef={isSeeking}

@@ -26,6 +26,7 @@ type Binding = { view: ViewSpec; apply: Apply }
 /** A number mirrored onto native views like a shared value; `value` is the target after a call. */
 export class AnimatedValue {
 	private bindings = new Set<Binding>()
+	private listeners = new Set<(value: number) => void>()
 	private animators: { stopAnimation: (withoutFinishing?: boolean) => void }[] = []
 	private timer: ReturnType<typeof setTimeout> | undefined
 	private token = 0
@@ -41,10 +42,19 @@ export class AnimatedValue {
 		}
 	}
 
+	subscribe(listener: (value: number) => void) {
+		this.listeners.add(listener)
+		return () => {
+			this.listeners.delete(listener)
+		}
+	}
+
 	set(value: number) {
 		this.cancel()
+		const changed = value !== this.value
 		this.value = value
 		this.bindings.forEach(({ view, apply }) => apply(view, value))
+		if (changed) this.listeners.forEach((listener) => listener(value))
 	}
 
 	timing(to: number, { duration = DEFAULT_TIMING_MS, easing = Easing.inOut(Easing.quad) } = {}) {
