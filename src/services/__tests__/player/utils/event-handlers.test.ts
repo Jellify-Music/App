@@ -17,6 +17,13 @@ mock.module('../../../../api/mutations/playback/functions/playback-completed', (
 	default: completed,
 }))
 
+const autoDownload = mock(async (..._args: unknown[]) => {})
+mock.module('../../../player/utils/auto-download', () => ({ default: autoDownload }))
+
+const captureError = mock((..._args: unknown[]) => {})
+const logging = await import('../../../../utils/logging')
+mock.module('../../../../utils/logging', () => ({ ...logging, captureError }))
+
 const calls: string[] = []
 const normalize = mock(async (..._args: unknown[]) => {})
 mock.module('../../../../utils/audio/normalization', () => ({
@@ -56,6 +63,8 @@ beforeEach(() => {
 	clock += 1_000_000
 	jest.setSystemTime(clock)
 	started.mockClear()
+	autoDownload.mockClear()
+	captureError.mockClear()
 	completed.mockClear()
 	normalize.mockClear()
 	calls.length = 0
@@ -147,6 +156,26 @@ describe('onChangeTrack', () => {
 })
 
 describe('onPlaybackProgress', () => {
+	test('hands position, duration and the current track to auto download', async () => {
+		await onPlaybackProgress(30, 90)
+		expect(autoDownload).toHaveBeenCalledWith(30, 90, first)
+	})
+
+	test('captures auto download failures with the upstream message', async () => {
+		const error = new Error('boom')
+		autoDownload.mockImplementationOnce(async () => {
+			throw error
+		})
+		await onPlaybackProgress(31, 90)
+		await Promise.resolve()
+		await Promise.resolve()
+		expect(captureError).toHaveBeenCalledWith(
+			error,
+			'Auto Download',
+			'Error in auto-download logic during playback progress. Position: 31, Total Duration: 90, Track ID: a',
+		)
+	})
+
 	test('stores the position and ignores a repeated second', async () => {
 		await onPlaybackProgress(5, 90)
 		usePlayerPlaybackStore.setState({ position: 0 })

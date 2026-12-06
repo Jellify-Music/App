@@ -6,6 +6,9 @@ import reportPlaybackStarted from '../../../api/mutations/playback/functions/pla
 import { usePlayerPlaybackStore } from '../../../stores/player/playback'
 import { setNewQueue, usePlayerQueueStore } from '../../../stores/player/queue'
 import applyAudioNormalizationIfEnabled from '../../../utils/audio/normalization'
+import handleAutoDownload from './auto-download'
+import { captureError } from '../../../utils/logging'
+import LoggingContext from '../../../utils/logging/enums'
 import { updateTrackMediaInfo } from './track-media-info'
 
 /**
@@ -105,6 +108,8 @@ async function adoptNativeQueue(track: TrackItem): Promise<boolean> {
  *
  * Reports playback progress back to Jellyfin every 10 seconds of playback.
  *
+ * Triggers an automatic download of the currently playing song after 30% playback.
+ *
  * @param position The current position in seconds of the {@link TrackPlayer}
  * @param totalDuration The total duration of the currently playing {@link TrackItem} in seconds
  */
@@ -128,6 +133,14 @@ export async function onPlaybackProgress(position: number, totalDuration: number
 		reportPlaybackCompleted(currentTrack)
 		trackMarkedAsListened = true
 	}
+
+	handleAutoDownload(position, totalDuration, currentTrack).catch((error) => {
+		captureError(
+			error,
+			LoggingContext.AutoDownload,
+			`Error in auto-download logic during playback progress. Position: ${position}, Total Duration: ${totalDuration}, Track ID: ${currentTrack.id}`,
+		)
+	})
 }
 
 /**
