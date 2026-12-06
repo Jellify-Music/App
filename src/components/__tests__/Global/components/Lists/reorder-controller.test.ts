@@ -15,11 +15,12 @@ function fakeView(frame: Frame) {
 		scale: 1,
 		opacity: 1,
 		animated: [] as string[],
+		stopped: 0,
 	}
 	const animator = (kind: string, changes: () => void) => {
 		state.animated.push(kind)
 		changes()
-		return { startAnimation: () => {} }
+		return { startAnimation: () => {}, stopAnimation: () => void state.stopped++ }
 	}
 	const view = {
 		get opacity() {
@@ -237,6 +238,19 @@ describe('ReorderController drag', () => {
 		controller.registerRow(3, moved.view)
 		expect(moved.state.ty).toBe(0)
 		expect(moved.state.opacity).toBe(1)
+	})
+
+	test('settling stops the shift animations still running', () => {
+		const { controller, rows, hover, timers } = ctx
+		controller.begin(1, middleOf(1))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(1) + 2 * ROW)
+		controller.end(false)
+		timers.advance(350)
+		controller.dataChanged()
+		timers.advance(100)
+		expect(rows[2]?.state.stopped).toBe(1)
+		expect(rows[2]?.state.ty).toBe(0)
 	})
 
 	test('keeps the hover until the data changes, then settles', () => {

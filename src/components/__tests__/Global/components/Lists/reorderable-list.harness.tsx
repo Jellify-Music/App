@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
 import { GestureRecognizerState, Text, View, type ViewRef } from 'nitro-ui-renderer'
 import ReorderableList, {
@@ -116,6 +117,50 @@ describe('ReorderableList', () => {
 		drag.end()
 		await new Promise((resolve) => setTimeout(resolve, 600))
 		expect(onReorder).not.toHaveBeenCalled()
+		stopRecordingPresses()
+	})
+})
+
+describe('ReorderableList after a drop', () => {
+	it('shows every row in its new slot, visible and unshifted', async () => {
+		frames.clear()
+		recordPresses()
+		let box: ViewRef | null = null
+		function Harness() {
+			const [data, setData] = useState(rows)
+			return (
+				<View
+					ref={(view) => {
+						box = view
+					}}
+					layout={{ width: 300, height: 400 }}>
+					<ReorderableList
+						data={data}
+						keyExtractor={(item) => item.Id}
+						itemHeight={ROW}
+						renderItem={({ item }) => <Row id={item.Id} />}
+						onReorder={({ data: next }) => setData(next)}
+					/>
+				</View>
+			)
+		}
+		await render(<Harness />)
+		await waitFor(() => expect(frames.get('row-4')).toBeTruthy())
+		const startY = 4 * ROW + ROW / 2
+		const drag = touch(box!, HANDLE / 2, startY)
+		drag.begin()
+		drag.move(startY - 20)
+		drag.move(startY - 3 * ROW)
+		drag.end()
+		await new Promise((resolve) => setTimeout(resolve, 1500))
+		const order = ['row-0', 'row-4', 'row-1', 'row-2', 'row-3', 'row-5']
+		order.forEach((id, slot) => {
+			const view = frames.get(id)!
+			expect(view.opacity).toBe(1)
+			expect(view.translation.y).toBe(0)
+			const top = frames.get('row-0')!.getFrameInWindow().y
+			expect(Math.abs(view.getFrameInWindow().y - (top + slot * ROW))).toBeLessThan(4)
+		})
 		stopRecordingPresses()
 	})
 })

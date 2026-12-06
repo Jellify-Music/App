@@ -1,12 +1,50 @@
 import React from 'react'
 import { View } from 'nitro-ui-renderer'
+import type { TrackItem } from 'nitro-ui-player'
+import { useCurrentIndex, usePlayQueue } from '../../stores/player/queue'
+import { itemDraxViewProps } from '../../configs/styling/drax'
+import { ITEM_ROW_HEIGHT } from '../../configs/styling/dimensions'
 import { usePlayerContext } from '../../providers/Player'
-import { useTheme } from '../../theme/ThemeProvider'
+import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
+import reorderQueue from '../../player/queuing/reorder'
+import ReorderableList, { type ReorderEvent } from '../Global/components/Lists/reorderable-list'
+import QueuedTrack from './components/track'
+import QueueListHeader from './components/header'
 
-// TODO(#97): queue page.
+const keyExtractor = (item: TrackItem) => `${item.id}`
+
 export default function Queue(): React.JSX.Element {
-	const theme = useTheme()
+	const { bottom } = useWindowSafeAreaInsets()
+
 	const { pageHeight } = usePlayerContext()
 
-	return <View layout={{ height: pageHeight }} style={{ background: theme.background }} />
+	const queue = usePlayQueue()
+
+	const currentIndex = useCurrentIndex()
+
+	const onReorder = async ({ fromIndex, toIndex }: ReorderEvent<TrackItem>) => {
+		await reorderQueue({
+			fromIndex,
+			toIndex,
+		})
+	}
+
+	return (
+		<View className='bg-background' layout={{ height: pageHeight }}>
+			<QueueListHeader />
+
+			<ReorderableList<TrackItem>
+				data={queue}
+				keyExtractor={keyExtractor}
+				renderItem={({ item }) => <QueuedTrack item={item} />}
+				itemHeight={ITEM_ROW_HEIGHT}
+				itemDraxViewProps={itemDraxViewProps}
+				onReorder={onReorder}
+				initialScrollIndex={currentIndex}
+				initialScrollOffset={ITEM_ROW_HEIGHT}
+				contentPadding={{ bottom }}
+				testID='queue-list'
+			/>
+		</View>
+	)
 }

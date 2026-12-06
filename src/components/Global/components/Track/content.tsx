@@ -24,6 +24,7 @@ export interface TrackRowContentProps {
 	runtimeComponent: React.ReactNode
 	editing?: boolean | undefined
 	handleIconPress: EventHandler
+	onPress?: EventHandler | undefined
 	testID?: string | undefined
 }
 
@@ -73,9 +74,10 @@ export default function TrackRowContent({
 	runtimeComponent,
 	editing,
 	handleIconPress,
+	onPress,
 	testID,
 }: TrackRowContentProps): React.JSX.Element {
-	const pressable = usePressable({ opacity: 0.5 })
+	const pressable = usePressable({ opacity: 0.5, onPress })
 
 	return (
 		<View

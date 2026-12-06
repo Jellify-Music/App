@@ -74,6 +74,10 @@ export class ReorderController<T> {
 	private rows = new Map<number, ReorderView>()
 	private handles = new Map<number, { view: ReorderView; hitSlop: number }>()
 	private shifts = new Map<number, number>()
+	private shiftAnimations = new Map<
+		number,
+		{ stopAnimation: (withoutFinishing?: boolean) => void }
+	>()
 	private session?: Session
 	private offset = 0
 	private contentLength = 0
@@ -226,6 +230,8 @@ export class ReorderController<T> {
 		this.stopScroll()
 		session.timers.forEach((timer) => this.timers.clearTimeout(timer))
 		this.session = undefined
+		this.shiftAnimations.forEach((animation) => animation.stopAnimation(true))
+		this.shiftAnimations.clear()
 		this.rows.forEach((view) => {
 			view.setTranslation(0, 0, 0)
 			view.opacity = 1
@@ -282,9 +288,14 @@ export class ReorderController<T> {
 			if ((this.shifts.get(index) ?? 0) === target) return
 			this.shifts.set(index, target)
 			if (this.host.reducedMotion()) return view.setTranslation(0, target, 0)
-			view.animateSpring(springAnimation.duration, springAnimation.dampingRatio, () =>
-				view.setTranslation(0, target, 0),
-			).startAnimation()
+			this.shiftAnimations.get(index)?.stopAnimation(true)
+			const animation = view.animateSpring(
+				springAnimation.duration,
+				springAnimation.dampingRatio,
+				() => view.setTranslation(0, target, 0),
+			)
+			this.shiftAnimations.set(index, animation)
+			animation.startAnimation()
 		})
 	}
 

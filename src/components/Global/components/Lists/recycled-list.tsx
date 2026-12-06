@@ -66,6 +66,9 @@ export type RecycledListProps<T> = Pick<
 	onEndReachedThreshold?: number
 	/** Animates inserts, removals and moves when the data changes. */
 	animateChanges?: boolean
+	/** Row scrolled to when the list first shows data, offset by `initialScrollOffset` points. */
+	initialScrollIndex?: number
+	initialScrollOffset?: number
 }
 
 type Row<T> = { item: T; index: number }
@@ -105,6 +108,8 @@ export default function RecycledList<T>({
 	onEndReached,
 	onEndReachedThreshold,
 	animateChanges,
+	initialScrollIndex,
+	initialScrollOffset,
 	...props
 }: RecycledListProps<T>) {
 	const [dataSource] = useState(() =>
@@ -190,6 +195,18 @@ export default function RecycledList<T>({
 	useLayoutEffect(() => {
 		dataSource.replaceData(rows, animateChanges ?? false)
 	}, [dataSource, rows, animateChanges])
+
+	const initialScrolled = useRef(false)
+	useLayoutEffect(() => {
+		if (initialScrolled.current || initialScrollIndex === undefined) return
+		const row = rows[initialScrollIndex + firstRow]
+		if (!row) return
+		initialScrolled.current = true
+		native.current?.scrollToItem(row, {
+			animated: false,
+			viewOffset: initialScrollOffset ?? 0,
+		})
+	}, [rows, firstRow, initialScrollIndex, initialScrollOffset])
 
 	const handleScroll = (event: ListScrollEvent) => {
 		latest.current.onScroll?.(event)

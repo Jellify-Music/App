@@ -177,6 +177,7 @@ export default function Track({
 			runtimeComponent={runtimeComponent}
 			editing={editing}
 			handleIconPress={handleIconPress}
+			onPress={isNested ? onPress : undefined}
 			testID={testID}
 		/>
 	)
