@@ -31,6 +31,8 @@ bun parity/run.ts --platform ios                     # creates and deletes a thr
 bun parity/run.ts --platform ios --device <udid>     # or uses yours and leaves it running
 ```
 
+Maestro only lists devices of the adb server on port 5037, so an Android emulator on another adb server (`ANDROID_ADB_SERVER_PORT`) cannot run the flows: the run stops as `infra`.
+
 Options:
 
 | Option                           | Default                                                                         |                                                                                                                                     |

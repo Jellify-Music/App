@@ -17,6 +17,7 @@ const recorded = new Map<Recognizer, string>()
 const groups = new Map<Recognizer, unknown[]>()
 const recordedIDs = new Map<string, Recognizer>()
 const texts = new Set<string>()
+const textProps = new Map<string, Record<string, unknown>>()
 const testIDs = new Set<string>()
 
 const pressView = {
@@ -38,7 +39,10 @@ function textOf(node: unknown): string {
 function record(args: unknown[]) {
 	const props = args[1] as
 		{ gestureRecognizers?: Recognizer[]; children?: unknown; testID?: string } | undefined
-	if (typeof props?.children === 'string') texts.add(props.children)
+	if (typeof props?.children === 'string') {
+		texts.add(props.children)
+		textProps.set(props.children, props)
+	}
 	if (props?.testID) testIDs.add(props.testID)
 	const recognizer = props?.gestureRecognizers?.[0]
 	if (!recognizer) return
@@ -52,6 +56,7 @@ function clearRecorded() {
 	groups.clear()
 	recordedIDs.clear()
 	texts.clear()
+	textProps.clear()
 	testIDs.clear()
 }
 
@@ -87,6 +92,11 @@ export function hasPress(text: string) {
 /** Whether an element with this text has rendered since the last reset. */
 export function hasText(text: string) {
 	return texts.has(text)
+}
+
+/** Props of the last element rendered with this text since the last reset. */
+export function propsOfText(text: string) {
+	return textProps.get(text)
 }
 
 /** Whether an element with this testID has rendered since the last reset. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { classify, scanOutput } from '../../lib/maestro'
+import { classify, deviceNotFound, scanOutput } from '../../lib/maestro'
 
 describe('scanOutput', () => {
 	it('fails on assertion lines even when Maestro exited 0', () => {
@@ -52,5 +52,17 @@ describe('classify', () => {
 			failedStep: null,
 			detail: 'All Maestro steps passed with no crash or ANR.',
 		})
+	})
+})
+
+describe('deviceNotFound', () => {
+	it('spots Maestro giving up on a missing device', () => {
+		expect(
+			deviceNotFound('\nDevice emulator-5586 was requested, but it is not connected.\n'),
+		).toBe(true)
+	})
+
+	it('ignores a normal run', () => {
+		expect(deviceNotFound('Running on emulator-5586\n > Flow parity-flow-full\n')).toBe(false)
 	})
 })

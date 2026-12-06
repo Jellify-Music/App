@@ -20,11 +20,13 @@ import { StorageProvider, useStorageContext } from '../../../providers/Storage'
 import { StreamingQuality } from '../../../enums/audio-quality'
 import { formatBytes } from '../../../utils/formatting/bytes'
 import i18n from '../../../i18n'
+import { bodyLineHeights, sizableTextMetrics } from '../../../theme/tokens'
 import {
 	hasPress,
 	hasTestID,
 	hasText,
 	press,
+	propsOfText,
 	recordPresses,
 	resetPresses,
 	stopRecordingPresses,
@@ -121,6 +123,20 @@ describe('Storage management screen against the local fixture server', () => {
 		expect(hasText(i18n.t('storage.empty'))).toBe(true)
 		expect(hasText(i18n.t('storage.emptyHint'))).toBe(true)
 		expect(hasPress(i18n.t('common.refresh'))).toBe(true)
+
+		await waitFor(() => expect(hasText(formatBytes(0))).toBe(true))
+		const sizedLine = sizableTextMetrics('2', undefined, bodyLineHeights['2']).lineHeight
+		for (const text of [
+			i18n.t('storage.overview'),
+			formatBytes(0),
+			i18n.t('storage.downloadQuality'),
+			i18n.t('storage.downloadQualityDescription'),
+			i18n.t('storage.offlineLibrary'),
+		])
+			expect(propsOfText(text)?.lineHeight).toBe(sizedLine)
+		expect(propsOfText(i18n.t('storage.autoDownloadDescription'))?.lineHeight).toBe(
+			sizableTextMetrics('2').lineHeight,
+		)
 
 		press(i18n.t('settings.quality.high'))
 		await waitFor(() => expect(useUsageSettingsStore.getState().downloadQuality).toBe('high'))

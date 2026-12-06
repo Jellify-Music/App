@@ -18,7 +18,7 @@ import { useDeleteDownloads } from '../../hooks/downloads/mutations'
 import { useStorageContext } from '../../providers/Storage'
 import { useAutoDownload, useDownloadQuality } from '../../stores/settings/usage'
 import { usePressable } from '../../theme/pressable'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { bodyLineHeights, radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
 import type { DownloadQuality } from '../../enums/audio-quality'
 import { formatBytes } from '../../utils/formatting/bytes'
 import { useDeletionToast } from '../../utils/toasts/deletion-toast'
@@ -244,7 +244,7 @@ const StorageSummaryCard = ({
 	const { t } = useTranslation()
 
 	return (
-		<Card layout={{ padding: spaceTokens['4'] }} radius='6'>
+		<Card layout={{ padding: spaceTokens['4'], borderWidth: spaceTokens['1'] }} radius='6'>
 			<View
 				layout={{
 					flexDirection: 'row',
@@ -252,7 +252,10 @@ const StorageSummaryCard = ({
 					alignItems: 'center',
 					marginBottom: spaceTokens['3'],
 				}}>
-				<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2')}>
+				<JText
+					fontSize='2'
+					fontWeight='6'
+					{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 					{t('storage.overview')}
 				</JText>
 				<View layout={{ flexDirection: 'row', gap: spaceTokens['2'] }}>
@@ -281,7 +284,10 @@ const StorageSummaryCard = ({
 			{summary ? (
 				<View layout={{ gap: spaceTokens['4'] }}>
 					<View layout={{ gap: spaceTokens['1'] }}>
-						<JText fontSize='2' fontWeight='8' {...sizableTextMetrics('2')}>
+						<JText
+							fontSize='2'
+							fontWeight='8'
+							{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 							{formatBytes(summary.usedByDownloads)}
 						</JText>
 						<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
@@ -404,7 +410,10 @@ const EmptyState = ({ onRefresh }: { onRefresh: () => void }) => {
 				alignItems: 'center',
 				gap: spaceTokens['3'],
 			}}>
-			<JText fontSize='6' fontWeight='6' {...sizableTextMetrics('6')}>
+			<JText
+				fontSize='6'
+				fontWeight='6'
+				{...sizableTextMetrics('6', undefined, bodyLineHeights['6'])}>
 				{t('storage.empty')}
 			</JText>
 			<JText fontSize='2' color='borderColor' textAlign='center' {...sizableTextMetrics('2')}>
@@ -444,7 +453,10 @@ const SelectionReviewBanner = ({
 						alignItems: 'center',
 					}}>
 					<View>
-						<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2')}>
+						<JText
+							fontSize='2'
+							fontWeight='6'
+							{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 							{t('storage.readyToCleanUp')}
 						</JText>
 						<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
@@ -486,7 +498,7 @@ const DownloadsSectionHeading = ({ count }: { count: number }) => {
 				alignItems: 'center',
 				justifyContent: 'space-between',
 			}}>
-			<JText fontSize='2' {...sizableTextMetrics('2')}>
+			<JText fontSize='2' {...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 				{t('storage.offlineLibrary')}
 			</JText>
 			<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
@@ -520,7 +532,10 @@ const StatChip = ({ label, value }: { label: string; value: string }) => (
 			padding: spaceTokens['3'],
 		}}
 		style={radiusStyle('4')}>
-		<JText fontSize='2' fontWeight='8' {...sizableTextMetrics('2')}>
+		<JText
+			fontSize='2'
+			fontWeight='8'
+			{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 			{value}
 		</JText>
 		<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
@@ -570,10 +585,16 @@ const DownloadSettingsSection = ({
 			</View>
 
 			<View>
-				<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2')}>
+				<JText
+					fontSize='2'
+					fontWeight='6'
+					{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 					{t('storage.downloadQuality')}
 				</JText>
-				<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
+				<JText
+					fontSize='2'
+					color='borderColor'
+					{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 					{t('storage.downloadQualityDescription')}
 				</JText>
 				<View layout={{ marginTop: spaceTokens['2'] }}>

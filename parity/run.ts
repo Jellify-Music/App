@@ -22,6 +22,7 @@ import { detectMutations } from './lib/detection'
 import { applyKnownFailures, loadKnownFailures } from './lib/known'
 import {
 	classify,
+	deviceNotFound,
 	infra,
 	missingMaestro,
 	preflightServer,
@@ -187,6 +188,16 @@ async function runIteration(iteration: number, app: string, dir: string): Promis
 	const stopWatching = watchScreenshots(dir)
 	const env = { server_address: appServer, username }
 	const run = await runMaestro({ flow, cwd: dir, device: serial, env })
+	const firstLog = readFileSync(path.join(dir, 'maestro-output.log'), 'utf8')
+	if (deviceNotFound(firstLog)) {
+		stopWatching()
+		await stopLogs()
+		return notRun(
+			infra(
+				`Maestro could not find ${serial} (it only lists devices of the adb server on port 5037). The app was not tested.`,
+			),
+		)
+	}
 	const firstMarks = await marksSoFar()
 	const known = applyKnownFailures({
 		known: knownFailures,
@@ -194,7 +205,7 @@ async function runIteration(iteration: number, app: string, dir: string): Promis
 		app,
 		outcome: classify({ ...run, crash: '', anr: '' }),
 		flows: flowStatuses(areas, firstMarks, run.exit === 0),
-		log: readFileSync(path.join(dir, 'maestro-output.log'), 'utf8'),
+		log: firstLog,
 	})
 	let judged = { ...known, steps: firstRunSteps(known.flows, known.outcome.failedStep) }
 	const header = flowHeader(readFileSync(path.join(path.dirname(flow), 'flow-full.yaml'), 'utf8'))

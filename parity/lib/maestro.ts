@@ -117,6 +117,11 @@ export async function runMaestro(options: {
 	return { exit, failedStep: scan.failedStep }
 }
 
+/** Maestro exits before running any step when it cannot find the requested device. */
+export function deviceNotFound(log: string) {
+	return /Device .* was requested, but it is not connected/.test(log)
+}
+
 /** A crash fails the run even if every assertion passed after a relaunch. */
 export function classify(options: {
 	exit: number
