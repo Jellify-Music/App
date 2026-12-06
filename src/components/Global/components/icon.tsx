@@ -94,6 +94,7 @@ export function IconGlyph({
 				{...(color === undefined ? {} : { color })}
 				testID={testID}
 				font={mdiFont}
+				allowFontScaling={false}
 				fontSize={box.fontSize}
 				layout={{ marginTop: box.baselineShift }}
 				textAlign='center'>

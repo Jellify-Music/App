@@ -207,6 +207,18 @@ Remove: once NitroUI `Text` supports `fontVariant`.
 
 Tracking issue: #399 (`upstream:nitro-ui`).
 
+## nitro-ui-renderer@0.3.0 (allowFontScaling, #356)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Gap: on Android `Label` always sizes text in sp (`TypedValue.COMPLEX_UNIT_SP`) with no opt-out, so icon glyphs grow with the system font scale where react-native-vector-icons (`allowFontScaling = false`) keeps them in dp. iOS `Label` applies no Dynamic Type, so nothing scales there.
+
+Fix (spec changed, nitrogen regenerated): `Label.allowFontScaling` (default true), set by the `Text` prop `allowFontScaling`, the React Native prop upstream uses. Android uses `COMPLEX_UNIT_DIP` instead of `COMPLEX_UNIT_SP` for the text size and line height when false; iOS stores the flag and ignores it.
+
+Remove: once NitroUI `Text` supports `allowFontScaling`.
+
+Tracking issue: #429 (`upstream:nitro-ui`).
+
 ## nitro-ui-bundler: import.meta.env (patch)
 
 - Package: `nitro-ui-bundler` 0.3.0, same patch file `nitro-ui-bundler@0.3.0.patch`.
