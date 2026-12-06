@@ -1,6 +1,6 @@
 import { Platform } from 'nitro-ui-core'
 import { describe, expect, it } from 'nitro-ui-harness'
-import { getDeviceNameSync, getDisplayScaleSync, getUniqueIdSync } from '../src'
+import { getBundleId, getDeviceNameSync, getDisplayScaleSync, getUniqueIdSync } from '../src'
 
 describe('getUniqueIdSync', () => {
 	it('returns the same value on every call', () => {
@@ -38,5 +38,11 @@ describe('getDeviceNameSync', () => {
 describe('getDisplayScaleSync', () => {
 	it('returns a positive scale', () => {
 		expect(getDisplayScaleSync()).toBeGreaterThanOrEqual(1)
+	})
+})
+
+describe('getBundleId', () => {
+	it('returns the application id', () => {
+		expect(getBundleId()).toBe('com.cosmonautical.jellify.nitro')
 	})
 })

@@ -33,6 +33,10 @@ final class HybridDeviceInfo: HybridDeviceInfoSpec {
     return DispatchQueue.main.sync { MainActor.assumeIsolated { Double(UIScreen.main.scale) } }
   }
 
+  func getBundleId() throws -> String {
+    return Bundle.main.bundleIdentifier ?? "unknown"
+  }
+
   private static func baseQuery() -> [String: Any] {
     return [
       kSecClass as String: kSecClassGenericPassword,

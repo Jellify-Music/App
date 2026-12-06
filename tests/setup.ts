@@ -1,7 +1,9 @@
 import { mock } from 'bun:test'
+import * as androidPermissions from './mocks/app-androidpermissions'
 import * as deviceInfo from './mocks/app-deviceinfo'
 import * as imageCache from './mocks/app-imagecache'
 import * as memoryWarning from './mocks/app-memorywarning'
+import netInfo from 'app-netinfo/mock'
 import * as clipboard from './mocks/nitro-ui-clipboard'
 import * as core from './mocks/nitro-ui-core'
 import * as glass from './mocks/nitro-ui-glass'
@@ -10,9 +12,11 @@ import * as player from './mocks/nitro-ui-player'
 import * as renderer from './mocks/nitro-ui-renderer'
 import * as rendererHybrids from './mocks/nitro-ui-renderer-hybrids'
 
+mock.module('app-androidpermissions', () => androidPermissions)
 mock.module('app-deviceinfo', () => deviceInfo)
 mock.module('app-imagecache', () => imageCache)
 mock.module('app-memorywarning', () => memoryWarning)
+mock.module('app-netinfo', () => ({ default: netInfo }))
 mock.module('nitro-ui-clipboard', () => clipboard)
 mock.module('nitro-ui-core', () => core)
 mock.module('nitro-ui-glass', () => glass)
