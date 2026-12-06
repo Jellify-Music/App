@@ -23,6 +23,7 @@
         "app-netinfo": "workspace:*",
         "app-ota": "workspace:*",
         "app-reducedmotion": "workspace:*",
+        "app-sentrynative": "workspace:*",
         "app-spinner": "workspace:*",
         "app-statusbar": "workspace:*",
         "app-vectorgraphics": "workspace:*",
@@ -140,6 +141,13 @@
     },
     "Modules/ReducedMotion": {
       "name": "app-reducedmotion",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
+    "Modules/SentryNative": {
+      "name": "app-sentrynative",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -484,6 +492,8 @@
     "app-ota": ["app-ota@workspace:Modules/Ota"],
 
     "app-reducedmotion": ["app-reducedmotion@workspace:Modules/ReducedMotion"],
+
+    "app-sentrynative": ["app-sentrynative@workspace:Modules/SentryNative"],
 
     "app-spinner": ["app-spinner@workspace:Modules/Spinner"],
 

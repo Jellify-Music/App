@@ -15,11 +15,15 @@ import {
 	initAndBind,
 	linkedErrorsIntegration,
 	makeDsn,
+	severityLevelFromString,
 } from '@sentry/core'
 import { ServerRuntimeClient } from '@sentry/core/server'
+import { AppState } from 'nitro-ui-app-state'
+import { closeNativeSentry, fetchNativeScope, startNativeSentry } from 'app-sentrynative'
 import type {
 	BaseTransportOptions,
 	Breadcrumb,
+	Event,
 	StackLineParserFn,
 	Transport,
 	TransportRequest,
@@ -29,6 +33,7 @@ import { GLITCHTIP_DSN } from '../../configs/config'
 import { getSendMetricsSetting, useAppSettingsStore } from '../../stores/settings/app'
 
 let started = false
+let nativeStarted = false
 
 type NavigationContainer = {
 	addListener: (type: 'state', listener: () => void) => unknown
@@ -109,6 +114,73 @@ const fetchBreadcrumbsIntegration = defineIntegration(() => ({
 	},
 }))
 
+export const nativeContextIntegration = defineIntegration(() => ({
+	name: 'NativeContext',
+	async processEvent(event: Event) {
+		if (!nativeStarted) return event
+		try {
+			const native = await fetchNativeScope()
+			if (!native) return event
+
+			const { release } = native
+			if (release && !event.release) {
+				event.release = `${release.id}@${release.version}+${release.build}`
+			}
+			if (release && !event.dist) event.dist = `${release.build}`
+			if (!event.user && native.user) event.user = native.user
+			const contexts = { ...native.contexts }
+			contexts.app = {
+				...contexts.app,
+				in_foreground: AppState.currentState === 'active',
+			}
+			event.contexts = { ...contexts, ...event.contexts }
+			event.contexts.app = { ...contexts.app, ...event.contexts?.app }
+			if (native.tags) event.tags = { ...native.tags, ...event.tags }
+			if (native.extra) event.extra = { ...native.extra, ...event.extra }
+			if (native.fingerprint) {
+				const fingerprint = event.fingerprint ?? []
+				event.fingerprint = fingerprint.concat(
+					native.fingerprint.filter((item) => !fingerprint.includes(item)),
+				)
+			}
+			const level =
+				typeof native.level === 'string' ? severityLevelFromString(native.level) : undefined
+			if (!event.level && level) event.level = level
+			if (!event.environment && native.environment) event.environment = native.environment
+		} catch {
+			return event
+		}
+		return event
+	},
+}))
+
+const startNative = (environment: string) => {
+	if (__DEV__ || nativeStarted) return
+	try {
+		nativeStarted = startNativeSentry({
+			dsn: GLITCHTIP_DSN,
+			environment,
+			sendDefaultPii: false,
+			enableAutoSessionTracking: false,
+			enableCrashHandler: true,
+			enableWatchdogTerminationTracking: true,
+			attachStacktrace: true,
+		})
+	} catch {
+		nativeStarted = false
+	}
+}
+
+const stopNative = () => {
+	if (!nativeStarted) return
+	nativeStarted = false
+	try {
+		closeNativeSentry()
+	} catch {
+		nativeStarted = false
+	}
+}
+
 const makeFetchTransport = (options: BaseTransportOptions): Transport =>
 	createTransport(options, async (request: TransportRequest) => {
 		const response = await fetch(options.url, {
@@ -131,9 +203,12 @@ const startSentry = () => {
 	if (!dsn) return
 	started = true
 
+	const environment = __DEV__ ? 'development' : 'production'
+	startNative(environment)
+
 	const options = {
 		dsn: GLITCHTIP_DSN,
-		environment: __DEV__ ? 'development' : 'production',
+		environment,
 		tracesSampleRate: 0.01,
 		sendDefaultPii: false,
 		enableLogs: true,
@@ -149,6 +224,7 @@ const startSentry = () => {
 		beforeBreadcrumb,
 		integrations: [
 			errorHandlersIntegration(),
+			nativeContextIntegration(),
 			navigationIntegration,
 			functionToStringIntegration(),
 			linkedErrorsIntegration(),
@@ -167,6 +243,7 @@ const stopSentry = async () => {
 	if (!started) return
 	started = false
 	await close()
+	stopNative()
 }
 
 const applyConsent = (sendMetrics: boolean) => {

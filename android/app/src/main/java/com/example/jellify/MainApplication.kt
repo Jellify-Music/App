@@ -2,6 +2,7 @@ package com.example.jellify
 
 import android.app.Application
 import android.util.Log
+import com.margelo.nitro.app.sentrynative.SentryNativeConfig
 import com.tencent.mmkv.MMKV
 import io.sentry.android.core.SentryAndroid
 import java.security.MessageDigest
@@ -25,7 +26,10 @@ class MainApplication : Application() {
       val dsn = BuildConfig.GLITCHTIP_DSN
       if (dsn.isEmpty()) return
 
-      SentryAndroid.init(this) { options -> options.dsn = dsn }
+      SentryAndroid.init(this) { options ->
+        options.dsn = dsn
+        SentryNativeConfig.apply(options)
+      }
     } catch (e: Throwable) {
       Log.w("Jellify", "Unable to start crash reporting", e)
     }

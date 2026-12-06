@@ -23,8 +23,10 @@ afterAll(() => {
 	globalThis.fetch = originalFetch
 })
 
+const nativeMock = await import('../../../../tests/mocks/app-sentrynative')
 const { useAppSettingsStore } = await import('../../../stores/settings/app')
-const { beforeBreadcrumb, navigationIntegration } = await import('../../logging/sentry')
+const { beforeBreadcrumb, navigationIntegration, nativeContextIntegration } =
+	await import('../../logging/sentry')
 const { captureError, captureWarning, captureInfo, LoggingContext } = await import('../../logging')
 const { flush, getCurrentScope, getIsolationScope } = await import('@sentry/core')
 
@@ -135,5 +137,89 @@ describe('navigationIntegration', () => {
 		])
 		expect(getCurrentScope().getScopeData().transactionName).toBe('Album')
 		useAppSettingsStore.setState({ sendMetrics: false })
+	})
+})
+
+describe('native crash reporting', () => {
+	it('starts the native SDK only once consent is given and closes it when withdrawn', async () => {
+		useAppSettingsStore.setState({ sendMetrics: false })
+		await settle()
+		nativeMock.calls.length = 0
+
+		useAppSettingsStore.setState({ sendMetrics: true })
+		await settle()
+		expect(nativeMock.calls).toEqual([
+			{
+				name: 'start',
+				options: {
+					dsn: 'https://publickey@glitchtip.invalid/1',
+					environment: 'production',
+					sendDefaultPii: false,
+					enableAutoSessionTracking: false,
+					enableCrashHandler: true,
+					enableWatchdogTerminationTracking: true,
+					attachStacktrace: true,
+				},
+			},
+		])
+
+		useAppSettingsStore.setState({ sendMetrics: false })
+		await settle()
+		expect(nativeMock.calls.map((call) => call.name)).toEqual(['start', 'close'])
+	})
+
+	it('starts it again when consent is given again', async () => {
+		nativeMock.calls.length = 0
+		useAppSettingsStore.setState({ sendMetrics: true })
+		await settle()
+		useAppSettingsStore.setState({ sendMetrics: false })
+		await settle()
+		expect(nativeMock.calls.map((call) => call.name)).toEqual(['start', 'close'])
+	})
+
+	it('adds the native release, dist and contexts to events while started', async () => {
+		useAppSettingsStore.setState({ sendMetrics: true })
+		await settle()
+		nativeMock.state.scope = {
+			release: { id: 'com.example.app', version: '1.2.3', build: '45' },
+			contexts: { device: { model: 'Phone' }, os: { name: 'iOS' }, app: { app_build: '45' } },
+			tags: { 'event.origin': 'ios' },
+		}
+		const integration = nativeContextIntegration()
+		const event = await integration.processEvent!(
+			{ contexts: { logging: { context: 'UI' }, app: { in_foreground: true } } },
+			{},
+			undefined as never,
+		)
+		expect(event).toMatchObject({
+			release: 'com.example.app@1.2.3+45',
+			dist: '45',
+			tags: { 'event.origin': 'ios' },
+			contexts: {
+				device: { model: 'Phone' },
+				os: { name: 'iOS' },
+				logging: { context: 'UI' },
+				app: { app_build: '45', in_foreground: true },
+			},
+		})
+		const appState = await import('../../../../tests/mocks/nitro-ui-app-state')
+		appState.AppState.currentState = 'background'
+		const inBackground = await integration.processEvent!({}, {}, undefined as never)
+		expect(inBackground?.contexts?.app).toMatchObject({ in_foreground: false })
+		appState.AppState.currentState = 'active'
+
+		nativeMock.state.scope = { fingerprint: ['native', 'shared'], level: 'warning' }
+		expect(
+			await integration.processEvent!({ fingerprint: ['shared'] }, {}, undefined as never),
+		).toMatchObject({ fingerprint: ['shared', 'native'], level: 'warning' })
+		expect(
+			await integration.processEvent!({ level: 'fatal' }, {}, undefined as never),
+		).toMatchObject({ level: 'fatal' })
+		useAppSettingsStore.setState({ sendMetrics: false })
+		await settle()
+
+		const stopped = await integration.processEvent!({}, {}, undefined as never)
+		expect(stopped).toEqual({})
+		nativeMock.state.scope = undefined
 	})
 })

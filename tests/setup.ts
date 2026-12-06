@@ -3,6 +3,8 @@ import * as androidPermissions from './mocks/app-androidpermissions'
 import * as deviceInfo from './mocks/app-deviceinfo'
 import * as imageCache from './mocks/app-imagecache'
 import * as memoryWarning from './mocks/app-memorywarning'
+import * as sentryNative from './mocks/app-sentrynative'
+import * as appState from './mocks/nitro-ui-app-state'
 import netInfo from 'app-netinfo/mock'
 import * as clipboard from './mocks/nitro-ui-clipboard'
 import * as core from './mocks/nitro-ui-core'
@@ -16,6 +18,8 @@ mock.module('app-androidpermissions', () => androidPermissions)
 mock.module('app-deviceinfo', () => deviceInfo)
 mock.module('app-imagecache', () => imageCache)
 mock.module('app-memorywarning', () => memoryWarning)
+mock.module('app-sentrynative', () => sentryNative)
+mock.module('nitro-ui-app-state', () => appState)
 mock.module('app-netinfo', () => ({ default: netInfo }))
 mock.module('nitro-ui-clipboard', () => clipboard)
 mock.module('nitro-ui-core', () => core)

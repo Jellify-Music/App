@@ -95,7 +95,7 @@ dependencies {
   val runtime = project(":runtime")
   implementation(runtime)
   implementation("com.tencent:mmkv-shared:2.4.2")
-  implementation("io.sentry:sentry-android-core:8.37.0")
+  implementation("io.sentry:sentry-android-core:8.66.0")
 }
 
 if (isFossBuild) {
