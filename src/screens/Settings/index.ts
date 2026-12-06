@@ -6,6 +6,7 @@ import PlaybackScreen from './playback'
 import AboutScreen from '../About'
 import AccountScreen from './account'
 import GesturesScreen from './gestures'
+import PrivacyDeveloperScreen from './privacy-developer'
 import LibrarySelectionScreen from './library-selection'
 import type { SettingsStackParamList } from './types'
 import { bottomSheetOptions } from '../../utils/navigating/form-sheet'
@@ -18,8 +19,6 @@ const SignOutModal = placeholderScreen('SignOut')
 const StorageManagementScreen = placeholderScreen('StorageManagement')
 // TODO(#69): storage selection review sheet.
 const StorageSelectionModal = placeholderScreen('StorageSelectionReview')
-// TODO(#66): Privacy & Developer screen.
-const PrivacyDeveloperScreen = placeholderScreen('PrivacyDeveloper')
 
 const SettingsStack = createNativeStackNavigator<SettingsStackParamList>({
 	initialRouteName: 'Settings',

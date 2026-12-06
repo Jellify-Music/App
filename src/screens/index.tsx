@@ -11,13 +11,11 @@ import { navigationIntegration } from '../utils/logging/sentry'
 import { getJellifyNavTheme } from '../components/theme'
 import { useColorPresetSetting, useThemeSetting } from '../stores/settings/app'
 import LoginStack from './Login'
-import placeholderScreen from './placeholder'
 import DeletePlaylist from './Library/delete-playlist'
 import OtaScreen from './Ota'
+import PrivacyPolicyScreen from './PrivacyPolicy'
 import { createNativeStackNavigator } from './static'
 import i18n from '../i18n'
-
-const PrivacyPolicyScreen = placeholderScreen('PrivacyPolicy')
 
 /**
  * The root navigation stack for Jellify. Contains all top level screens, such as the login screen
