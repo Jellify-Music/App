@@ -143,6 +143,7 @@ export default function Filters({ currentTab }: FiltersProps): React.JSX.Element
 			{isTracksTab && (
 				<View layout={ROW_LAYOUT}>
 					<Button
+						variant='outlined'
 						size='md'
 						opacity={0.6}
 						layout={BUTTON_LAYOUT}
@@ -170,6 +171,7 @@ export default function Filters({ currentTab }: FiltersProps): React.JSX.Element
 			{(isTracksTab || currentTab === 'Albums') && (
 				<View layout={ROW_LAYOUT}>
 					<Button
+						variant='outlined'
 						size='md'
 						opacity={0.6}
 						layout={BUTTON_LAYOUT}

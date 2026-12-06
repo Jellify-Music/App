@@ -42,7 +42,8 @@ export default function DeletePlaylist({ route }: LibraryDeletePlaylistProps): R
 				}}>
 				<Button
 					onPress={() => libraryStackNavigation.goBack()}
-					layout={{ flex: 1, borderWidth: spaceTokens['1'] }}
+					layout={{ flex: 1 }}
+					borderWidth='1'
 					borderColor='borderColor'
 					icon={<Icon name='chevron-left' size='7' color='borderColor' />}>
 					<JText
@@ -55,7 +56,8 @@ export default function DeletePlaylist({ route }: LibraryDeletePlaylistProps): R
 				</Button>
 				<Button
 					danger
-					layout={{ flex: 1, borderWidth: spaceTokens['1'] }}
+					layout={{ flex: 1 }}
+					borderWidth='1'
 					borderColor='warning'
 					onPress={() => deletePlaylist.mutate(route.params.playlist)}
 					icon={

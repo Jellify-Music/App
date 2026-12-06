@@ -154,6 +154,7 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 							icon={<Icon size='7' name='shuffle' color='primary' />}
 							borderRadius='2'
 							borderColor='primary'
+							borderWidth='1'
 							onPress={() => playAlbum(true)}
 							layout={{ flex: 1 }}>
 							<JText fontSize='2' fontWeight='6' color='primary'>

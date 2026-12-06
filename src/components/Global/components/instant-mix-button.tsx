@@ -47,7 +47,8 @@ export function InstantMixButton({
 				)
 			}
 			layout={{ flex: 1 }}
-			borderColor='success'>
+			borderColor='success'
+			borderWidth='1'>
 			<JText fontSize='2' fontWeight='6' color='success'>
 				{t('common.mix')}
 			</JText>

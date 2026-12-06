@@ -9,7 +9,12 @@ import {
 	radiusClass,
 } from '../../../theme/classes'
 import type { ThemeKey } from '../../../theme/resolve'
-import { defaultSizing, type RadiusToken, type SpaceToken } from '../../../theme/tokens'
+import {
+	defaultSizing,
+	spaceTokens,
+	type RadiusToken,
+	type SpaceToken,
+} from '../../../theme/tokens'
 import JText, { themeKeyOf, type JTextProps } from '../components/text'
 import Spinner from '../components/spinner'
 
@@ -50,6 +55,8 @@ interface ButtonProps {
 	icon?: ReactNode
 	backgroundColor?: ThemeKey | ColorValue | undefined
 	borderColor?: ThemeKey | ColorValue | undefined
+	borderWidth?: SpaceToken | undefined
+	variant?: 'outlined' | undefined
 	color?: JTextProps['color']
 	borderRadius?: RadiusToken | undefined
 	padding?: SpaceToken | undefined
@@ -71,6 +78,8 @@ export default function Button({
 	icon,
 	backgroundColor,
 	borderColor,
+	borderWidth,
+	variant,
 	color,
 	borderRadius,
 	padding,
@@ -92,17 +101,22 @@ export default function Button({
 
 	const labelColor = backgroundColor ? 'background' : (color ?? 'color')
 	const backgroundKey = themeKeyOf(backgroundColor ?? 'background')
-	const borderKey = themeKeyOf(borderColor ?? 'borderColor')
+	const borderKey = themeKeyOf(
+		borderColor ?? (variant === 'outlined' ? 'borderColor' : 'transparent'),
+	)
+	const borderWidthPoints = borderWidth === undefined ? 1 : spaceTokens[borderWidth]
 	const radiusStyle = circular ? 'rounded-full' : radiusClass[borderRadius ?? '2']
 	const rawStyle = {
 		...(backgroundKey === undefined ? { background: backgroundColor as ColorValue } : {}),
-		...(borderKey === undefined ? { borderColor: borderColor as ColorValue } : {}),
+		...(borderKey === undefined
+			? { borderColor: (borderColor ?? 'transparent') as ColorValue }
+			: {}),
 	}
 
 	return (
 		<View
 			className={[
-				'flex-row items-center justify-center border',
+				'flex-row items-center justify-center',
 				gapClass[resolvedSize],
 				paddingClass[padding ?? '1'],
 				heightClass[resolvedSize],
@@ -115,7 +129,7 @@ export default function Button({
 			]
 				.filter(Boolean)
 				.join(' ')}
-			layout={layout}
+			layout={{ ...layout, borderWidth: borderWidthPoints }}
 			testID={testID}
 			accessibilityLabel={accessibilityLabel}
 			style={rawStyle}

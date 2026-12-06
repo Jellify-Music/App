@@ -40,7 +40,8 @@ export default function AddPlaylist(): React.JSX.Element {
 					danger
 					borderColor='borderColor'
 					onPress={() => libraryStackNavigation.goBack()}
-					layout={{ flex: 1, borderWidth: spaceTokens['1'] }}
+					layout={{ flex: 1 }}
+					borderWidth='1'
 					icon={<Icon name='chevron-left' size='6' color='borderColor' />}>
 					<JText
 						fontSize='2'
@@ -52,7 +53,8 @@ export default function AddPlaylist(): React.JSX.Element {
 				</Button>
 				<Button
 					onPress={() => addPlaylist.mutate({ name })}
-					layout={{ flex: 1, borderWidth: spaceTokens['1'] }}
+					layout={{ flex: 1 }}
+					borderWidth='1'
 					borderColor='primary'
 					icon={
 						!addPlaylist.isPending ? (

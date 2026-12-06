@@ -112,6 +112,7 @@ function PlaylistHeaderControls({
 			<Button
 				layout={{ flex: 1 }}
 				borderColor='primary'
+				borderWidth='1'
 				onPress={async () => await playPlaylist(true)}
 				icon={<Icon name='shuffle' color='primary' size='7' />}>
 				<JText fontSize='2' fontWeight='6' color='primary'>

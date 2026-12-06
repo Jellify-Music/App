@@ -90,6 +90,7 @@ export default function GeneratePlaylist(): React.JSX.Element {
 				<Button
 					danger
 					borderColor='borderColor'
+					borderWidth='1'
 					onPress={libraryStackNavigation.goBack}
 					layout={{ flex: 1 }}
 					icon={<Icon name='chevron-left' size='6' color='borderColor' />}>
@@ -102,6 +103,7 @@ export default function GeneratePlaylist(): React.JSX.Element {
 					onPress={onGenerate}
 					layout={{ flex: 1 }}
 					borderColor='primary'
+					borderWidth='1'
 					icon={
 						!generatePlaylist.isPending ? (
 							<Icon
@@ -126,6 +128,7 @@ export default function GeneratePlaylist(): React.JSX.Element {
 						onPress={onSave}
 						layout={{ flex: 1 }}
 						borderColor='primary'
+						borderWidth='1'
 						icon={
 							!savePlaylist.isPending ? (
 								<Icon name='content-save' size='6' color='primary' />

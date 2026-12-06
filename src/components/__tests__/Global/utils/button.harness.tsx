@@ -82,6 +82,33 @@ describe('Button', () => {
 		}
 	})
 
+	it('draws a one point transparent border on filled buttons', async () => {
+		const button = await renderButton({ backgroundColor: 'primary' })
+		expect(button.borderWidth).toBe(1)
+		expect(button.borderColor ?? 0).toBe(0)
+	})
+
+	it('colours the border only for the outlined variant', async () => {
+		const filled = await renderButton({})
+		const outlined = await renderButton({ variant: 'outlined' })
+		expect(filled.borderColor ?? 0).toBe(0)
+		expect(outlined.borderWidth).toBe(1)
+		expect(outlined.borderColor).toBeDefined()
+		expect(outlined.borderColor).not.toBe(0)
+	})
+
+	it('resolves borderWidth through the space tokens', async () => {
+		const button = await renderButton({ borderWidth: '1', borderColor: 'primary' })
+		expect(button.borderWidth).toBe(2)
+		expect(button.borderColor).not.toBe(0)
+	})
+
+	it('keeps the box size when the border widens', async () => {
+		const thin = await frameOf(<Button>Submit</Button>)
+		const wide = await frameOf(<Button borderWidth='1'>Submit</Button>)
+		expect(wide.height).toBeCloseTo(thin.height, 0)
+	})
+
 	it('renders element children without wrapping them in text', async () => {
 		const frame = await frameOf(
 			<Button>

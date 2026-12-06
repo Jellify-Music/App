@@ -271,7 +271,11 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 					alignItems: 'center',
 					padding: spaceTokens['4'],
 				}}>
-				<Button size='md' layout={BUTTON_LAYOUT} onPress={libraryStackNavigation.goBack}>
+				<Button
+					variant='outlined'
+					size='md'
+					layout={BUTTON_LAYOUT}
+					onPress={libraryStackNavigation.goBack}>
 					{t('common.cancel')}
 				</Button>
 				<JText
@@ -281,6 +285,7 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 					{t('filters.yearRange')}
 				</JText>
 				<Button
+					variant='outlined'
 					size='md'
 					layout={BUTTON_LAYOUT}
 					onPress={handleClear}
@@ -328,6 +333,7 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 							{rangeLabel ?? ''}
 						</JText>
 						<Button
+							variant='outlined'
 							size='md'
 							layout={BUTTON_LAYOUT}
 							borderColor='primary'

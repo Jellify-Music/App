@@ -47,7 +47,8 @@ export default function Ota({ pullRequest }: OtaProps): React.JSX.Element {
 				}}>
 				<Button
 					onPress={() => navigation.goBack()}
-					layout={{ flex: 1, borderWidth: spaceTokens['1'] }}
+					layout={{ flex: 1 }}
+					borderWidth='1'
 					borderColor='borderColor'
 					icon={<Icon name='chevron-left' size='7' color='borderColor' />}>
 					<JText
@@ -60,7 +61,8 @@ export default function Ota({ pullRequest }: OtaProps): React.JSX.Element {
 				</Button>
 				<Button
 					onPress={() => reloadApp()}
-					layout={{ flex: 1, borderWidth: spaceTokens['1'] }}
+					layout={{ flex: 1 }}
+					borderWidth='1'
 					borderColor='primary'
 					icon={<Icon name='restart' size='7' color='primary' />}>
 					<JText fontSize='4' fontWeight='6' {...sizableTextMetrics('4')} color='primary'>

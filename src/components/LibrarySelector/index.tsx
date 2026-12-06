@@ -183,21 +183,25 @@ export default function LibrarySelector({
 					}}>
 					{showCancelButton && (
 						<Button
+							variant='outlined'
 							borderColor='borderColor'
 							icon={<Icon name={cancelButtonIcon} size='7' />}
 							onPress={onCancel}
-							layout={{ flex: 1, borderWidth: spaceTokens['1'] }}>
+							layout={{ flex: 1 }}
+							borderWidth='1'>
 							{cancelButtonText}
 						</Button>
 					)}
 
 					<Button
+						variant='outlined'
 						borderColor='primary'
 						disabled={libraries.length === 0}
 						icon={<Icon name={primaryButtonIcon} size='7' color='primary' />}
 						onPress={handleLibrarySelection}
 						testID='let_s_go_button'
-						layout={{ flex: 1, borderWidth: spaceTokens['1'] }}>
+						layout={{ flex: 1 }}
+						borderWidth='1'>
 						<JText
 							color='primary'
 							fontWeight='6'

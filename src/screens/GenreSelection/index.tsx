@@ -212,7 +212,11 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 					alignItems: 'center',
 					padding: spaceTokens['4'],
 				}}>
-				<Button size='sm' layout={BUTTON_LAYOUT} onPress={libraryStackNavigation.goBack}>
+				<Button
+					variant='outlined'
+					size='sm'
+					layout={BUTTON_LAYOUT}
+					onPress={libraryStackNavigation.goBack}>
 					{t('common.cancel')}
 				</Button>
 				<JText
@@ -222,6 +226,7 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 					{t('genres.title')}
 				</JText>
 				<Button
+					variant='outlined'
 					size='sm'
 					layout={BUTTON_LAYOUT}
 					onPress={handleClear}
@@ -291,6 +296,7 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 						{`${selectedGenreIds.length} selected`}
 					</JText>
 					<Button
+						variant='outlined'
 						size='sm'
 						layout={BUTTON_LAYOUT}
 						borderColor='primary'
