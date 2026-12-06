@@ -10,6 +10,7 @@ import handleAutoDownload from './auto-download'
 import { captureError } from '../../../utils/logging'
 import LoggingContext from '../../../utils/logging/enums'
 import { updateTrackMediaInfo } from './track-media-info'
+import { syncFavoriteButton } from './favorite-button'
 
 /**
  * Tracks the most recent playback state so that resume-from-pause can be
@@ -87,6 +88,8 @@ export async function onChangeTrack(track: TrackItem, reason?: Reason) {
 	await applyAudioNormalizationIfEnabled(track)
 
 	reportPlaybackStarted(track)
+
+	syncFavoriteButton(track)
 }
 
 // Playback started outside the app (Android Auto, Assistant) runs a native playlist the queue store has never seen

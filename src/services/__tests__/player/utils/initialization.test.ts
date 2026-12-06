@@ -23,6 +23,7 @@ const { useStreamingDeviceProfileStore, useDownloadingDeviceProfileStore } =
 const { getDeviceProfile } = await import('../../../../utils/audio/device-profiles')
 const { StreamingQuality } = await import('../../../../enums/audio-quality')
 const handlers = await import('../../../player/utils/event-handlers')
+const favoriteButton = await import('../../../player/utils/favorite-button')
 const { syncDeviceProfiles, registerPlayerEventHandlers, restoreFromStorage } =
 	await import('../../../player/utils/initialization')
 
@@ -79,6 +80,9 @@ describe('registerPlayerEventHandlers', () => {
 			handlers.onPlaybackStateChange,
 		)
 		expect(TrackPlayer.onSeek).toHaveBeenCalledWith(handlers.onSeek)
+		expect(TrackPlayer.onNotificationButtonPress).toHaveBeenCalledWith(
+			favoriteButton.onNotificationButtonPress,
+		)
 	})
 
 	test('opens the player when the app was started from the notification', () => {

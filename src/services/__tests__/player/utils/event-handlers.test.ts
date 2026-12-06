@@ -17,6 +17,9 @@ mock.module('../../../../api/mutations/playback/functions/playback-completed', (
 	default: completed,
 }))
 
+const syncFavoriteButton = mock(async (..._args: unknown[]) => {})
+mock.module('../../../player/utils/favorite-button', () => ({ syncFavoriteButton }))
+
 const autoDownload = mock(async (..._args: unknown[]) => {})
 mock.module('../../../player/utils/auto-download', () => ({ default: autoDownload }))
 
@@ -64,6 +67,7 @@ beforeEach(() => {
 	jest.setSystemTime(clock)
 	started.mockClear()
 	autoDownload.mockClear()
+	syncFavoriteButton.mockClear()
 	captureError.mockClear()
 	completed.mockClear()
 	normalize.mockClear()
@@ -85,6 +89,12 @@ describe('onChangeTrack', () => {
 
 		expect(usePlayerQueueStore.getState().currentIndex).toBe(1)
 		expect(started).toHaveBeenCalledWith(second)
+	})
+
+	test('syncs the media controls favorite button for the new track', async () => {
+		await onChangeTrack(second, 'skip')
+
+		expect(syncFavoriteButton).toHaveBeenCalledWith(second)
 	})
 
 	test('applies normalization for the new track after the index update and before reporting started', async () => {
