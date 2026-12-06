@@ -1,3 +1,4 @@
+import { Platform } from 'nitro-ui-core'
 import { describe, expect, fn, it, waitFor } from 'nitro-ui-harness'
 import NetInfo from 'app-netinfo'
 import type { NetInfoState } from 'app-netinfo'
@@ -25,6 +26,32 @@ describe('NetInfo', () => {
 		expect([true, false, null]).toContain(state.isInternetReachable)
 		unsubscribe()
 	})
+
+	it(
+		Platform.OS === 'android'
+			? 'reports the validated network as reachable in the first event'
+			: 'reports null in the first event and the probe result in the follow-up',
+		async () => {
+			const listener = fn((_state: NetInfoState) => {})
+			const unsubscribe = NetInfo.addEventListener(listener)
+			await waitFor(() => expect(listener).toHaveBeenCalled(), { timeout: 1000 })
+			const first = listener.mock.calls[0]![0]
+			expect(first.isConnected).toBe(true)
+			if (Platform.OS === 'android') {
+				expect(first.isInternetReachable).toBe(true)
+				await new Promise((resolve) => setTimeout(resolve, 500))
+				for (const [state] of listener.mock.calls)
+					expect(state.isInternetReachable).toBe(true)
+			} else {
+				expect(first.type).toBe('wifi')
+				expect(first.isInternetReachable).toBeNull()
+				await waitFor(() => expect(listener).toHaveBeenCalledTimes(2), { timeout: 20000 })
+				expect(listener.mock.calls[1]![0]).toEqual({ ...first, isInternetReachable: true })
+			}
+			unsubscribe()
+		},
+		25000,
+	)
 
 	it('reports the connected emulator as reachable', async () => {
 		let latest: NetInfoState | undefined

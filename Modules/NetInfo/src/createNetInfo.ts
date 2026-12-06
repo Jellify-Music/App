@@ -1,6 +1,7 @@
 import type { NetInfoMonitor } from './NetInfoMonitor.nitro'
 import type { NetInfoNativeState } from './NetInfoNativeState'
 import type { NetInfoStateType } from './NetInfoStateType'
+import { createInternetReachability, type ReachabilityRequest } from './internetReachability'
 
 export interface NetInfoState {
 	type: NetInfoStateType
@@ -17,7 +18,7 @@ export interface NetInfoConfiguration {
 	reachabilityRequestTimeout: number
 }
 
-export type NetInfoNativeMonitor = Pick<NetInfoMonitor, 'configure' | 'start' | 'stop'>
+export type NetInfoNativeMonitor = Pick<NetInfoMonitor, 'start' | 'stop'>
 
 const defaultConfiguration: NetInfoConfiguration = {
 	reachabilityLongTimeout: 60 * 1000,
@@ -25,20 +26,31 @@ const defaultConfiguration: NetInfoConfiguration = {
 	reachabilityRequestTimeout: 15 * 1000,
 }
 
-const toState = (native: NetInfoNativeState): NetInfoState => ({
-	type: native.type,
-	isConnected: native.isConnected,
-	isInternetReachable: native.isInternetReachable ?? null,
-})
-
-export const createNetInfo = (getMonitor: () => NetInfoNativeMonitor) => {
+export const createNetInfo = (
+	getMonitor: () => NetInfoNativeMonitor,
+	request: ReachabilityRequest = (url, init) => fetch(url, init),
+) => {
 	const listeners = new Set<NetInfoChangeHandler>()
 	let configuration = defaultConfiguration
 	let latest: NetInfoState | null = null
+	let reachability: ReturnType<typeof createInternetReachability> | null = null
+
+	const emit = (state: NetInfoState) => {
+		latest = state
+		for (const listener of [...listeners]) listener(state)
+	}
+
+	const onReachabilityChange = (isInternetReachable: boolean | null) => {
+		if (latest) emit({ ...latest, isInternetReachable })
+	}
 
 	const onNativeState = (native: NetInfoNativeState) => {
-		latest = toState(native)
-		for (const listener of [...listeners]) listener(latest)
+		reachability?.update(native)
+		emit({
+			type: native.type,
+			isConnected: native.isConnected,
+			isInternetReachable: native.isInternetReachable ?? reachability?.current() ?? null,
+		})
 	}
 
 	const configure = (options: Partial<NetInfoConfiguration>) => {
@@ -48,24 +60,21 @@ export const createNetInfo = (getMonitor: () => NetInfoNativeMonitor) => {
 	const addEventListener = (listener: NetInfoChangeHandler): NetInfoSubscription => {
 		listeners.add(listener)
 		if (listeners.size === 1) {
-			const monitor = getMonitor()
-			monitor.configure(
-				configuration.reachabilityLongTimeout,
-				configuration.reachabilityShortTimeout,
-				configuration.reachabilityRequestTimeout,
-			)
-			monitor.start(onNativeState)
+			reachability = createInternetReachability(configuration, request, onReachabilityChange)
+			getMonitor().start(onNativeState)
 		} else if (latest) {
 			listener(latest)
 		}
 		return () => {
 			if (!listeners.delete(listener) || listeners.size > 0) return
 			getMonitor().stop()
+			reachability?.tearDown()
+			reachability = null
 			latest = null
 		}
 	}
 
-	const fetch = (): Promise<NetInfoState> =>
+	const fetchState = (): Promise<NetInfoState> =>
 		new Promise((resolve) => {
 			let settled = false
 			let unsubscribe: NetInfoSubscription | undefined = undefined
@@ -78,5 +87,5 @@ export const createNetInfo = (getMonitor: () => NetInfoNativeMonitor) => {
 			if (settled) unsubscribe()
 		})
 
-	return { configure, addEventListener, fetch }
+	return { configure, addEventListener, fetch: fetchState }
 }

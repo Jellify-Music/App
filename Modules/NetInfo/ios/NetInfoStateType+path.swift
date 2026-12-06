@@ -2,18 +2,12 @@ internal import Network
 
 extension NetInfoStateType {
   init(path: NWPath) {
-    guard path.status == .satisfied else {
+    if path.status != .satisfied {
       self = .none
-      return
-    }
-    if path.usesInterfaceType(.wifi) {
-      self = .wifi
-    } else if path.usesInterfaceType(.cellular) {
+    } else if path.usesInterfaceType(.cellular) && !path.usesInterfaceType(.wifi) {
       self = .cellular
-    } else if path.usesInterfaceType(.wiredEthernet) {
-      self = .ethernet
     } else {
-      self = .other
+      self = .wifi
     }
   }
 }

@@ -5,17 +5,15 @@ final class HybridNetInfoMonitor: HybridNetInfoMonitorSpec {
   private let queue = DispatchQueue(label: "app.netinfo.monitor")
   private var monitor: NWPathMonitor?
 
-  func configure(
-    reachabilityLongTimeout: Double,
-    reachabilityShortTimeout: Double,
-    reachabilityRequestTimeout: Double
-  ) throws {}
-
   func start(listener: any Callback<NetInfoNativeState, Void>) throws {
     monitor?.cancel()
     let monitor = NWPathMonitor()
+    var last: NetInfoStateType?
     monitor.pathUpdateHandler = { path in
-      listener.callAndForget(NetInfoNativeState(path: path))
+      let state = NetInfoNativeState(path: path)
+      guard state.type != last else { return }
+      last = state.type
+      listener.callAndForget(state)
     }
     self.monitor = monitor
     monitor.start(queue: queue)

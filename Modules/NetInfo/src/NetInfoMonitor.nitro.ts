@@ -7,11 +7,6 @@ export * from '#nitro/NetInfoMonitor'
 @Android({ language: 'kotlin', implementation: { className: 'HybridNetInfoMonitor' } })
 export declare class NetInfoMonitor extends HybridObject {
 	public constructor()
-	configure(
-		reachabilityLongTimeout: number,
-		reachabilityShortTimeout: number,
-		reachabilityRequestTimeout: number,
-	): void
 	start(listener: (state: NetInfoNativeState) => void): void
 	stop(): void
 }
