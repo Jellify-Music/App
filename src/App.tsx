@@ -8,6 +8,7 @@ import JellifyToastConfig from './configs/styling/toast'
 import QueryPersistenceConfig from './configs/querying/persistence.config'
 import { useOtaUpdate } from './hooks/ota'
 import Root from './screens'
+import PlayerScreen from './components/Player'
 import ContextSheet from './components/Context'
 import AddToPlaylistSheet from './components/AddToPlaylist'
 import { WindowSafeAreaProvider } from './providers/WindowSafeArea'
@@ -42,6 +43,7 @@ export function App() {
 					<WindowSafeAreaProvider>
 						<DisplayProvider>
 							<Root />
+							<PlayerScreen />
 							<ContextSheet />
 							<AddToPlaylistSheet />
 						</DisplayProvider>

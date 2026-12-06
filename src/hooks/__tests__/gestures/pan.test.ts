@@ -87,6 +87,15 @@ describe('pan machine', () => {
 		expect(machine({ enabled: false }).shouldBegin(at(12, 0))).toBe(false)
 	})
 
+	test('native begin is refused once a fail offset is already passed', () => {
+		const down = machine({ activeOffsetY: [-10, 10], failOffsetY: [-1, Infinity] })
+		expect(down.shouldBegin(at(0, 12))).toBe(true)
+		expect(down.shouldBegin(at(0, -12))).toBe(false)
+		expect(
+			machine({ activeOffsetY: [-10, 10], failOffsetX: [-5, 5] }).shouldBegin(at(6, 12)),
+		).toBe(false)
+	})
+
 	test('without offsets it activates immediately', () => {
 		const o = { onActivate: mock(), onUpdate: mock() }
 		machine(o).handle('began', at(0))

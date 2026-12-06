@@ -3,9 +3,11 @@ import React, {
 	useCallback,
 	useContext,
 	useEffect,
+	useImperativeHandle,
 	useMemo,
 	useRef,
 	useState,
+	type Ref,
 } from 'react'
 import {
 	ScrollView as NitroScrollView,
@@ -14,6 +16,8 @@ import {
 	type ViewRef,
 } from 'nitro-ui-renderer'
 import { usePanGesture, useTapGesture } from '../../../hooks/gestures'
+import { useReducedMotion } from '../../../hooks/use-reduced-motion'
+import { settleIndex } from '../../../screens/material-top-tabs/pager-math'
 import { backgroundColorClass } from '../../../theme/classes'
 import type { ThemeKey } from '../../../theme/resolve'
 import { radiusTokens } from '../../../theme/tokens'
@@ -30,6 +34,7 @@ import {
 	FIT_POINT,
 	OVERLAY_OPACITY,
 	OVERLAY_TRANSITION,
+	SCROLL_HANDOFF_FAIL_OFFSET_Y,
 	SHEET_TRANSITION,
 	releasePosition,
 	resisted,
@@ -41,6 +46,7 @@ import {
 const HIDDEN_OFFSET = 10000.1
 const MEASURE_POLL_MS = 50
 const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const
+const PAGE_SCROLL_MS = 300
 
 type SheetContextValue = {
 	open: boolean
@@ -49,6 +55,7 @@ type SheetContextValue = {
 	stableFrameSize: number
 	dismissOnOverlayPress: boolean
 	close: () => void
+	setScrolledToTop: (atTop: boolean | undefined) => void
 }
 
 const SheetContext = createContext<SheetContextValue | null>(null)
@@ -90,6 +97,7 @@ function SheetOverlay(_props: SheetOverlayProps) {
 
 function OverlayLayer({ opacity }: { opacity: number }) {
 	const { open, dismissOnOverlayPress, close } = useSheetContext()
+	const reducedMotion = useReducedMotion()
 	const value = useAnimatedValue(0)
 	const ref = useBoundRef(value, applyOpacity)
 	const tap = useTapGesture({
@@ -99,12 +107,10 @@ function OverlayLayer({ opacity }: { opacity: number }) {
 	})
 
 	useEffect(() => {
-		value.springFor(
-			open ? opacity : 0,
-			OVERLAY_TRANSITION.duration,
-			OVERLAY_TRANSITION.dampingRatio,
-		)
-	}, [value, open, opacity])
+		const to = open ? opacity : 0
+		if (reducedMotion) value.set(to)
+		else value.springFor(to, OVERLAY_TRANSITION.duration, OVERLAY_TRANSITION.dampingRatio)
+	}, [value, open, opacity, reducedMotion])
 
 	return (
 		<View
@@ -129,10 +135,17 @@ function SheetBackground({ backgroundColor = 'background' }: { backgroundColor?:
 	)
 }
 
-function SheetContainer({ children }: { children?: React.ReactNode }) {
+function SheetContainer({
+	children,
+	ref,
+}: {
+	children?: React.ReactNode
+	ref?: Ref<ViewRef | null>
+}) {
 	const { open, hasFit, stableFrameSize } = useSheetContext()
 	return (
 		<View
+			ref={ref}
 			layout={{
 				flex: hasFit ? 0 : 1,
 				width: '100%',
@@ -147,6 +160,79 @@ function SheetContainer({ children }: { children?: React.ReactNode }) {
 /** Scroll handoff to drag-to-dismiss is missing: https://github.com/Jellify-Music/Re-Jellify/issues/243 */
 function SheetScrollView({ layout, ...props }: ScrollViewProps) {
 	return <NitroScrollView isNestedScrollingEnabled layout={{ flex: 1, ...layout }} {...props} />
+}
+
+export type PagingScrollViewRef = {
+	scrollTo: (options: { x?: number; y?: number; animated?: boolean }) => void
+}
+
+const applyScrollOffset: Apply = (view, value) => applyTranslateY(view, -value)
+
+/** A vertical `pagingEnabled` scroll view whose first page hands downward drags to the sheet. */
+function SheetPagingScrollView({
+	ref,
+	onLayout,
+	children,
+}: {
+	ref?: Ref<PagingScrollViewRef>
+	onLayout?: (height: number) => void
+	children?: React.ReactNode
+}) {
+	const { frameSize, setScrolledToTop } = useSheetContext()
+	const offset = useAnimatedValue(0)
+	const bindContent = useBoundRef(offset, applyScrollOffset)
+	const [page, setPage] = useState(0)
+	const pages = React.Children.count(children)
+	const maxOffset = Math.max(0, (pages - 1) * frameSize)
+	const startOffset = useRef(0)
+
+	useEffect(() => {
+		if (frameSize > 0) onLayout?.(frameSize)
+	}, [frameSize])
+
+	useEffect(() => setScrolledToTop(page === 0), [page, setScrolledToTop])
+	useEffect(() => () => setScrolledToTop(undefined), [setScrolledToTop])
+
+	const scrollTo = (y: number, animated: boolean) => {
+		const to = Math.min(Math.max(y, 0), maxOffset)
+		if (animated) offset.timing(to, { duration: PAGE_SCROLL_MS })
+		else offset.set(to)
+		if (frameSize > 0) setPage(Math.round(to / frameSize))
+	}
+
+	useImperativeHandle(ref, () => ({
+		scrollTo: ({ y = 0, animated = true }) => scrollTo(y, animated),
+	}))
+
+	const pan = usePanGesture({
+		activeOffsetY: DRAG_ACTIVE_OFFSET_Y,
+		failOffsetY: [
+			page >= pages - 1 ? SCROLL_HANDOFF_FAIL_OFFSET_Y[0] : Number.NEGATIVE_INFINITY,
+			page === 0 ? -SCROLL_HANDOFF_FAIL_OFFSET_Y[0] : Number.POSITIVE_INFINITY,
+		],
+		onActivate: () => {
+			startOffset.current = offset.value
+		},
+		onUpdate: (e) => {
+			offset.set(Math.min(Math.max(startOffset.current - e.translationY, 0), maxOffset))
+		},
+		onDeactivate: (e) => {
+			if (frameSize <= 0) return
+			const startPage = Math.round(startOffset.current / frameSize)
+			const target = e.canceled
+				? startPage
+				: settleIndex(offset.value / frameSize, e.velocityY, startPage, pages)
+			scrollTo(target * frameSize, true)
+		},
+	})
+
+	return (
+		<View layout={{ flex: 1, overflow: 'hidden' }} gestureRecognizers={pan.recognizers}>
+			<View ref={bindContent} layout={{ flexShrink: 0 }}>
+				{children}
+			</View>
+		</View>
+	)
 }
 
 function parseOverlayOpacity(value: string | undefined) {
@@ -164,6 +250,8 @@ function SheetRoot({
 	children,
 }: SheetProps) {
 	const hasFit = snapPointsMode === 'fit'
+	const reducedMotion = useReducedMotion()
+	const [scrolledToTop, setScrolledToTop] = useState<boolean | undefined>(undefined)
 	const points = snapPointsFor(snapPoints ?? (hasFit ? [FIT_POINT] : [80]), dismissOnSnapToBottom)
 	const percent = hasFit ? undefined : (snapPoints ?? [80])[0]
 
@@ -210,6 +298,13 @@ function SheetRoot({
 	const dragging = useRef(false)
 	const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
+	const moveTo = (to: number) => {
+		if (!reducedMotion)
+			return y.springFor(to, SHEET_TRANSITION.duration, SHEET_TRANSITION.dampingRatio)
+		y.set(to)
+		return 0
+	}
+
 	useEffect(() => {
 		if (!measured || dragging.current) return
 		clearTimeout(hideTimer.current)
@@ -218,28 +313,26 @@ function SheetRoot({
 				shown.current = true
 				y.set(size.screen)
 			}
-			y.springFor(positions[0]!, SHEET_TRANSITION.duration, SHEET_TRANSITION.dampingRatio)
+			moveTo(positions[0]!)
 			return
 		}
 		if (!shown.current) return
-		const duration = y.springFor(
-			size.screen,
-			SHEET_TRANSITION.duration,
-			SHEET_TRANSITION.dampingRatio,
-		)
+		const duration = moveTo(size.screen)
 		hideTimer.current = setTimeout(() => {
 			shown.current = false
 			setVisible(false)
 		}, duration)
-	}, [open, measured, positions[0], size.screen])
+	}, [open, measured, positions[0], size.screen, reducedMotion])
 
 	useEffect(() => () => clearTimeout(hideTimer.current), [])
 
 	const startY = useRef(0)
 	const currentY = useRef(0)
 	const pan = usePanGesture({
+		enabled: scrolledToTop !== false,
 		activeOffsetY: DRAG_ACTIVE_OFFSET_Y,
 		failOffsetX: DRAG_FAIL_OFFSET_X,
+		...(scrolledToTop ? { failOffsetY: SCROLL_HANDOFF_FAIL_OFFSET_Y } : {}),
 		onActivate: () => {
 			dragging.current = true
 			startY.current = y.value
@@ -257,7 +350,7 @@ function SheetRoot({
 				latest.current.onOpenChange(false)
 				return
 			}
-			y.springFor(positions[index]!, SHEET_TRANSITION.duration, SHEET_TRANSITION.dampingRatio)
+			moveTo(positions[index]!)
 		},
 	})
 
@@ -270,6 +363,7 @@ function SheetRoot({
 			stableFrameSize: stableSheet.current,
 			dismissOnOverlayPress,
 			close,
+			setScrolledToTop,
 		}),
 		[open, hasFit, size.sheet, dismissOnOverlayPress, close],
 	)
@@ -322,6 +416,7 @@ export const Sheet = Object.assign(SheetRoot, {
 	Background: SheetBackground,
 	Container: SheetContainer,
 	ScrollView: SheetScrollView,
+	PagingScrollView: SheetPagingScrollView,
 })
 
 export default Sheet

@@ -11,6 +11,7 @@ export const FIT_POINT = 100
 export const DRAG_ACTIVE_OFFSET_Y: [number, number] = [-10, 10]
 export const DRAG_FAIL_OFFSET_X: [number, number] = [-20, 20]
 export const RELEASE_PROJECTION = 0.2
+export const SCROLL_HANDOFF_FAIL_OFFSET_Y: [number, number] = [-1, Number.POSITIVE_INFINITY]
 export const OVERLAY_OPACITY = 0.5
 
 export const snapPointsFor = (points: number[], dismissOnSnapToBottom: boolean) =>

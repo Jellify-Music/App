@@ -25,6 +25,8 @@ export interface TextTickerProps extends Partial<
 	onScrollStart?: () => void
 	layout?: ViewProps['layout']
 	testID?: string
+	/** Centres text that fits, as a ticker sized to its content does inside a centring parent. */
+	centered?: boolean
 }
 
 // Natural text width without a horizontal ScrollView or no-wrap Text: #268
@@ -32,7 +34,7 @@ const UNBOUNDED_WIDTH = 100000
 
 const DRAGGING_STATES = [GestureRecognizerState.Began, GestureRecognizerState.Changed]
 
-export function TextTicker({ children, layout, testID, ...props }: TextTickerProps) {
+export function TextTicker({ children, layout, testID, centered, ...props }: TextTickerProps) {
 	const options: TickerOptions = { ...TICKER_DEFAULTS, ...props }
 	const container = useRef<ViewRef | null>(null)
 	const text = useRef<ViewRef | null>(null)
@@ -124,6 +126,10 @@ export function TextTicker({ children, layout, testID, ...props }: TextTickerPro
 	}, [controller])
 
 	const scrolling = !state.contentFits && !state.isScrolling && !options.disabled
+	const centerOffset =
+		centered && state.contentFits
+			? Math.max(0, (controller.containerWidth - controller.textWidth) / 2)
+			: 0
 	const bouncing =
 		options.animationType === 'bounce' ||
 		(options.animationType === 'auto' && state.shouldBounce && options.bounce)
@@ -137,7 +143,7 @@ export function TextTicker({ children, layout, testID, ...props }: TextTickerPro
 				<View
 					ref={bindText}
 					{...(testID === undefined ? {} : { testID })}
-					layout={{ flexDirection: 'row', flexShrink: 0 }}>
+					layout={{ flexDirection: 'row', flexShrink: 0, marginLeft: centerOffset }}>
 					{children}
 					{scrolling && !bouncing ? (
 						<DecorativeTextContext.Provider value>

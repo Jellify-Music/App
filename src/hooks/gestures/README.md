@@ -11,7 +11,7 @@ const pan = usePanGesture({
 })
 ```
 
-- `usePanGesture`: `activeOffsetX/Y` and `failOffsetX/Y` are enforced in JS with RNGH's rules (fail checked first, strict bounds); the native pan only begins when the drag is dominated by the activation axis. `onBegin` fires when the native pan begins, not on touch down.
+- `usePanGesture`: `activeOffsetX/Y` and `failOffsetX/Y` are enforced in JS with RNGH's rules (fail checked first, strict bounds); the native pan only begins when the drag is dominated by the activation axis and has not already left a fail offset, so an enclosing or nested pan can take it instead. `onBegin` fires when the native pan begins, not on touch down.
 - `useTapGesture`: `numberOfTaps`; a native tap, so `onBegin`, `onActivate`, `onDeactivate` and `onFinalize` all fire on release. `onFinalize.canceled` is true when the tap lost to a competing gesture. Native slop and duration apply; there is no `maxDistance`/`maxDuration`.
 - `usePressGesture`: a tap whose `onBegin` fires on touch down; it activates on release unless a competing gesture won (a zero-duration long press, cancelled by native movement past 10 pt). On iOS it is `useTapGesture`, since a recognizer that begins on touch down blocks enclosing pans there.
 - `useLongPressGesture`: `minDuration` (default 500 ms), `maxDistance`; `onBegin` and `onActivate` fire when the press duration is reached, `onUpdate` on each move after that. With `minDuration: 0` and an unbounded `maxDistance` it tracks a touch from down to up.

@@ -84,6 +84,11 @@ export const createPanMachine = (getOptions: () => PanOptions) => {
 		shouldBegin(e: GestureEvent) {
 			const options = getOptions()
 			if (options.enabled === false) return false
+			if (
+				outside(e.translationX, options.failOffsetX) ||
+				outside(e.translationY, options.failOffsetY)
+			)
+				return false
 			const horizontal = options.activeOffsetX !== undefined
 			const vertical = options.activeOffsetY !== undefined
 			if (horizontal && !vertical) return Math.abs(e.translationX) >= Math.abs(e.translationY)
