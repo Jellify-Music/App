@@ -87,12 +87,11 @@ export default function SwipeableRow({
 	rightActions,
 	disabled,
 }: SwipeableRowProps) {
-	const tx = useRef<AnimatedValue | null>(null)
-	tx.current ??= new AnimatedValue(0)
-	const translation = tx.current
-	const idRef = useRef<string | undefined>(undefined)
+	const [translation] = useState(() => new AnimatedValue(0))
+	const [rowId] = useState(
+		() => stableId ?? `swipeable-row-${Math.random().toString(36).slice(2)}`,
+	)
 	const [isMenuOpen, setIsMenuOpen] = useState(false)
-	const menuOpenSV = useRef({ value: false }).current
 	const defaultMaxLeft = 120
 	const defaultMaxRight = -120
 
@@ -114,14 +113,9 @@ export default function SwipeableRow({
 			: defaultMaxLeft
 		: 0
 
-	if (!idRef.current) {
-		idRef.current = stableId ?? `swipeable-row-${Math.random().toString(36).slice(2)}`
-	}
-
 	const syncClosedState = () => {
 		setIsMenuOpen(false)
-		menuOpenSV.value = false
-		notifySwipeableRowClosed(idRef.current!)
+		notifySwipeableRowClosed(rowId)
 	}
 
 	const close = () => {
@@ -130,20 +124,21 @@ export default function SwipeableRow({
 	}
 
 	const closeRef = useRef(close)
-	closeRef.current = close
+	useEffect(() => {
+		closeRef.current = close
+	})
 
 	const openMenu = () => {
 		setIsMenuOpen(true)
-		menuOpenSV.value = true
-		notifySwipeableRowOpened(idRef.current!)
+		notifySwipeableRowOpened(rowId)
 	}
 
 	useEffect(() => {
-		registerSwipeableRow(idRef.current!, () => closeRef.current())
+		registerSwipeableRow(rowId, () => closeRef.current())
 		return () => {
-			unregisterSwipeableRow(idRef.current!)
+			unregisterSwipeableRow(rowId)
 		}
-	}, [])
+	}, [rowId])
 
 	const { panRecognizers, pressRecognizers, fgOpacity } = useSwipeableRowGesture({
 		tx: translation,
@@ -299,7 +294,6 @@ export default function SwipeableRow({
 			<SwipeableRowProvider
 				value={{
 					tx: translation,
-					menuOpenSV,
 					leftWidth: measuredLeftWidth,
 					rightWidth: Math.abs(measuredRightWidth),
 				}}>

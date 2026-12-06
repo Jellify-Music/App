@@ -1,5 +1,5 @@
-import { describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
-import { View, type ViewRef } from 'nitro-ui-renderer'
+import { afterEach, beforeEach, describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
+import { GestureRecognizerState, View, type ViewRef } from 'nitro-ui-renderer'
 import SwipeableRow from '../../../../Global/components/SwipeableRow'
 import {
 	closeAllSwipeableRows,
@@ -7,6 +7,13 @@ import {
 } from '../../../../Global/components/SwipeableRow/registery'
 import { ThemeProvider } from '../../../../../theme/ThemeProvider'
 import type { QuickAction, SwipeAction } from '../../../../../hooks/gestures/types'
+import {
+	hold,
+	pressTestID,
+	recognizerOf,
+	recordPresses,
+	stopRecordingPresses,
+} from '../../../../../__tests__/support/press'
 
 async function frameOf(element: React.ReactNode) {
 	let view: ViewRef | null = null
@@ -76,5 +83,89 @@ describe('SwipeableRow', () => {
 		notifySwipeableRowOpened('row-1')
 		expect(() => notifySwipeableRowOpened('row-2')).not.toThrow()
 		expect(() => closeAllSwipeableRows()).not.toThrow()
+	})
+
+	describe('gestures', () => {
+		beforeEach(() => recordPresses())
+		afterEach(() => stopRecordingPresses())
+
+		type Pan = { onPan: (recognizer: unknown, view: ViewRef) => void }
+
+		const panOf = () => {
+			for (let i = 0; i < 12; i++) {
+				const recognizer = recognizerOf('', i) as unknown as Partial<Pan>
+				if (recognizer.onPan) return recognizer as Pan
+			}
+			throw new Error('No pan recognizer')
+		}
+
+		function swipe(view: ViewRef, translationX: number, velocityX: number) {
+			const pan = panOf()
+			const states = [
+				GestureRecognizerState.Began,
+				GestureRecognizerState.Changed,
+				GestureRecognizerState.Ended,
+			]
+			Object.defineProperties(pan, {
+				translation: { value: () => ({ x: translationX, y: 0 }), configurable: true },
+				velocity: { value: () => ({ x: velocityX, y: 0 }), configurable: true },
+				location: { value: () => ({ x: 1, y: 1 }), configurable: true },
+			})
+			for (const state of states) {
+				Object.defineProperty(pan, 'state', { value: state, configurable: true })
+				pan.onPan(pan, view)
+			}
+		}
+
+		async function renderRow(onPress: () => void, onQuick: () => void) {
+			let column: ViewRef | null = null
+			await render(
+				<ThemeProvider>
+					<View
+						ref={(node) => {
+							column = node
+						}}
+						layout={{ width: 300, flexDirection: 'row' }}>
+						<SwipeableRow
+							onPress={onPress}
+							leftActions={[{ ...menu[0], onPress: onQuick }, menu[1]]}>
+							{content}
+						</SwipeableRow>
+					</View>
+				</ThemeProvider>,
+			)
+			await waitFor(() => expect(column!.getFrame().height).toBeGreaterThan(0))
+			return column!
+		}
+
+		it('presses the row on a quick tap while closed', async () => {
+			const onPress = fn()
+			const view = await renderRow(onPress, fn())
+			await hold(view, 30)
+			expect(onPress).toHaveBeenCalledTimes(1)
+		})
+
+		it('swipes open, ignores row presses and runs a quick action button', async () => {
+			const onPress = fn()
+			const onQuick = fn()
+			const view = await renderRow(onPress, onQuick)
+			swipe(view, 100, 0)
+			await new Promise((resolve) => setTimeout(resolve, 400))
+			await hold(view, 30)
+			expect(onPress).not.toHaveBeenCalled()
+			pressTestID('quick-action-left-0')
+			expect(onQuick).toHaveBeenCalledTimes(1)
+		})
+
+		it('closes an open row through the registry so presses reach the row again', async () => {
+			const onPress = fn()
+			const view = await renderRow(onPress, fn())
+			swipe(view, 100, 0)
+			await new Promise((resolve) => setTimeout(resolve, 400))
+			closeAllSwipeableRows()
+			await new Promise((resolve) => setTimeout(resolve, 400))
+			await hold(view, 30)
+			expect(onPress).toHaveBeenCalledTimes(1)
+		})
 	})
 })

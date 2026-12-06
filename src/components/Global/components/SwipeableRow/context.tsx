@@ -3,14 +3,12 @@ import { AnimatedValue } from '../../utils/Animated'
 
 type SwipeableRowContextValue = {
 	tx: AnimatedValue
-	menuOpenSV: { value: boolean }
 	leftWidth: number
 	rightWidth: number
 }
 
 const SwipeableRowContext = createContext<SwipeableRowContextValue>({
 	tx: new AnimatedValue(0),
-	menuOpenSV: { value: false },
 	leftWidth: 0,
 	rightWidth: 0,
 })
