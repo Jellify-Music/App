@@ -106,6 +106,11 @@ export function press(text: string, occurrence = 0) {
 export function pressTestID(testID: string) {
 	const recognizer = recordedIDs.get(testID)
 	if (!recognizer) throw new Error(`No pressable with testID ${testID}`)
+	const tap = recognizer as unknown as Partial<TapGestureRecognizer>
+	if (tap.onTap) {
+		tap.onTap(tap as TapGestureRecognizer, pressView as unknown as ViewRef)
+		return
+	}
 	recognizer.onLongPress({ state: GestureRecognizerState.Began }, pressView)
 	recognizer.onLongPress({ state: GestureRecognizerState.Ended }, pressView)
 }
