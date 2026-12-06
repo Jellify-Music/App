@@ -10,8 +10,7 @@ import { storage } from '../../../../constants/storage'
 import { usePlayerQueueStore } from '../../../../stores/player/queue'
 import { useUsageSettingsStore } from '../../../../stores/settings/usage'
 import { loadNewQueue } from '../../../../player/queuing'
-import { MAX_CONCURRENT_DOWNLOADS } from '../../../../configs/networking/download.config'
-import { MAX_RETRY_ATTEMPTS } from '../../../../configs/querying/index.config'
+import { configureDownloadManager } from '../../../storage'
 import {
 	onChangeTrack,
 	onPlaybackProgress,
@@ -46,15 +45,7 @@ describe('auto download against the local fixture server', () => {
 		).then((response) => response.json())) as unknown as { Items: BaseItemDto[] }
 		track = items.Items[0]
 
-		DownloadManager.configure({
-			maxConcurrentDownloads: MAX_CONCURRENT_DOWNLOADS,
-			autoRetry: true,
-			maxRetryAttempts: MAX_RETRY_ATTEMPTS,
-			backgroundDownloadsEnabled: true,
-			downloadArtwork: true,
-			wifiOnlyDownloads: false,
-			storageLocation: 'private',
-		})
+		configureDownloadManager()
 		if (await DownloadManager.isTrackDownloaded(FIXTURE_TRACK_ID))
 			await DownloadManager.deleteDownloadedTrack(FIXTURE_TRACK_ID)
 

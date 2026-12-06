@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { DownloadedTrack } from 'nitro-ui-player'
 import ALL_DOWNLOADS_QUERY from './queries'
 
-// TODO(#68): replace with the full downloads data layer (useDownloads, mutations)
+const useDownloads = () => useQuery(ALL_DOWNLOADS_QUERY)
 
 const selectDownloadedIds = (downloads: DownloadedTrack[]): Set<string> =>
 	new Set(downloads.map((d) => d.originalTrack.id))
@@ -27,3 +27,5 @@ export const useAreAllDownloaded = (trackIds: (string | null | undefined)[]): bo
 
 	return trackIds.every((id) => (id ? (downloadedIds?.has(id) ?? false) : false))
 }
+
+export default useDownloads

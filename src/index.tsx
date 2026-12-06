@@ -4,9 +4,9 @@ import './utils/logging/sentry'
 import './i18n'
 import { Settings } from 'app-hapticpresets'
 import { App } from './App'
-import registerNitroPlayer from './services/player'
+import registerServices from './services'
 
-registerNitroPlayer()
+registerServices()
 Settings.enableSound(false)
 
 registerApp(App)
