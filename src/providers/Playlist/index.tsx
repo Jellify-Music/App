@@ -48,7 +48,7 @@ interface PlaylistContext {
 	isPending: boolean
 }
 
-const PlaylistContext = createContext<PlaylistContext>({
+export const PlaylistContext = createContext<PlaylistContext>({
 	playlist: {},
 	canEdit: true,
 	editing: false,

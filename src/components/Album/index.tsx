@@ -1,7 +1,7 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useNavigation } from 'nitro-ui-navigation'
 import { View, type ViewSpec } from 'nitro-ui-renderer'
-import React from 'react'
+import React, { useLayoutEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import Track from '../Global/components/Track'
 import FavoriteButton from '../Global/components/favorite-button'
@@ -98,7 +98,11 @@ export function Album({ album }: { album: BaseItemDto }): React.JSX.Element {
 
 	const albumTrackList = discs?.flatMap((disc) => disc.data)
 
-	// TODO: nitro-ui-navigation has no headerRight; set <AlbumHeaderRight album={album} albumTrackList={albumTrackList} /> there once it does
+	useLayoutEffect(() => {
+		navigation.setOptions({
+			headerRight: () => <AlbumHeaderRight album={album} albumTrackList={albumTrackList} />,
+		})
+	}, [album, navigation, albumTrackList])
 
 	const onRefresh = async () => {
 		await refetch()

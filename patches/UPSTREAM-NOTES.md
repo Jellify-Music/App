@@ -279,3 +279,22 @@ Bug: `HybridAppearance` on Android only notifies colour scheme listeners from `o
 Fix: `HybridAppearance` registers a `ComponentCallbacks` on the application context and notifies listeners from `onConfigurationChanged` when the night-mode bit changes.
 
 Remove: once NitroUI notifies colour scheme listeners on configuration changes itself.
+
+## nitro-ui-navigation@0.3.0 (stack headerRight)
+
+Patch file: `nitro-ui-navigation@0.3.0.patch` (same file as above)
+
+Gap: the stack navigator has no `headerRight` option, so React content cannot be shown in the navigation bar, where `@react-navigation/native-stack` renders it. The Album and Playlist header-right controls and the Playlist edit mode live there.
+
+Fix (new spec, nitrogen regenerated):
+
+- `NavigationHeaderItem` (a `View` host) and `StackNavigationOptions.headerRight?: (props: { tintColor, canGoBack }) => ReactNode`. `createStackNavigator` calls it with the route's navigation and route contexts, as native-stack does, and `StackScreen` renders the element in a `NavigationHeaderItem` laid out with `position: 'absolute'`, so the layout engine sizes it to its content. React updates the same host on re-render, so the native item is not replaced.
+- `NavigationScreen` takes a `NavigationHeaderItem` child out of its content: `appendChild`/`insertBefore` keep it as the screen's header-right item instead of adding its view, and `removeChild` takes it off the bar.
+- iOS: `navigationItem.rightBarButtonItem` is a `UIBarButtonItem(customView:)` whose custom view hosts the item's view at its origin and takes its size from `intrinsicContentSize`, invalidated when the layout engine sets a new frame. The screen appearance (#213) and back button title (#381) are unchanged.
+- Android: the item's view is added to the screen's `Toolbar` (and a modal sheet's toolbar) with `Gravity.END` and a 16 dp end margin (the end inset native-stack's header has); it measures to the layout engine's size and is placed by the toolbar.
+
+Not covered: `headerLeft`.
+
+Remove: once nitro-ui-navigation ships a stack `headerRight` option.
+
+Tracking issue: #476 (upstream:nitro-ui).

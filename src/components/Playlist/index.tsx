@@ -1,9 +1,11 @@
+import { useNavigation } from 'nitro-ui-navigation'
 import { View, type ViewSpec } from 'nitro-ui-renderer'
+import { useLayoutEffect } from 'react'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import Icon from '../Global/components/icon'
 import Spinner from '../Global/components/spinner'
 import { useAreAllDownloaded } from '../../hooks/downloads'
-import { usePlaylistContext } from '../../providers/Playlist'
+import { PlaylistContext, usePlaylistContext } from '../../providers/Playlist'
 import PlaylistTrack from './components/track'
 import ReorderableList from '../Global/components/Lists/reorderable-list'
 import type { RecycledListRenderItemInfo } from '../Global/components/Lists/recycled-list'
@@ -13,6 +15,7 @@ import { ITEM_ROW_HEIGHT } from '../../configs/styling/dimensions'
 import { ItemKeyExtractor } from '../../utils/parsing/key-extractor'
 import { fadeIn } from '../Global/utils/Animated'
 import { spaceTokens } from '../../theme/tokens'
+import type { PlaylistProps } from '../../screens/types'
 
 const enterFadeIn = (view: ViewSpec | null) => {
 	if (view) fadeIn(view)
@@ -69,9 +72,20 @@ export function PlaylistHeaderRight(): React.JSX.Element {
 }
 
 export default function Playlist(): React.JSX.Element {
-	const { playlistTracks, onReorder, refetch, isPending } = usePlaylistContext()
+	const playlistContext = usePlaylistContext()
+	const { playlistTracks, onReorder, refetch, isPending } = playlistContext
 
-	// TODO: nitro-ui-navigation has no headerRight; set <PlaylistHeaderRight /> there once it does
+	const navigation = useNavigation<PlaylistProps>()
+
+	useLayoutEffect(() => {
+		navigation.setOptions({
+			headerRight: () => (
+				<PlaylistContext value={playlistContext}>
+					<PlaylistHeaderRight />
+				</PlaylistContext>
+			),
+		})
+	}, [navigation, playlistContext])
 
 	const renderItem = (info: RecycledListRenderItemInfo<BaseItemDto>) => (
 		<PlaylistTrack {...info} />
