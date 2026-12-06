@@ -28,6 +28,7 @@ interface IconProps {
 	onPress?: (() => void) | undefined
 	onPressIn?: (() => void) | undefined
 	testID?: string | undefined
+	accessibilityLabel?: string | undefined
 	textOutline?: 'none' | 'strong'
 	layout?: ViewProps['layout']
 }
@@ -43,6 +44,7 @@ export default function Icon({
 	flex,
 	layout,
 	testID,
+	accessibilityLabel,
 }: IconProps) {
 	const pressable = usePressable({
 		onPress,
@@ -66,6 +68,7 @@ export default function Icon({
 				margin: marginValue - slop,
 				...layout,
 			}}
+			accessibilityLabel={accessibilityLabel}
 			gestureRecognizers={pressable}>
 			<IconGlyph name={name} size={fontSize} className={colorClass} testID={testID} />
 		</View>

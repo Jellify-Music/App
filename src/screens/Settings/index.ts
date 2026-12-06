@@ -1,10 +1,10 @@
 import { createNativeStackNavigator } from '../static'
-import placeholderScreen from '../placeholder'
 import Settings from '../../components/Settings/component'
 import AppearanceScreen from './appearance'
 import PlaybackScreen from './playback'
 import SignOutModal from './sign-out-modal'
 import AboutScreen from '../About'
+import StorageManagementScreen from '../Storage'
 import AccountScreen from './account'
 import GesturesScreen from './gestures'
 import PrivacyDeveloperScreen from './privacy-developer'
@@ -15,7 +15,6 @@ import { bottomSheetOptions } from '../../utils/navigating/form-sheet'
 import { stackScreenOptions } from '../navigation'
 import i18n from '../../i18n'
 
-const StorageManagementScreen = placeholderScreen('StorageManagement')
 const SettingsStack = createNativeStackNavigator<SettingsStackParamList>({
 	initialRouteName: 'Settings',
 	screenOptions: stackScreenOptions,
