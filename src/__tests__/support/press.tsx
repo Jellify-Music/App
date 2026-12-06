@@ -1,4 +1,10 @@
-import { GestureRecognizerState, type LongPressGestureRecognizer } from 'nitro-ui-renderer'
+import { Platform } from 'nitro-ui-core'
+import {
+	GestureRecognizerState,
+	type LongPressGestureRecognizer,
+	type TapGestureRecognizer,
+	type ViewRef,
+} from 'nitro-ui-renderer'
 import jsxRuntime from 'react/jsx-runtime'
 
 type PressHandler = (event: { state: GestureRecognizerState }, view: unknown) => void
@@ -8,6 +14,7 @@ type Runtime = Record<'jsx' | 'jsxs', (...args: unknown[]) => unknown>
 const runtime = jsxRuntime as unknown as Runtime
 const originals = { jsx: runtime.jsx, jsxs: runtime.jsxs }
 const recorded = new Map<Recognizer, string>()
+const groups = new Map<Recognizer, unknown[]>()
 const recordedIDs = new Map<string, Recognizer>()
 
 const pressView = {
@@ -32,6 +39,7 @@ function record(args: unknown[]) {
 	const recognizer = props?.gestureRecognizers?.[0]
 	if (!recognizer) return
 	recorded.set(recognizer, textOf(props?.children))
+	groups.set(recognizer, props.gestureRecognizers!)
 	if (props?.testID) recordedIDs.set(props.testID, recognizer)
 }
 
@@ -53,12 +61,14 @@ export function stopRecordingPresses() {
 	runtime.jsx = originals.jsx
 	runtime.jsxs = originals.jsxs
 	recorded.clear()
+	groups.clear()
 	recordedIDs.clear()
 }
 
 /** Forgets recorded elements, so a press can only target elements rendered afterwards. */
 export function resetPresses() {
 	recorded.clear()
+	groups.clear()
 	recordedIDs.clear()
 }
 
@@ -98,4 +108,46 @@ export async function longPress(text: string, occurrence = 0, holdMs = 700) {
 	handler({ state: GestureRecognizerState.Began }, pressView)
 	await new Promise((resolve) => setTimeout(resolve, holdMs))
 	handler({ state: GestureRecognizerState.Ended }, pressView)
+}
+
+type Native = Partial<LongPressGestureRecognizer & TapGestureRecognizer>
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Holds a finger on the first recorded element with a timed long press and releases it, delivering
+ * what each of its native recognizers reports. On Android a tap still reports on release when the
+ * hold is within the system long-press timeout; on iOS UIKit fails it once the long press begins.
+ */
+export async function hold(view: ViewRef, holdMs: number) {
+	const group = [...groups.values()].find((recognizers) =>
+		recognizers.some((r) => ((r as Native).minimumPressDuration ?? 0) > 0),
+	) as Native[] | undefined
+	if (!group) throw new Error('No recorded element with a timed long press')
+	for (const r of group)
+		Object.defineProperty(r, 'location', { value: () => ({ x: 1, y: 1 }), configurable: true })
+	const begin = (r: Native) => {
+		if (r.gestureRecognizerShouldBegin?.(r as never, view) === false) return false
+		r.onLongPress?.({ state: GestureRecognizerState.Began } as never, view)
+		return true
+	}
+
+	const presses = group.filter((r) => r.onLongPress)
+	const began = presses.filter((r) => r.minimumPressDuration === 0 && begin(r))
+	const timed = presses.filter((r) => (r.minimumPressDuration ?? 0) > 0)
+	const delay = Math.min(...timed.map((r) => r.minimumPressDuration! * 1000))
+	if (holdMs >= delay) {
+		await wait(delay)
+		began.push(...timed.filter(begin))
+		await wait(holdMs - delay)
+	} else {
+		await wait(holdMs)
+	}
+	const longPressed = began.some((r) => timed.includes(r))
+
+	for (const r of group) {
+		if (began.includes(r))
+			r.onLongPress?.({ state: GestureRecognizerState.Ended } as never, view)
+		else if (r.onTap && (Platform.OS === 'android' || !longPressed)) r.onTap(r as never, view)
+	}
 }

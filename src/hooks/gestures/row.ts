@@ -3,7 +3,7 @@ import { applyHapticFeedback } from '../../utils/haptics'
 import type { EventHandler } from '../../types/Events'
 import { useCompetingGestures } from './compose'
 import { usePanGesture } from './pan'
-import { useLongPressGesture, useTapGesture } from './press'
+import { useLongPressGesture, usePressGesture } from './press'
 import type { QuickAction, SwipeAction } from './types'
 
 // Distance a row must be swiped before it opens quick actions or triggers its action
@@ -87,7 +87,7 @@ export const useSwipeableRowGesture = ({
 		close()
 	}
 
-	const tapGesture = useTapGesture({
+	const tapGesture = usePressGesture({
 		onBegin: () => {
 			setFgOpacity(PRESSED_OPACITY)
 		},
@@ -132,14 +132,6 @@ export const useSwipeableRowGesture = ({
 			tx.set(Math.max(Math.min(e.translationX, maxLeft), maxRight))
 		},
 		onDeactivate: (e) => {
-			console.log(
-				'[SR] pan.onDeactivate success=',
-				!e.canceled,
-				'tx=',
-				tx.value,
-				'isMenuOpen=',
-				isMenuOpen,
-			)
 			if (disabled) return
 			if (e.canceled) return
 			const v = e.velocityX

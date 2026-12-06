@@ -4,7 +4,7 @@ import type { FinalizeEvent } from '../../gestures/types'
 let tapOptions: { onDeactivate: (e: FinalizeEvent) => void } | undefined
 
 mock.module('../../gestures/press', () => ({
-	useTapGesture: (options: typeof tapOptions) => {
+	usePressGesture: (options: typeof tapOptions) => {
 		tapOptions = options
 		return { recognizers: [], node: {} }
 	},

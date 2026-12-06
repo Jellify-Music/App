@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { afterEach, cleanup, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import { afterEach, cleanup, describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
 import { View, type ViewRef } from 'nitro-ui-renderer'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import Track, { type TrackProps } from '../../../../Global/components/Track'
@@ -8,6 +8,8 @@ import { ThemeProvider } from '../../../../../theme/ThemeProvider'
 import { useNetworkStore } from '../../../../../stores/network'
 import { usePlayerQueueStore } from '../../../../../stores/player/queue'
 import useJellifyStore from '../../../../../stores/auth'
+import useContextSheetStore, { closeContextSheet } from '../../../../../stores/context'
+import { hold, recordPresses, stopRecordingPresses } from '../../../../../__tests__/support/press'
 
 const track: BaseItemDto = {
 	Id: 'track-1',
@@ -19,7 +21,7 @@ const track: BaseItemDto = {
 	UserData: { Key: 'track-1', IsFavorite: true, PlayCount: 4 },
 }
 
-async function frameOf(props: Partial<TrackProps> = {}, item: BaseItemDto = track) {
+async function rowOf(props: Partial<TrackProps> = {}, item: BaseItemDto = track) {
 	useJellifyStore.getState().setUser({ id: 'user', name: 'demo', accessToken: 'token' })
 	let view: ViewRef | null = null
 	await render(
@@ -36,7 +38,23 @@ async function frameOf(props: Partial<TrackProps> = {}, item: BaseItemDto = trac
 		</ThemeProvider>,
 	)
 	await waitFor(() => expect(view!.getFrame().height).toBeGreaterThan(0))
-	return view!.getFrame()
+	return view!
+}
+
+async function frameOf(props: Partial<TrackProps> = {}, item: BaseItemDto = track) {
+	return (await rowOf(props, item)).getFrame()
+}
+
+async function queueChangesAfterHold(holdMs: number) {
+	recordPresses()
+	const row = await rowOf()
+	const changes = fn()
+	const unsubscribe = usePlayerQueueStore.subscribe(changes)
+	await hold(row, holdMs)
+	await new Promise((resolve) => setTimeout(resolve, 500))
+	unsubscribe()
+	stopRecordingPresses()
+	return changes
 }
 
 describe('Track', () => {
@@ -45,6 +63,19 @@ describe('Track', () => {
 		useJellifyStore.getState().setUser(undefined)
 		useNetworkStore.setState({ networkStatus: null })
 		usePlayerQueueStore.setState({ queue: [], currentIndex: undefined })
+		closeContextSheet()
+	})
+
+	it('opens the context sheet on a long press without loading a new queue', async () => {
+		const changes = await queueChangesAfterHold(800)
+		expect(useContextSheetStore.getState().context?.item.Id).toBe('track-1')
+		expect(changes).not.toHaveBeenCalled()
+	})
+
+	it('loads a new queue on a tap without opening the context sheet', async () => {
+		const changes = await queueChangesAfterHold(100)
+		expect(changes).toHaveBeenCalled()
+		expect(useContextSheetStore.getState().context).toBeUndefined()
 	})
 
 	it('renders the index variant at full width', async () => {
