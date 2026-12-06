@@ -77,7 +77,10 @@ export default function VerticalSettings(): React.JSX.Element {
 			<View className='bg-primary' layout={{ height: top }} />
 			<StatusBar invertColors />
 
-			<ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+			<ScrollView
+				layout={{ flex: 1 }}
+				contentInsetAdjustmentBehavior='never'
+				showsVerticalScrollIndicator={false}>
 				<ScrollViewContent layout={{ paddingBottom: 160 }}>
 					<View
 						testID='settings-profile-card'
