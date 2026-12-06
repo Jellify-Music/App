@@ -216,6 +216,16 @@ Tracking issue: #399 (`upstream:nitro-ui`).
 
 Tracking issue: #417 (`upstream:nitro-ui`).
 
+## nitro-ui-renderer@0.3.0 (iOS press recognizers block enclosing pans)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: the press recognizer in `src/theme/pressable.ts` recognizes on touch-down, and the #342 fix only lets it give way to an enclosing `UIScrollView`'s pan. A `PanGestureRecognizer` on an ancestor view (the sheet's drag-to-dismiss, the player pager, row swipes) never begins once the press has begun, so a drag that starts on a button in the full player neither dismisses the sheet nor pages to the queue, and the button's press fires on release. Android is not affected.
+
+Fix: `GestureRecognizerDelegate` applies the same rule to every `UIPanGestureRecognizer` on an ancestor view, not only scroll view pans: the press recognizes together with it and is cancelled when it begins.
+
+Tracking issue: #431 (`upstream:nitro-ui`).
+
 ## Percent maxHeight with a List child (nitro-ui-renderer)
 
 Not patched, worked around in `src/components/Player/components/content.tsx`. Upstream's player content is `flex={1} maxHeight='67%'` around the lyrics list. Under NitroUI a List inside a `flex: 1` parent with a percent `maxHeight` is given no rows, so the lyrics view uses three flex siblings `16.5 / 67 / 16.5` for the same centred 67% box. Tracking issue: #423 (`upstream:nitro-ui`).

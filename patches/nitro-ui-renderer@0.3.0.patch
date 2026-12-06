@@ -674,10 +674,10 @@ index c14de49..f8fbd61 100644
      }
    }
 +
-+  /// Runs alongside every enclosing scroll view's pan and is cancelled once any of them begins, like a UIButton in nested UIScrollViews.
++  /// Runs alongside every enclosing pan (a scroll view's or a pan recognizer's) and is cancelled once any of them begins, like a UIButton in nested UIScrollViews.
 +  func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-+    guard let scrollView = other.view as? UIScrollView, other === scrollView.panGestureRecognizer,
-+          gestureRecognizer.view?.isDescendant(of: scrollView) == true,
++    guard other is UIPanGestureRecognizer, let panView = other.view, panView !== gestureRecognizer.view,
++          gestureRecognizer.view?.isDescendant(of: panView) == true,
 +          yieldsToScrolling(gestureRecognizer) else { return false }
 +    if !scrollPans.contains(other) {
 +      other.addTarget(self, action: #selector(scrollPanChanged(_:)))
