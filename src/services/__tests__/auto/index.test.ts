@@ -4,7 +4,7 @@ import { Platform } from '../../../../tests/mocks/nitro-ui-core'
 const registerAndroidAutoService = mock(() => () => {})
 const registerCarPlayService = mock(() => () => {})
 mock.module('../../auto/android-auto', () => ({ registerAndroidAutoService }))
-mock.module('../../auto/carplay/stand-in', () => ({ registerCarPlayService }))
+mock.module('../../auto/carplay', () => ({ registerCarPlayService }))
 
 const { default: registerAutoService } = await import('../../auto')
 

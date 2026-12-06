@@ -9,6 +9,9 @@ mock.module('app-deviceinfo', () => ({
 mock.module('../../../../services/auto/android-auto', () => ({
 	refreshAndroidAutoLibrary: () => {},
 }))
+mock.module('../../../../services/auto/carplay', () => ({
+	refreshCarPlayLibrary: () => {},
+}))
 mock.module('nitro-ui-navigation', () => ({ useNavigation: () => ({ goBack: () => {} }) }))
 mock.module('@tanstack/react-query', () => {
 	const actual = require('@tanstack/react-query')
