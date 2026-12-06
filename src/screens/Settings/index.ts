@@ -3,6 +3,7 @@ import placeholderScreen from '../placeholder'
 import Settings from '../../components/Settings/component'
 import AppearanceScreen from './appearance'
 import PlaybackScreen from './playback'
+import AboutScreen from '../About'
 import GesturesScreen from './gestures'
 import LibrarySelectionScreen from './library-selection'
 import type { SettingsStackParamList } from './types'
@@ -18,8 +19,6 @@ const StorageManagementScreen = placeholderScreen('StorageManagement')
 const StorageSelectionModal = placeholderScreen('StorageSelectionReview')
 // TODO(#9): Account screen.
 const AccountScreen = placeholderScreen('Account')
-// TODO(#67): About screen.
-const AboutScreen = placeholderScreen('About')
 // TODO(#66): Privacy & Developer screen.
 const PrivacyDeveloperScreen = placeholderScreen('PrivacyDeveloper')
 
