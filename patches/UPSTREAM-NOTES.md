@@ -215,3 +215,15 @@ Tracking issue: #399 (`upstream:nitro-ui`).
 - Remove: once NitroUI defines `import.meta.env` itself.
 
 Tracking issue: #417 (`upstream:nitro-ui`).
+
+## nitro-ui-navigation@0.3.0 (iOS back button title, #381)
+
+Patch file: `nitro-ui-navigation@0.3.0.patch` (same file as above)
+
+Bug: on iOS the stack back button is a bare chevron. `HybridNavigationScreen.title` only sets `UIViewController.title`, and UIKit shows no title on the back button (also not with `generic`), where react-native-screens shows the previous screen title.
+
+Fix: the `title` setter also sets `navigationItem.backButtonTitle`, so UIKit shows the previous screen title and still collapses it to a chevron when it does not fit.
+
+Remove: once NitroUI sets `backButtonTitle` itself.
+
+Tracking issue: #427 (`upstream:nitro-ui`).

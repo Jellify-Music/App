@@ -30,7 +30,7 @@ diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/Ni
 index 4f57d30..a1c8189 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-@@ -40,6 +40,25 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -40,6 +40,28 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    var presentation: ScreenPresentation = .card
  
@@ -55,8 +55,12 @@ index 4f57d30..a1c8189 100644
 +
    var title: String? {
      get { return viewController.viewController.title }
-     set { viewController.viewController.title = newValue }
-@@ -49,6 +68,12 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+-    set { viewController.viewController.title = newValue }
++    set {
++      viewController.viewController.title = newValue
++      viewController.viewController.navigationItem.backButtonTitle = newValue
++    }
+@@ -49,6 +71,12 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      didSet { needsHeaderTintUpdate = true }
    }
  
@@ -69,7 +73,7 @@ index 4f57d30..a1c8189 100644
    /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
    private(set) var headerTint: UIColor?
    private var needsHeaderTintUpdate = false
-@@ -80,10 +105,16 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -80,10 +108,16 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      didSet { needsSheetUpdate = true }
    }
  
@@ -86,7 +90,7 @@ index 4f57d30..a1c8189 100644
    var sheetGrabberVisible: Bool? {
      didSet { needsSheetUpdate = true }
    }
-@@ -111,25 +142,54 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -111,25 +145,54 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    private func updateHeaderTint() throws {
      let controller = viewController.viewController
@@ -150,7 +154,7 @@ index 4f57d30..a1c8189 100644
    /// The sheet's heights, where an empty list means the system's default, like no list.
    private var sheetDetents: [Double]? {
      guard let detents = sheetAllowedDetents, detents.isEmpty == false else { return nil }
-@@ -154,7 +214,24 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -154,7 +217,24 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    /// Sets the sheet's heights, grabber and corners.
    func applySheetOptions(to sheet: UISheetPresentationController) {
@@ -176,7 +180,7 @@ index 4f57d30..a1c8189 100644
        var detents: [UISheetPresentationController.Detent] = []
        for (index, fraction) in fractions.enumerated() {
          detents.append(.custom(identifier: detentIdentifier(index)) { context in context.maximumDetentValue * fraction })
-@@ -169,6 +246,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -169,6 +249,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    /// The height the sheet opens at.
    func initialSheetDetent() -> UISheetPresentationController.Detent.Identifier? {
