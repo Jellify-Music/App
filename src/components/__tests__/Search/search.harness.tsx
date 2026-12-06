@@ -19,8 +19,15 @@ import navigationRef from '../../../screens/navigation'
 import { DisplayProvider } from '../../../providers/Display/display-provider'
 import useJellifyStore from '../../../stores/auth'
 import { QueryKeys } from '../../../enums/query-keys'
+import { SuggestionQueryKeys } from '../../../api/queries/suggestions/keys'
 import { ALL_MUSIC_LIBRARIES } from '../../../api/queries/libraries/keys'
 import { Haptics } from '../../../configs/haptics.config'
+import { SEARCH_PLACEHOLDERS } from '../../../configs/messaging/search'
+import i18n from '../../../i18n'
+import Spinner from '../../Global/components/spinner'
+import Track from '../../Global/components/Track'
+import ItemCard from '../../Global/components/Card'
+import HorizontalCardList from '../../Global/components/horizontal-list'
 import {
 	hasText,
 	hasTestID,
@@ -84,6 +91,51 @@ function watchInput() {
 const currentRouteName = () =>
 	navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined
 
+type ElementProps = {
+	queue?: string
+	track?: BaseItemDto
+	tracklist?: BaseItemDto[]
+	index?: number
+	item?: BaseItemDto
+	onPress?: () => void
+	color?: string
+	accessibilityLabel?: string
+	children?: unknown
+}
+
+let primarySpinners = 0
+let suggestedTrack: ElementProps | undefined
+let suggestedArtistCard: ElementProps | undefined
+let suggestedArtistsRow: BaseItemDto[] | undefined
+
+const elementType = (node: unknown) => (node as { type?: unknown } | null)?.type
+
+function watchElements() {
+	primarySpinners = 0
+	suggestedTrack = undefined
+	suggestedArtistCard = undefined
+	suggestedArtistsRow = undefined
+	for (const name of ['jsx', 'jsxs'] as const) {
+		const next = runtime[name]
+		runtime[name] = (...args: unknown[]) => {
+			const props = args[1] as ElementProps | undefined
+			if (args[0] === Spinner && props?.color === 'primary') primarySpinners += 1
+			if (args[0] === Track && props?.queue === 'Suggestions') suggestedTrack = props
+			if (args[0] === ItemCard && props?.item?.Id === artist.Id) suggestedArtistCard = props
+			if (props?.accessibilityLabel === 'Suggested artists') {
+				const row = [props.children]
+					.flat()
+					.find((child) => elementType(child) === HorizontalCardList)
+				suggestedArtistsRow = (row as { props: { data: BaseItemDto[] } } | undefined)?.props
+					.data
+			}
+			return next(...args)
+		}
+	}
+}
+
+const placeholderShown = () => SEARCH_PLACEHOLDERS.some((key) => hasText(i18n.t(key)))
+
 const originalInfo = Haptics.info
 let hapticCalls = 0
 
@@ -96,6 +148,7 @@ async function renderSearch(client: QueryClient) {
 	}) as typeof Haptics.info
 	recordPresses()
 	watchInput()
+	watchElements()
 	await render(
 		<QueryClientProvider client={client}>
 			<DisplayProvider>
@@ -111,6 +164,12 @@ async function renderSearch(client: QueryClient) {
 
 const seed = (client: QueryClient, searchString: string, items: BaseItemDto[]) =>
 	client.setQueryData([QueryKeys.Search, ALL_MUSIC_LIBRARIES, searchString], items)
+
+const seedSuggestions = (client: QueryClient, items: BaseItemDto[]) =>
+	client.setQueryData([SuggestionQueryKeys.SearchSuggestions, ALL_MUSIC_LIBRARIES], items)
+
+const suggestionsClient = () =>
+	new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
 
 afterEach(() => {
 	runtime.jsx = originals.jsx
@@ -233,5 +292,63 @@ describe('Search', () => {
 		await waitFor(() => expect(currentRouteName()).toBe('SearchScreen'))
 		expect(input!.isFocused).toBe(false)
 		expect(hapticCalls).toBe(0)
+	})
+
+	it('shows the suggestions view with an empty input', async () => {
+		const client = suggestionsClient()
+		seedSuggestions(client, [album, artist, song])
+		await renderSearch(client)
+
+		await waitFor(() => expect(hasText('Suggestions')).toBe(true))
+		expect(hasText('Bowie Album')).toBe(true)
+		expect(hasText('Bowie Song')).toBe(true)
+		expect(hasText('Results')).toBe(false)
+		expect(suggestedArtistsRow).toEqual([artist])
+		expect(placeholderShown()).toBe(false)
+	})
+
+	it('renders the suggested artists row even when no artist was suggested', async () => {
+		const client = suggestionsClient()
+		seedSuggestions(client, [album])
+		await renderSearch(client)
+
+		await waitFor(() => expect(hasText('Suggestions')).toBe(true))
+		expect(suggestedArtistsRow).toEqual([])
+		expect(hasText('Bowie Album')).toBe(true)
+	})
+
+	it('pushes the artist screen when a suggested artist is pressed', async () => {
+		const client = suggestionsClient()
+		seedSuggestions(client, [artist, album])
+		await renderSearch(client)
+		await waitFor(() => expect(suggestedArtistCard).toBeDefined())
+
+		suggestedArtistCard!.onPress!()
+
+		await waitFor(() => expect(currentRouteName()).toBe('Artist'))
+	})
+
+	it('renders suggested audio as a track in the Suggestions queue', async () => {
+		const client = suggestionsClient()
+		seedSuggestions(client, [song])
+		await renderSearch(client)
+
+		await waitFor(() => expect(suggestedTrack).toBeDefined())
+		expect(suggestedTrack!.track).toEqual(song)
+		expect(suggestedTrack!.index).toBe(0)
+		expect(suggestedTrack!.tracklist).toEqual([song])
+	})
+
+	it('shows the placeholder and a spinner while the suggestions are pending', async () => {
+		const adapter = AXIOS_INSTANCE.defaults.adapter
+		AXIOS_INSTANCE.defaults.adapter = () => new Promise(() => {})
+		try {
+			await renderSearch(suggestionsClient())
+			await waitFor(() => expect(primarySpinners).toBeGreaterThan(0))
+			expect(placeholderShown()).toBe(true)
+			expect(hasText('Suggestions')).toBe(true)
+		} finally {
+			AXIOS_INSTANCE.defaults.adapter = adapter
+		}
 	})
 })

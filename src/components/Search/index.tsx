@@ -15,6 +15,7 @@ import { SEARCH_PLACEHOLDERS } from '../../configs/messaging/search'
 import useSearchResults from '../../api/queries/search'
 import { spaceTokens } from '../../theme/tokens'
 import { SearchHeader } from './header'
+import Suggestions from './suggestions'
 import type { SearchStackNavigation } from './types'
 import { getSearchItemType, groupSearchResults, scheduleSearchString, searchRowKey } from './utils'
 
@@ -140,5 +141,5 @@ function SearchEmpty({
 		)
 	}
 
-	return null
+	return searchString ? null : <Suggestions />
 }
