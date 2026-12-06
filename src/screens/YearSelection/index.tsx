@@ -138,6 +138,8 @@ function PickerSheet({
 	)
 }
 
+const readLibraryFilters = () => useLibraryStore.getState().filters
+
 export default function YearSelectionScreen({ route }: YearSelectionProps): React.JSX.Element {
 	const { t } = useTranslation()
 
@@ -145,7 +147,7 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 
 	const tab = route.params?.tab ?? 'Tracks'
 	const { years: availableYears, isPending, isError } = useLibraryYears()
-	const storeFilters = useLibraryStore.getState().filters[tab === 'Albums' ? 'albums' : 'tracks']
+	const storeFilters = readLibraryFilters()[tab === 'Albums' ? 'albums' : 'tracks']
 	const [minYear, setMinYear] = useState<number | typeof ANY>(storeFilters.yearMin ?? ANY)
 	const [maxYear, setMaxYear] = useState<number | typeof ANY>(storeFilters.yearMax ?? ANY)
 	const [picking, setPicking] = useState<Picking>(null)
