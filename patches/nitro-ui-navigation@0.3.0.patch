@@ -192,16 +192,18 @@ diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/Nit
 index 51580e6..0249a8b 100644
 --- a/Sources/NitroUINavigation/HybridNavigationStack.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationStack.swift
-@@ -28,6 +28,8 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -28,6 +28,10 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
        guard let self else { return }
        guard let screen = screens.first(where: { $0.viewController.viewController === controller }) else { return }
        navigationController.setNavigationBarHidden(!screen.headerShown, animated: animated)
 +      controller.edgesForExtendedLayout = screen.headerShown ? [] : .all
-+      NavigationControllerDelegate.setPopGesturesEnabled(screen.gestureEnabled, in: navigationController)
++      if navigationController.transitionCoordinator?.isInteractive != true {
++        NavigationControllerDelegate.setPopGesturesEnabled(screen.gestureEnabled, in: navigationController)
++      }
        updateBarTint(for: controller)
      }
      delegate.onDidShow = { [weak self] in self?.didShow() }
-@@ -148,6 +150,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -148,6 +152,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      for screen in added {
        let controller = UINavigationController(rootViewController: screen.viewController.viewController)
        controller.setNavigationBarHidden(!screen.headerShown, animated: false)
@@ -209,6 +211,16 @@ index 51580e6..0249a8b 100644
        controller.presentationController?.delegate = modalDelegate
        let sheet = controller.sheetPresentationController!
        screen.applySheetOptions(to: sheet)
+@@ -169,6 +174,9 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+   }
+ 
+   private func didShow() {
++    if let top = screens.first(where: { $0.viewController.viewController === navigationController.topViewController }) {
++      NavigationControllerDelegate.setPopGesturesEnabled(top.gestureEnabled, in: navigationController)
++    }
+     let count = navigationController.viewControllers.count
+     let removedCount = expectedCount - count
+     expectedCount = count
 diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
 index 261bc62..bd710ce 100644
 --- a/Sources/NitroUINavigation/HybridNavigationTabs.swift

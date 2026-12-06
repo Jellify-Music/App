@@ -258,6 +258,18 @@ Remove: once NitroUI sets `backButtonTitle` itself.
 
 Tracking issue: #427 (`upstream:nitro-ui`).
 
+## nitro-ui-navigation@0.3.0 (iOS back swipe onto a gestureEnabled: false screen, #460)
+
+Patch file: `nitro-ui-navigation@0.3.0.patch` (same file as above)
+
+Bug: `HybridNavigationStack` applied the destination screen's `gestureEnabled` in `willShow`, which also fires when an interactive back swipe starts. Swiping back onto a screen with `gestureEnabled: false` (the `Tabs` route, after sign-out with the root reset prevented) disabled the pop gesture recognizer mid-gesture and the transition stayed stuck partway. react-native-screens applies the setting of the screen being swiped away.
+
+Fix: `willShow` skips the update while the transition is interactive, and `didShow` applies the setting of the screen that ended up on top.
+
+Remove: once NitroUI applies `gestureEnabled` of the departing screen.
+
+Tracking issue: #464 (`upstream:nitro-ui`).
+
 ## nitro-ui-renderer@0.3.0 (Android live dark-mode switch, #359)
 
 Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
