@@ -15,6 +15,7 @@ const { ALL_MUSIC_LIBRARIES, MusicLibraryQueryKey } =
 	await import('../../../queries/libraries/keys')
 const { fetchRecentlyAdded } = await import('../../../queries/recents/utils')
 const { fetchLibraryYears } = await import('../../../queries/years/utils')
+const { fetchGenres, sortGenres } = await import('../../../queries/genre/utils')
 
 type Request = { url: string; params: URLSearchParams }
 
@@ -124,5 +125,57 @@ describe('querying without a selected music library', () => {
 		expect(
 			requests.find(({ url }) => url === '/Items/Filters')!.params.getAll('includeItemTypes'),
 		).toEqual([BaseItemKind.MusicAlbum])
+	})
+
+	it('merges the genres of each music library, skipping other library types', async () => {
+		respond = ({ url, params }) => {
+			if (url === '/UserViews') return userViews
+			return {
+				Items:
+					params.get('parentId') === 'music-a'
+						? [
+								{ Id: 'rock', Name: 'Rock' },
+								{ Id: 'jazz', Name: 'Jazz' },
+							]
+						: [
+								{ Id: 'ambient', Name: 'Ambient' },
+								{ Id: 'rock', Name: 'Rock' },
+							],
+			}
+		}
+
+		const genres = await fetchGenres(api, user, undefined, 0)
+
+		expect(parentIds('/Genres')).toEqual(['music-a', 'music-b'])
+		expect(sortGenres(genres).map(({ Id }) => Id)).toEqual(['ambient', 'jazz', 'rock'])
+	})
+
+	it('sorts genres from several pages together', () => {
+		const pages = [
+			[{ Name: 'Metal' }, { Name: 'Rock' }],
+			[{ Name: 'ambient' }, { Name: 'Zydeco', SortName: 'zydeco' }],
+		]
+
+		expect(sortGenres(pages.flat()).map(({ Name }) => Name)).toEqual([
+			'ambient',
+			'Metal',
+			'Rock',
+			'Zydeco',
+		])
+	})
+
+	it('fetches the genres of the selected library alone', async () => {
+		respond = () => ({ Items: [{ Id: 'rock', Name: 'Rock' }] })
+
+		await expect(fetchGenres(api, user, selectedLibrary, 0)).resolves.toEqual([
+			{ Id: 'rock', Name: 'Rock' },
+		])
+
+		expect(parentIds('/UserViews')).toEqual([])
+		expect(parentIds('/Genres')).toEqual(['music-a'])
+		const { params } = requests.find(({ url }) => url === '/Genres')!
+		expect(params.get('limit')).toBe('400')
+		expect(params.get('startIndex')).toBe('0')
+		expect(params.get('userId')).toBe('user')
 	})
 })
