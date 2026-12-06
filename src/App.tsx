@@ -12,6 +12,7 @@ import PlayerScreen from './components/Player'
 import MultipleArtistsSheet from './components/Context/multiple-artists'
 import ContextSheet from './components/Context'
 import AddToPlaylistSheet from './components/AddToPlaylist'
+import AudioSpecsSheet from './components/AudioSpecs'
 import { WindowSafeAreaProvider } from './providers/WindowSafeArea'
 import { DisplayProvider } from './providers/Display/display-provider'
 import { setThemeSettingsSource, ThemeProvider, useTheme } from './theme'
@@ -48,6 +49,7 @@ export function App() {
 							<MultipleArtistsSheet />
 							<ContextSheet />
 							<AddToPlaylistSheet />
+							<AudioSpecsSheet />
 						</DisplayProvider>
 					</WindowSafeAreaProvider>
 					<Toasts />
