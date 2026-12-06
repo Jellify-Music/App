@@ -9,6 +9,7 @@ import QueryPersistenceConfig from './configs/querying/persistence.config'
 import { useOtaUpdate } from './hooks/ota'
 import Root from './screens'
 import PlayerScreen from './components/Player'
+import MultipleArtistsSheet from './components/Context/multiple-artists'
 import ContextSheet from './components/Context'
 import AddToPlaylistSheet from './components/AddToPlaylist'
 import { WindowSafeAreaProvider } from './providers/WindowSafeArea'
@@ -44,6 +45,7 @@ export function App() {
 						<DisplayProvider>
 							<Root />
 							<PlayerScreen />
+							<MultipleArtistsSheet />
 							<ContextSheet />
 							<AddToPlaylistSheet />
 						</DisplayProvider>
