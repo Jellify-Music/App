@@ -24,12 +24,14 @@ export default function IconButton({
 	circular,
 	size,
 	disabled,
+	testID,
 }: IconButtonProps) {
 	const pressable = usePressable({ onPress, scale: BUTTON_PRESS_STYLES.press })
 	const dimension = size ? sizeTokens[size as SizeToken] : undefined
 
 	return (
 		<View
+			testID={testID}
 			className={circular ? 'border-primary rounded-full' : 'border-primary'}
 			layout={{
 				width: dimension,
