@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { View } from 'nitro-ui-renderer'
 import type { EventHandler } from '../../../../types/Events'
 import Icon from '../icon'
@@ -159,18 +159,12 @@ export default function SwipeableRow({
 		syncClosedState,
 	})
 
-	const applyLeftOpacity = useCallback<Apply>(
-		(view, value) => {
-			view.opacity = leftUnderlayOpacity(value, maxLeft)
-		},
-		[maxLeft],
-	)
-	const applyRightOpacity = useCallback<Apply>(
-		(view, value) => {
-			view.opacity = rightUnderlayOpacity(value, maxRight)
-		},
-		[maxRight],
-	)
+	const applyLeftOpacity: Apply = (view, value) => {
+		view.opacity = leftUnderlayOpacity(value, maxLeft)
+	}
+	const applyRightOpacity: Apply = (view, value) => {
+		view.opacity = rightUnderlayOpacity(value, maxRight)
+	}
 
 	const closePress = usePressable({ onPress: () => closeRef.current() })
 

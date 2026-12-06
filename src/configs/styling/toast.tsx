@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TapGestureRecognizer, View } from 'nitro-ui-renderer'
 import Icon, { type MaterialDesignIconsIconName } from '../../components/Global/components/icon'
 import JText from '../../components/Global/components/text'
@@ -24,12 +24,12 @@ interface JellifyToastProps extends ToastProps {
  * the text and the theme colour of the leading border and icon
  */
 function JellifyToast({ theme, icon, accent, text1, text2, onPress }: JellifyToastProps) {
-	const press = useMemo(() => {
-		if (!onPress) return undefined
+	let press: TapGestureRecognizer[] | undefined
+	if (onPress) {
 		const tap = new TapGestureRecognizer()
 		tap.onTap = onPress
-		return [tap]
-	}, [onPress])
+		press = [tap]
+	}
 
 	return (
 		<View

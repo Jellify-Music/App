@@ -1,5 +1,5 @@
 import '../global.css'
-import { createContext, useContext, useInsertionEffect, useMemo, type ReactNode } from 'react'
+import { createContext, useContext, useInsertionEffect, type ReactNode } from 'react'
 import { useColorScheme } from 'nitro-ui-renderer'
 import { Uniwind } from 'uniwind'
 import {
@@ -31,7 +31,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 		Uniwind.setTheme(name)
 	}, [name])
 
-	const value = useMemo(() => ({ name, values: themes[name] }), [name])
+	const value = { name, values: themes[name] }
 
 	return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

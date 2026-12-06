@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useEffect, useInsertionEffect, useRef } from 'react'
 import { VectorPath } from 'app-vectorgraphics'
 import { processColor, type ViewDefinitionMap } from 'nitro-ui-renderer'
 import { useReducedMotion } from '../../hooks/use-reduced-motion'
@@ -32,19 +32,18 @@ export default function AnimatedJellifyLogo({
 	const scale = useAnimatedValue(bounces ? 0 : 1)
 	const view = useRef<NativeVectorPath | null>(null)
 	const colors = useRef({ primary: 0, success: 0, secondary: 0 })
-	colors.current = {
-		primary: processColor(primary),
-		success: processColor(success),
-		secondary: processColor(secondary),
-	}
+	useInsertionEffect(() => {
+		colors.current = {
+			primary: processColor(primary),
+			success: processColor(success),
+			secondary: processColor(secondary),
+		}
+	})
 
-	const attach = useCallback(
-		(node: NativeVectorPath | null) => {
-			view.current = node
-			if (node) return scale.bind(node, applyScale)
-		},
-		[scale],
-	)
+	const attach = (node: NativeVectorPath | null) => {
+		view.current = node
+		if (node) return scale.bind(node, applyScale)
+	}
 
 	useEffect(() => {
 		if (!bounces) return

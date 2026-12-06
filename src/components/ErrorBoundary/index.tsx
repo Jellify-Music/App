@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React from 'react'
 import {
 	AnimationCurve,
 	GestureRecognizerState,
@@ -24,29 +24,27 @@ type State = {
 }
 
 function RetryButton({ onPress }: { onPress: () => void }) {
-	const gestures = useMemo(() => {
-		const tap = new TapGestureRecognizer()
-		tap.onTap = () => onPress()
-		const press = new LongPressGestureRecognizer()
-		press.minimumPressDuration = 0
-		press.onLongPress = ({ state }, view) => {
-			let opacity: number
-			if (state === GestureRecognizerState.Began) {
-				opacity = 0.2
-			} else if (
-				state === GestureRecognizerState.Ended ||
-				state === GestureRecognizerState.Cancelled
-			) {
-				opacity = 1
-			} else {
-				return
-			}
-			view.animate(0.15, AnimationCurve.Linear, () => {
-				view.opacity = opacity
-			}).startAnimation()
+	const tap = new TapGestureRecognizer()
+	tap.onTap = () => onPress()
+	const press = new LongPressGestureRecognizer()
+	press.minimumPressDuration = 0
+	press.onLongPress = ({ state }, view) => {
+		let opacity: number
+		if (state === GestureRecognizerState.Began) {
+			opacity = 0.2
+		} else if (
+			state === GestureRecognizerState.Ended ||
+			state === GestureRecognizerState.Cancelled
+		) {
+			opacity = 1
+		} else {
+			return
 		}
-		return [tap, press]
-	}, [onPress])
+		view.animate(0.15, AnimationCurve.Linear, () => {
+			view.opacity = opacity
+		}).startAnimation()
+	}
+	const gestures = [tap, press]
 
 	return (
 		<View

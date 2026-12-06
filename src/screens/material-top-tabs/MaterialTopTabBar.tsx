@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ReactNode } from 'react'
+import { useInsertionEffect, useRef, useState, type ReactNode } from 'react'
 import { useTheme } from '@react-navigation/core'
 import { Platform } from 'nitro-ui-core'
 import {
@@ -55,25 +55,25 @@ type TabItemProps = {
 
 function usePressFeedback(pressOpacity: number, onPress: () => void) {
 	const latest = useRef(onPress)
-	latest.current = onPress
-	return useMemo(() => {
-		const press = new LongPressGestureRecognizer()
-		press.minimumPressDuration = 0
-		press.onLongPress = ({ state }, view) => {
-			const began = state === GestureRecognizerState.Began
-			const ended = state === GestureRecognizerState.Ended
-			const cancelled = state === GestureRecognizerState.Cancelled
-			if (!began && !ended && !cancelled) return
-			if (Platform.OS === 'ios') {
-				const duration = (began ? PRESS_IN_MS : PRESS_OUT_MS) / 1000
-				view.animate(duration, AnimationCurve.EaseInOut, () => {
-					view.opacity = began ? pressOpacity : 1
-				}).startAnimation()
-			}
-			if (ended) latest.current()
+	useInsertionEffect(() => {
+		latest.current = onPress
+	})
+	const press = new LongPressGestureRecognizer()
+	press.minimumPressDuration = 0
+	press.onLongPress = ({ state }, view) => {
+		const began = state === GestureRecognizerState.Began
+		const ended = state === GestureRecognizerState.Ended
+		const cancelled = state === GestureRecognizerState.Cancelled
+		if (!began && !ended && !cancelled) return
+		if (Platform.OS === 'ios') {
+			const duration = (began ? PRESS_IN_MS : PRESS_OUT_MS) / 1000
+			view.animate(duration, AnimationCurve.EaseInOut, () => {
+				view.opacity = began ? pressOpacity : 1
+			}).startAnimation()
 		}
-		return [press]
-	}, [pressOpacity])
+		if (ended) latest.current()
+	}
+	return [press]
 }
 
 function TabItem({
@@ -95,16 +95,10 @@ function TabItem({
 }: TabItemProps) {
 	const gestures = usePressFeedback(pressOpacity, onPress)
 	const font = resolveFigtreeFamily(fontFamily)
-	const applyActive = useMemo(
-		() => (view: ViewSpec, value: number) =>
-			applyOpacity(view, activeOpacity(value, index, count)),
-		[index, count],
-	)
-	const applyInactive = useMemo(
-		() => (view: ViewSpec, value: number) =>
-			applyOpacity(view, inactiveOpacity(value, index, count) * inactiveFade),
-		[index, count, inactiveFade],
-	)
+	const applyActive = (view: ViewSpec, value: number) =>
+		applyOpacity(view, activeOpacity(value, index, count))
+	const applyInactive = (view: ViewSpec, value: number) =>
+		applyOpacity(view, inactiveOpacity(value, index, count) * inactiveFade)
 	const activeRef = useBoundRef(position, applyActive)
 	const inactiveRef = useBoundRef(position, applyInactive)
 
@@ -171,13 +165,10 @@ export function MaterialTopTabBar({
 	const inactiveColor = explicitInactive ?? activeColor
 	const inactiveFade = explicitInactive === undefined ? INACTIVE_ALPHA : 1
 	const indicator = resolveIndicator(focusedOptions.tabBarIndicatorStyle, colors.primary)
-	const initialIndex = useRef(state.index).current
+	const [initialIndex] = useState(state.index)
 
-	const applyIndicator = useMemo(
-		() => (view: ViewSpec, value: number) =>
-			view.setTranslation((value - initialIndex) * view.getFrame().width, 0, 0),
-		[initialIndex],
-	)
+	const applyIndicator = (view: ViewSpec, value: number) =>
+		view.setTranslation((value - initialIndex) * view.getFrame().width, 0, 0)
 	const indicatorRef = useBoundRef(position, applyIndicator)
 
 	return (

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useInsertionEffect, useRef, useState } from 'react'
 import {
 	AnimationCurve,
 	GestureRecognizerState,
@@ -36,23 +36,24 @@ export function ToastHost({ config, topOffset = DEFAULT_TOP_OFFSET }: ToastHostP
 	const hiddenOffset = -(topOffset + TOAST_HEIGHT + SHADOW_ALLOWANCE)
 
 	const moveTo = useRef((_y: number) => {})
-	moveTo.current = (y: number) => {
-		const node = view.current
-		if (!node) return
-		node.animate(ANIMATION_SECONDS, AnimationCurve.EaseInOut, () =>
-			node.setTranslation(0, y, 0),
-		).startAnimation()
-	}
-
 	const hide = useRef(() => {})
-	hide.current = () => {
-		clearTimeout(hideTimer.current)
-		if (!presented.current) return
-		presented.current = false
-		moveTo.current(hiddenOffset)
-		clearTimeout(unmountTimer.current)
-		unmountTimer.current = setTimeout(() => setToast(null), ANIMATION_SECONDS * 1000)
-	}
+	useInsertionEffect(() => {
+		moveTo.current = (y: number) => {
+			const node = view.current
+			if (!node) return
+			node.animate(ANIMATION_SECONDS, AnimationCurve.EaseInOut, () =>
+				node.setTranslation(0, y, 0),
+			).startAnimation()
+		}
+		hide.current = () => {
+			clearTimeout(hideTimer.current)
+			if (!presented.current) return
+			presented.current = false
+			moveTo.current(hiddenOffset)
+			clearTimeout(unmountTimer.current)
+			unmountTimer.current = setTimeout(() => setToast(null), ANIMATION_SECONDS * 1000)
+		}
+	})
 
 	useEffect(() => {
 		setToastHandlers({
@@ -85,21 +86,19 @@ export function ToastHost({ config, topOffset = DEFAULT_TOP_OFFSET }: ToastHostP
 		}
 	}, [toast])
 
-	const swipe = useMemo(() => {
-		const pan = new PanGestureRecognizer()
-		pan.onPan = (recognizer, node) => {
-			const { y } = recognizer.translation(node)
-			if (recognizer.state === GestureRecognizerState.Changed) {
-				node.setTranslation(0, Math.min(0, y), 0)
-			} else if (recognizer.state === GestureRecognizerState.Ended) {
-				if (y < -SWIPE_DISMISS_DISTANCE) hide.current()
-				else moveTo.current(0)
-			} else if (recognizer.state === GestureRecognizerState.Cancelled) {
-				moveTo.current(0)
-			}
+	const pan = new PanGestureRecognizer()
+	pan.onPan = (recognizer, node) => {
+		const { y } = recognizer.translation(node)
+		if (recognizer.state === GestureRecognizerState.Changed) {
+			node.setTranslation(0, Math.min(0, y), 0)
+		} else if (recognizer.state === GestureRecognizerState.Ended) {
+			if (y < -SWIPE_DISMISS_DISTANCE) hide.current()
+			else moveTo.current(0)
+		} else if (recognizer.state === GestureRecognizerState.Cancelled) {
+			moveTo.current(0)
 		}
-		return [pan]
-	}, [])
+	}
+	const swipe = [pan]
 
 	if (!toast) return null
 

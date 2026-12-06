@@ -1,4 +1,4 @@
-import { useInsertionEffect, useMemo, useRef } from 'react'
+import { useInsertionEffect, useRef } from 'react'
 import {
 	GestureRecognizerState,
 	LongPressGestureRecognizer,
@@ -37,52 +37,50 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 		options.scale != null ||
 		options.opacity != null
 
-	return useMemo(() => {
-		if (!interactive) return undefined
+	if (!interactive) return undefined
 
-		const press = new LongPressGestureRecognizer()
-		let longPressTimer: ReturnType<typeof setTimeout> | undefined
-		let longPressed = false
-		let animator: Animator | undefined
-		press.minimumPressDuration = 0
-		press.onLongPress = ({ state }, view) => {
-			const {
-				scale,
-				opacity,
-				disabled,
-				onPress,
-				onPressIn,
-				spring = DEFAULT_SPRING,
-			} = latest.current
-			if (disabled) return
-			const began = state === GestureRecognizerState.Began
-			const ended = state === GestureRecognizerState.Ended
-			const cancelled = state === GestureRecognizerState.Cancelled
-			if (!began && !ended && !cancelled) return
-			if (began) {
-				onPressIn?.()
-				longPressed = false
-				if (latest.current.onLongPress) {
-					longPressTimer = setTimeout(() => {
-						longPressed = true
-						latest.current.onLongPress?.()
-					}, LONG_PRESS_DELAY_MS)
-				}
-			} else {
-				clearTimeout(longPressTimer)
+	const press = new LongPressGestureRecognizer()
+	let longPressTimer: ReturnType<typeof setTimeout> | undefined
+	let longPressed = false
+	let animator: Animator | undefined
+	press.minimumPressDuration = 0
+	press.onLongPress = ({ state }, view) => {
+		const {
+			scale,
+			opacity,
+			disabled,
+			onPress,
+			onPressIn,
+			spring = DEFAULT_SPRING,
+		} = latest.current
+		if (disabled) return
+		const began = state === GestureRecognizerState.Began
+		const ended = state === GestureRecognizerState.Ended
+		const cancelled = state === GestureRecognizerState.Cancelled
+		if (!began && !ended && !cancelled) return
+		if (began) {
+			onPressIn?.()
+			longPressed = false
+			if (latest.current.onLongPress) {
+				longPressTimer = setTimeout(() => {
+					longPressed = true
+					latest.current.onLongPress?.()
+				}, LONG_PRESS_DELAY_MS)
 			}
-			animator?.stopAnimation(true)
-			animator = view.animateSpring(spring.duration, spring.dampingRatio, () => {
-				if (scale != null) {
-					const value = began ? scale : 1
-					view.setScale(value, value, 1)
-				}
-				if (opacity != null) view.opacity = began ? opacity : 1
-			})
-			animator.startAnimation()
-			if (ended && !longPressed) onPress?.()
+		} else {
+			clearTimeout(longPressTimer)
 		}
+		animator?.stopAnimation(true)
+		animator = view.animateSpring(spring.duration, spring.dampingRatio, () => {
+			if (scale != null) {
+				const value = began ? scale : 1
+				view.setScale(value, value, 1)
+			}
+			if (opacity != null) view.opacity = began ? opacity : 1
+		})
+		animator.startAnimation()
+		if (ended && !longPressed) onPress?.()
+	}
 
-		return [press]
-	}, [interactive])
+	return [press]
 }

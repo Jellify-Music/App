@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { View, type ViewSpec } from 'nitro-ui-renderer'
 import type { EventHandler } from '../../../types/Events'
@@ -25,11 +25,11 @@ function FavoriteIcon({
 		mounted.current = true
 	}, [])
 
-	const enter = useCallback((view: ViewSpec | null) => {
+	const enter = (view: ViewSpec | null) => {
 		if (!view || !mounted.current) return
 		view.setScale(0, 0, 1)
 		view.animateSpring(0.4, 0.5, () => view.setScale(1, 1, 1)).startAnimation()
-	}, [])
+	}
 
 	return (
 		<View key={iconName} ref={enter}>

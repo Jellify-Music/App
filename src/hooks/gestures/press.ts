@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-imports -- these hooks don't compile (ref getter used in render); the memo rebuilds the native recognizer only when its config changes
 import { useEffect, useMemo, useRef } from 'react'
 import { Platform } from 'nitro-ui-core'
 import {

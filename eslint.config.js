@@ -44,7 +44,7 @@ export default defineConfig([
 			'no-mixed-spaces-and-tabs': 'off',
 			semi: ['error', 'never'],
 			'no-restricted-imports': [
-				'warn',
+				'error',
 				{
 					paths: [
 						{

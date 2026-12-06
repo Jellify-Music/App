@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-imports -- TextTicker doesn't compile (it mutates and reads its controller in render); the memo keeps one controller and native pan per mount
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
 	GestureRecognizerState,

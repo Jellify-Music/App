@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useInsertionEffect, useRef, useState, type ReactNode } from 'react'
 import {
 	GestureRecognizerState,
 	PanGestureRecognizer,
@@ -103,13 +103,15 @@ export function TabView({
 	const { index, routes } = navigationState
 	const count = routes.length
 	const position = useAnimatedValue(index)
-	const initialIndex = useRef(index).current
+	const [initialIndex] = useState(index)
 	const indexRef = useRef(index)
 	const listeners = useRef(new Set<EnterListener>())
 	const stateRef = useRef({ routes, onIndexChange, onSwipeStart, onSwipeEnd, swipeEnabled })
-	stateRef.current = { routes, onIndexChange, onSwipeStart, onSwipeEnd, swipeEnabled }
 	const animationRef = useRef(animationEnabled)
-	animationRef.current = animationEnabled
+	useInsertionEffect(() => {
+		stateRef.current = { routes, onIndexChange, onSwipeStart, onSwipeEnd, swipeEnabled }
+		animationRef.current = animationEnabled
+	})
 
 	const move = (to: number) => {
 		if (animationRef.current) position.timing(to, { duration: PAGE_ANIMATION_MS })
@@ -124,7 +126,9 @@ export function TabView({
 		stateRef.current.onIndexChange(to)
 	}
 	const jumpToRef = useRef(jumpTo)
-	jumpToRef.current = jumpTo
+	useInsertionEffect(() => {
+		jumpToRef.current = jumpTo
+	})
 	const [stableJumpTo] = useState(() => (key: string) => jumpToRef.current(key))
 
 	useEffect(() => {
@@ -140,77 +144,69 @@ export function TabView({
 		}
 	})
 
-	const gesture = useMemo(() => {
-		const recognizer = new PanGestureRecognizer()
-		let start = 0
-		let enterNotified = false
-		let swipeEndTimer: ReturnType<typeof setTimeout> | undefined
-		const widthOf = (view: ViewSpec) => view.getFrame().width
+	const recognizer = new PanGestureRecognizer()
+	let start = 0
+	let enterNotified = false
+	let swipeEndTimer: ReturnType<typeof setTimeout> | undefined
+	const widthOf = (view: ViewSpec) => view.getFrame().width
 
-		recognizer.gestureRecognizerShouldBegin = (self, view) => {
-			if (!stateRef.current.swipeEnabled) return false
-			const { x, y } = self.translation(view)
-			const horizontal = Math.abs(x) >= Math.abs(y)
-			return horizontal && canDragFrom(indexRef.current, stateRef.current.routes.length, x)
-		}
+	recognizer.gestureRecognizerShouldBegin = (self, view) => {
+		if (!stateRef.current.swipeEnabled) return false
+		const { x, y } = self.translation(view)
+		const horizontal = Math.abs(x) >= Math.abs(y)
+		return horizontal && canDragFrom(indexRef.current, stateRef.current.routes.length, x)
+	}
 
-		recognizer.onPan = (self, view) => {
-			const total = stateRef.current.routes.length
-			const width = widthOf(view)
-			if (width <= 0) return
-			const { x } = self.translation(view)
-			switch (self.state) {
-				case GestureRecognizerState.Began:
-					clearTimeout(swipeEndTimer)
-					start = position.value
-					enterNotified = false
-					position.set(start)
-					stateRef.current.onSwipeStart?.()
-					return
-				case GestureRecognizerState.Changed: {
-					const next = clampPosition(start - x / width, total)
-					if (!enterNotified && next !== indexRef.current) {
-						enterNotified = true
-						const entering =
-							next > indexRef.current ? indexRef.current + 1 : indexRef.current - 1
-						listeners.current.forEach((listener) => listener(entering))
-					}
-					position.set(next)
-					return
+	recognizer.onPan = (self, view) => {
+		const total = stateRef.current.routes.length
+		const width = widthOf(view)
+		if (width <= 0) return
+		const { x } = self.translation(view)
+		switch (self.state) {
+			case GestureRecognizerState.Began:
+				clearTimeout(swipeEndTimer)
+				start = position.value
+				enterNotified = false
+				position.set(start)
+				stateRef.current.onSwipeStart?.()
+				return
+			case GestureRecognizerState.Changed: {
+				const next = clampPosition(start - x / width, total)
+				if (!enterNotified && next !== indexRef.current) {
+					enterNotified = true
+					const entering =
+						next > indexRef.current ? indexRef.current + 1 : indexRef.current - 1
+					listeners.current.forEach((listener) => listener(entering))
 				}
-				case GestureRecognizerState.Ended:
-				case GestureRecognizerState.Cancelled: {
-					const velocity =
-						self.state === GestureRecognizerState.Ended ? self.velocity(view).x : 0
-					const target = settleIndex(
-						clampPosition(start - x / width, total),
-						velocity,
-						indexRef.current,
-						total,
-					)
-					position.timing(target, { duration: PAGE_ANIMATION_MS })
-					if (target !== indexRef.current) {
-						indexRef.current = target
-						stateRef.current.onIndexChange(target)
-					}
-					swipeEndTimer = setTimeout(
-						() => stateRef.current.onSwipeEnd?.(),
-						PAGE_ANIMATION_MS,
-					)
-					return
+				position.set(next)
+				return
+			}
+			case GestureRecognizerState.Ended:
+			case GestureRecognizerState.Cancelled: {
+				const velocity =
+					self.state === GestureRecognizerState.Ended ? self.velocity(view).x : 0
+				const target = settleIndex(
+					clampPosition(start - x / width, total),
+					velocity,
+					indexRef.current,
+					total,
+				)
+				position.timing(target, { duration: PAGE_ANIMATION_MS })
+				if (target !== indexRef.current) {
+					indexRef.current = target
+					stateRef.current.onIndexChange(target)
 				}
+				swipeEndTimer = setTimeout(() => stateRef.current.onSwipeEnd?.(), PAGE_ANIMATION_MS)
+				return
 			}
 		}
-		return recognizer
-	}, [position])
+	}
+	const gesture = recognizer
 
 	useEffect(() => () => gesture.dispose(), [gesture])
 
-	const applyStrip = useMemo(
-		() => (view: ViewSpec, value: number) =>
-			applyTranslateX(view, -(value - initialIndex) * (view.getFrame().width / count)),
-		[initialIndex, count],
-	)
+	const applyStrip = (view: ViewSpec, value: number) =>
+		applyTranslateX(view, -(value - initialIndex) * (view.getFrame().width / count))
 	const stripRef = useBoundRef(position, applyStrip)
 
 	const sceneProps = { position, jumpTo: stableJumpTo }

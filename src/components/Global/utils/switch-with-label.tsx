@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react'
+import { useEffect } from 'react'
 import { View, type ViewSpec } from 'nitro-ui-renderer'
 import { applyHapticFeedback } from '../../../utils/haptics'
 import { usePressable } from '../../../theme/pressable'
@@ -47,10 +47,8 @@ export function SwitchWithLabel(props: SwitchWithLabelProps) {
 	const travel = trackWidth - thumbSize - THUMB_INSET_PX * 2
 
 	const thumbX = useAnimatedValue(checked ? travel : 0)
-	const bindThumb = useCallback(
-		(view: ViewSpec | null) => (view ? thumbX.bind(view, applyTranslateX) : undefined),
-		[thumbX],
-	)
+	const bindThumb = (view: ViewSpec | null) =>
+		view ? thumbX.bind(view, applyTranslateX) : undefined
 
 	useEffect(() => {
 		thumbX.spring(checked ? travel : 0, QUICK_SPRING)

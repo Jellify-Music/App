@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-imports -- this hook doesn't compile (ref getter used in render); the memo keeps one native recognizer per mount
 import { useEffect, useMemo, useRef } from 'react'
 import { GestureRecognizerState, PanGestureRecognizer, type ViewSpec } from 'nitro-ui-renderer'
 import { GestureLeaf } from './arbiter'

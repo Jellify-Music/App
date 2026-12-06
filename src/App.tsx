@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useSafeAreaInsets } from 'nitro-ui-renderer'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { queryClient } from './api/client'
@@ -25,7 +25,7 @@ setThemeSettingsSource({ useThemeSetting, useColorPresetSetting })
 function Toasts() {
 	const theme = useTheme()
 	const { top } = useSafeAreaInsets()
-	const config = useMemo(() => JellifyToastConfig(theme), [theme])
+	const config = JellifyToastConfig(theme)
 	return <ToastHost topOffset={top} config={config} />
 }
 

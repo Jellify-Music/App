@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react'
+import { useEffect, useInsertionEffect, useRef, type RefObject } from 'react'
 import {
 	GestureRecognizerState,
 	LongPressGestureRecognizer,
@@ -52,13 +52,10 @@ export interface SliderProps {
 
 function useBind(value: AnimatedValue, apply: Apply) {
 	const unbind = useRef<(() => void) | undefined>(undefined)
-	return useCallback(
-		(view: ViewSpec | null) => {
-			unbind.current?.()
-			unbind.current = view ? value.bind(view, apply) : undefined
-		},
-		[value, apply],
-	)
+	return (view: ViewSpec | null) => {
+		unbind.current?.()
+		unbind.current = view ? value.bind(view, apply) : undefined
+	}
 }
 
 export default function Slider({
@@ -78,52 +75,41 @@ export default function Slider({
 	testID,
 }: SliderProps) {
 	const internalGestureActive = useRef(false)
-	const gestureActive = gestureActiveRef ?? internalGestureActive
+	const activeGestureRef = gestureActiveRef ?? internalGestureActive
 
 	const ownDisplay = useAnimatedValue(typeof value === 'number' ? value : value.value)
 	const display = typeof value === 'number' ? ownDisplay : value
 	const numericValue = typeof value === 'number' ? value : value.value
 	const state = useRef({ value: numericValue, width: 0, moved: false })
 	const latest = useRef({ onValueChange, onValueUpdate, maxValue, step, stepResistance })
-	latest.current = { onValueChange, onValueUpdate, maxValue, step, stepResistance }
+	useInsertionEffect(() => {
+		latest.current = { onValueChange, onValueUpdate, maxValue, step, stepResistance }
+	})
 	const track = useRef<ViewRef | null>(null)
 
-	const fraction = useCallback(
-		(displayed: number) =>
-			clamp(displayed, 0, latest.current.maxValue) / latest.current.maxValue,
-		[],
-	)
+	const fraction = (displayed: number) =>
+		clamp(displayed, 0, latest.current.maxValue) / latest.current.maxValue
 
-	const applyThumb = useCallback<Apply>(
-		(view, displayed) =>
-			view.setTranslation(
-				fraction(displayed) * (state.current.width - thumbWidth),
-				view.translation.y,
-				0,
-			),
-		[fraction, thumbWidth],
-	)
-	const applyProgress = useCallback<Apply>(
-		(view, displayed) =>
-			view.setTranslation(
-				(fraction(displayed) - 1) * state.current.width,
-				view.translation.y,
-				0,
-			),
-		[fraction],
-	)
+	const applyThumb: Apply = (view, displayed) =>
+		view.setTranslation(
+			fraction(displayed) * (state.current.width - thumbWidth),
+			view.translation.y,
+			0,
+		)
+	const applyProgress: Apply = (view, displayed) =>
+		view.setTranslation((fraction(displayed) - 1) * state.current.width, view.translation.y, 0)
 
 	const thumbRef = useBind(display, applyThumb)
 	const progressRef = useBind(display, applyProgress)
 
-	const measure = useCallback(() => {
+	const measure = () => {
 		const width = track.current?.getFrame().width ?? 0
 		if (width !== state.current.width) {
 			state.current.width = width
 			display.set(display.value)
 		}
 		return width
-	}, [display])
+	}
 
 	useEffect(() => {
 		let timer: ReturnType<typeof setTimeout>
@@ -134,81 +120,75 @@ export default function Slider({
 		return () => clearTimeout(timer)
 	}, [measure])
 
-	useEffect(() => {
-		if (typeof value !== 'number' || gestureActive.current) return
-		state.current.value = value
-		display.set(value)
-	}, [value, display, gestureActive])
-
-	const moveTo = useCallback(
-		(position: number, released = false) => {
-			const { maxValue: max, step: stepSize, stepResistance: resistance } = latest.current
-			if (!stepSize || stepSize <= 0) {
-				state.current.value = position
-				display.set(position)
-				return position
-			}
-			const snapped = snapToStep(position, stepSize, max)
-			const pull = released ? 0 : (position - snapped) * resistance
-			const previous = state.current.value
-			state.current.value = snapped
-			if (snapped !== previous || released) display.spring(snapped + pull, STEP_SPRING)
-			else display.set(snapped + pull)
-			return snapped
-		},
-		[display],
-	)
-
-	const gesture = useMemo(() => {
-		const positionOf = (recognizer: LongPressGestureRecognizer) => {
-			const view = track.current
-			if (!view) return 0
-			const width = measure()
-			return sliderPositionFromX(recognizer.location(view).x, width, latest.current.maxValue)
+	const moveTo = (position: number, released = false) => {
+		const { maxValue: max, step: stepSize, stepResistance: resistance } = latest.current
+		if (!stepSize || stepSize <= 0) {
+			state.current.value = position
+			display.set(position)
+			return position
 		}
+		const snapped = snapToStep(position, stepSize, max)
+		const pull = released ? 0 : (position - snapped) * resistance
+		const previous = state.current.value
+		state.current.value = snapped
+		if (snapped !== previous || released) display.spring(snapped + pull, STEP_SPRING)
+		else display.set(snapped + pull)
+		return snapped
+	}
 
-		const commit = async (position: number) => {
-			const clamped = clamp(position, 0, latest.current.maxValue)
-			try {
-				await latest.current.onValueChange(clamped)
-			} catch (error) {
-				console.error('Error updating Slider value:', error)
-			} finally {
-				setTimeout(() => {
-					gestureActive.current = false
-				}, GESTURE_RELEASE_DELAY_MS)
-			}
-		}
+	const positionOf = (recognizer: LongPressGestureRecognizer) => {
+		const view = track.current
+		if (!view) return 0
+		const width = measure()
+		return sliderPositionFromX(recognizer.location(view).x, width, latest.current.maxValue)
+	}
 
-		const recognizer = new LongPressGestureRecognizer()
-		recognizer.minimumPressDuration = 0
-		recognizer.allowableMovement = UNBOUNDED_MOVEMENT
-		recognizer.onLongPress = (r) => {
-			switch (r.state) {
-				case GestureRecognizerState.Began:
-					gestureActive.current = true
-					state.current.moved = false
-					moveTo(positionOf(r))
-					return
-				case GestureRecognizerState.Changed: {
-					state.current.moved = true
-					const position = moveTo(positionOf(r))
-					latest.current.onValueUpdate?.(position)
-					return
-				}
-				case GestureRecognizerState.Ended:
-					void commit(moveTo(positionOf(r), true))
-					return
-				case GestureRecognizerState.Cancelled:
-					if (state.current.moved) void commit(moveTo(positionOf(r), true))
-					else gestureActive.current = false
-					return
-			}
+	const commit = async (position: number) => {
+		const clamped = clamp(position, 0, latest.current.maxValue)
+		try {
+			await latest.current.onValueChange(clamped)
+		} catch (error) {
+			console.error('Error updating Slider value:', error)
 		}
-		return recognizer
-	}, [measure, moveTo, gestureActive])
+		setTimeout(() => {
+			activeGestureRef.current = false
+		}, GESTURE_RELEASE_DELAY_MS)
+	}
+
+	const recognizer = new LongPressGestureRecognizer()
+	recognizer.minimumPressDuration = 0
+	recognizer.allowableMovement = UNBOUNDED_MOVEMENT
+	recognizer.onLongPress = (r) => {
+		switch (r.state) {
+			case GestureRecognizerState.Began:
+				activeGestureRef.current = true
+				state.current.moved = false
+				moveTo(positionOf(r))
+				return
+			case GestureRecognizerState.Changed: {
+				state.current.moved = true
+				const position = moveTo(positionOf(r))
+				latest.current.onValueUpdate?.(position)
+				return
+			}
+			case GestureRecognizerState.Ended:
+				void commit(moveTo(positionOf(r), true))
+				return
+			case GestureRecognizerState.Cancelled:
+				if (state.current.moved) void commit(moveTo(positionOf(r), true))
+				else activeGestureRef.current = false
+				return
+		}
+	}
+	const gesture = recognizer
 
 	useEffect(() => () => gesture.dispose(), [gesture])
+
+	useEffect(() => {
+		if (typeof value !== 'number' || activeGestureRef.current) return
+		state.current.value = value
+		display.set(value)
+	}, [value, display, activeGestureRef])
 
 	const boxHeight = (trackHeight + hitSlop) * 2
 	const radius = trackHeight / 2

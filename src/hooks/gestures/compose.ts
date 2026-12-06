@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-imports -- variadic deps; the compiler rejects them and a new GestureGroup per render would re-parent the leaves
 import { useMemo } from 'react'
 import { GestureGroup, type GestureMode } from './arbiter'
 import type { Gesture } from './types'

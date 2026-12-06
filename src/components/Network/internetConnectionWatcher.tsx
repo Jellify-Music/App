@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Platform } from 'nitro-ui-core'
 import { View, type ViewSpec } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
@@ -7,7 +7,7 @@ import { useNetworkStatus } from '../../stores/network'
 import { backgroundColorClass } from '../../theme/classes'
 import { sizeTokens } from '../../theme/tokens'
 import JText from '../Global/components/text'
-import { AnimatedValue, applyOpacity } from '../Global/utils/Animated'
+import { applyOpacity, useAnimatedValue } from '../Global/utils/Animated'
 import { createNetworkStatusHandler } from './network-status-handler'
 import { networkStatusTypes } from './network-status-types'
 
@@ -35,16 +35,13 @@ const InternetConnectionWatcher = () => {
 	const lastNetworkStatus = useRef<networkStatusTypes | null>(networkStatusTypes.ONLINE)
 	const [networkStatus, setNetworkStatus] = useNetworkStatus()
 
-	const opacity = useRef<AnimatedValue | null>(null)
-	opacity.current ??= new AnimatedValue(0)
+	const opacity = useAnimatedValue(0)
 	const [bannerHeight, setBannerHeight] = useState(0)
 	const currentHeight = useRef(0)
 	const frame = useRef<number | undefined>(undefined)
 
-	const bindOpacity = useCallback(
-		(view: ViewSpec | null) => (view ? opacity.current?.bind(view, applyOpacity) : undefined),
-		[],
-	)
+	const bindOpacity = (view: ViewSpec | null) =>
+		view ? opacity.bind(view, applyOpacity) : undefined
 
 	useEffect(
 		() => () => {
@@ -69,12 +66,12 @@ const InternetConnectionWatcher = () => {
 
 	const animateBannerIn = () => {
 		animateHeight(sizeTokens['8'])
-		opacity.current?.timing(1, { duration: BANNER_FADE_IN_MS })
+		opacity.timing(1, { duration: BANNER_FADE_IN_MS })
 	}
 
 	const animateBannerOut = () => {
 		animateHeight(0)
-		opacity.current?.timing(0, { duration: BANNER_FADE_OUT_MS })
+		opacity.timing(0, { duration: BANNER_FADE_OUT_MS })
 	}
 
 	useEffect(() => {

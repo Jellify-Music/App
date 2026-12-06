@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { CommonActions, type NavigationProp, type ParamListBase } from '@react-navigation/core'
 import { Platform } from 'nitro-ui-core'
 import type { TabBarProps } from 'nitro-ui-navigation'
@@ -117,11 +117,9 @@ function BottomTabItem({
 	color: string
 	onPress: () => void
 }) {
-	const gestures = useMemo(() => {
-		const tap = new TapGestureRecognizer()
-		tap.onTap = onPress
-		return [tap]
-	}, [onPress])
+	const tap = new TapGestureRecognizer()
+	tap.onTap = onPress
+	const gestures = [tap]
 
 	return (
 		<View

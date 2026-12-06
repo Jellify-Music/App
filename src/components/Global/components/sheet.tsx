@@ -1,10 +1,9 @@
 import React, {
 	createContext,
-	useCallback,
 	useContext,
 	useEffect,
 	useImperativeHandle,
-	useMemo,
+	useInsertionEffect,
 	useRef,
 	useState,
 	type Ref,
@@ -70,13 +69,10 @@ const useSheetContext = () => {
 
 function useBoundRef(value: AnimatedValue, apply: Apply) {
 	const unbind = useRef<(() => void) | undefined>(undefined)
-	return useCallback(
-		(view: ViewRef | null) => {
-			unbind.current?.()
-			unbind.current = view ? value.bind(view, apply) : undefined
-		},
-		[value, apply],
-	)
+	return (view: ViewRef | null) => {
+		unbind.current?.()
+		unbind.current = view ? value.bind(view, apply) : undefined
+	}
 }
 
 export type SheetProps = {
@@ -263,8 +259,8 @@ function SheetRoot({
 	const [visible, setVisible] = useState(open)
 	if (open && !visible) setVisible(true)
 	const [size, setSize] = useState({ screen: 0, sheet: 0 })
-	const stableSheet = useRef(0)
-	if (open && size.sheet) stableSheet.current = size.sheet
+	const [stableSheet, setStableSheet] = useState(0)
+	if (open && size.sheet && size.sheet !== stableSheet) setStableSheet(size.sheet)
 
 	const rootRef = useRef<ViewRef | null>(null)
 	const sheetRef = useRef<ViewRef | null>(null)
@@ -272,7 +268,9 @@ function SheetRoot({
 	const bindSheet = useBoundRef(y, applyTranslateY)
 
 	const latest = useRef({ open, onOpenChange, dismissOnSnapToBottom })
-	latest.current = { open, onOpenChange, dismissOnSnapToBottom }
+	useInsertionEffect(() => {
+		latest.current = { open, onOpenChange, dismissOnSnapToBottom }
+	})
 
 	useEffect(() => {
 		if (!visible || !open) return
@@ -299,11 +297,8 @@ function SheetRoot({
 		return () => StatusBar.setModalOpen(false)
 	}, [lightensStatusBar])
 
-	const frameSize = open ? size.sheet : stableSheet.current
-	const positions = useMemo(
-		() => sheetPositions(snapPointsMode, points, size.screen, frameSize),
-		[snapPointsMode, points.join(','), size.screen, frameSize],
-	)
+	const frameSize = open ? size.sheet : stableSheet
+	const positions = sheetPositions(snapPointsMode, points, size.screen, frameSize)
 	const measured = size.screen > 0 && frameSize > 0
 
 	const shown = useRef(false)
@@ -366,19 +361,16 @@ function SheetRoot({
 		},
 	})
 
-	const close = useCallback(() => latest.current.onOpenChange(false), [])
-	const context = useMemo<SheetContextValue>(
-		() => ({
-			open,
-			hasFit,
-			frameSize: size.sheet,
-			stableFrameSize: stableSheet.current,
-			dismissOnOverlayPress,
-			close,
-			setScrolledToTop,
-		}),
-		[open, hasFit, size.sheet, dismissOnOverlayPress, close],
-	)
+	const close = () => latest.current.onOpenChange(false)
+	const context: SheetContextValue = {
+		open,
+		hasFit,
+		frameSize: size.sheet,
+		stableFrameSize: stableSheet,
+		dismissOnOverlayPress,
+		close,
+		setScrolledToTop,
+	}
 
 	if (!visible) return null
 
