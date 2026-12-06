@@ -3,6 +3,7 @@ import placeholderScreen from '../placeholder'
 import Settings from '../../components/Settings/component'
 import AppearanceScreen from './appearance'
 import PlaybackScreen from './playback'
+import SignOutModal from './sign-out-modal'
 import AboutScreen from '../About'
 import AccountScreen from './account'
 import GesturesScreen from './gestures'
@@ -13,11 +14,7 @@ import { bottomSheetOptions } from '../../utils/navigating/form-sheet'
 import { stackScreenOptions } from '../navigation'
 import i18n from '../../i18n'
 
-// TODO(#10): sign out sheet.
-const SignOutModal = placeholderScreen('SignOut')
-// TODO(#70): Storage Management screen.
 const StorageManagementScreen = placeholderScreen('StorageManagement')
-// TODO(#69): storage selection review sheet.
 const StorageSelectionModal = placeholderScreen('StorageSelectionReview')
 
 const SettingsStack = createNativeStackNavigator<SettingsStackParamList>({
