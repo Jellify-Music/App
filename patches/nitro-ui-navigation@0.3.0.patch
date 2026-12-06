@@ -168,7 +168,7 @@ index 4f57d30..a1c8189 100644
 +        guard let self else { return 1 }
 +        let stack = viewController.viewController.navigationController
 +        let barBottom = stack?.isNavigationBarHidden == false ? stack?.navigationBar.frame.maxY ?? 0 : 0
-+        let header = max(view.frame.minY, barBottom)
++        let header = max(view.frame.minY, barBottom - view.safeAreaInsets.top)
 +        let height = header + (view.subviews.first?.frame.maxY ?? 0)
 +        return min(max(height, 1), context.maximumDetentValue)
 +      }]
@@ -2140,7 +2140,7 @@ index b645789..625a877 100644
    const [screen] = useState(() => new NavigationScreen())
    const size = useViewControllerSize(screen.viewController)
 +  const safeAreaTop = useViewControllerTopInset(screen.viewController)
-+  const insetsContent = Platform.OS === 'ios' && presentation === 'modal' && headerShown && !sheetFitToContents
++  const insetsContent = Platform.OS === 'ios' && presentation === 'modal' && headerShown
    useLayoutEffect(() => {
      if (onAndroidBackPress === undefined) return
      screen.onAndroidBackPress = onAndroidBackPress
@@ -2166,7 +2166,7 @@ index b645789..625a877 100644
          layout={{ position: 'absolute', top: 0, left: 0, width: size.width, height: size.height }}
        >
 -        {children}
-+        {insetsContent ? <View layout={{ position: 'absolute', top: safeAreaTop, left: 0, right: 0, bottom: 0 }}>{children}</View> : children}
++        {sheetFitToContents ? <View layout={{ position: 'absolute', top: insetsContent ? safeAreaTop : 0, left: 0, right: 0 }}>{children}</View> : insetsContent ? <View layout={{ position: 'absolute', top: safeAreaTop, left: 0, right: 0, bottom: 0 }}>{children}</View> : children}
        </NativeScreenHost>
      </ViewControllerContext.Provider>
    )
@@ -2294,10 +2294,9 @@ index af85a32..daa0f0e 100644
  } from '@react-navigation/core'
  import { StackActions, StackRouter, type StackActionHelpers, type StackNavigationState, type StackRouterOptions } from '@react-navigation/routers'
 -import { useLayoutEffect, useState } from 'react'
--import { useRootContext } from 'nitro-ui-renderer'
 +import { useEffect, useLayoutEffect, useState } from 'react'
 +import { Platform } from 'nitro-ui-core'
-+import { useRootContext, View } from 'nitro-ui-renderer'
+ import { useRootContext } from 'nitro-ui-renderer'
  import { defaultBackTransition } from './androidBackTransitions'
  import { NativeStackHost } from './NativeStackHost'
  import { StackScreen } from './StackScreen'
@@ -2327,7 +2326,7 @@ index af85a32..daa0f0e 100644
    const screens = state.routes.map((route) => {
      const descriptor = descriptors[route.key]
      if (descriptor === undefined) {
-@@ -48,22 +62,34 @@ function StackNavigator(props: NavigatorProps) {
+@@ -48,22 +62,33 @@ function StackNavigator(props: NavigatorProps) {
      const title = descriptor.options.title ?? route.name
      const headerShown = descriptor.options.headerShown ?? true
      const presentation = descriptor.options.presentation ?? 'card'
@@ -2337,9 +2336,7 @@ index af85a32..daa0f0e 100644
 +    const sheetAllowedDetents = sheetFitToContents ? undefined : descriptor.options.sheetAllowedDetents as number[] | undefined
      // Native code only takes numbers, so 'last' is sent as -1.
      const sheetInitialDetentIndex = descriptor.options.sheetInitialDetentIndex === 'last' ? -1 : descriptor.options.sheetInitialDetentIndex
--    const element = descriptor.render()
-+    const content = descriptor.render()
-+    const element = sheetFitToContents ? <View layout={{ position: 'absolute', top: 0, left: 0, right: 0 }}>{content}</View> : content
+     const element = descriptor.render()
 +    const { headerTintColor } = descriptor.options
      const androidBackTransition = descriptor.options.androidBackTransition ?? defaultBackTransition
      return (
