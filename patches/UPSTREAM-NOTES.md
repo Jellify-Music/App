@@ -180,6 +180,30 @@ Remove: once nitro-ui-player links the Google Cast SDK itself, drop the patch an
 
 Tracking issue: #304 (`upstream:nitro-ui`).
 
+## nitro-ui-player@0.1.0 (playback fixes from react-native-nitro-player 1.11.1)
+
+Patch file: `nitro-ui-player@0.1.0.patch` (same file as above)
+
+Gap: nitro-ui-player 0.1.0 was ported from an older react-native-nitro-player than the 1.11.1 upstream Jellify uses, so it lacks these engine fixes. Each is copied from 1.11.1's native sources; the NitroUI-specific code around them is unchanged.
+
+- Skip to previous (Android, iOS): past 2 s it restarts the item only when the item can go back to its start. A live stream (or an unseekable stream with no duration) goes to the previous track instead of reconnecting; an unseekable transcode with a known track duration still restarts (`canRestartCurrentItem`).
+- `play()` on an idle player (Android): a media-session stop or a failed load leaves ExoPlayer idle with its queue; `play()` now prepares it again instead of doing nothing.
+- Saved playlist artwork (Android): `PlaylistManager.kt` saved the artwork variant's `toString()` (`Second(value=<url>)`), so saved playlists, Library Shuffle included, showed broken artwork after a cold start. It now saves the URL (`asSecondOrNull()`) and unwraps values saved by the old code when loading (`savedArtworkUrl`).
+- Playback state (Android): after each batch of player events the state is re-emitted when it no longer matches what JS was last told (`reconcileStateChange`).
+- Notification, Android Auto and WearOS buttons (Android): previous / next are left out when they would do nothing (a live stream alone, the last track without playlist repeat), and the ±N skip buttons when the item can't seek. They refresh on queue, timeline, command and repeat changes.
+- Lock screen and Control Center commands (iOS): next stays enabled on the last track under playlist repeat, previous is disabled only for a live stream with nothing before it, and with `preferRemoteSkipIntervals` headphone, car and Siri next/previous skip by the interval on a seekable item.
+- Track change reason (iOS): a track that finishes by itself is reported as `end` (was `skip`), and a temporary (play next / up next) track is announced once per item.
+- Downloads (Android): each download writes `.partial/<downloadId>.part` and is renamed into place only when finished, so a partial file never counts as the track's file; resume and retry only act on a paused or failed download; a worker stopped by a pause no longer marks it failed or downloading; stale partial files are cleaned up.
+- Downloads (iOS): `maxConcurrentDownloads` is kept after the app returns from the background (iOS starts queued background tasks by itself); pause and cancel start the next queued download; resume and retry only act on a paused or failed download and wait for a free slot; pending downloads start oldest first; an automatic retry respects a pause; a track shared by several downloads keeps its metadata until the last one finishes.
+- Playback resumption (Android): when a resumption request (car auto-play, a headset button) gives up because nothing was loaded, the pending request is dropped, so a handler that registers later doesn't load a queue nobody asked to play.
+- Playlist edits (iOS): the URL check after editing the current playlist runs on the player queue.
+
+Not ported (react-native-nitro-player 1.11.1 has them, nitro-ui-player 0.1.0 does not): Cast URL hooks `Cast.onTracksNeedCastUrls` / `Cast.setCastUrls` and the receiver load tracking and hand-off fixes that go with them, not carrying a live stream's position across a Cast hand-off, the Android Cast route watcher, `stopReceiverApplicationWhenEndingSession`, additive (instead of replacing) `Cast.onCastStateChange` and Android `onAndroidAutoConnectionChange` listeners, the phone's media resume card (needs JS to start without an Activity, #130), `androidStopOnTaskRemoved` and `androidShowRemoteSkipButtons` (Jellify sets neither), the audio output monitor (`getCurrentOutputs`, `useAudioOutputs`, unused by Jellify) the Cast/no-Cast Android source sets (#232), media3 1.9.3 (0.1.0 builds against 1.9.0) and the Room keep rule in `consumer-rules.pro` (only AGP 9 needs it). See the #332 pull request.
+
+Remove: once nitro-ui-player ships these fixes, drop this part of the patch.
+
+Tracking issue: #332 (`upstream:nitro-ui`).
+
 ## nitro-ui-renderer@0.3.0 (TextInput setText during IME composition)
 
 Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)

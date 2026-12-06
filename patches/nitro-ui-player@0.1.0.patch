@@ -1,5 +1,5 @@
 diff --git a/Package.swift b/Package.swift
-index 290a664dcddbdb2f5d6a30a3f659b5f91229e1e7..41ff5aabc4dace154ebca15781fa96e0afefa6e4 100644
+index 290a664..41ff5aa 100644
 --- a/Package.swift
 +++ b/Package.swift
 @@ -8,6 +8,8 @@ let generated = "nitrogen/generated"
@@ -32,3 +32,1464 @@ index 290a664dcddbdb2f5d6a30a3f659b5f91229e1e7..41ff5aabc4dace154ebca15781fa96e0
        path: ".",
        exclude: excludes(in: ".", keeping: swiftSources),
        sources: swiftSources,
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
+index 6d5e885..535c2c5 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
+@@ -128,6 +128,10 @@ class TrackPlayerCore private constructor(
+     /** True while the active backend is the CastPlayer (audio routed to a remote device). */
+     @Volatile internal var isCastingField: Boolean = false
+ 
++    /** Last state sent to JS — lets an event batch catch a change the individual callbacks reported stale. */
++    // What JS was last told (main thread only); JS starts out at stopped
++    internal var lastEmittedPlaybackState: TrackPlayerState = TrackPlayerState.STOPPED
++
+     /** Last track announced from a cast "waiting for URL" state — dedups onChangeTrack across updateTracks re-entries. */
+     internal var lastCastWaitTrackId: String? = null
+ 
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerListener.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerListener.kt
+index f101d06..f276e89 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerListener.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerListener.kt
+@@ -135,6 +135,24 @@ internal class TrackPlayerEventListener(
+         }
+     }
+ 
++    /** Runs after the individual callbacks of a batch, when the player's getters are up to date. */
++    override fun onEvents(
++        player: Player,
++        events: Player.Events,
++    ) {
++        core.reconcileStateChange()
++        // A live stream, a queue edge or a new timeline can change what previous / next / ±N skip can do
++        if (events.containsAny(
++                Player.EVENT_TIMELINE_CHANGED,
++                Player.EVENT_MEDIA_ITEM_TRANSITION,
++                Player.EVENT_AVAILABLE_COMMANDS_CHANGED,
++                Player.EVENT_REPEAT_MODE_CHANGED,
++            )
++        ) {
++            core.mediaSessionManager?.refreshStandardButtons()
++        }
++    }
++
+     override fun onPlayWhenReadyChanged(
+         playWhenReady: Boolean,
+         reason: Int,
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerPlayback.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerPlayback.kt
+index 1a1e795..56a3b46 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerPlayback.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerPlayback.kt
+@@ -3,6 +3,7 @@
+ package com.margelo.nitro.nitroplayer.core
+ 
+ import androidx.annotation.OptIn
++import androidx.media3.common.C
+ import androidx.media3.common.Player
+ import androidx.media3.common.util.UnstableApi
+ import androidx.media3.exoplayer.ExoPlayer
+@@ -23,6 +24,11 @@ suspend fun TrackPlayerCore.play() = withPlayerContext { playOnQueue() }
+ 
+ internal fun TrackPlayerCore.playOnQueue() {
+     audioFocusController?.acquire()
++    // A media-session stop (e.g. dismissing the notification) leaves ExoPlayer idle with its
++    // queue intact; prepare it again, as a session play request does.
++    if (exo.playbackState == Player.STATE_IDLE && exo.mediaItemCount > 0) {
++        exo.prepare()
++    }
+     exo.play()
+ }
+ 
+@@ -69,10 +75,39 @@ internal fun TrackPlayerCore.skipToNextOnQueue() {
+ 
+ suspend fun TrackPlayerCore.skipToPrevious() = withPlayerContext { skipToPreviousOnQueue() }
+ 
++/** Whether the current item can go back to its start: anything but a live stream, including transcodes that can't seek but know their duration. */
++internal fun TrackPlayerCore.canRestartCurrentItem(): Boolean {
++    val player = exo.player
++    if (player.isCurrentMediaItemSeekable) return true
++    // A transcode without a length header reads as live to ExoPlayer; the app-supplied duration says otherwise
++    if ((player.currentMediaItem?.mediaMetadata?.durationMs ?: 0L) > 0) return true
++    return !player.isCurrentMediaItemLive && player.duration != C.TIME_UNSET
++}
++
++/** Whether [skipToNextOnQueue] would move anywhere: off for a live stream alone in the queue. */
++internal fun TrackPlayerCore.canSkipToNextOnQueue(): Boolean {
++    if (!isExoInitialized) return false
++    // The timeline is windowed, so also ask the logical queue
++    if (exo.hasNextMediaItem() || currentTrackIndex < currentTracks.size - 1) return true
++    if (currentRepeatMode != RepeatMode.PLAYLIST || currentTracks.isEmpty()) return false
++    // The wrap restarts a lone playlist track in place, which a live stream can't do
++    return currentTracks.size > 1 || currentTemporaryType != TrackPlayerCore.TemporaryType.NONE || canRestartCurrentItem()
++}
++
++/** Whether [skipToPreviousOnQueue] would do more than restart a stream that can't seek. */
++internal fun TrackPlayerCore.canSkipToPreviousOnQueue(): Boolean {
++    if (!isExoInitialized) return false
++    return canRestartCurrentItem() ||
++        (currentTemporaryType != TrackPlayerCore.TemporaryType.NONE && currentTracks.isNotEmpty()) ||
++        currentTrackIndex > 0 ||
++        (currentRepeatMode == RepeatMode.PLAYLIST && currentTracks.size > 1)
++}
++
+ internal fun TrackPlayerCore.skipToPreviousOnQueue() {
+     val currentPosition = exo.currentPosition
+     when {
+-        currentPosition > 2000 -> {
++        // A live stream's position is always past 2s, and restarting it would only reconnect
++        currentPosition > 2000 && canRestartCurrentItem() -> {
+             exo.seekTo(0)
+         }
+ 
+@@ -111,6 +146,7 @@ internal fun TrackPlayerCore.setRepeatModeOnQueue(mode: RepeatMode) {
+     ) {
+         rebuildQueueFromCurrentPosition()
+     }
++    mediaSessionManager?.refreshStandardButtons()
+ }
+ 
+ /** True while the playing item was removed from the playlist and is finishing. */
+@@ -248,21 +284,35 @@ internal fun TrackPlayerCore.playSongInternal(
+ 
+ // ── State emission (called from player thread) ─────────────────────────────
+ 
++internal fun TrackPlayerCore.currentPlaybackState(): TrackPlayerState =
++    when (exo.playbackState) {
++        Player.STATE_IDLE -> TrackPlayerState.STOPPED
++        Player.STATE_BUFFERING -> if (exo.playWhenReady) TrackPlayerState.BUFFERING else TrackPlayerState.PAUSED
++        Player.STATE_READY -> if (exo.isPlaying) TrackPlayerState.PLAYING else TrackPlayerState.PAUSED
++        Player.STATE_ENDED -> TrackPlayerState.STOPPED
++        else -> TrackPlayerState.STOPPED
++    }
++
+ internal fun TrackPlayerCore.emitStateChange(reason: Reason? = null) {
+     if (!isExoInitialized) return
+-    val state =
+-        when (exo.playbackState) {
+-            Player.STATE_IDLE -> TrackPlayerState.STOPPED
+-            Player.STATE_BUFFERING -> if (exo.playWhenReady) TrackPlayerState.BUFFERING else TrackPlayerState.PAUSED
+-            Player.STATE_READY -> if (exo.isPlaying) TrackPlayerState.PLAYING else TrackPlayerState.PAUSED
+-            Player.STATE_ENDED -> TrackPlayerState.STOPPED
+-            else -> TrackPlayerState.STOPPED
+-        }
++    val state = currentPlaybackState()
++    lastEmittedPlaybackState = state
+     val actualReason = reason ?: if (exo.playbackState == Player.STATE_ENDED) Reason.END else null
+     notifyPlaybackStateChange(state, actualReason)
+     mediaSessionManager?.onPlaybackStateChanged(state == TrackPlayerState.PLAYING)
+ }
+ 
++/**
++ * Re-emits the state when the player's getters no longer match what JS was last told. media3's
++ * RemoteCastPlayer reports IDLE while its timeline is empty, and sends no state event when the timeline
++ * fills or empties, so the emits from the receiver's status callbacks read the old state (a receiver that
++ * starts playing stays "stopped" in JS). Called from onEvents, after a batch's callbacks.
++ */
++internal fun TrackPlayerCore.reconcileStateChange() {
++    if (!isExoInitialized) return
++    if (currentPlaybackState() != lastEmittedPlaybackState) emitStateChange()
++}
++
+ // ── Playback speed ────────────────────────────────────────────────────────
+ 
+ suspend fun TrackPlayerCore.setPlayBackSpeed(speed: Double) = withPlayerContext { setPlayBackSpeedOnQueue(speed) }
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueue.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueue.kt
+index 4e439eb..3c9f718 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueue.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueue.kt
+@@ -2,7 +2,6 @@
+ 
+ package com.margelo.nitro.nitroplayer.core
+ 
+-import androidx.media3.common.Player
+ import com.margelo.nitro.nitroplayer.CurrentPlayingType
+ import com.margelo.nitro.nitroplayer.PlayerState
+ import com.margelo.nitro.nitroplayer.TrackItem
+@@ -35,14 +34,7 @@ internal fun TrackPlayerCore.getStateInternal(): PlayerState {
+     val currentTrack: Variant_NullType_TrackItem? = track?.let { Variant_NullType_TrackItem.create(it) }
+     val position = exo.currentPosition / 1000.0
+     val duration = if (exo.duration > 0) exo.duration / 1000.0 else 0.0
+-    val state =
+-        when (exo.playbackState) {
+-            Player.STATE_IDLE -> TrackPlayerState.STOPPED
+-            Player.STATE_BUFFERING -> if (exo.playWhenReady) TrackPlayerState.BUFFERING else TrackPlayerState.PAUSED
+-            Player.STATE_READY -> if (exo.isPlaying) TrackPlayerState.PLAYING else TrackPlayerState.PAUSED
+-            Player.STATE_ENDED -> TrackPlayerState.STOPPED
+-            else -> TrackPlayerState.STOPPED
+-        }
++    val state = currentPlaybackState()
+     val playingType =
+         if (track == null) {
+             CurrentPlayingType.NOT_PLAYING
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueueBuild.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueueBuild.kt
+index 97cca13..27ae543 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueueBuild.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueueBuild.kt
+@@ -138,6 +138,8 @@ internal fun TrackPlayerCore.rebuildQueueFromCurrentPosition() {
+             currentTrackIndex = resolvedIndex
+         }
+     }
++    // Tracks added or removed before the current one move the index without any player event
++    mediaSessionManager?.refreshStandardButtons()
+ 
+     val currentId = exo.currentMediaItem?.mediaId?.let { extractTrackId(it) }
+     var newQueueTracks: List<TrackItem> = buildUpcomingQueueTracks(currentId)
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerRecovery.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerRecovery.kt
+index 8f4f147..ea646a3 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerRecovery.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerRecovery.kt
+@@ -22,6 +22,7 @@ internal fun TrackPlayerCore.handlePlayerError(error: PlaybackException) {
+         checkUpcomingTracksForUrls(lookaheadCount, force = true)
+         return
+     }
++    lastEmittedPlaybackState = TrackPlayerState.STOPPED
+     notifyPlaybackStateChange(TrackPlayerState.STOPPED, Reason.ERROR)
+     if (error.isConnectivityError() && !isNetworkValidated()) {
+         awaitNetworkThenRetry()
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadFileManager.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadFileManager.kt
+index 888c220..ef35aad 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadFileManager.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadFileManager.kt
+@@ -6,6 +6,7 @@ import android.os.StatFs
+ import com.margelo.nitro.nitroplayer.DownloadStorageInfo
+ import com.margelo.nitro.nitroplayer.StorageLocation
+ import java.io.File
++import java.io.IOException
+ 
+ /**
+  * Manages file operations for downloaded tracks
+@@ -17,6 +18,10 @@ class DownloadFileManager private constructor(
+         private const val PRIVATE_DOWNLOADS_FOLDER = "NitroPlayerDownloads"
+         private const val PUBLIC_DOWNLOADS_FOLDER = "NitroPlayerMusic"
+ 
++        // Unfinished downloads, one file per download id, apart from the finished tracks
++        private const val PARTIAL_FOLDER = ".partial"
++        private const val PARTIAL_EXTENSION = "part"
++
+         @Volatile
+         private var instance: DownloadFileManager? = null
+ 
+@@ -47,22 +52,63 @@ class DownloadFileManager private constructor(
+         }
+     }
+ 
++    private fun destinationDir(storageLocation: StorageLocation): File =
++        when (storageLocation) {
++            StorageLocation.PRIVATE -> privateDownloadsDir
++            StorageLocation.PUBLIC -> publicDownloadsDir
++        }
++
+     fun createDownloadFile(
+         trackId: String,
+         storageLocation: StorageLocation,
+         extension: String = "mp3",
+     ): File {
+-        val destinationDir =
+-            when (storageLocation) {
+-                StorageLocation.PRIVATE -> privateDownloadsDir
+-                StorageLocation.PUBLIC -> publicDownloadsDir
+-            }
+-
+         // Create unique filename based on trackId
+         val fileName = "$trackId.$extension"
+-        return File(destinationDir, fileName)
++        return File(destinationDir(storageLocation), fileName)
++    }
++
++    /**
++     * The file one download writes and resumes from until it finishes. It is named by download
++     * id, so downloads of the same track never share bytes, and it sits in its storage
++     * location's folder, so moving it into place is a rename on the same filesystem.
++     */
++    fun getPartialFile(
++        downloadId: String,
++        storageLocation: StorageLocation,
++    ): File {
++        val partialDir = File(destinationDir(storageLocation), PARTIAL_FOLDER).apply { mkdirs() }
++        return File(partialDir, "$downloadId.$PARTIAL_EXTENSION")
++    }
++
++    /** Moves a finished download into place as the track's file, replacing any older copy. */
++    fun commitPartialFile(
++        partialFile: File,
++        destination: File,
++    ) {
++        if (!partialFile.renameTo(destination)) {
++            throw IOException("Could not move ${partialFile.name} to ${destination.name}")
++        }
+     }
+ 
++    /** Deletes the download's partial file, in either storage location. */
++    fun deletePartialFiles(downloadId: String) {
++        downloadDirs().forEach { File(File(it, PARTIAL_FOLDER), "$downloadId.$PARTIAL_EXTENSION").delete() }
++    }
++
++    private fun downloadDirs(): List<File> = listOf(privateDownloadsDir, publicDownloadsDir)
++
++    private fun partialFiles(): List<File> =
++        downloadDirs().flatMap { dir ->
++            File(dir, PARTIAL_FOLDER).listFiles()?.filter { it.isFile } ?: emptyList()
++        }
++
++    // Finished tracks only: the partial folder is skipped
++    private fun trackFiles(): List<File> =
++        downloadDirs().flatMap { dir ->
++            dir.listFiles()?.filter { it.isFile } ?: emptyList()
++        }
++
+     fun deleteFile(path: String) {
+         try {
+             val file = File(path)
+@@ -85,20 +131,9 @@ class DownloadFileManager private constructor(
+         var totalDownloadedSize = 0L
+         var trackCount = 0
+ 
+-        // Count files in private directory
+-        privateDownloadsDir.listFiles()?.forEach { file ->
+-            if (file.isFile) {
+-                totalDownloadedSize += file.length()
+-                trackCount++
+-            }
+-        }
+-
+-        // Count files in public directory
+-        publicDownloadsDir.listFiles()?.forEach { file ->
+-            if (file.isFile) {
+-                totalDownloadedSize += file.length()
+-                trackCount++
+-            }
++        trackFiles().forEach { file ->
++            totalDownloadedSize += file.length()
++            trackCount++
+         }
+ 
+         // Get device storage info
+@@ -118,45 +153,31 @@ class DownloadFileManager private constructor(
+         )
+     }
+ 
+-    fun getLocalPath(trackId: String): String? {
+-        // Check private directory first
+-        privateDownloadsDir.listFiles()?.forEach { file ->
+-            if (file.nameWithoutExtension == trackId) {
+-                return file.absolutePath
+-            }
+-        }
+-
+-        // Check public directory
+-        publicDownloadsDir.listFiles()?.forEach { file ->
+-            if (file.nameWithoutExtension == trackId) {
+-                return file.absolutePath
+-            }
+-        }
+-
+-        return null
+-    }
+-
+     fun cleanupOrphanedFiles(validTrackIds: Set<String>): Long {
+         var bytesFreed = 0L
+-
+-        // Clean private directory
+-        privateDownloadsDir.listFiles()?.forEach { file ->
+-            val trackId = file.nameWithoutExtension
+-            if (trackId !in validTrackIds) {
++        trackFiles().forEach { file ->
++            if (file.nameWithoutExtension !in validTrackIds) {
+                 bytesFreed += file.length()
+                 file.delete()
+             }
+         }
++        return bytesFreed
++    }
+ 
+-        // Clean public directory
+-        publicDownloadsDir.listFiles()?.forEach { file ->
+-            val trackId = file.nameWithoutExtension
+-            if (trackId !in validTrackIds) {
+-                bytesFreed += file.length()
+-                file.delete()
+-            }
++    /**
++     * Deletes the partial files of downloads that are over. [liveDownloadIds] names the
++     * downloads that may still write or resume theirs; it is asked only after the files are
++     * listed, so a download that starts meanwhile can't lose a file it just created.
++     */
++    fun cleanupStalePartialFiles(liveDownloadIds: () -> Set<String>?): Long {
++        val partials = partialFiles()
++        if (partials.isEmpty()) return 0L
++        val live = liveDownloadIds() ?: return 0L
++        var bytesFreed = 0L
++        partials.filter { it.nameWithoutExtension !in live }.forEach { file ->
++            bytesFreed += file.length()
++            file.delete()
+         }
+-
+         return bytesFreed
+     }
+ }
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadManagerCore.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadManagerCore.kt
+index 8546242..f1dfba5 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadManagerCore.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadManagerCore.kt
+@@ -127,6 +127,7 @@ class DownloadManagerCore private constructor(
+         downloadId: String,
+         track: TrackItem,
+         playlistId: String?,
++        policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP,
+     ) {
+         val constraints =
+             Constraints
+@@ -155,7 +156,7 @@ class DownloadManagerCore private constructor(
+                 .addTag("track_${track.id}")
+                 .build()
+ 
+-        workManager.enqueueUniqueWork("download_$downloadId", ExistingWorkPolicy.KEEP, downloadRequest)
++        workManager.enqueueUniqueWork("download_$downloadId", policy, downloadRequest)
+     }
+ 
+     // Frees this download's concurrency slot and launches the next queued one
+@@ -197,6 +198,8 @@ class DownloadManagerCore private constructor(
+ 
+     fun resumeDownload(downloadId: String) {
+         activeTasks[downloadId]?.let { metadata ->
++            // Only a stopped download resumes; a queued or running one would be queued twice
++            if (!metadata.isStopped()) return
+             val track = trackMetadata[metadata.trackId] ?: return
+             val playlistId = playlistAssociations[downloadId]
+ 
+@@ -209,7 +212,9 @@ class DownloadManagerCore private constructor(
+                 }
+                 runningDownloads.add(downloadId)
+             }
+-            enqueueDownloadWork(downloadId, track, playlistId)
++            // Any work left for a stopped download is stale: a worker that just reported a failure
++            // is still running until it returns, and KEEP would drop this request in its favour
++            enqueueDownloadWork(downloadId, track, playlistId, ExistingWorkPolicy.REPLACE)
+ 
+             metadata.state = DownloadState.DOWNLOADING
+             notifyStateChange(downloadId, metadata.trackId, DownloadState.DOWNLOADING, null)
+@@ -222,17 +227,16 @@ class DownloadManagerCore private constructor(
+             metadata.state = DownloadState.CANCELLED
+             notifyStateChange(downloadId, metadata.trackId, DownloadState.CANCELLED, null)
+             activeTasks.remove(downloadId)
+-            // Drop the partial file (pause keeps it for Range resume), but never
+-            // a previously completed download's file
+-            if (!database.isTrackDownloaded(metadata.trackId)) {
+-                fileManager.getLocalPath(metadata.trackId)?.let { fileManager.deleteFile(it) }
+-            }
+         }
++        // Drop this download's partial file (pause keeps it for Range resume). Other downloads
++        // of the track write their own, and a finished track's file is never a partial one.
++        fileManager.deletePartialFiles(downloadId)
+         releaseDownloadSlot(downloadId)
+     }
+ 
+     fun retryDownload(downloadId: String) {
+         activeTasks[downloadId]?.let { metadata ->
++            if (!metadata.isStopped()) return
+             metadata.retryCount++
+             metadata.error = null
+             resumeDownload(downloadId)
+@@ -342,11 +346,33 @@ class DownloadManagerCore private constructor(
+     /** Validates all downloads and cleans up orphaned records */
+     fun syncDownloads(): Int {
+         val removedCount = database.syncDownloads()
+-        val bytesFreed = fileManager.cleanupOrphanedFiles(database.getAllDownloadedTracks().map { it.trackId }.toSet())
++        val bytesFreed =
++            fileManager.cleanupOrphanedFiles(database.getAllDownloadedTracks().map { it.trackId }.toSet()) +
++                fileManager.cleanupStalePartialFiles(::unfinishedDownloadIds)
+         NitroPlayerLogger.log("DownloadManagerCore", "syncDownloads: removed $removedCount orphaned records, freed $bytesFreed bytes")
+         return removedCount
+     }
+ 
++    /**
++     * Downloads that may still write or resume a partial file, or null when that can't be told.
++     * Besides this process's downloads, WorkManager may be running or retrying ones that an
++     * earlier process started.
++     */
++    private fun unfinishedDownloadIds(): Set<String>? {
++        val ids = activeTasks.keys.toMutableSet()
++        return try {
++            workManager
++                .getWorkInfos(WorkQuery.fromStates(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED))
++                .get()
++                .flatMap { it.tags }
++                .filter { it.startsWith("download_") }
++                .mapTo(ids) { it.removePrefix("download_") }
++        } catch (e: Exception) {
++            Log.w(TAG, "Could not list unfinished download work", e)
++            null
++        }
++    }
++
+     // Playback Source Preference
+     fun setPlaybackSourcePreference(preference: PlaybackSource) {
+         playbackSourcePreference = preference
+@@ -384,7 +410,8 @@ class DownloadManagerCore private constructor(
+         activeTasks[downloadId]?.let { metadata ->
+             metadata.bytesDownloaded = bytesDownloaded.toDouble()
+             metadata.totalBytes = totalBytes.toDouble()
+-            metadata.state = DownloadState.DOWNLOADING
++            // Cancelling the work is async, so a paused worker can report once more; keep it paused
++            if (!metadata.isStopped()) metadata.state = DownloadState.DOWNLOADING
+         }
+ 
+         val progress =
+@@ -451,6 +478,8 @@ class DownloadManagerCore private constructor(
+         willRetry: Boolean = false,
+     ) {
+         activeTasks[downloadId]?.let { metadata ->
++            // A worker stopped by a pause can still fail on its way out; the pause stands
++            if (metadata.state == DownloadState.PAUSED) return
+             metadata.error = error
+ 
+             if (willRetry) {
+@@ -493,6 +522,9 @@ internal data class DownloadTaskMetadata(
+     var totalBytes: Double? = null,
+     var error: DownloadError? = null,
+ ) {
++    // Paused or failed: waiting for a resume or retry, with nothing queued for it
++    fun isStopped(): Boolean = state == DownloadState.PAUSED || state == DownloadState.FAILED
++
+     fun toDownloadTask(): DownloadTask {
+         val progress =
+             DownloadProgress(
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadWorker.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadWorker.kt
+index b790332..0c48362 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadWorker.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadWorker.kt
+@@ -17,7 +17,6 @@ import kotlinx.coroutines.ensureActive
+ import kotlinx.coroutines.withContext
+ import kotlinx.coroutines.withTimeout
+ import java.io.BufferedInputStream
+-import java.io.File
+ import java.io.FileOutputStream
+ import java.net.HttpURLConnection
+ import java.net.URL
+@@ -166,11 +165,12 @@ class DownloadWorker(
+             var connection: HttpURLConnection? = null
+             var inputStream: BufferedInputStream? = null
+             var outputStream: FileOutputStream? = null
+-            var destinationFile: File? = null
+ 
+             try {
+-                val partialPath = fileManager.getLocalPath(trackId)
+-                val existingBytes = partialPath?.let { File(it).length() } ?: 0L
++                // This download's own partial file: other downloads of the track write theirs,
++                // so resuming never picks up bytes this download didn't write
++                val partialFile = fileManager.getPartialFile(downloadId, storageLocation)
++                val existingBytes = partialFile.length()
+ 
+                 val url = URL(urlString)
+                 connection = url.openConnection() as HttpURLConnection
+@@ -184,13 +184,13 @@ class DownloadWorker(
+                 val responseCode = connection.responseCode
+                 if (responseCode == 416) {
+                     // Partial file is at or past the server's length — start clean next attempt
+-                    partialPath?.let { File(it).delete() }
++                    partialFile.delete()
+                     throw Exception("Server returned HTTP 416 for resume, restarting download")
+                 }
+                 if (responseCode != HttpURLConnection.HTTP_OK && responseCode != HttpURLConnection.HTTP_PARTIAL) {
+                     throw Exception("Server returned HTTP $responseCode")
+                 }
+-                val resuming = responseCode == HttpURLConnection.HTTP_PARTIAL && existingBytes > 0 && partialPath != null
++                val resuming = responseCode == HttpURLConnection.HTTP_PARTIAL && existingBytes > 0
+                 // Determine extension
+                 var extension = MimeTypeMap.getFileExtensionFromUrl(urlString)
+ 
+@@ -217,17 +217,10 @@ class DownloadWorker(
+ 
+                 val finalExtension = if (extension.isNullOrEmpty()) "mp3" else extension
+ 
+-                // Create destination file — appending to the partial file when the
+-                // server honored the Range request, truncating otherwise
+-                destinationFile =
+-                    if (resuming) {
+-                        File(partialPath!!)
+-                    } else {
+-                        fileManager.createDownloadFile(trackId, storageLocation, finalExtension)
+-                    }
+-
++                // Append to the partial file when the server honored the Range request,
++                // truncate it otherwise
+                 inputStream = BufferedInputStream(connection.inputStream)
+-                outputStream = FileOutputStream(destinationFile, resuming)
++                outputStream = FileOutputStream(partialFile, resuming)
+ 
+                 val startOffset = if (resuming) existingBytes else 0L
+                 val totalBytes =
+@@ -256,10 +249,15 @@ class DownloadWorker(
+                 }
+ 
+                 outputStream.flush()
++                outputStream.fd.sync()
++                outputStream.close()
+ 
+                 // Final progress update
+                 downloadManager.onProgress(downloadId, trackId, bytesDownloaded, totalBytes)
+ 
++                // Only a finished download takes the track's file name
++                val destinationFile = fileManager.createDownloadFile(trackId, storageLocation, finalExtension)
++                fileManager.commitPartialFile(partialFile, destinationFile)
+                 destinationFile.absolutePath
+             } catch (e: CancellationException) {
+                 // Keep the partial file — pause resumes from this offset via Range;
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaLibraryManager.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaLibraryManager.kt
+index d5c57b6..06eb8a6 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaLibraryManager.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaLibraryManager.kt
+@@ -46,6 +46,10 @@ class MediaLibraryManager private constructor(
+         requester?.invoke()
+     }
+ 
++    fun cancelPendingResumption() {
++        synchronized(this) { resumptionPending = false }
++    }
++
+     @Volatile
+     var searchRequester: ((requestId: String, query: String) -> Unit)? = null
+ 
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionCallbackFactory.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionCallbackFactory.kt
+index aebc7ae..ddfde98 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionCallbackFactory.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionCallbackFactory.kt
+@@ -181,6 +181,8 @@ object MediaSessionCallbackFactory {
+                     if (item != null) {
+                         future.set(MediaSession.MediaItemsWithStartPosition(listOf(item), 0, player.currentPosition))
+                     } else {
++                        // A handler that registers after this gave up must not load a queue nobody asked to play
++                        MediaLibraryManager.getInstance(service).cancelPendingResumption()
+                         future.setException(UnsupportedOperationException("Nothing to resume"))
+                     }
+                 }
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionManager.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionManager.kt
+index 775d5c1..3ad5779 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionManager.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionManager.kt
+@@ -2,6 +2,7 @@ package com.margelo.nitro.nitroplayer.media
+ 
+ import android.content.Context
+ import android.os.Bundle
++import androidx.media3.common.C
+ import androidx.media3.common.Player
+ import androidx.media3.common.util.UnstableApi
+ import androidx.media3.session.CommandButton
+@@ -12,6 +13,8 @@ import com.margelo.nitro.nitroplayer.NotificationButtonEvent
+ import com.margelo.nitroui.runtime.R
+ import com.margelo.nitro.nitroplayer.TrackItem
+ import com.margelo.nitro.nitroplayer.core.TrackPlayerCore
++import com.margelo.nitro.nitroplayer.core.canSkipToNextOnQueue
++import com.margelo.nitro.nitroplayer.core.canSkipToPreviousOnQueue
+ import com.margelo.nitro.nitroplayer.core.findTrackById
+ import com.margelo.nitro.nitroplayer.core.notifyNotificationButtonPress
+ import com.margelo.nitro.nitroplayer.playlist.PlaylistManager
+@@ -57,6 +60,15 @@ class MediaSessionManager(
+     private var remoteSkipForwardIntervalMs: Long = DEFAULT_REMOTE_SKIP_INTERVAL_MS
+     private var remoteSkipBackwardIntervalMs: Long = DEFAULT_REMOTE_SKIP_INTERVAL_MS
+ 
++    /** Which of previous / next / ±N skip can do something for the current item. */
++    private data class StandardButtons(
++        val previous: Boolean,
++        val next: Boolean,
++        val skip: Boolean,
++    )
++
++    private var standardButtons: StandardButtons? = null
++
+     /** App-defined button; [icon] is a CommandButton.ICON_* constant. */
+     data class SessionButton(
+         val action: String,
+@@ -161,6 +173,28 @@ class MediaSessionManager(
+         isPlaying = playing
+     }
+ 
++    /** Redraws the buttons when the current item or queue changes what previous / next / ±N skip can do. */
++    fun refreshStandardButtons() {
++        if (currentStandardButtons() != standardButtons) updateMediaButtonPreferences()
++    }
++
++    // Media3 checks preference buttons only against the commands granted to a controller, not
++    // against what the current item supports, so System UI, Android Auto and WearOS would show
++    // ±N skip on a live stream and previous/next with nothing to move to unless they're left out.
++    private fun currentStandardButtons(): StandardButtons {
++        val player = mediaSession?.player ?: return StandardButtons(previous = false, next = false, skip = false)
++        val core = trackPlayerCore
++        val seekable =
++            player.isCommandAvailable(Player.COMMAND_SEEK_BACK) &&
++                !player.isCurrentMediaItemLive &&
++                player.duration != C.TIME_UNSET
++        return StandardButtons(
++            previous = core?.canSkipToPreviousOnQueue() ?: player.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS),
++            next = core?.canSkipToNextOnQueue() ?: player.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT),
++            skip = seekable,
++        )
++    }
++
+     fun release() {
+         // Service owns the session — just null out our reference
+         mediaSession = null
+@@ -168,7 +202,10 @@ class MediaSessionManager(
+ 
+     private fun updateMediaButtonPreferences() {
+         val session = mediaSession ?: return
+-        // Preferences replace Media3's default layout — prev/next must be declared or they vanish.
++        val standard = currentStandardButtons()
++        standardButtons = standard
++        // Preferences replace Media3's default layout — prev/next must be declared or they vanish,
++        // and are left out only when they'd do nothing (see currentStandardButtons).
+         // Compact only shows BACK / play-pause / FORWARD, so the ±N skips go to OVERFLOW; left in
+         // the forward slot they push Next out of the compact notification entirely.
+         val preserved = session.mediaButtonPreferences.filterNot { it.isManagedButton() || it.sessionCommand != null }
+@@ -194,9 +231,9 @@ class MediaSessionManager(
+                     .setSlots(CommandButton.SLOT_OVERFLOW)
+                     .build()
+             }
+-        session.setMediaButtonPreferences(
+-            listOf(previousTrackButton(), nextTrackButton()) + configured + custom + listOf(skipBackButton(), skipForwardButton()) + preserved,
+-        )
++        val navigation = listOfNotNull(previousTrackButton().takeIf { standard.previous }, nextTrackButton().takeIf { standard.next })
++        val skips = if (standard.skip) listOf(skipBackButton(), skipForwardButton()) else emptyList()
++        session.setMediaButtonPreferences(navigation + configured + custom + skips + preserved)
+     }
+ 
+     private fun previousTrackButton(): CommandButton =
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/playlist/PlaylistManager.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/playlist/PlaylistManager.kt
+index a33c903..85370a6 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/playlist/PlaylistManager.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/playlist/PlaylistManager.kt
+@@ -464,7 +464,8 @@ class PlaylistManager private constructor(
+                                     put("album", track.album)
+                                     put("duration", track.duration)
+                                     put("url", track.url)
+-                                    track.artwork?.let { put("artwork", it) }
++                                    // Save the URL, not the variant: put() would store its toString(), "Second(value=…)"
++                                    track.artwork?.asSecondOrNull()?.let { put("artwork", it) }
+                                     track.extraPayload?.let { payload ->
+                                         val extraPayloadMap = payload.toHashMap()
+                                         val extraPayloadJson = JSONObject(extraPayloadMap)
+@@ -542,7 +543,7 @@ class PlaylistManager private constructor(
+             val tracksArray = jsonObject.getJSONArray("tracks")
+             for (j in 0 until tracksArray.length()) {
+                 val trackObj = tracksArray.getJSONObject(j)
+-                val artworkStr = trackObj.optString("artwork")
++                val artworkStr = savedArtworkUrl(trackObj.optString("artwork"))
+                 val artwork: Variant_NullType_String? =
+                     if (!artworkStr.isNullOrEmpty()) {
+                         Variant_NullType_String.create(artworkStr)
+@@ -578,3 +579,18 @@ class PlaylistManager private constructor(
+         }
+     }
+ }
++
++private val SAVED_ARTWORK_VARIANT = Regex("^(First|Second)\\(value=(.*)\\)$")
++
++/**
++ * Repairs artwork saved by older versions as the variant's toString(): "Second(value=<url>)", or
++ * "First(value=…)" for null. Each load-and-save on those versions wrapped it again, so unwrap all layers.
++ */
++private fun savedArtworkUrl(saved: String): String? {
++    var value = saved
++    while (true) {
++        val match = SAVED_ARTWORK_VARIANT.matchEntire(value) ?: return value
++        if (match.groupValues[1] == "First") return null
++        value = match.groupValues[2]
++    }
++}
+diff --git a/ios/core/TrackPlayerCast.swift b/ios/core/TrackPlayerCast.swift
+index 54c6262..45266e7 100644
+--- a/ios/core/TrackPlayerCast.swift
++++ b/ios/core/TrackPlayerCast.swift
+@@ -141,6 +141,8 @@ extension TrackPlayerCore {
+         self.player?.rate = Float(self.currentPlaybackSpeed)
+       }
+       if self.player?.currentItem?.trackId == remoteTrackId { self.backendTransferTargetId = nil }
++      // The rebuild's queued item-change callbacks run after this; they are not a track change
++      self.lastHandledItem = self.player?.currentItem
+     }
+   }
+ 
+diff --git a/ios/core/TrackPlayerCore.swift b/ios/core/TrackPlayerCore.swift
+index 91f163a..b9bdd3a 100644
+--- a/ios/core/TrackPlayerCore.swift
++++ b/ios/core/TrackPlayerCore.swift
+@@ -96,7 +96,14 @@ class TrackPlayerCore: NSObject {
+   // track, not a real track change — so it must not emit onChangeTrack or reset
+   // per-track state. Consumed (cleared) by the next `currentItemDidChange`.
+   internal var suppressTrackChangeEmit = false
++  // Set right before the library itself moves to another item (skipToNext, jumping into the
++  // temporary queues). Lets `currentItemDidChange` tell that apart from a track that finished
++  // by itself, so it reports `skip` or `end`. Consumed (cleared) by the next `currentItemDidChange`.
++  internal var selfInitiatedItemChange = false
+   internal var lastCurrentItemTrackId: String?
++  // The item `currentItemDidChange` last handled. One queue change can fire the KVO several
++  // times for the same final item, so a temporary track is announced only once.
++  internal weak var lastHandledItem: AVPlayerItem?
+   // Last observed playback position, used to resume after recreating a failed item.
+   internal var lastKnownPosition: Double = 0
+   // Per-track retry budget for recreating AVPlayerItems that hit status == .failed.
+diff --git a/ios/core/TrackPlayerListener.swift b/ios/core/TrackPlayerListener.swift
+index d112479..142fe1a 100644
+--- a/ios/core/TrackPlayerListener.swift
++++ b/ios/core/TrackPlayerListener.swift
+@@ -404,6 +404,8 @@ extension TrackPlayerCore {
+     // don't reset per-track state that recovery still depends on.
+     let isRecoveryReplace = suppressTrackChangeEmit
+     suppressTrackChangeEmit = false
++    let isSelfInitiated = selfInitiatedItemChange
++    selfInitiatedItemChange = false
+ 
+     if !isRecoveryReplace {
+       // Genuine new track — reset per-track state.
+@@ -456,6 +458,8 @@ extension TrackPlayerCore {
+       && currentItem.trackId == lastCurrentItemTrackId
+     let previousItemTrackId = lastCurrentItemTrackId
+     lastCurrentItemTrackId = currentItem.trackId
++    let isSameItem = currentItem === lastHandledItem
++    lastHandledItem = currentItem
+ 
+     #if DEBUG
+     NitroPlayerLogger.log("TrackPlayerCore", "\n" + String(repeating: "▶", count: Constants.separatorLineLength))
+@@ -520,7 +524,7 @@ extension TrackPlayerCore {
+       // through the queue, including onto a back-to-back copy, searches past it.
+       let matchesIndex = currentTracks[safe: currentTrackIndex]?.id == trackId
+       let ontoNextCopy = currentTracks[safe: currentTrackIndex + 1]?.id == trackId
+-        && !(isRecoveryReplace || isRepeatLoop || isBackendTransfer)
++        && !(isRecoveryReplace || isRepeatLoop || isBackendTransfer || isSameItem)
+         && (previousItemTrackId == trackId || previousTemporaryType != .none)
+       let indexHint = matchesIndex && !ontoNextCopy ? currentTrackIndex : currentTrackIndex + 1
+ 
+@@ -529,13 +533,13 @@ extension TrackPlayerCore {
+         if currentTemporaryType == .playNext { tempTrack = playNextStack.first(where: { $0.id == trackId }) }
+         else if currentTemporaryType == .upNext { tempTrack = upNextQueue.first(where: { $0.id == trackId }) }
+         if let track = tempTrack {
+-          if isRecoveryReplace || isRepeatLoop || isBackendTransfer {
++          if isRecoveryReplace || isRepeatLoop || isBackendTransfer || isSameItem {
+             NitroPlayerLogger.log("TrackPlayerCore",
+               "   ♻️ Same-track transition for '\(track.title)' — suppressing onChangeTrack")
+           } else {
+             NitroPlayerLogger.log("TrackPlayerCore", "   🎵 Temporary track: \(track.title) - \(track.artist)")
+             NitroPlayerLogger.log("TrackPlayerCore", "   📢 Emitting onChangeTrack for temporary track")
+-            notifyTrackChange(track, .skip)
++            notifyTrackChange(track, isSelfInitiated ? .skip : .end)
+           }
+         }
+       } else if let index = currentTrackIndexOf(trackId, from: indexHint) {
+@@ -551,7 +555,7 @@ extension TrackPlayerCore {
+             NitroPlayerLogger.log("TrackPlayerCore", "   📢 Emitting onChangeTrack (index changed from \(oldIndex) to \(index))")
+             let wrappedToStart =
+               currentRepeatMode == .playlist && index == 0 && oldIndex == currentTracks.count - 1
+-            notifyTrackChange(track, wrappedToStart ? .repeat : .skip)
++            notifyTrackChange(track, wrappedToStart ? .repeat : (isSelfInitiated ? .skip : .end))
+           } else {
+             NitroPlayerLogger.log("TrackPlayerCore", "   ⏭️ Skipping onChangeTrack emission (index unchanged)")
+           }
+diff --git a/ios/core/TrackPlayerPlayback.swift b/ios/core/TrackPlayerPlayback.swift
+index 288cf2e..0960234 100644
+--- a/ios/core/TrackPlayerPlayback.swift
++++ b/ios/core/TrackPlayerPlayback.swift
+@@ -300,6 +300,7 @@ extension TrackPlayerCore {
+     }
+ 
+     if queuePlayer.items().count > 1 {
++      selfInitiatedItemChange = true
+       queuePlayer.advanceToNextItem()
+     } else if currentRepeatMode == .playlist, !currentTracks.isEmpty {
+       // Manual skip at the last track wraps, matching natural-end behavior
+@@ -312,11 +313,25 @@ extension TrackPlayerCore {
+     checkUpcomingTracksForUrls(lookahead: lookaheadCount)
+   }
+ 
++  /// Anything but a live stream can go back to its start; restarting a live stream only reconnects.
++  private func canRestartCurrentItem(_ player: AVQueuePlayer) -> Bool {
++    if let duration = player.currentItem?.duration.seconds, duration.isFinite, duration > 0 {
++      return true
++    }
++    guard let trackId = player.currentItem?.trackId else { return false }
++    let track =
++      currentTracks.first { $0.id == trackId } ?? playNextStack.first { $0.id == trackId }
++      ?? upNextQueue.first { $0.id == trackId }
++    return (track?.duration ?? 0) > 0
++  }
++
+   func skipToPreviousInternal() {
+     guard let queuePlayer = self.player else { return }
+ 
+     let currentTime = queuePlayer.currentTime()
+-    if currentTime.seconds > Constants.skipToPreviousThreshold {
++    if currentTime.seconds > Constants.skipToPreviousThreshold
++      && canRestartCurrentItem(queuePlayer)
++    {
+       // If more than threshold seconds in, restart current track. Through seekInternal so the
+       // lock screen's elapsed time resets too; a bare seek left it counting from the old position.
+       seekInternal(position: 0)
+diff --git a/ios/core/TrackPlayerQueue.swift b/ios/core/TrackPlayerQueue.swift
+index 34f0e46..b0121f4 100644
+--- a/ios/core/TrackPlayerQueue.swift
++++ b/ios/core/TrackPlayerQueue.swift
+@@ -223,6 +223,7 @@ extension TrackPlayerCore {
+       } else {
+         rebuildAVQueueFromCurrentPosition()
+       }
++      selfInitiatedItemChange = player?.currentItem != nil
+       player?.advanceToNextItem()
+       return true
+     }
+@@ -240,6 +241,7 @@ extension TrackPlayerCore {
+       } else {
+         rebuildAVQueueFromCurrentPosition()
+       }
++      selfInitiatedItemChange = player?.currentItem != nil
+       player?.advanceToNextItem()
+       return true
+     }
+diff --git a/ios/download/DownloadManagerCore.swift b/ios/download/DownloadManagerCore.swift
+index f54d51f..db2f802 100644
+--- a/ios/download/DownloadManagerCore.swift
++++ b/ios/download/DownloadManagerCore.swift
+@@ -7,6 +7,7 @@
+ 
+ import Foundation
+ import NitroModules
++import UIKit
+ 
+ /// Core download manager using URLSession background transfers
+ final class DownloadManagerCore: NSObject {
+@@ -61,6 +62,14 @@ final class DownloadManagerCore: NSObject {
+   /// Cached parsed (downloadId, trackId) tuples per task description to avoid repeated string splitting
+   private var parsedDescriptionCache: [String: (downloadId: String, trackId: String)] = [:]
+ 
++  /// Queued downloads whose task iOS started, cancelled to hold them, keyed by task identifier
++  private struct RequeuedTask {
++    var resumeData: Data?
++    var resumeDataDelivered = false
++    var cancelled = false
++  }
++  private var requeuedTasks: [Int: RequeuedTask] = [:]
++
+   /// Background completion handler from AppDelegate
+   var backgroundCompletionHandler: (() -> Void)?
+ 
+@@ -85,6 +94,7 @@ final class DownloadManagerCore: NSObject {
+     loadPersistedMetadata()
+     // Restore any pending downloads
+     restorePendingDownloads()
++    observeAppLifecycle()
+   }
+ 
+   // MARK: - Configuration
+@@ -149,8 +159,7 @@ final class DownloadManagerCore: NSObject {
+       )
+ 
+       // Respect max concurrent downloads
+-      let activeCount = self.activeTasks.values.filter { $0.state == .running }.count
+-      if activeCount < Int(self.config.maxConcurrentDownloads ?? 3) {
++      if self.hasFreeDownloadSlot() {
+         task.resume()
+         self.taskMetadata[downloadId]?.state = .downloading
+         self.taskMetadata[downloadId]?.startedAt = Date().timeIntervalSince1970
+@@ -179,96 +188,55 @@ final class DownloadManagerCore: NSObject {
+ 
+   func pauseDownload(downloadId: String) {
+     queue.async(flags: .barrier) {
+-      guard let task = self.activeTasks[downloadId] else { return }
+-
+-      task.cancel(byProducingResumeData: { resumeData in
+-        // Runs on the URLSession delegate queue — hop back for the shared dict
+-        self.queue.async(flags: .barrier) {
+-          self.taskMetadata[downloadId]?.resumeData = resumeData
+-        }
+-      })
+-
+-      self.taskMetadata[downloadId]?.state = .paused
+-
+-      if let trackId = self.taskMetadata[downloadId]?.trackId {
+-        self.notifyStateChange(downloadId: downloadId, trackId: trackId, state: .paused, error: nil)
+-      }
++      self._pauseDownloadUnsafe(downloadId: downloadId)
++      // Pausing may free a slot for a pending download
++      self.startNextPendingDownload()
+     }
+   }
+ 
+   func resumeDownload(downloadId: String) {
+     queue.async(flags: .barrier) {
+-      guard let metadata = self.taskMetadata[downloadId] else { return }
+-
+-      var task: URLSessionDownloadTask
+-
+-      if let resumeData = metadata.resumeData {
+-        task = self.backgroundSession.downloadTask(withResumeData: resumeData)
+-      } else if let track = self.trackMetadata[metadata.trackId],
+-        let url = URL(string: track.url)
+-      {
+-        task = self.backgroundSession.downloadTask(with: url)
+-      } else {
+-        return
+-      }
+-
+-      task.taskDescription = "\(downloadId)|\(metadata.trackId)"
+-      self.activeTasks[downloadId] = task
+-      self.taskMetadata[downloadId]?.state = .downloading
+-      self.taskMetadata[downloadId]?.resumeData = nil
+-
+-      task.resume()
+-
+-      self.notifyStateChange(
+-        downloadId: downloadId, trackId: metadata.trackId, state: .downloading, error: nil)
++      self._resumeDownloadUnsafe(downloadId: downloadId)
+     }
+   }
+ 
+   func cancelDownload(downloadId: String) {
+     queue.async(flags: .barrier) {
+-      guard let task = self.activeTasks[downloadId] else { return }
+-
+-      task.cancel()
+-
+-      if let trackId = self.taskMetadata[downloadId]?.trackId {
+-        self.taskMetadata[downloadId]?.state = .cancelled
+-        self.notifyStateChange(
+-          downloadId: downloadId, trackId: trackId, state: .cancelled, error: nil)
+-        // Clean up persisted metadata
+-        self.cleanupPersistedMetadata(trackId: trackId, downloadId: downloadId)
+-      }
+-
+-      self.activeTasks.removeValue(forKey: downloadId)
+-      self.taskMetadata.removeValue(forKey: downloadId)
++      self._cancelDownloadUnsafe(downloadId: downloadId)
++      // Cancelling may free a slot for a pending download
++      self.startNextPendingDownload()
+     }
+   }
+ 
+   func retryDownload(downloadId: String) {
+     queue.async(flags: .barrier) {
+-      guard let metadata = self.taskMetadata[downloadId],
+-        let track = self.trackMetadata[metadata.trackId],
+-        let url = URL(string: track.url)
+-      else { return }
+-
+-      let task = self.backgroundSession.downloadTask(with: url)
+-      task.taskDescription = "\(downloadId)|\(metadata.trackId)"
+-
+-      self.activeTasks[downloadId] = task
+-      self.taskMetadata[downloadId]?.state = .downloading
+-      self.taskMetadata[downloadId]?.retryCount += 1
+-      self.taskMetadata[downloadId]?.error = nil
+-
+-      task.resume()
+-
+-      self.notifyStateChange(
+-        downloadId: downloadId, trackId: metadata.trackId, state: .downloading, error: nil)
++      self._retryDownloadUnsafe(downloadId: downloadId)
+     }
+   }
+ 
++  private func _retryDownloadUnsafe(downloadId: String) {
++    // Only a stopped download is retried; a pending or running one already has its task.
++    // The retry restarts from the track URL, so leave the download untouched without one.
++    guard let metadata = self.taskMetadata[downloadId],
++      metadata.state == .failed || metadata.state == .paused,
++      let track = self.trackMetadata[metadata.trackId],
++      URL(string: track.url) != nil
++    else { return }
++    self.taskMetadata[downloadId]?.retryCount += 1
++    self.taskMetadata[downloadId]?.error = nil
++    // A retry starts over, so resume from a fresh request rather than the saved data
++    self.taskMetadata[downloadId]?.resumeData = nil
++    self._resumeDownloadUnsafe(downloadId: downloadId)
++  }
++
+   private func _pauseDownloadUnsafe(downloadId: String) {
+     guard let task = self.activeTasks[downloadId] else { return }
+     task.cancel(byProducingResumeData: { resumeData in
++      // Runs on the URLSession delegate queue — hop back for the shared dict
+       self.queue.async(flags: .barrier) {
++        // Keep it only for the task it came from, which a resume or retry may have replaced
++        // by now. Skip nil so pausing the same task again can't wipe data already saved.
++        guard let resumeData, self.activeTasks[downloadId] === task else { return }
+         self.taskMetadata[downloadId]?.resumeData = resumeData
+       }
+     })
+@@ -279,20 +247,36 @@ final class DownloadManagerCore: NSObject {
+   }
+ 
+   private func _resumeDownloadUnsafe(downloadId: String) {
+-    guard let metadata = self.taskMetadata[downloadId] else { return }
++    // Only a stopped download resumes; a pending or running one already has its task
++    guard let metadata = self.taskMetadata[downloadId],
++      metadata.state == .paused || metadata.state == .failed
++    else { return }
+     var task: URLSessionDownloadTask
+     if let resumeData = metadata.resumeData {
+       task = self.backgroundSession.downloadTask(withResumeData: resumeData)
+     } else if let track = self.trackMetadata[metadata.trackId],
+-              let url = URL(string: track.url) {
++      let url = URL(string: track.url)
++    {
+       task = self.backgroundSession.downloadTask(with: url)
+-    } else { return }
++    } else {
++      return
++    }
+     task.taskDescription = "\(downloadId)|\(metadata.trackId)"
+     self.activeTasks[downloadId] = task
+-    self.taskMetadata[downloadId]?.state = .downloading
+     self.taskMetadata[downloadId]?.resumeData = nil
++
++    // With every slot taken, wait in the queue like a new download
++    guard self.hasFreeDownloadSlot() else {
++      self.taskMetadata[downloadId]?.state = .pending
++      self.notifyStateChange(
++        downloadId: downloadId, trackId: metadata.trackId, state: .pending, error: nil)
++      return
++    }
++
++    self.taskMetadata[downloadId]?.state = .downloading
+     task.resume()
+-    self.notifyStateChange(downloadId: downloadId, trackId: metadata.trackId, state: .downloading, error: nil)
++    self.notifyStateChange(
++      downloadId: downloadId, trackId: metadata.trackId, state: .downloading, error: nil)
+   }
+ 
+   private func _cancelDownloadUnsafe(downloadId: String) {
+@@ -301,6 +285,7 @@ final class DownloadManagerCore: NSObject {
+     if let trackId = self.taskMetadata[downloadId]?.trackId {
+       self.taskMetadata[downloadId]?.state = .cancelled
+       self.notifyStateChange(downloadId: downloadId, trackId: trackId, state: .cancelled, error: nil)
++      // Clean up persisted metadata
+       self.cleanupPersistedMetadata(trackId: trackId, downloadId: downloadId)
+     }
+     self.activeTasks.removeValue(forKey: downloadId)
+@@ -681,7 +666,15 @@ final class DownloadManagerCore: NSObject {
+ 
+   /// Clean up persisted metadata for completed/cancelled downloads
+   private func cleanupPersistedMetadata(trackId: String, downloadId: String) {
+-    trackMetadata.removeValue(forKey: trackId)
++    // The track is shared by every download of it. Keep it while another one is still
++    // unfinished: a completion without it is never saved, and a retry can't start without it.
++    let trackStillNeeded = taskMetadata.contains { id, metadata in
++      id != downloadId && metadata.trackId == trackId
++        && metadata.state != .completed && metadata.state != .cancelled
++    }
++    if !trackStillNeeded {
++      trackMetadata.removeValue(forKey: trackId)
++    }
+     playlistAssociations.removeValue(forKey: downloadId)
+     savePersistedMetadata()
+   }
+@@ -773,14 +766,144 @@ final class DownloadManagerCore: NSObject {
+     }
+   }
+ 
+-  private func startNextPendingDownload() {
+-    queue.async(flags: .barrier) {
+-      let activeCount = self.activeTasks.values.filter { $0.state == .running }.count
+-      let maxConcurrent = Int(self.config.maxConcurrentDownloads ?? 3)
++  // Counted from our own state, which changes inside the barrier: a task resumed a moment ago
++  // may not report `.running` yet. Call on `queue`.
++  private func hasFreeDownloadSlot() -> Bool {
++    let downloading = taskMetadata.values.filter { $0.state == .downloading }.count
++    return downloading < Int(config.maxConcurrentDownloads ?? 3)
++  }
+ 
+-      if activeCount >= maxConcurrent { return }
++  // MARK: - Concurrency limit after the app returns to the foreground
++
++  // A queued download keeps a never-resumed task in the background session. Once the app
++  // leaves the foreground, iOS starts those tasks by itself and keeps them running after the
++  // app returns, while `task.state` still reads `.suspended` and the download still reads
++  // `.pending`. Nothing then holds them back, so every queued download runs at once.
++  private func observeAppLifecycle() {
++    NotificationCenter.default.addObserver(
++      forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil
++    ) { [weak self] _ in
++      self?.queue.async(flags: .barrier) { self?.enforceConcurrencyLimit() }
++    }
++  }
++
++  // A queued download whose task iOS may be running. Such a task has so far read `.suspended`,
++  // but `.running` is taken too: a queued task we started ourselves is never left `.pending`.
++  private func isQueued(_ downloadId: String, _ task: URLSessionDownloadTask) -> Bool {
++    return (task.state == .suspended || task.state == .running)
++      && taskMetadata[downloadId]?.state == .pending
++  }
++
++  // Keeps `maxConcurrentDownloads` transfers going, downloading ones first, then the earliest
++  // created. Call on `queue`.
++  private func enforceConcurrencyLimit() {
++    // Not below 0: prefix and dropFirst trap on a negative count
++    let limit = max(0, Int(config.maxConcurrentDownloads ?? 3))
++    // Slots are counted from our own state, as in hasFreeDownloadSlot: a task resumed a moment
++    // ago may not report `.running` yet. Ordered by download, not by task: a requeued download
++    // gets a new task identifier.
++    let isDownloading = { (downloadId: String) in
++      self.taskMetadata[downloadId]?.state == .downloading
++    }
++    let createdAt = { (downloadId: String) in self.taskMetadata[downloadId]?.createdAt ?? 0 }
++    let inFlight =
++      activeTasks
++      .filter { isDownloading($0.key) || isQueued($0.key, $0.value) }
++      .sorted {
++        (isDownloading($0.key) ? 0 : 1, createdAt($0.key))
++          < (isDownloading($1.key) ? 0 : 1, createdAt($1.key))
++      }
++    // The queued ones that fit keep running, and count as downloading from now on
++    for (downloadId, task) in inFlight.prefix(limit)
++    where taskMetadata[downloadId]?.state == .pending {
++      task.resume()
++      taskMetadata[downloadId]?.state = .downloading
++      taskMetadata[downloadId]?.startedAt = Date().timeIntervalSince1970
++      if let trackId = taskMetadata[downloadId]?.trackId {
++        notifyStateChange(downloadId: downloadId, trackId: trackId, state: .downloading, error: nil)
++      }
++    }
++    for (downloadId, task) in inFlight.dropFirst(limit) {
++      requeue(downloadId: downloadId, task: task)
++    }
++    startNextPendingDownload()
++  }
+ 
+-      if let pendingId = self.taskMetadata.first(where: { $0.value.state == .pending })?.key,
++  // Puts a download back in the queue behind a fresh, never-resumed task, which iOS leaves
++  // alone while the app is in the foreground. `suspend()` is no way to hold it: it does nothing
++  // on a task iOS started (its local state already reads `.suspended`). And in testing, tasks
++  // held by `resume()` then `suspend()` stalled the running download from the same HTTP/2
++  // host. The replacement is made once the cancelled task has completed, so a task that
++  // finished in the background before the cancel took effect completes as usual instead.
++  // Call on `queue`.
++  private func requeue(downloadId: String, task: URLSessionDownloadTask) {
++    // Already on its way back to the queue: a second cancel would reset its bookkeeping
++    guard requeuedTasks[task.taskIdentifier] == nil else { return }
++    requeuedTasks[task.taskIdentifier] = RequeuedTask()
++    task.cancel(byProducingResumeData: { resumeData in
++      self.queue.async(flags: .barrier) {
++        guard var requeued = self.requeuedTasks[task.taskIdentifier] else { return }
++        requeued.resumeData = requeued.resumeData ?? resumeData
++        requeued.resumeDataDelivered = true
++        self.requeuedTasks[task.taskIdentifier] = requeued
++        self.replaceRequeuedTaskIfDone(downloadId: downloadId, task: task)
++      }
++    })
++    if taskMetadata[downloadId]?.state != .pending {
++      taskMetadata[downloadId]?.state = .pending
++      if let trackId = taskMetadata[downloadId]?.trackId {
++        notifyStateChange(downloadId: downloadId, trackId: trackId, state: .pending, error: nil)
++      }
++    }
++  }
++
++  // Runs once both the resume data and the task's cancellation have arrived. Call on `queue`.
++  private func replaceRequeuedTaskIfDone(downloadId: String, task: URLSessionDownloadTask) {
++    guard let requeued = requeuedTasks[task.taskIdentifier],
++      requeued.resumeDataDelivered, requeued.cancelled
++    else { return }
++    requeuedTasks.removeValue(forKey: task.taskIdentifier)
++    // A cancel or retry in the meantime has dealt with this download already
++    guard activeTasks[downloadId] === task, let metadata = taskMetadata[downloadId] else { return }
++    // Paused in the meantime: the pause found this task already cancelling, so it got no
++    // resume data of its own
++    if metadata.state == .paused {
++      if let resumeData = requeued.resumeData { taskMetadata[downloadId]?.resumeData = resumeData }
++      return
++    }
++    guard metadata.state == .pending || metadata.state == .downloading else { return }
++    let replacement: URLSessionDownloadTask
++    if let resumeData = requeued.resumeData {
++      replacement = backgroundSession.downloadTask(withResumeData: resumeData)
++    } else if let track = trackMetadata[metadata.trackId], let url = URL(string: track.url) {
++      replacement = backgroundSession.downloadTask(with: url)
++    } else {
++      // Nothing to rebuild it from: fail it rather than leave a dead task holding its place
++      let error = DownloadError(
++        code: "REQUEUE_FAILED", message: "Could not recreate the queued download",
++        reason: .unknown, isRetryable: false)
++      taskMetadata[downloadId]?.state = .failed
++      taskMetadata[downloadId]?.error = error
++      notifyStateChange(
++        downloadId: downloadId, trackId: metadata.trackId, state: .failed, error: error)
++      startNextPendingDownload()
++      return
++    }
++    replacement.taskDescription = task.taskDescription
++    activeTasks[downloadId] = replacement
++    // A slot freed meanwhile may have started it already
++    if metadata.state == .downloading { replacement.resume() }
++  }
++
++  private func startNextPendingDownload() {
++    queue.async(flags: .barrier) {
++      // Oldest first, as on Android: `taskMetadata` is a Dictionary, so its own order is arbitrary
++      while self.hasFreeDownloadSlot(),
++        let pendingId = self.taskMetadata
++          .filter({ $0.value.state == .pending && self.activeTasks[$0.key] != nil })
++          .min(by: {
++            ($0.value.createdAt, $0.key) < ($1.value.createdAt, $1.key)
++          })?.key,
+         let task = self.activeTasks[pendingId]
+       {
+         task.resume()
+@@ -960,13 +1083,27 @@ extension DownloadManagerCore: URLSessionDownloadDelegate {
+     let downloadId = parsed.downloadId
+     let trackId = parsed.trackId
+ 
+-    guard let error = error else { return }  // Success case handled in didFinishDownloadingTo
++    guard let error = error else {
++      // Success case handled in didFinishDownloadingTo, also for a requeued task that finished
++      // before its cancel took effect
++      queue.async(flags: .barrier) { self.requeuedTasks.removeValue(forKey: task.taskIdentifier) }
++      return
++    }
+ 
+     queue.async(flags: .barrier) {
+       let nsError = error as NSError
+ 
+       // Check if this is a cancellation
+       if nsError.code == NSURLErrorCancelled {
++        // Held back by enforceConcurrencyLimit: replace it with a queued task
++        if var requeued = self.requeuedTasks[task.taskIdentifier] {
++          requeued.cancelled = true
++          requeued.resumeData =
++            requeued.resumeData ?? (nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data)
++          self.requeuedTasks[task.taskIdentifier] = requeued
++          self.replaceRequeuedTaskIfDone(downloadId: downloadId, task: downloadTask)
++          return
++        }
+         // Check if we have resume data (pause)
+         if self.taskMetadata[downloadId]?.resumeData != nil {
+           return  // Already handled in pauseDownload
+@@ -975,6 +1112,9 @@ extension DownloadManagerCore: URLSessionDownloadDelegate {
+         return
+       }
+ 
++      // A requeued task that failed before its cancel took effect fails as usual
++      self.requeuedTasks.removeValue(forKey: task.taskIdentifier)
++
+       // Determine error reason
+       let errorReason: DownloadErrorReason
+       switch nsError.code {
+@@ -1004,8 +1144,10 @@ extension DownloadManagerCore: URLSessionDownloadDelegate {
+         let retryCount = self.taskMetadata[downloadId]?.retryCount,
+         retryCount < Int(self.config.maxRetryAttempts ?? 3)
+       {
+-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+-          self.retryDownload(downloadId: downloadId)
++        self.queue.asyncAfter(deadline: .now() + 2.0, flags: .barrier) {
++          // A pause during the wait wins over the automatic retry
++          guard self.taskMetadata[downloadId]?.state == .failed else { return }
++          self._retryDownloadUnsafe(downloadId: downloadId)
+         }
+       } else {
+         self.notifyStateChange(
+diff --git a/ios/media/MediaSessionManager.swift b/ios/media/MediaSessionManager.swift
+index e224d7d..b5334d6 100644
+--- a/ios/media/MediaSessionManager.swift
++++ b/ios/media/MediaSessionManager.swift
+@@ -425,19 +425,29 @@ class MediaSessionManager {
+       return .success
+     }
+ 
+-    // Next track
++    // Next / previous track. Headphones, car buttons and Siri send these even when the lock screen
++    // shows interval skips, so with preferRemoteSkipIntervals they skip by the interval too.
+     commandCenter.nextTrackCommand.isEnabled = false
+     commandCenter.nextTrackCommand.addTarget { [weak self] _ in
+-      guard let core = self?.trackPlayerCore else { return .commandFailed }
+-      Task { await core.skipToNext() }
++      guard let self, let core = self.trackPlayerCore else { return .commandFailed }
++      if self.intervalSkipsApply {
++        let interval = self.remoteSkipForwardInterval
++        Task { await core.seekBy(offset: interval) }
++      } else {
++        Task { await core.skipToNext() }
++      }
+       return .success
+     }
+ 
+-    // Previous track
+     commandCenter.previousTrackCommand.isEnabled = false
+     commandCenter.previousTrackCommand.addTarget { [weak self] _ in
+-      guard let core = self?.trackPlayerCore else { return .commandFailed }
+-      Task { await core.skipToPrevious() }
++      guard let self, let core = self.trackPlayerCore else { return .commandFailed }
++      if self.intervalSkipsApply {
++        let interval = self.remoteSkipBackwardInterval
++        Task { await core.seekBy(offset: -interval) }
++      } else {
++        Task { await core.skipToPrevious() }
++      }
+       return .success
+     }
+ 
+@@ -556,6 +566,23 @@ class MediaSessionManager {
+     }
+   }
+ 
++  private static func hasDuration(_ state: PlayerState) -> Bool {
++    let duration = state.totalDuration
++    return duration > 0 && !duration.isNaN && !duration.isInfinite
++  }
++
++  // Until the item loads the player reports no duration; the track's own duration tells a
++  // regular track from a live stream, so the buttons don't flicker on every load.
++  private func isCurrentItemFinite(_ state: PlayerState) -> Bool {
++    Self.hasDuration(state) || (cachedTrack?.duration ?? 0) > 0
++  }
++
++  // Remote next/previous skip by the intervals only where seeking works; a live stream changes track
++  private var intervalSkipsApply: Bool {
++    guard preferRemoteSkipIntervals, let state = cachedState else { return false }
++    return isCurrentItemFinite(state)
++  }
++
+   private func updateCommandCenterState(
+     state: PlayerState,
+     queueCount: Int,
+@@ -565,14 +592,23 @@ class MediaSessionManager {
+     let hasCurrentTrack = positionInQueue >= 0
+     let isNotLast = positionInQueue < queueCount - 1
+ 
+-    let playerDuration = state.totalDuration
+-    let hasDuration = playerDuration > 0 && !playerDuration.isNaN && !playerDuration.isInfinite
++    let hasDuration = Self.hasDuration(state)
++    let isFinite = isCurrentItemFinite(state)
+ 
+-    commandCenter.nextTrackCommand.isEnabled = hasCurrentTrack && isNotLast
+-    commandCenter.previousTrackCommand.isEnabled = hasCurrentTrack
++    // Without a duration (a live stream) previous could only restart a stream that can't seek
++    let canGoBack =
++      positionInQueue > 0 || isFinite || (cachedRepeatMode == .playlist && queueCount > 1)
++    // skipToNext wraps under playlist repeat; a lone live stream would only reconnect
++    let canGoForward =
++      isNotLast || (cachedRepeatMode == .playlist && (queueCount > 1 || isFinite))
+     // iOS shows enabled skip-interval commands in place of next/previous, so they stay off unless the app prefers them
+-    commandCenter.skipForwardCommand.isEnabled = hasCurrentTrack && preferRemoteSkipIntervals
+-    commandCenter.skipBackwardCommand.isEnabled = hasCurrentTrack && preferRemoteSkipIntervals
++    let showSkips = preferRemoteSkipIntervals && isFinite
++
++    // A forward interval skip works on the last track too
++    commandCenter.nextTrackCommand.isEnabled = hasCurrentTrack && (canGoForward || showSkips)
++    commandCenter.previousTrackCommand.isEnabled = hasCurrentTrack && canGoBack
++    commandCenter.skipForwardCommand.isEnabled = hasCurrentTrack && showSkips
++    commandCenter.skipBackwardCommand.isEnabled = hasCurrentTrack && showSkips
+     commandCenter.changePlaybackRateCommand.isEnabled = hasCurrentTrack
+     commandCenter.changePlaybackPositionCommand.isEnabled = hasCurrentTrack && hasDuration
+ 
+diff --git a/ios/playlist/PlaylistManager.swift b/ios/playlist/PlaylistManager.swift
+index cea8bfd..5d8e1cd 100644
+--- a/ios/playlist/PlaylistManager.swift
++++ b/ios/playlist/PlaylistManager.swift
+@@ -177,8 +177,10 @@ class PlaylistManager {
+ 
+     // Update TrackPlayerCore if this is the current playlist
+     if currentPlaylistId == playlistId {
+-      TrackPlayerCore.shared.updatePlaylist(playlistId: playlistId)
+-      TrackPlayerCore.shared.checkUpcomingTracksForUrls(lookahead: TrackPlayerCore.shared.lookaheadCount)
++      let core = TrackPlayerCore.shared
++      core.updatePlaylist(playlistId: playlistId)
++      // The URL checks touch player-queue state
++      core.playerQueue.async { core.checkUpcomingTracksForUrls(lookahead: core.lookaheadCount) }
+     }
+ 
+     return true
