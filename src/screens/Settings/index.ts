@@ -4,6 +4,7 @@ import Settings from '../../components/Settings/component'
 import AppearanceScreen from './appearance'
 import PlaybackScreen from './playback'
 import GesturesScreen from './gestures'
+import LibrarySelectionScreen from './library-selection'
 import type { SettingsStackParamList } from './types'
 import { bottomSheetOptions } from '../../utils/navigating/form-sheet'
 import { stackScreenOptions } from '../navigation'
@@ -11,8 +12,6 @@ import i18n from '../../i18n'
 
 // TODO(#10): sign out sheet.
 const SignOutModal = placeholderScreen('SignOut')
-// TODO(#8): Select Library screen.
-const LibrarySelectionScreen = placeholderScreen('LibrarySelection')
 // TODO(#70): Storage Management screen.
 const StorageManagementScreen = placeholderScreen('StorageManagement')
 // TODO(#69): storage selection review sheet.

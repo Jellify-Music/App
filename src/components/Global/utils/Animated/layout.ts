@@ -3,7 +3,7 @@ import { BOUNCE_DAMPING_RATIO, springParams } from './easing'
 
 const FADE_SECONDS = 0.3
 const BOUNCE_SECONDS = 1
-const FADE_IN_DOWN_OFFSET = 25
+const FADE_IN_OFFSET = 25
 
 export const fadeIn = (view: ViewSpec, seconds = FADE_SECONDS) => {
 	view.opacity = 0
@@ -14,8 +14,17 @@ export const fadeIn = (view: ViewSpec, seconds = FADE_SECONDS) => {
 
 export const fadeInDown = (view: ViewSpec, seconds = FADE_SECONDS) => {
 	view.opacity = 0
-	view.setTranslation(view.translation.x, FADE_IN_DOWN_OFFSET, 0)
+	view.setTranslation(view.translation.x, FADE_IN_OFFSET, 0)
 	view.animate(seconds, AnimationCurve.EaseIn, () => {
+		view.opacity = 1
+		view.setTranslation(view.translation.x, 0, 0)
+	}).startAnimation()
+}
+
+export const fadeInUp = (view: ViewSpec, seconds = FADE_SECONDS) => {
+	view.opacity = 0
+	view.setTranslation(view.translation.x, -FADE_IN_OFFSET, 0)
+	view.animate(seconds, AnimationCurve.EaseInOut, () => {
 		view.opacity = 1
 		view.setTranslation(view.translation.x, 0, 0)
 	}).startAnimation()

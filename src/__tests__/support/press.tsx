@@ -16,6 +16,8 @@ const originals = { jsx: runtime.jsx, jsxs: runtime.jsxs }
 const recorded = new Map<Recognizer, string>()
 const groups = new Map<Recognizer, unknown[]>()
 const recordedIDs = new Map<string, Recognizer>()
+const texts = new Set<string>()
+const testIDs = new Set<string>()
 
 const pressView = {
 	animateSpring: (_duration: number, _damping: number, changes: () => void) => {
@@ -36,6 +38,8 @@ function textOf(node: unknown): string {
 function record(args: unknown[]) {
 	const props = args[1] as
 		{ gestureRecognizers?: Recognizer[]; children?: unknown; testID?: string } | undefined
+	if (typeof props?.children === 'string') texts.add(props.children)
+	if (props?.testID) testIDs.add(props.testID)
 	const recognizer = props?.gestureRecognizers?.[0]
 	if (!recognizer) return
 	recorded.set(recognizer, textOf(props?.children))
@@ -43,12 +47,20 @@ function record(args: unknown[]) {
 	if (props?.testID) recordedIDs.set(props.testID, recognizer)
 }
 
+function clearRecorded() {
+	recorded.clear()
+	groups.clear()
+	recordedIDs.clear()
+	texts.clear()
+	testIDs.clear()
+}
+
 /**
  * The harness has no view queries, so presses are found through the elements React creates:
  * every element with a gesture recognizer is recorded with its text. Tracked in #245.
  */
 export function recordPresses() {
-	recorded.clear()
+	clearRecorded()
 	for (const name of ['jsx', 'jsxs'] as const) {
 		runtime[name] = (...args: unknown[]) => {
 			record(args)
@@ -60,20 +72,26 @@ export function recordPresses() {
 export function stopRecordingPresses() {
 	runtime.jsx = originals.jsx
 	runtime.jsxs = originals.jsxs
-	recorded.clear()
-	groups.clear()
-	recordedIDs.clear()
+	clearRecorded()
 }
 
 /** Forgets recorded elements, so a press can only target elements rendered afterwards. */
 export function resetPresses() {
-	recorded.clear()
-	groups.clear()
-	recordedIDs.clear()
+	clearRecorded()
 }
 
 export function hasPress(text: string) {
 	return [...recorded.values()].includes(text)
+}
+
+/** Whether an element with this text has rendered since the last reset. */
+export function hasText(text: string) {
+	return texts.has(text)
+}
+
+/** Whether an element with this testID has rendered since the last reset. */
+export function hasTestID(testID: string) {
+	return testIDs.has(testID)
 }
 
 export function press(text: string, occurrence = 0) {
@@ -83,10 +101,6 @@ export function press(text: string, occurrence = 0) {
 	const handler = target[0].onLongPress
 	handler({ state: GestureRecognizerState.Began }, pressView)
 	handler({ state: GestureRecognizerState.Ended }, pressView)
-}
-
-export function hasTestID(testID: string) {
-	return recordedIDs.has(testID)
 }
 
 export function pressTestID(testID: string) {
