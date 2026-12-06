@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, type ComponentProps, type ReactNode } from 'react'
 import { Text, type ColorValue, type TextProps } from 'nitro-ui-renderer'
 import { getFigtreeFont, type FigtreeWeight } from '../../../configs/styling/fonts'
 import { textColorClass, textSizeClass } from '../../../theme/classes'
@@ -21,6 +21,7 @@ export interface JTextProps {
 	layout?: TextProps['layout']
 	style?: TextProps['style']
 	testID?: string
+	ref?: ComponentProps<typeof Text>['ref']
 	accessibilityLabel?: string
 }
 

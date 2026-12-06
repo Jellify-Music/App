@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import { View } from 'nitro-ui-renderer'
 import { usePressable } from '../../../theme/pressable'
 import {
@@ -14,9 +15,17 @@ interface RadioGroupItemWithLabelProps {
 	size: SizeToken
 	value: string
 	label: string
+	circleRef?: ComponentProps<typeof View>['ref']
+	labelRef?: ComponentProps<typeof JText>['ref']
 }
 
-export function RadioGroupItemWithLabel({ size, value, label }: RadioGroupItemWithLabelProps) {
+export function RadioGroupItemWithLabel({
+	size,
+	value,
+	label,
+	circleRef,
+	labelRef,
+}: RadioGroupItemWithLabelProps) {
 	const group = useRadioGroup()
 	const checked = group.value === value
 	const diameter = sizeTokens[size] / 2
@@ -34,6 +43,7 @@ export function RadioGroupItemWithLabel({ size, value, label }: RadioGroupItemWi
 				paddingVertical: spaceTokens['1-5'],
 			}}>
 			<View
+				ref={circleRef}
 				className='bg-background border border-borderColor'
 				layout={{
 					width: diameter,
@@ -55,6 +65,7 @@ export function RadioGroupItemWithLabel({ size, value, label }: RadioGroupItemWi
 			</View>
 			<View layout={{ flexShrink: 1 }} gestureRecognizers={labelPress}>
 				<JText
+					ref={labelRef}
 					fontSize='2'
 					fontWeight='6'
 					{...sizableTextMetrics('2', undefined, bodyLineHeights['3'])}>
