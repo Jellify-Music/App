@@ -24,6 +24,7 @@ import type {
 	Transport,
 	TransportRequest,
 } from '@sentry/core'
+import { errorHandlersIntegration } from './errorHandlers'
 import { GLITCHTIP_DSN } from '../../configs/config'
 import { getSendMetricsSetting, useAppSettingsStore } from '../../stores/settings/app'
 
@@ -147,6 +148,7 @@ const startSentry = () => {
 		// and the query string (which can carry an api_key) so only the path is sent
 		beforeBreadcrumb,
 		integrations: [
+			errorHandlersIntegration(),
 			navigationIntegration,
 			functionToStringIntegration(),
 			linkedErrorsIntegration(),
