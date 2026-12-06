@@ -1,15 +1,15 @@
 import { createNativeStackNavigator } from '../static'
 import { stackScreenOptions } from '../navigation'
-import placeholderScreen from '../placeholder'
 import type HomeStackParamList from './types'
 import { BaseStackScreens } from '../base-stack'
 import i18n from '../../i18n'
 import { Home } from '../../components/Home'
 
+import HomeArtistsScreen from './artists'
+import HomeTracksScreen from './tracks'
+import RecentPlaylistsScreen from './playlists'
+
 const HomeComponent = Home
-const HomeArtistsScreen = placeholderScreen('HomeArtists')
-const HomeTracksScreen = placeholderScreen('HomeTracks')
-const RecentPlaylistsScreen = placeholderScreen('RecentPlaylists')
 
 const HomeStack = createNativeStackNavigator<HomeStackParamList>({
 	initialRouteName: 'HomeScreen',
