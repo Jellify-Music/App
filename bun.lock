@@ -14,6 +14,7 @@
         "@tanstack/react-query-persist-client": "5.108.4",
         "app-alert": "workspace:*",
         "app-androidpermissions": "workspace:*",
+        "app-appicon": "workspace:*",
         "app-deviceinfo": "workspace:*",
         "app-hapticpresets": "workspace:*",
         "app-imagecache": "workspace:*",
@@ -75,6 +76,13 @@
     },
     "Modules/AndroidPermissions": {
       "name": "app-androidpermissions",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
+    "Modules/AppIcon": {
+      "name": "app-appicon",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -458,6 +466,8 @@
     "app-alert": ["app-alert@workspace:Modules/Alert"],
 
     "app-androidpermissions": ["app-androidpermissions@workspace:Modules/AndroidPermissions"],
+
+    "app-appicon": ["app-appicon@workspace:Modules/AppIcon"],
 
     "app-deviceinfo": ["app-deviceinfo@workspace:Modules/DeviceInfo"],
 

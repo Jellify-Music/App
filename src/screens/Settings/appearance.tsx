@@ -12,6 +12,7 @@ import { usePressable } from '../../theme/pressable'
 import type { SpringPreset } from '../../components/Global/utils/sheet'
 import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
 import { useTranslation } from 'react-i18next'
+import AppIconSettings from '../../components/Settings/components/settings/AppIcon'
 
 type ThemeOptionConfig = {
 	value: Appearance
@@ -185,7 +186,7 @@ export default function AppearanceScreen(): React.JSX.Element {
 							</View>
 						</View>
 
-						{/* TODO(#63): app icon picker. */}
+						<AppIconSettings />
 
 						<View
 							layout={{
