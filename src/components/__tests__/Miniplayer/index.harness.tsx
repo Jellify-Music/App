@@ -10,7 +10,7 @@ import i18n from '../../../i18n'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
 import {
 	hasPress,
-	recognizerOf,
+	recognizersOf,
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
@@ -58,12 +58,19 @@ async function renderMiniplayer() {
 	return column!
 }
 
-/** Drives the bar's press recognizer: a native tap on iOS, a zero-duration long press on Android. */
+/**
+ * Drives the bar's press area, the textless pressable rendered after the play/pause icon:
+ * a native tap on iOS, a zero-duration long press on Android.
+ */
 function pressBar(view: ViewRef) {
-	const recognizer = recognizerOf('') as unknown as { onTap?: Handler; onLongPress?: Handler }
-	if (recognizer.onTap) return recognizer.onTap(recognizer, view)
-	recognizer.onLongPress?.({ state: GestureRecognizerState.Began }, view)
-	recognizer.onLongPress?.({ state: GestureRecognizerState.Ended }, view)
+	const [, pressArea] = recognizersOf('') as unknown as {
+		onTap?: Handler
+		onLongPress?: Handler
+	}[]
+	if (!pressArea) throw new Error('No press area recognizer')
+	if (pressArea.onTap) return pressArea.onTap(pressArea, view)
+	pressArea.onLongPress?.({ state: GestureRecognizerState.Began }, view)
+	pressArea.onLongPress?.({ state: GestureRecognizerState.Ended }, view)
 }
 
 beforeEach(() => {

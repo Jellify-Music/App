@@ -115,11 +115,18 @@ export function pressTestID(testID: string) {
 	recognizer.onLongPress({ state: GestureRecognizerState.Ended }, pressView)
 }
 
+/** The recognizers recorded for elements with the given text, in render order. */
+export function recognizersOf(text: string) {
+	return [...recorded]
+		.filter(([, label]) => label === text)
+		.map(([recognizer]) => recognizer as unknown as LongPressGestureRecognizer)
+}
+
 /** The recognizer recorded for an element with the given text, to drive its callbacks directly. */
 export function recognizerOf(text: string, occurrence = 0) {
-	const target = [...recorded].filter(([, label]) => label === text)[occurrence]
+	const target = recognizersOf(text)[occurrence]
 	if (!target) throw new Error(`No recognizer ${occurrence} with text ${text}`)
-	return target[0] as unknown as LongPressGestureRecognizer
+	return target
 }
 
 export async function longPress(text: string, occurrence = 0, holdMs = 700) {
