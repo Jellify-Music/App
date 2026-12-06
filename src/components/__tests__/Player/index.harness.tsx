@@ -124,6 +124,20 @@ describe('Player sheet', () => {
 		context!.scrollViewRef.current!.scrollTo({ y: 0 })
 		await waitFor(() => expect(topOf(0)).toBeCloseTo(0, 0))
 	})
+
+	it('keeps the queue page inside the pager content, where touches reach it', async () => {
+		await renderPages()
+		usePlayerStore.getState().setPlayerOpen(true)
+		await waitFor(() => expect(topOf(0)).toBeCloseTo(0, 0))
+
+		context!.scrollViewRef.current!.scrollTo({ y: context!.pageHeight, animated: false })
+		await waitFor(() => expect(topOf(1)).toBeCloseTo(0, 0))
+
+		const content = pages[1]!.parent!.getFrameInWindow()
+		const queue = pages[1]!.getFrameInWindow()
+		expect(queue.y).toBeGreaterThanOrEqual(content.y - 1)
+		expect(queue.y + queue.height).toBeLessThanOrEqual(content.y + content.height + 1)
+	})
 })
 
 describe('Player heading', () => {

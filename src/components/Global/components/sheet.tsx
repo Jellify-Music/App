@@ -228,7 +228,9 @@ function SheetPagingScrollView({
 
 	return (
 		<View layout={{ flex: 1, overflow: 'hidden' }} gestureRecognizers={pan.recognizers}>
-			<View ref={bindContent} layout={{ flexShrink: 0 }}>
+			<View
+				ref={bindContent}
+				layout={{ flexShrink: 0, height: frameSize > 0 ? pages * frameSize : undefined }}>
 				{children}
 			</View>
 		</View>

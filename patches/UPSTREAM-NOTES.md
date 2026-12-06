@@ -152,6 +152,10 @@ Tracking issue: #342 (`upstream:nitro-ui`).
 
 Not patched, worked around in `src/components/Global/components/Lists/list-sticky-header.tsx`. List cells are laid out with an undefined height. Under the default layout engine, a `flex: 1` child of such a cell gets height 0, where React Native's Yoga sizes it to its content. Upstream's `ListStickyHeader` is `flex={1}`, so the section headers took no space and did not show. NitroUI views also draw only a uniform `borderWidth`, so `borderBottomWidth` draws nothing. The header has no `flex-1`, and it draws its 2 pt underline as a child view. Tracking issue: #343 (`upstream:nitro-ui`).
 
+## NitroUI layout: `flexShrink: 0` child clamped to its parent (no patch)
+
+Not patched, worked around in `src/components/Global/components/sheet.tsx`. Under the default layout engine, a `flexShrink: 0` child of a column parent with a definite height gets the parent's height, where Yoga keeps its content size. Its overflowing children still draw, but UIKit and Android hit testing check the clamped bounds, so they get no touches. The player pager translates a `flexShrink: 0` content view by one page, so page 2 (the queue) was dead to taps and its drags fell through to the pager pan (#404). The content view gets an explicit height of `pages * frameSize`. Tracking issue: #411 (`upstream:nitro-ui`).
+
 ## nitro-ui-runtime@0.3.0
 
 Patch file: `nitro-ui-runtime@0.3.0.patch`
