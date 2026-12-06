@@ -50,7 +50,7 @@ export default function QualityBadge({
 				fontWeight='6'
 				color='background'
 				textAlign='center'
-				className='tabular-nums'
+				fontVariant={['tabular-nums']}
 				{...sizableTextMetrics('2')}>
 				{`${Math.floor(bitrate / 1000)}kbps ${formatContainerName(bitrate, container)}`}
 			</JText>

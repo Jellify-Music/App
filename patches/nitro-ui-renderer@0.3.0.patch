@@ -6271,3 +6271,217 @@ index dddd9ca..f5cdfec 100644
    }
  
    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
+diff --git a/Sources/NitroUIRenderer/Components/HybridLabel.swift b/Sources/NitroUIRenderer/Components/HybridLabel.swift
+--- a/Sources/NitroUIRenderer/Components/HybridLabel.swift
++++ b/Sources/NitroUIRenderer/Components/HybridLabel.swift
+@@ -1,5 +1,6 @@
+ internal import NitroModules
+ internal import UIKit
++internal import CoreText
+ internal import NitroLayout
+ 
+ final class HybridLabel: HybridLabelSpec {
+@@ -75,6 +76,7 @@
+       needsTextUpdate = true
+     }
+   }
++  var tabularNumbers: Bool = false { didSet { needsTextUpdate = true } }
+   var numberOfLines: Double = 0 { didSet { needsTextUpdate = true } }
+   var ellipsizeMode: EllipsizeMode = .tail { didSet { needsTextUpdate = true } }
+ 
+@@ -95,13 +97,22 @@
+       }
+     }
+ 
+-    let resolvedFont: UIFont
++    var resolvedFont: UIFont
+     if let font {
+       resolvedFont = try AssetFonts.load(name: font, size: fontSize)
+     } else {
+       let weight = fontWeight.toUIFontWeight()
+       resolvedFont = UIFont.systemFont(ofSize: fontSize, weight: weight)
+     }
++    if tabularNumbers {
++      let descriptor = resolvedFont.fontDescriptor.addingAttributes([
++        .featureSettings: [[
++          UIFontDescriptor.FeatureKey.type: kNumberSpacingType,
++          UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector,
++        ]],
++      ])
++      resolvedFont = UIFont(descriptor: descriptor, size: fontSize)
++    }
+     let textColor = UIColor(rgba: rgba)
+     let paragraph = NSMutableParagraphStyle()
+     paragraph.alignment = view.resolvedParagraphAlignment
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
+@@ -75,6 +75,13 @@
+     get() = label.paragraphAlignment
+     set(value) { label.paragraphAlignment = value }
+ 
++  override var tabularNumbers: Boolean = false
++    set(value) {
++      field = value
++      label.fontFeatureSettings = if (value) "tnum" else null
++      nativeState.layoutNode.markDirty()
++    }
++
+   override var numberOfLines: Double = 0.0
+     set(value) {
+       require(value.isFinite() && value >= 0 && value <= Int.MAX_VALUE && value % 1 == 0.0) {
+diff --git a/nitrogen/generated/android/c++/JHybridLabelSpec.cpp b/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
+--- a/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
+@@ -37,6 +37,7 @@
+       clazz.registerHybridProperty("font", &JHybridLabelSpec::getFont, &JHybridLabelSpec::setFont);
+       clazz.registerHybridProperty("lineHeight", &JHybridLabelSpec::getLineHeight, &JHybridLabelSpec::setLineHeight);
+       clazz.registerHybridProperty("textAlign", &JHybridLabelSpec::getTextAlign, &JHybridLabelSpec::setTextAlign);
++      clazz.registerHybridProperty("tabularNumbers", &JHybridLabelSpec::getTabularNumbers, &JHybridLabelSpec::setTabularNumbers);
+       clazz.registerHybridProperty("numberOfLines", &JHybridLabelSpec::getNumberOfLines, &JHybridLabelSpec::setNumberOfLines);
+       clazz.registerHybridProperty("ellipsizeMode", &JHybridLabelSpec::getEllipsizeMode, &JHybridLabelSpec::setEllipsizeMode);
+       clazz.registerHybridConstructor(&JHybridLabelSpec::constructor);
+@@ -141,6 +142,15 @@
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JTextAlignment>> /* textAlign */)>("setTextAlign");
+     __method(_javaPart, CxxPart::getClass(), textAlign);
+   }
++  jboolean JHybridLabelSpec::getTabularNumbers() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getTabularNumbers");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridLabelSpec::setTabularNumbers(jboolean tabularNumbers) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* tabularNumbers */)>("setTabularNumbers");
++    __method(_javaPart, CxxPart::getClass(), tabularNumbers);
++  }
+   jdouble JHybridLabelSpec::getNumberOfLines() {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getNumberOfLines");
+     auto __result = __method(_javaPart, CxxPart::getClass());
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp
+--- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp
+@@ -86,6 +86,8 @@
+     void setLineHeight(const jni::local_ref<JOptional<jni::JDouble>>& lineHeight);
+     jni::local_ref<JOptional<JTextAlignment>> getTextAlign();
+     void setTextAlign(const jni::local_ref<JOptional<JTextAlignment>>& textAlign);
++    jboolean getTabularNumbers();
++    void setTabularNumbers(jboolean tabularNumbers);
+     jdouble getNumberOfLines();
+     void setNumberOfLines(jdouble numberOfLines);
+     jni::local_ref<JEllipsizeMode> getEllipsizeMode();
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
+@@ -73,6 +73,12 @@
+   @get:Keep
+   @set:DoNotStrip
+   @set:Keep
++  abstract var tabularNumbers: Boolean
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
+   abstract var numberOfLines: Double
+ 
+   @get:DoNotStrip
+diff --git a/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
+--- a/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
+@@ -74,6 +74,14 @@
+     return _swiftPart.setTextAlign(textAlign);
+   }
+ 
++  bool HybridLabelSpecSwift::getTabularNumbers() {
++    return _swiftPart.getTabularNumbers();
++  }
++
++  void HybridLabelSpecSwift::setTabularNumbers(bool tabularNumbers) {
++    return _swiftPart.setTabularNumbers(tabularNumbers);
++  }
++
+   double HybridLabelSpecSwift::getNumberOfLines() {
+     return _swiftPart.getNumberOfLines();
+   }
+@@ -111,6 +119,7 @@
+       clazz.registerHybridProperty("font", &HybridLabelSpecSwift::getFont, &HybridLabelSpecSwift::setFont);
+       clazz.registerHybridProperty("lineHeight", &HybridLabelSpecSwift::getLineHeight, &HybridLabelSpecSwift::setLineHeight);
+       clazz.registerHybridProperty("textAlign", &HybridLabelSpecSwift::getTextAlign, &HybridLabelSpecSwift::setTextAlign);
++      clazz.registerHybridProperty("tabularNumbers", &HybridLabelSpecSwift::getTabularNumbers, &HybridLabelSpecSwift::setTabularNumbers);
+       clazz.registerHybridProperty("numberOfLines", &HybridLabelSpecSwift::getNumberOfLines, &HybridLabelSpecSwift::setNumberOfLines);
+       clazz.registerHybridProperty("ellipsizeMode", &HybridLabelSpecSwift::getEllipsizeMode, &HybridLabelSpecSwift::setEllipsizeMode);
+       clazz.registerHybridConstructor(&HybridLabelSpecSwift::constructor);
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp
+--- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp
+@@ -70,6 +70,8 @@
+     void setLineHeight(const swift::Optional<double>& lineHeight);
+     swift::Optional<::NitroUIRenderer::TextAlignment> getTextAlign();
+     void setTextAlign(const swift::Optional<::NitroUIRenderer::TextAlignment>& textAlign);
++    bool getTabularNumbers();
++    void setTabularNumbers(bool tabularNumbers);
+     double getNumberOfLines();
+     void setNumberOfLines(double numberOfLines);
+     ::NitroUIRenderer::EllipsizeMode getEllipsizeMode();
+diff --git a/nitrogen/generated/apple/swift/HybridLabelSpec.swift b/nitrogen/generated/apple/swift/HybridLabelSpec.swift
+--- a/nitrogen/generated/apple/swift/HybridLabelSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridLabelSpec.swift
+@@ -20,6 +20,7 @@
+   var font: String? { get set }
+   var lineHeight: Double? { get set }
+   var textAlign: TextAlignment? { get set }
++  var tabularNumbers: Bool { get set }
+   var numberOfLines: Double { get set }
+   var ellipsizeMode: EllipsizeMode { get set }
+ 
+diff --git a/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
+--- a/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
+@@ -196,6 +196,15 @@
+     __implementation.textAlign = textAlign
+   }
+ 
++  public final func getTabularNumbers() -> Bool {
++    let value = __implementation.tabularNumbers
++    return value
++  }
++
++  public final func setTabularNumbers(tabularNumbers: Bool) -> Void {
++    __implementation.tabularNumbers = tabularNumbers
++  }
++
+   public final func getNumberOfLines() -> Double {
+     let value = __implementation.numberOfLines
+     return value
+diff --git a/src/components/Text.tsx b/src/components/Text.tsx
+--- a/src/components/Text.tsx
++++ b/src/components/Text.tsx
+@@ -16,6 +16,8 @@
+     children?: string | string[];
+     /** Font face imported from a .ttf or .otf file. Omit to use the system font. */
+     font?: FontAsset;
++    /** Equal-width digits when it contains `"tabular-nums"`. */
++    fontVariant?: "tabular-nums"[];
+   };
+ 
+ export const Text = registerView(
+@@ -33,6 +35,7 @@
+       }
+       view.text = text;
+     },
++    fontVariant(view, value) { view.tabularNumbers = value?.includes("tabular-nums") ?? false; },
+     color(view, value) { view.color = value === undefined ? 0x000000ff : processColor(value); },
+     fontSize(view, value) { view.fontSize = value ?? 17; },
+     fontWeight(view, value) { view.fontWeight = value ?? "regular"; },
+diff --git a/src/specs/Label.nitro.ts b/src/specs/Label.nitro.ts
+--- a/src/specs/Label.nitro.ts
++++ b/src/specs/Label.nitro.ts
+@@ -40,6 +40,8 @@
+   lineHeight?: number
+   /** Paragraph alignment inside the label. Undefined preserves native text alignment. */
+   textAlign?: TextAlignment
++  /** Renders digits with equal advance widths (OpenType `tnum`). Defaults to false. */
++  tabularNumbers: boolean
+   /** Maximum number of lines. Zero allows unlimited lines. Defaults to zero. */
+   numberOfLines: number
+   /** Truncation at the line limit. Defaults to tail. */

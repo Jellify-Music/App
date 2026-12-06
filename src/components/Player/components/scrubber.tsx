@@ -93,7 +93,7 @@ export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.
 						fontSize='2'
 						fontWeight='6'
 						textAlign='start'
-						className='tabular-nums'
+						fontVariant={['tabular-nums']}
 						{...sizableTextMetrics('2')}>
 						{positionRunTimeText}
 					</JText>

@@ -188,9 +188,26 @@ Remove: once NitroUI applies `setText` immediately during composition.
 
 Tracking issue: #341 (`upstream:nitro-ui`).
 
+## nitro-ui-renderer@0.3.0 (tabular numbers)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Gap: `Text` has no `fontVariant`, and Uniwind's `tabular-nums` class resolves to no style on NitroUI, so digits stay proportional and the player time labels and quality badge render narrower than upstream (#398).
+
+Fix (spec changed, nitrogen regenerated): `Label.tabularNumbers`, set by the `Text` prop `fontVariant={['tabular-nums']}` (the React Native prop upstream uses).
+
+- iOS: `UIFontDescriptor` feature settings `kNumberSpacingType` / `kMonospacedNumbersSelector`, which CoreText maps to OpenType `tnum` for Figtree.
+- Android: `TextView.fontFeatureSettings = "tnum"`.
+
+Remove: once NitroUI `Text` supports `fontVariant`.
+
+Tracking issue: #399 (`upstream:nitro-ui`).
+
 ## nitro-ui-bundler: import.meta.env (patch)
 
 - Package: `nitro-ui-bundler` 0.3.0, same patch file `nitro-ui-bundler@0.3.0.patch`.
 - Bug: the bundler resolves ESM entries, so zustand's `middleware.mjs` (devtools) reaches the bundle with `import.meta.env`, which Hermes rejects with "'import.meta' is currently unsupported" and the debug (dev server) bundle fails to load. Metro avoids it upstream by resolving zustand's CJS build.
 - Fix: the bundler's `define` replaces `import.meta.env` with `{ MODE, DEV, PROD }` for the mode being built, in both the dev server (`dev.ts`) and `buildOptions.ts`.
 - Remove: once NitroUI defines `import.meta.env` itself.
+
+Tracking issue: #417 (`upstream:nitro-ui`).

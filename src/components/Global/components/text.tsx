@@ -17,6 +17,7 @@ export interface JTextProps {
 	numberOfLines?: number
 	lineHeight?: number
 	className?: string
+	fontVariant?: TextProps['fontVariant']
 	layout?: TextProps['layout']
 	style?: TextProps['style']
 	testID?: string

@@ -18,7 +18,7 @@ export function RunTimeSeconds({
 			fontWeight='6'
 			color={color}
 			textAlign={alignment === 'left' ? 'start' : alignment === 'right' ? 'end' : 'center'}
-			className='tabular-nums'
+			fontVariant={['tabular-nums']}
 			{...sizableTextMetrics('2')}>
 			{calculateRunTimeFromSeconds(children)}
 		</JText>
@@ -41,6 +41,7 @@ export function RunTimeTicks({
 			color='borderColor'
 			fontSize='2'
 			textAlign={textAlign}
+			fontVariant={['tabular-nums']}
 			{...sizableTextMetrics('2', layout)}>
 			{calculateRunTimeFromTicks(children)}
 		</JText>
