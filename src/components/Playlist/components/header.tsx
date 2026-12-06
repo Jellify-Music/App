@@ -8,6 +8,7 @@ import Icon from '../../Global/components/icon'
 import ItemImage from '../../Global/components/image'
 import JText from '../../Global/components/text'
 import Button from '../../Global/utils/button'
+import Input from '../../Global/utils/Input'
 import { RunTimeTicks } from '../../Global/utils/time-codes'
 import { fadeInDown } from '../../Global/utils/Animated'
 import { loadNewQueue } from '../../../player/queuing'
@@ -21,7 +22,7 @@ const enterFadeInDown = (view: ViewSpec | null) => {
 export default function PlaylistTracklistHeader(): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const { playlist, playlistTracks, editing, newName } = usePlaylistContext()
+	const { playlist, playlistTracks, editing, newName, setNewName } = usePlaylistContext()
 
 	return (
 		<View
@@ -39,8 +40,20 @@ export default function PlaylistTracklistHeader(): React.JSX.Element {
 				<ItemImage item={playlist} width='15' height='15' elevate />
 			</View>
 
-			{/* TODO(#43): the playlist name Input while editing */}
-			{!editing && (
+			{editing ? (
+				<View ref={enterFadeInDown}>
+					{/* Upstream centres the name; NitroUI TextInput has no textAlign (#456) */}
+					<Input
+						value={newName}
+						onChangeText={setNewName}
+						placeholder={t('playlist.namePlaceholder')}
+						fontSize='8'
+						fontWeight='6'
+						clearButtonMode='while-editing'
+						marginHorizontal='4'
+					/>
+				</View>
+			) : (
 				<View ref={enterFadeInDown}>
 					<View layout={{ alignItems: 'center', gap: spaceTokens['2'] }}>
 						<JText

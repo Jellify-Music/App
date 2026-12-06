@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { getFigtreeFont } from '../../../../configs/styling/fonts'
 import { usePressable } from '../../../../theme/pressable'
 import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../../../theme/tokens'
+import { getFontSize } from '../../../../theme/helpers'
 import { useTheme } from '../../../../theme/ThemeProvider'
 import Icon from '../../components/icon'
 import JText from '../../components/text'
@@ -31,6 +32,9 @@ export default function Input(props: InputProps): React.JSX.Element {
 		testID,
 		title,
 		flex,
+		fontSize,
+		fontWeight,
+		marginHorizontal,
 		style,
 		autoFocus,
 		ref,
@@ -72,10 +76,16 @@ export default function Input(props: InputProps): React.JSX.Element {
 	 */
 	const clearButtonTestID = testID ? `${testID}-clear` : 'input-clear-button'
 
+	const inputFontSize = getFontSize(fontSize ?? '3')
+
 	const clear = usePressable({ onPress: () => onChangeText?.('') })
 
 	return (
-		<View layout={{ flex }}>
+		<View
+			layout={{
+				flex,
+				marginHorizontal: marginHorizontal ? spaceTokens[marginHorizontal] : undefined,
+			}}>
 			{title && (
 				<JText
 					fontSize='4'
@@ -106,13 +116,15 @@ export default function Input(props: InputProps): React.JSX.Element {
 					testID={testID}
 					clearButtonMode={resolvedClearButtonMode}
 					color={style?.color ?? theme.color}
-					fontSize={16}
-					font={getFigtreeFont('4')}
+					fontSize={inputFontSize}
+					font={getFigtreeFont(fontWeight ?? '4')}
 					layout={{
 						flexGrow: 1,
 						// iOS UITextField content is 21.7 pt for 16 pt Figtree where RN's is 19.2 (#281)
 						height:
-							Platform.OS === 'ios' ? 2 + spaceTokens['2'] * 2 + 16 * 1.2 : undefined,
+							Platform.OS === 'ios'
+								? 2 + spaceTokens['2'] * 2 + inputFontSize * 1.2
+								: undefined,
 						borderWidth: 1,
 						paddingHorizontal: spaceTokens['4'],
 						paddingVertical: spaceTokens['2'],

@@ -1,3 +1,4 @@
+import { StackActions } from '@react-navigation/core'
 import { useNavigation } from 'nitro-ui-navigation'
 import { View, type ViewSpec } from 'nitro-ui-renderer'
 import { useLayoutEffect } from 'react'
@@ -15,6 +16,7 @@ import { ITEM_ROW_HEIGHT } from '../../configs/styling/dimensions'
 import { ItemKeyExtractor } from '../../utils/parsing/key-extractor'
 import { fadeIn } from '../Global/utils/Animated'
 import { spaceTokens } from '../../theme/tokens'
+import navigationRef from '../../screens/navigation'
 import type { PlaylistProps } from '../../screens/types'
 
 const enterFadeIn = (view: ViewSpec | null) => {
@@ -24,9 +26,37 @@ const enterFadeIn = (view: ViewSpec | null) => {
 /**
  * The header-right controls of the Playlist screen: download or remove downloads, and edit.
  */
+function PlaylistEditActions(): React.JSX.Element {
+	const { playlist, onCancelEditing } = usePlaylistContext()
+
+	const onDelete = () =>
+		navigationRef.dispatch(
+			StackActions.push('DeletePlaylist', {
+				playlist,
+				onDelete: navigationRef.goBack,
+			}),
+		)
+
+	return (
+		<View ref={enterFadeIn} layout={{ flexDirection: 'row', gap: spaceTokens['2'] }}>
+			<Icon color='warning' name='delete-sweep-outline' onPress={onDelete} />
+			<Icon color='neutral' name='close-circle-outline' onPress={onCancelEditing} />
+		</View>
+	)
+}
+
 export function PlaylistHeaderRight(): React.JSX.Element {
-	const { playlistTracks, playlistTrackIds, editing, canEdit, isUpdatingPlaylist } =
-		usePlaylistContext()
+	const {
+		playlist,
+		playlistTracks,
+		playlistTrackIds,
+		editing,
+		setEditing,
+		canEdit,
+		newName,
+		updatePlaylist,
+		isUpdatingPlaylist,
+	} = usePlaylistContext()
 
 	const isDownloaded = useAreAllDownloaded(playlistTrackIds.current)
 
@@ -34,8 +64,10 @@ export function PlaylistHeaderRight(): React.JSX.Element {
 	const handleDeleteDownload = () => {}
 	const handleDownload = () => {}
 
-	// TODO(#43): the editing actions (delete playlist, cancel) and saving with the floppy icon
-	const handleEdit = () => {}
+	const handleEdit = () =>
+		!editing
+			? setEditing(true)
+			: updatePlaylist({ playlist, tracks: playlistTracks ?? [], newName })
 
 	const downloadActions = (
 		<View layout={{ flexDirection: 'row', gap: spaceTokens['2'] }}>
@@ -61,9 +93,17 @@ export function PlaylistHeaderRight(): React.JSX.Element {
 			{playlistTracks && !editing && downloadActions}
 			{canEdit && (
 				<View layout={{ flexDirection: 'row', gap: spaceTokens['2'] }}>
-					{isUpdatingPlaylist ? <Spinner color='primary' /> : null}
+					{editing ? (
+						<PlaylistEditActions />
+					) : isUpdatingPlaylist ? (
+						<Spinner color='primary' />
+					) : null}
 					<View ref={enterFadeIn}>
-						<Icon name='pencil' color='color' onPress={handleEdit} />
+						<Icon
+							name={editing ? 'floppy' : 'pencil'}
+							color={editing ? 'success' : 'color'}
+							onPress={handleEdit}
+						/>
 					</View>
 				</View>
 			)}
@@ -73,7 +113,7 @@ export function PlaylistHeaderRight(): React.JSX.Element {
 
 export default function Playlist(): React.JSX.Element {
 	const playlistContext = usePlaylistContext()
-	const { playlistTracks, onReorder, refetch, isPending } = playlistContext
+	const { playlistTracks, onReorder, refetch, isPending, editing } = playlistContext
 
 	const navigation = useNavigation<PlaylistProps>()
 
@@ -96,15 +136,23 @@ export default function Playlist(): React.JSX.Element {
 	}
 
 	return (
-		<ReorderableList<BaseItemDto>
-			ListHeaderComponent={<PlaylistTracklistHeader />}
-			data={playlistTracks}
-			itemDraxViewProps={itemDraxViewProps}
-			keyExtractor={ItemKeyExtractor}
-			renderItem={renderItem}
-			onReorder={onReorder}
-			itemHeight={ITEM_ROW_HEIGHT}
-			refreshControl={{ refreshing: isPending, onRefresh }}
-		/>
+		<View layout={{ flex: 1 }}>
+			{/* Above the list while editing: changing a header row's height in place mis-sizes iOS cells (#455) */}
+			{editing && (
+				<View layout={{ flexShrink: 0 }}>
+					<PlaylistTracklistHeader />
+				</View>
+			)}
+			<ReorderableList<BaseItemDto>
+				ListHeaderComponent={editing ? undefined : <PlaylistTracklistHeader />}
+				data={playlistTracks}
+				itemDraxViewProps={itemDraxViewProps}
+				keyExtractor={ItemKeyExtractor}
+				renderItem={renderItem}
+				onReorder={onReorder}
+				itemHeight={ITEM_ROW_HEIGHT}
+				refreshControl={{ refreshing: isPending, onRefresh }}
+			/>
+		</View>
 	)
 }
