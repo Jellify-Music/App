@@ -257,3 +257,13 @@ Fix: the `title` setter also sets `navigationItem.backButtonTitle`, so UIKit sho
 Remove: once NitroUI sets `backButtonTitle` itself.
 
 Tracking issue: #427 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 (Android live dark-mode switch, #359)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: `HybridAppearance` on Android only notifies colour scheme listeners from `onActivityAttached`, assuming a dark-mode switch recreates the Activity. Apps that declare `uiMode` in `android:configChanges` (this one does, so the Activity and its state survive) never recreate it, so `useColorScheme` keeps the launch-time value until a restart.
+
+Fix: `HybridAppearance` registers a `ComponentCallbacks` on the application context and notifies listeners from `onConfigurationChanged` when the night-mode bit changes.
+
+Remove: once NitroUI notifies colour scheme listeners on configuration changes itself.

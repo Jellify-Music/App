@@ -6589,3 +6589,56 @@ index 86ebf71..7616727 100644
    setGestureRecognizers(gestureRecognizers?: GestureRecognizer[]): void
    isUserInteractionEnabled: boolean
  
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
+@@ -1,5 +1,6 @@
+ package com.margelo.nitro.renderer
+ 
++import android.content.ComponentCallbacks
+ import android.content.Context
+ import android.content.res.Configuration
+ import androidx.appcompat.app.AppCompatDelegate
+@@ -11,8 +12,16 @@
+   private val listeners = mutableSetOf<Callback<(ColorSchemeName) -> Unit>>()
+   private var lastColorScheme = colorScheme(AndroidHost.context)
+ 
++  private val configurationCallbacks =
++    object : ComponentCallbacks {
++      override fun onConfigurationChanged(newConfig: Configuration) = notifyIfChanged(colorScheme(newConfig))
++
++      override fun onLowMemory() = Unit
++    }
++
+   init {
+     AndroidHost.register(this)
++    AndroidHost.context.applicationContext.registerComponentCallbacks(configurationCallbacks)
+   }
+ 
+-  override fun getColorScheme() = colorScheme(AndroidHost.context)
++  override fun getColorScheme() = lastColorScheme
+@@ -38,9 +47,9 @@
+     AppCompatDelegate.setDefaultNightMode(mode)
+   }
+ 
+-  // Switching dark mode recreates the Activity, so the new Activity carries the new scheme.
+-  override fun onActivityAttached(activity: FragmentActivity) {
+-    val colorScheme = colorScheme(activity)
++  override fun onActivityAttached(activity: FragmentActivity) = notifyIfChanged(colorScheme(activity))
++
++  private fun notifyIfChanged(colorScheme: ColorSchemeName) {
+     if (colorScheme == lastColorScheme) return
+     lastColorScheme = colorScheme
+     val current = listeners.toList()
+@@ -54,7 +63,9 @@
+   }
+ }
+ 
+-private fun colorScheme(context: Context): ColorSchemeName {
+-  val nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
++private fun colorScheme(context: Context): ColorSchemeName = colorScheme(context.resources.configuration)
++
++private fun colorScheme(configuration: Configuration): ColorSchemeName {
++  val nightMode = configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+   return if (nightMode == Configuration.UI_MODE_NIGHT_YES) ColorSchemeName.DARK else ColorSchemeName.LIGHT
+ }

@@ -20,6 +20,12 @@ export const StatusBar = {
 	setBarStyle(style: StatusBarStyle): void {
 		native.setStyle(names[style])
 	},
+	setModalOpen(open: boolean): void {
+		native.setModalOpen(open)
+	},
+	getModalCount(): number {
+		return native.getModalCount()
+	},
 	getBarStyle(): StatusBarStyle {
 		return styles[native.getStyle()]
 	},

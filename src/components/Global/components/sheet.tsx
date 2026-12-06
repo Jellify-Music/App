@@ -9,6 +9,8 @@ import React, {
 	useState,
 	type Ref,
 } from 'react'
+import { Platform } from 'nitro-ui-core'
+import { StatusBar } from 'app-statusbar'
 import {
 	ScrollView as NitroScrollView,
 	View,
@@ -247,6 +249,7 @@ function SheetRoot({
 	onOpenChange,
 	snapPointsMode = 'percent',
 	snapPoints,
+	modal = false,
 	dismissOnOverlayPress = true,
 	dismissOnSnapToBottom = false,
 	children,
@@ -288,6 +291,13 @@ function SheetRoot({
 		measure()
 		return () => clearTimeout(timer)
 	}, [visible, open])
+
+	const lightensStatusBar = Platform.OS === 'android' && modal && visible
+	useEffect(() => {
+		if (!lightensStatusBar) return
+		StatusBar.setModalOpen(true)
+		return () => StatusBar.setModalOpen(false)
+	}, [lightensStatusBar])
 
 	const frameSize = open ? size.sheet : stableSheet.current
 	const positions = useMemo(

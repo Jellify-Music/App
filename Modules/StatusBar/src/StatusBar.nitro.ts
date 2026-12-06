@@ -10,4 +10,6 @@ export declare class StatusBar extends HybridObject {
 	public constructor()
 	setStyle(style: StatusBarStyleName): void
 	getStyle(): StatusBarStyleName
+	setModalOpen(open: boolean): void
+	getModalCount(): number
 }

@@ -5,6 +5,8 @@ nonisolated(unsafe) private var currentStyle: UIStatusBarStyle = .default
 nonisolated(unsafe) private var patchedClasses: Set<ObjectIdentifier> = []
 
 final class HybridStatusBar: HybridStatusBarSpec {
+  private var modalCount = 0
+
   func setStyle(style: StatusBarStyleName) throws {
     if #available(iOS 27, *) { return }
     currentStyle =
@@ -15,6 +17,12 @@ final class HybridStatusBar: HybridStatusBarSpec {
       }
     onMain { Self.apply() }
   }
+
+  func setModalOpen(open: Bool) throws {
+    modalCount = open ? modalCount + 1 : max(modalCount - 1, 0)
+  }
+
+  func getModalCount() throws -> Double { Double(modalCount) }
 
   func getStyle() throws -> StatusBarStyleName {
     let native = onMain { Self.rootViewController()?.preferredStatusBarStyle ?? currentStyle }
