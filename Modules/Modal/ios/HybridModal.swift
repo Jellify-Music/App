@@ -29,6 +29,7 @@ final class HybridModal: HybridModalSpec {
 
   private let controller = ModalContentController()
   private var state = PresentationState.hidden
+  private var owesDismiss = false
 
   override init() throws {
     try super.init()
@@ -39,8 +40,17 @@ final class HybridModal: HybridModalSpec {
 
   deinit {
     guard state == .shown || state == .presenting else { return }
-    let controller = controller
-    DispatchQueue.main.async { controller.dismiss(animated: false) }
+    Self.dismissWhenSettled(controller)
+  }
+
+  private static func dismissWhenSettled(_ controller: UIViewController) {
+    DispatchQueue.main.async {
+      if controller.isBeingPresented || controller.isBeingDismissed {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { dismissWhenSettled(controller) }
+        return
+      }
+      controller.dismiss(animated: false)
+    }
   }
 
   var visible = false
@@ -59,7 +69,7 @@ final class HybridModal: HybridModalSpec {
   func afterUpdate() throws {
     controller.modalPresentationStyle = transparent ? .overFullScreen : .fullScreen
     controller.modalTransitionStyle = animationType == .fade ? .crossDissolve : .coverVertical
-    controller.view.backgroundColor = transparent ? .clear : .systemBackground
+    controller.view.backgroundColor = transparent ? .clear : .white
     sync()
   }
 
@@ -82,15 +92,23 @@ final class HybridModal: HybridModalSpec {
   }
 
   private func sync() {
+    if visible { owesDismiss = true }
     switch (visible, state) {
     case (true, .hidden): present()
     case (false, .shown): dismiss()
+    case (false, .hidden) where owesDismiss:
+      owesDismiss = false
+      DispatchQueue.main.async { [weak self] in self?.emitDismiss() }
     default: break
     }
   }
 
   private func present() {
     guard let host = Self.topViewController() else { return }
+    if host.isBeingDismissed || host.isBeingPresented {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in self?.sync() }
+      return
+    }
     state = .presenting
     emitWindowSize(Self.windowSize())
     host.present(controller, animated: animationType == .fade) { [weak self] in
@@ -103,7 +121,6 @@ final class HybridModal: HybridModalSpec {
     state = .dismissing
     controller.dismiss(animated: animationType == .fade) { [weak self] in
       self?.state = .hidden
-      self?.emitDismiss()
       self?.sync()
     }
   }
@@ -142,7 +159,7 @@ final class HybridModal: HybridModalSpec {
 
   private static func topViewController() -> UIViewController? {
     var top = keyWindow()?.rootViewController
-    while let presented = top?.presentedViewController, !presented.isBeingDismissed {
+    while let presented = top?.presentedViewController {
       top = presented
     }
     return top

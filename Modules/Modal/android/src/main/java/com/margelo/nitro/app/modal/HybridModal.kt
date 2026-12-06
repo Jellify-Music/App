@@ -1,5 +1,6 @@
 package com.margelo.nitro.app.modal
 
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
@@ -15,8 +16,10 @@ import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.fragment.app.FragmentActivity
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.callAndForget
+import com.margelo.nitro.renderer.ActivityAttachment
 import com.margelo.nitro.renderer.AndroidHost
 import com.margelo.nitro.renderer.HybridViewSpec
 import com.margelo.nitro.renderer.Frame
@@ -39,9 +42,10 @@ private constructor(
   override val nativeState: ViewState,
   private val contentState: ViewState,
   private val content: ModalContentView,
-) : HybridModalSpec(), NativeView, ViewOperations by nativeState {
+) : HybridModalSpec(), NativeView, ViewOperations by nativeState, ActivityAttachment {
   private var dialog: ComponentDialog? = null
   private var dismissing = false
+  private var dimAnimator: ValueAnimator? = null
 
   override var visible = false
   override var transparent = false
@@ -58,10 +62,17 @@ private constructor(
   init {
     nativeState.bind(this)
     contentState.bind(this)
+    AndroidHost.register(this)
     content.onSizeChange = { width, height ->
       val density = contentState.density
       emitWindowSize(ModalWindowSize(width / density.toDouble(), height / density.toDouble()))
     }
+  }
+
+  override fun onActivityAttached(activity: FragmentActivity) = Unit
+
+  override fun onActivityDetached() {
+    dialog?.let { release(it) }
   }
 
   override fun afterUpdate() {
@@ -129,39 +140,50 @@ private constructor(
           WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
     }
-    applyWindowOptions(next)
-    val activityBars = WindowInsetsControllerCompat(activity.window, activity.window.decorView)
-    WindowInsetsControllerCompat(window, window.decorView).apply {
-      isAppearanceLightStatusBars = activityBars.isAppearanceLightStatusBars
-      isAppearanceLightNavigationBars = activityBars.isAppearanceLightNavigationBars
-    }
     val fade = animationType == ModalAnimationType.FADE
+    applyWindowOptions(next, if (fade) 0f else DIM_AMOUNT)
     content.animate().cancel()
     content.alpha = if (fade) 0f else 1f
     next.show()
-    if (fade) fadeTo(1f)
+    applySystemAppearance(window, activity)
+    if (fade) {
+      fadeTo(1f)
+      fadeDim(next, 0f, DIM_AMOUNT)
+    }
   }
 
   private fun applyNavigationBar(window: Window, activity: Activity) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-      window.navigationBarColor = Color.TRANSPARENT
-      return
-    }
     val dark =
       (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
         Configuration.UI_MODE_NIGHT_YES
     val lightBars = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !dark
-    window.navigationBarColor = if (lightBars) LIGHT_NAVIGATION_BAR else DARK_NAVIGATION_BAR
+    window.navigationBarColor =
+      when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> Color.TRANSPARENT
+        lightBars -> LIGHT_NAVIGATION_BAR
+        else -> DARK_NAVIGATION_BAR
+      }
     WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightNavigationBars =
       lightBars
   }
 
-  private fun applyWindowOptions(target: ComponentDialog) {
+  @Suppress("DEPRECATION")
+  private fun applySystemAppearance(window: Window, activity: Activity) {
+    if (Build.VERSION.SDK_INT > Build.VERSION_CODES.R) {
+      val activityBars = WindowInsetsControllerCompat(activity.window, activity.window.decorView)
+      WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars =
+        activityBars.isAppearanceLightStatusBars
+    } else {
+      window.decorView.systemUiVisibility = activity.window.decorView.systemUiVisibility
+    }
+  }
+
+  private fun applyWindowOptions(target: ComponentDialog, dim: Float = DIM_AMOUNT) {
     val window = checkNotNull(target.window)
     if (transparent) {
       window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
     } else {
-      window.setDimAmount(0.5f)
+      if (dimAnimator?.isRunning != true) window.setDimAmount(dim)
       window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
     }
   }
@@ -175,6 +197,7 @@ private constructor(
       return
     }
     dismissing = true
+    fadeDim(current, DIM_AMOUNT, 0f)
     fadeTo(0f) {
       if (dialog === current) {
         release(current)
@@ -191,7 +214,24 @@ private constructor(
     animation.start()
   }
 
+  private fun fadeDim(target: ComponentDialog, from: Float, to: Float) {
+    if (transparent) return
+    val window = target.window ?: return
+    dimAnimator?.cancel()
+    window.setDimAmount(from)
+    val duration = content.resources.getInteger(android.R.integer.config_shortAnimTime).toLong()
+    dimAnimator =
+      ValueAnimator.ofFloat(from, to).apply {
+        this.duration = duration
+        interpolator = AccelerateInterpolator()
+        addUpdateListener { window.setDimAmount(it.animatedValue as Float) }
+        start()
+      }
+  }
+
   private fun release(target: ComponentDialog) {
+    dimAnimator?.cancel()
+    dimAnimator = null
     content.animate().cancel()
     dialog = null
     dismissing = false
@@ -203,6 +243,7 @@ private constructor(
   companion object : HybridModalSpec.Companion {
     private val LIGHT_NAVIGATION_BAR = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
     private val DARK_NAVIGATION_BAR = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+    private const val DIM_AMOUNT = 0.5f
     private const val MATCH_PARENT = ViewGroup.LayoutParams.MATCH_PARENT
 
     override fun constructor(): HybridModal {
