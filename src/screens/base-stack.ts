@@ -5,9 +5,9 @@ import AlbumScreen from './Album'
 import i18n from '../i18n'
 import TracksScreen from './Tracks'
 import { PlaylistScreen } from './Playlist'
+import InstantMixScreen from './InstantMix'
 
 const ArtistScreen = placeholderScreen('Artist')
-const InstantMixScreen = placeholderScreen('InstantMix')
 
 export const BaseStackScreens = {
 	Artist: {

@@ -7,7 +7,7 @@ import { getBlurhashFromDto } from '../../../utils/parsing/blurhash'
 import { getItemImageUrl, type ImageUrlOptions } from '../../../api/queries/image/utils'
 import { supportedShadow } from '../../../utils/shadows'
 import { colorTokens, sizeTokens, type SizeToken } from '../../../theme/tokens'
-import { getBorderRadius } from '../utils/border-radius'
+import { clampRadius, getBorderRadius } from '../utils/border-radius'
 import { useTheme } from '../../../theme/ThemeProvider'
 import JellifyLogo from '../../Branding/logo'
 import Blurhash from './blurhash'
@@ -75,7 +75,16 @@ function ItemImage({
 
 	const blurhash = customBlurhash ?? getBlurhashFromDto(item, type)
 
-	const borderRadius: number = cornered ? 0 : getBorderRadius(circular, width)
+	const layout = {
+		width: toLength(width),
+		height: toLength(height),
+		alignSelf: 'center',
+		overflow: 'hidden',
+	} as const
+
+	const borderRadius: number = cornered
+		? 0
+		: clampRadius(getBorderRadius(circular, width), layout.width, layout.height)
 
 	const displayImage = !isEmpty(imageUrl) && !failedToLoad
 
@@ -96,13 +105,6 @@ function ItemImage({
 	useEffect(() => {
 		setFailedToLoad(false)
 	}, [item.Id])
-
-	const layout = {
-		width: toLength(width),
-		height: toLength(height),
-		alignSelf: 'center',
-		overflow: 'hidden',
-	} as const
 
 	return displayImage ? (
 		<View layout={layout} style={{ cornerRadius: borderRadius, ...shadowStyle }}>
