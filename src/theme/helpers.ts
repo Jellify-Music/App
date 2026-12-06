@@ -21,7 +21,7 @@ export const fontSize = (token: FontSizeToken): number => fontSizeTokens[token]
 /** Resolves a font size token or a raw pixel size. */
 export function getFontSize(value: FontSizeToken | number | undefined): number {
 	if (typeof value === 'number') return value
-	return fontSizeTokens[value ?? '3']
+	return fontSizeTokens[value ?? '4']
 }
 
 const tokenGroups: readonly Record<string, number>[] = [
