@@ -32,6 +32,19 @@ describe('root navigation', () => {
 		await waitFor(() => expect(currentRouteName()).toBe('ServerAddress'))
 	})
 
+	it('gives the sign-in screen a chevron-only back button', async () => {
+		useJellifyStore.getState().setUser(undefined)
+		await renderRoot()
+		await waitFor(() => expect(currentRouteName()).toBe('ServerAddress'))
+		expect(navigationRef.getCurrentOptions()).toMatchObject({ headerShown: false, title: '' })
+		navigationRef.dispatch(CommonActions.navigate('Login', { screen: 'ServerAuthentication' }))
+		await waitFor(() => expect(currentRouteName()).toBe('ServerAuthentication'))
+		expect(navigationRef.getCurrentOptions()).toMatchObject({
+			title: '',
+			headerBackButtonDisplayMode: 'minimal',
+		})
+	})
+
 	it('starts signed-in users on the home tab', async () => {
 		useJellifyStore.getState().setUser(user)
 		await renderRoot()

@@ -14,6 +14,7 @@ const LoginStack = createNativeStackNavigator<LoginStackParamList>({
 			screen: ServerAddressScreen,
 			options: {
 				headerShown: false,
+				title: '',
 			},
 		},
 		ServerAuthentication: {
