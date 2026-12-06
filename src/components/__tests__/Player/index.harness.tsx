@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { TrackItem } from 'nitro-ui-player'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models'
 import { afterEach, beforeEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
@@ -52,26 +53,32 @@ function Page({ index }: { index: number }) {
 	)
 }
 
+const testQueryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
 async function renderPages() {
 	await render(
-		<ThemeProvider>
-			<View layout={{ width: 400, height: SCREEN_HEIGHT }}>
-				<PlayerProvider>
-					<Page index={0} />
-					<Page index={1} />
-				</PlayerProvider>
-			</View>
-		</ThemeProvider>,
+		<QueryClientProvider client={testQueryClient}>
+			<ThemeProvider>
+				<View layout={{ width: 400, height: SCREEN_HEIGHT }}>
+					<PlayerProvider>
+						<Page index={0} />
+						<Page index={1} />
+					</PlayerProvider>
+				</View>
+			</ThemeProvider>
+		</QueryClientProvider>,
 	)
 }
 
 async function renderPlayer() {
 	await render(
-		<ThemeProvider>
-			<View layout={{ width: 400, height: SCREEN_HEIGHT }}>
-				<PlayerScreen />
-			</View>
-		</ThemeProvider>,
+		<QueryClientProvider client={testQueryClient}>
+			<ThemeProvider>
+				<View layout={{ width: 400, height: SCREEN_HEIGHT }}>
+					<PlayerScreen />
+				</View>
+			</ThemeProvider>
+		</QueryClientProvider>,
 	)
 }
 
