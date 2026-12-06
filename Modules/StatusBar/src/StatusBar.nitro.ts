@@ -12,4 +12,5 @@ export declare class StatusBar extends HybridObject {
 	getStyle(): StatusBarStyleName
 	setModalOpen(open: boolean): void
 	getModalCount(): number
+	isDarkContent(): boolean
 }

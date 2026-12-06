@@ -24,6 +24,8 @@ final class HybridStatusBar: HybridStatusBarSpec {
 
   func getModalCount() throws -> Double { Double(modalCount) }
 
+  func isDarkContent() throws -> Bool { try getStyle() == .dark }
+
   func getStyle() throws -> StatusBarStyleName {
     let native = onMain { Self.rootViewController()?.preferredStatusBarStyle ?? currentStyle }
     return switch native {

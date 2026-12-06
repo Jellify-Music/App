@@ -29,4 +29,7 @@ export const StatusBar = {
 	getBarStyle(): StatusBarStyle {
 		return styles[native.getStyle()]
 	},
+	isDarkContent(): boolean {
+		return native.isDarkContent()
+	},
 }
