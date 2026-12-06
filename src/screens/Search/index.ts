@@ -1,11 +1,11 @@
 import { createNativeStackNavigator } from '../static'
-import placeholderScreen from '../placeholder'
 import type SearchParamList from './types'
 import { BaseStackScreens } from '../base-stack'
 import { stackScreenOptions } from '../navigation'
 import i18n from '../../i18n'
+import SearchComponent from '../../components/Search'
 
-const Search = placeholderScreen('SearchScreen')
+const Search = SearchComponent
 
 const SearchStack = createNativeStackNavigator<SearchParamList>({
 	initialRouteName: 'SearchScreen',

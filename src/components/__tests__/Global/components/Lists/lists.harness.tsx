@@ -115,6 +115,38 @@ describe('RecycledList', () => {
 		)
 		await waitFor(() => expect(empty.current).toBeTruthy())
 	})
+
+	it('rebinds the header, footer and empty slots when their element changes', async () => {
+		const seen = (label: string) => {
+			const found = views.get(label)
+			return !!found && found.size > 0
+		}
+		const list = (label: string, data: readonly { Id: string }[]) => (
+			<Box>
+				<RecycledList
+					data={data}
+					keyExtractor={(item) => item.Id}
+					renderItem={({ item }) => <Row label={item.Id} />}
+					ListHeaderComponent={<Row label={`header-${label}`} />}
+					ListFooterComponent={<Row label={`footer-${label}`} />}
+					ListEmptyComponent={<Row label={`empty-${label}`} />}
+				/>
+			</Box>
+		)
+		views.clear()
+		const result = await render(list('one', []))
+		await waitFor(() => {
+			expect(seen('header-one')).toBe(true)
+			expect(seen('empty-one')).toBe(true)
+			expect(seen('footer-one')).toBe(true)
+		})
+		await result.rerender(list('two', []))
+		await waitFor(() => {
+			expect(seen('header-two')).toBe(true)
+			expect(seen('empty-two')).toBe(true)
+			expect(seen('footer-two')).toBe(true)
+		})
+	})
 })
 
 describe('SectionList', () => {

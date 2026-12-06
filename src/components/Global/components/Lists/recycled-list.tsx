@@ -73,7 +73,9 @@ export type RecycledListProps<T> = Pick<
 
 type Row<T> = { item: T; index: number }
 
-type Rows<T> = Record<string, Row<T> | null>
+type SlotRow = { slot: Slot }
+
+type Rows<T> = Record<string, Row<T> | SlotRow>
 
 const HEADER = 'list-header'
 const FOOTER = 'list-footer'
@@ -83,8 +85,13 @@ const ROW = 'row'
 const renderSlot = (slot: Slot): ReactNode =>
 	slot == null ? null : isValidElement(slot) ? slot : createElement(slot)
 
-const isSameRow = <T,>(before: ListItem<Rows<T>>, after: ListItem<Rows<T>>) =>
-	before.data?.item === after.data?.item && before.data?.index === after.data?.index
+const isSameRow = <T,>(before: ListItem<Rows<T>>, after: ListItem<Rows<T>>) => {
+	const a = before.data
+	const b = after.data
+	if (a && 'slot' in a) return !!b && 'slot' in b && a.slot === b.slot
+	if (!a || !b || 'slot' in b) return a === b
+	return a.item === b.item && a.index === b.index
+}
 
 const rowType = (type: string | undefined) => (type === undefined ? ROW : `${ROW}:${type}`)
 
@@ -130,8 +137,10 @@ export default function RecycledList<T>({
 
 	const rows = (() => {
 		const items: ListItem<Rows<T>>[] = []
-		if (hasHeader) items.push({ type: HEADER, key: HEADER, data: null })
-		if (data.length === 0 && hasEmpty) items.push({ type: EMPTY, key: EMPTY, data: null })
+		if (hasHeader)
+			items.push({ type: HEADER, key: HEADER, data: { slot: ListHeaderComponent } })
+		if (data.length === 0 && hasEmpty)
+			items.push({ type: EMPTY, key: EMPTY, data: { slot: ListEmptyComponent } })
 		const keys = new Set<string>()
 		data.forEach((item, index) => {
 			const key = keyExtractor(item, index)
@@ -142,7 +151,8 @@ export default function RecycledList<T>({
 			})
 			keys.add(key)
 		})
-		if (hasFooter) items.push({ type: FOOTER, key: FOOTER, data: null })
+		if (hasFooter)
+			items.push({ type: FOOTER, key: FOOTER, data: { slot: ListFooterComponent } })
 		return items
 	})()
 
@@ -155,7 +165,7 @@ export default function RecycledList<T>({
 
 	const renderers = (() => {
 		const renderRow: ListRenderers<Rows<T>>[string] = ({ item }) =>
-			item.data ? renderItem(item.data) : null
+			item.data && 'item' in item.data ? renderItem(item.data) : null
 		return new Proxy({} as ListRenderers<Rows<T>>, {
 			get: (_, type) =>
 				type === HEADER

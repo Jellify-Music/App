@@ -17,6 +17,7 @@ export type InputProps = Pick<
 	| 'autoComplete'
 	| 'textContentType'
 	| 'importantForAutofill'
+	| 'accessibilityLabel'
 > & {
 	/**
 	 * A ref to the underlying native text input.
