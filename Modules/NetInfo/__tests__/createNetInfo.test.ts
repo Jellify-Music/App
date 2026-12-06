@@ -17,6 +17,9 @@ const createMonitor = () => {
 const respond = (status: number) => mock<ReachabilityRequest>(() => Promise.resolve({ status }))
 const pending = () => mock<ReachabilityRequest>(() => new Promise(() => {}))
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const waitFor = async (done: () => boolean) => {
+	for (let i = 0; i < 100 && !done(); i++) await sleep(10)
+}
 
 const wifi: NetInfoNativeState = { type: 'wifi', isConnected: true, isInternetReachable: true }
 const wifiUnvalidated: NetInfoNativeState = {
@@ -103,7 +106,7 @@ describe('createNetInfo', () => {
 		expect(listener.mock.calls[1]).toEqual([
 			{ type: 'wifi', isConnected: true, isInternetReachable: false },
 		])
-		await sleep(40)
+		await waitFor(() => request.mock.calls.length >= 2)
 		expect(request).toHaveBeenCalledTimes(2)
 	})
 
@@ -115,7 +118,7 @@ describe('createNetInfo', () => {
 		const listener = mock()
 		netInfo.addEventListener(listener)
 		emit(pathConnected)
-		await sleep(30)
+		await waitFor(() => listener.mock.calls.length >= 2)
 		expect(listener.mock.calls[1]).toEqual([
 			{ type: 'wifi', isConnected: true, isInternetReachable: false },
 		])
