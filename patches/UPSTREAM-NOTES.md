@@ -216,6 +216,14 @@ Tracking issue: #399 (`upstream:nitro-ui`).
 
 Tracking issue: #417 (`upstream:nitro-ui`).
 
+## Percent maxHeight with a List child (nitro-ui-renderer)
+
+Not patched, worked around in `src/components/Player/components/content.tsx`. Upstream's player content is `flex={1} maxHeight='67%'` around the lyrics list. Under NitroUI a List inside a `flex: 1` parent with a percent `maxHeight` is given no rows, so the lyrics view uses three flex siblings `16.5 / 67 / 16.5` for the same centred 67% box. Tracking issue: #423 (`upstream:nitro-ui`).
+
+## Label colour inside an animation block (nitro-ui-renderer, iOS)
+
+Not patched, worked around in `src/components/Lyrics/line-index.ts` and `src/components/Lyrics/components/line-item.tsx`. A Label text colour set inside `animateSpring`/`animate` is not repainted on iOS (UILabel.textColor isn't animatable), so the active lyric line's colour is set directly when the line changes. Tracking issue: #426 (`upstream:nitro-ui`).
+
 ## nitro-ui-navigation@0.3.0 (iOS back button title, #381)
 
 Patch file: `nitro-ui-navigation@0.3.0.patch` (same file as above)

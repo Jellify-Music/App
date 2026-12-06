@@ -6,6 +6,7 @@ import getTrackDto from '../../../utils/mapping/track-extra-payload'
 import { useAlbumCoverGesture } from '../../../hooks/gestures/player'
 import { supportedShadow } from '../../../utils/shadows'
 import { colorTokens, spaceTokens } from '../../../theme/tokens'
+import Lyrics from '../../Lyrics/lyrics'
 import ItemImage from '../../Global/components/image'
 import FadeInView from '../../Miniplayer/fade-in-view'
 import { applyScale, useAnimatedValue, useBoundRef } from '../../Global/utils/Animated'
@@ -19,15 +20,25 @@ export default function PlayerContent(): React.JSX.Element {
 
 	return (
 		<View layout={{ flex: 1, justifyContent: 'flex-start' }}>
-			<View
-				layout={{
-					flex: 1,
-					maxHeight: '67%',
-					marginTop: 'auto',
-					marginBottom: 'auto',
-				}}>
-				{displayLyrics ? <View layout={{ flexGrow: 1 }} /> : <PlayerArtwork />}
-			</View>
+			{displayLyrics ? (
+				<>
+					<View layout={{ flex: 16.5 }} />
+					<View layout={{ flex: 67 }}>
+						<Lyrics />
+					</View>
+					<View layout={{ flex: 16.5 }} />
+				</>
+			) : (
+				<View
+					layout={{
+						flex: 1,
+						maxHeight: '67%',
+						marginTop: 'auto',
+						marginBottom: 'auto',
+					}}>
+					<PlayerArtwork />
+				</View>
+			)}
 		</View>
 	)
 }

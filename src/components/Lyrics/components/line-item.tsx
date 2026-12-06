@@ -1,0 +1,119 @@
+import React, { useEffect, useRef, type ComponentProps } from 'react'
+import { Text, View, processColor, type ViewSpec } from 'nitro-ui-renderer'
+import type { ParsedLyricLine } from '../../../types/Lyrics'
+import { useTheme } from '../../../theme/ThemeProvider'
+import { getFigtreeFont } from '../../../configs/styling/fonts'
+import { textSizeClass } from '../../../theme/classes'
+import { useLyricLineTapGesture } from '../../../hooks/lyrics/scrolling'
+import {
+	interpolateColor,
+	useAnimatedValue,
+	useBoundRef,
+	type Apply,
+} from '../../Global/utils/Animated'
+import type { LineIndex } from '../line-index'
+
+interface LyricLineItemProps {
+	item: ParsedLyricLine
+	index: number
+	currentLineIndex: LineIndex
+	onPress: (startTime: number, index: number) => void
+}
+
+const clamp01 = (value: number) => Math.min(Math.max(value, 0), 1)
+
+const lerp = (progress: number, from: number, to: number) => from + (to - from) * progress
+
+const TRANSPARENT = 0x00000000
+
+export default function LyricLineItem({
+	item,
+	index,
+	currentLineIndex,
+	onPress,
+}: LyricLineItemProps) {
+	const theme = useTheme()
+
+	const primaryColor = processColor(theme.color)
+	const neutralColor = processColor(theme.color + '95')
+	const highlightColor = processColor(theme.primary)
+	const backgroundHighlight = processColor(theme.translucent || theme.primary + '15')
+
+	const position = useAnimatedValue(currentLineIndex.value)
+
+	useEffect(() => currentLineIndex.register(position), [currentLineIndex, position])
+
+	const applyContainer: Apply = (view, value) => {
+		const distance = Math.abs(value - index)
+		const isPast = value > index
+		const activeProgress = 1 - clamp01(distance)
+		view.opacity =
+			distance <= 1
+				? lerp(distance, 1, 0.8)
+				: lerp(clamp01(distance - 1), 0.8, isPast ? 0.4 : 0.6)
+		const scale = lerp(activeProgress, 1, 1.05)
+		view.setScale(scale, scale, 1)
+		view.setTranslation(view.translation.x, lerp(activeProgress, 0, -4), 0)
+	}
+
+	const applyBackground: Apply = (view, value) => {
+		const activeProgress = 1 - clamp01(Math.abs(value - index))
+		view.setBackgroundColor(
+			interpolateColor(activeProgress, [0, 1], [TRANSPARENT, backgroundHighlight]),
+		)
+		view.cornerRadius = lerp(activeProgress, 8, 12)
+	}
+
+	const applyText: Apply = (view, value) => {
+		const activeProgress = 1 - clamp01(Math.abs(value - index))
+		const isPast = value > index
+		;(view as ViewSpec & { color: number }).color = interpolateColor(
+			activeProgress,
+			[0, 1],
+			[isPast ? neutralColor : primaryColor, highlightColor],
+		)
+	}
+
+	const containerRef = useBoundRef(position, applyContainer)
+	const backgroundRef = useBoundRef(position, applyBackground)
+	const textView = useRef<ViewSpec | null>(null)
+
+	useEffect(
+		() =>
+			currentLineIndex.subscribe((to) => {
+				if (textView.current) applyText(textView.current, to)
+			}),
+		[currentLineIndex, applyText],
+	)
+
+	const textRef = ((view: ViewSpec | null) => {
+		textView.current = view
+		if (view) applyText(view, currentLineIndex.value)
+	}) as unknown as ComponentProps<typeof Text>['ref']
+
+	const gestures = useLyricLineTapGesture({ onPress, item, index })
+
+	return (
+		<View
+			ref={containerRef}
+			layout={{
+				paddingVertical: 4,
+				minHeight: 30,
+				justifyContent: 'center',
+				marginHorizontal: 30,
+			}}>
+			<View
+				ref={backgroundRef}
+				gestureRecognizers={gestures}
+				layout={{ alignSelf: 'stretch', minWidth: 0, padding: 10 }}>
+				<Text
+					ref={textRef}
+					className={textSizeClass['4']}
+					font={getFigtreeFont(undefined)}
+					textAlign='start'>
+					{item.text}
+				</Text>
+			</View>
+		</View>
+	)
+}
