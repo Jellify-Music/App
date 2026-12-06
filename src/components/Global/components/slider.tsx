@@ -38,8 +38,8 @@ export interface SliderProps {
 	 * Defaults to 0.3
 	 */
 	stepResistance?: number | undefined
-	/** A number is synced to the slider whenever it changes, except mid-gesture. */
-	value: number
+	/** A number is synced to the slider whenever it changes, except mid-gesture. An AnimatedValue is driven by the caller. */
+	value: number | AnimatedValue
 	thumbWidth: number
 	thumbShadowColor?: string | undefined
 	trackHeight: number
@@ -80,8 +80,10 @@ export default function Slider({
 	const internalGestureActive = useRef(false)
 	const gestureActive = gestureActiveRef ?? internalGestureActive
 
-	const display = useAnimatedValue(value)
-	const state = useRef({ value, width: 0, moved: false })
+	const ownDisplay = useAnimatedValue(typeof value === 'number' ? value : value.value)
+	const display = typeof value === 'number' ? ownDisplay : value
+	const numericValue = typeof value === 'number' ? value : value.value
+	const state = useRef({ value: numericValue, width: 0, moved: false })
 	const latest = useRef({ onValueChange, onValueUpdate, maxValue, step, stepResistance })
 	latest.current = { onValueChange, onValueUpdate, maxValue, step, stepResistance }
 	const track = useRef<ViewRef | null>(null)
@@ -133,7 +135,7 @@ export default function Slider({
 	}, [measure])
 
 	useEffect(() => {
-		if (gestureActive.current) return
+		if (typeof value !== 'number' || gestureActive.current) return
 		state.current.value = value
 		display.set(value)
 	}, [value, display, gestureActive])

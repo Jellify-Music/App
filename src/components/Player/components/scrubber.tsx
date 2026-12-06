@@ -1,4 +1,116 @@
-// TODO(#95): scrubber.
-export default function Scrubber(): null {
-	return null
+import React, { useEffect, useRef, useState } from 'react'
+import { View } from 'nitro-ui-renderer'
+import { Presets } from 'app-hapticpresets'
+import { calculateRunTimeFromSeconds, RunTimeSeconds } from '../../Global/utils/time-codes'
+import { useProgress } from '../../../player'
+import QualityBadge from './quality-badge'
+import { useDisplayAudioQualityBadge } from '../../../stores/settings/player'
+import { useCurrentTrack } from '../../../stores/player/queue'
+import Slider from '../../Global/components/slider'
+import { Easing, useAnimatedValue } from '../../Global/utils/Animated'
+import getTrackDto, { getTrackMediaSourceInfo } from '../../../utils/mapping/track-extra-payload'
+import useAppActive from '../../../hooks/use-app-active'
+import seekTo from '../../../player/controls/seek'
+import JText from '../../Global/components/text'
+import { useTheme } from '../../../theme/ThemeProvider'
+import { getTokenValue } from '../../../theme/helpers'
+import { sizableTextMetrics, spaceTokens } from '../../../theme/tokens'
+
+interface ScrubberProps {
+	onSeekComplete?: (position: number) => void
+}
+
+export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.JSX.Element {
+	const isAppActive = useAppActive()
+
+	const nowPlaying = useCurrentTrack()
+
+	const { position, totalDuration } = useProgress()
+
+	const isSeeking = useRef<boolean>(false)
+	const lastDisplaySecond = useRef<number>(Math.round(position))
+
+	const displayPosition = useAnimatedValue(0)
+	const [positionRunTimeText, setPositionRunTimeText] = useState<string>(
+		calculateRunTimeFromSeconds(position),
+	)
+	const [displayAudioQualityBadge] = useDisplayAudioQualityBadge()
+
+	const theme = useTheme()
+
+	const item = getTrackDto(nowPlaying)
+
+	const mediaInfo = getTrackMediaSourceInfo(nowPlaying)
+
+	const handleDisplaySecondChange = (second: number) => {
+		if (lastDisplaySecond.current === second) return
+		lastDisplaySecond.current = second
+		setPositionRunTimeText(calculateRunTimeFromSeconds(second))
+
+		if (isSeeking.current) Presets.wisp()
+	}
+
+	useEffect(() => {
+		if (!isSeeking.current && isAppActive) {
+			lastDisplaySecond.current = Math.round(position)
+			setPositionRunTimeText(calculateRunTimeFromSeconds(position))
+
+			displayPosition.timing(position, {
+				duration: Math.round(Math.abs(displayPosition.value - position)) === 1 ? 1000 : 100,
+				easing: Easing.linear,
+			})
+		}
+	}, [position, isAppActive])
+
+	const handleValueChange = async (value: number) => {
+		await seekTo(value)
+		onSeekComplete?.(value)
+	}
+
+	return (
+		<View layout={{ alignItems: 'stretch', gap: spaceTokens['4'] }}>
+			<Slider
+				value={displayPosition}
+				maxValue={totalDuration}
+				backgroundColor={theme.neutral}
+				color={theme.primary}
+				onValueChange={handleValueChange}
+				onValueUpdate={(value) => handleDisplaySecondChange(Math.round(value))}
+				thumbWidth={getTokenValue('3')!}
+				trackHeight={getTokenValue('2')!}
+				gestureActiveRef={isSeeking}
+				thumbShadowColor='black'
+			/>
+
+			<View
+				layout={{
+					flexDirection: 'row',
+					alignItems: 'center',
+					justifyContent: 'space-between',
+				}}>
+				<View layout={{ flex: 1 }}>
+					<JText
+						fontSize='2'
+						fontWeight='6'
+						textAlign='start'
+						className='tabular-nums'
+						{...sizableTextMetrics('2')}>
+						{positionRunTimeText}
+					</JText>
+				</View>
+
+				<View layout={{ alignItems: 'center', justifyContent: 'center', flex: 2 }}>
+					{nowPlaying && mediaInfo && displayAudioQualityBadge ? (
+						<QualityBadge item={item!} mediaSourceInfo={mediaInfo} />
+					) : (
+						<View />
+					)}
+				</View>
+
+				<View layout={{ flex: 1 }}>
+					<RunTimeSeconds alignment='right'>{totalDuration}</RunTimeSeconds>
+				</View>
+			</View>
+		</View>
+	)
 }

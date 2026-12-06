@@ -3,6 +3,28 @@ import { convertRunTimeTicksToSeconds } from '../../../utils/mapping/ticks-to-se
 import { sizableTextMetrics } from '../../../theme/tokens'
 import JText, { type JTextProps } from '../components/text'
 
+export function RunTimeSeconds({
+	children,
+	color,
+	alignment = 'center',
+}: {
+	children: number
+	color?: JTextProps['color']
+	alignment?: 'center' | 'left' | 'right'
+}): React.JSX.Element {
+	return (
+		<JText
+			fontSize='2'
+			fontWeight='6'
+			color={color}
+			textAlign={alignment === 'left' ? 'start' : alignment === 'right' ? 'end' : 'center'}
+			className='tabular-nums'
+			{...sizableTextMetrics('2')}>
+			{calculateRunTimeFromSeconds(children)}
+		</JText>
+	)
+}
+
 export function RunTimeTicks({
 	children,
 	textAlign,
