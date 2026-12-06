@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, cleanup, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import { Platform } from 'nitro-ui-core'
 import { View, type ViewRef } from 'nitro-ui-renderer'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import ItemRow from '../../../Global/components/item-row'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import useJellifyStore from '../../../../stores/auth'
+import { displayScale, upstreamRowPixels } from '../../../../__tests__/support/row-height'
 
 const items: Record<string, BaseItemDto> = {
 	artist: {
@@ -69,6 +71,14 @@ describe('ItemRow', () => {
 			const frame = await frameOf(item)
 			expect(frame.width).toBeCloseTo(360, 0)
 			expect(frame.height).toBeGreaterThanOrEqual(44 + 14)
+		})
+	}
+
+	if (Platform.OS === 'ios') {
+		it("renders a two-line track row as many pixels tall as upstream's", async () => {
+			expect(upstreamRowPixels()).toBeDefined()
+			const frame = await frameOf(items.track!)
+			expect(Math.round(frame.height * displayScale)).toBe(upstreamRowPixels()!)
 		})
 	}
 

@@ -797,6 +797,31 @@ index 2634f98..e40774e 100644
    @objc private func handleLongPress(_ recognizer: UILongPressGestureRecognizer) throws {
      guard let owner else { return }
      try onLongPress?.callSync((self, owner))
+diff --git a/Sources/NitroUIRenderer/LayoutNode.swift b/Sources/NitroUIRenderer/LayoutNode.swift
+index 1c075ed..84878db 100644
+--- a/Sources/NitroUIRenderer/LayoutNode.swift
++++ b/Sources/NitroUIRenderer/LayoutNode.swift
+@@ -4,16 +4,18 @@ internal import UIKit
+ public struct LayoutNode: ~Copyable {
+   typealias MeasureFunction = (Float, NLConstraintMode, Float, NLConstraintMode) -> NLSize
+ 
++  private static let pixelsPerPoint = Float(UIScreen.main.scale)
++
+   public let ref: NLNodeRef
+   private let measureContext: MeasureContext?
+ 
+   public init() {
+-    ref = NLCreate(1)
++    ref = NLCreate(LayoutNode.pixelsPerPoint)
+     measureContext = nil
+   }
+ 
+   init(measure: @escaping MeasureFunction) {
+-    ref = NLCreate(1)
++    ref = NLCreate(LayoutNode.pixelsPerPoint)
+     let context = MeasureContext(measure: measure)
+     measureContext = context
+     let unmanaged = Unmanaged.passUnretained(context)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt b/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
 index b730f04..2057fcf 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt

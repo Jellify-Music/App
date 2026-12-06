@@ -138,6 +138,16 @@ Not found: why the Android traversal skips the unflagged parent's `onLayout` for
 
 Not patched, worked around in the app: iOS `Text` puts all the leading of a taller line box above the glyphs where React Native centres them (`sizableTextMetrics`, `src/theme/tokens.ts`), and iOS `TextInput` reports 21.7 pt content height for 16 pt Figtree where RN reports 19.2 pt (explicit height in `src/components/Global/utils/Input/index.tsx`). The 22 pt line box itself is derived: Tamagui `SizableText` takes `lineHeight` from the body font at size `true` (key `4`), `round(v5NativeSystemFontSizes[4] + 5)` = 22, whatever `fontSize` is passed. Tracking issue: #281 (`upstream:nitro-ui`).
 
+## nitro-ui-renderer@0.3.0 (iOS layout on the pixel grid)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: iOS `LayoutNode` creates every node with `NLCreate(1)`, so frames and measured text round to whole points. React Native, and NitroUI on Android (`NLSetScale` with the display density), round to device pixels (1/3 pt on @3x). Text with the iOS `sizableTextMetrics` line box (19.4 pt plus 2.6 pt padding) was ceiled to 20 pt, so Track and ItemRow rows were 59.2 pt, and list cells snap to whole points: 177 px apart (180 px every few rows) on @3x where upstream's are 176 px (58.67 pt).
+
+Fix: `LayoutNode` creates nodes with `UIScreen.main.scale` pixels per point. The same text now lays out at 22.33 pt as upstream's, and rows are 58.67 pt (176 px). Android is unchanged.
+
+Tracking issue: #346 (`upstream:nitro-ui`); found in #485.
+
 ## nitro-ui-renderer@0.3.0 (iOS press recognizers block list scrolling)
 
 Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)

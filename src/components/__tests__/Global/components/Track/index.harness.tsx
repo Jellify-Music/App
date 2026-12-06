@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, cleanup, describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
+import { Platform } from 'nitro-ui-core'
 import { View, type ViewRef } from 'nitro-ui-renderer'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import Track, { type TrackProps } from '../../../../Global/components/Track'
@@ -10,6 +11,8 @@ import { usePlayerQueueStore } from '../../../../../stores/player/queue'
 import useJellifyStore from '../../../../../stores/auth'
 import useContextSheetStore, { closeContextSheet } from '../../../../../stores/context'
 import { hold, recordPresses, stopRecordingPresses } from '../../../../../__tests__/support/press'
+import { displayScale, upstreamRowPixels } from '../../../../../__tests__/support/row-height'
+import List from '../../../../Global/components/Lists/utils'
 
 const track: BaseItemDto = {
 	Id: 'track-1',
@@ -88,6 +91,52 @@ describe('Track', () => {
 		const frame = await frameOf({ showArtwork: true })
 		expect(frame.height).toBeGreaterThanOrEqual(44 + 14)
 	})
+
+	if (Platform.OS === 'ios') {
+		it("is as many pixels tall as upstream's row", async () => {
+			expect(upstreamRowPixels()).toBeDefined()
+			for (const showArtwork of [false, true]) {
+				const frame = await frameOf({ showArtwork })
+				expect(Math.round(frame.height * displayScale)).toBe(upstreamRowPixels()!)
+			}
+		})
+
+		it("stacks rows in a list at upstream's pitch", async () => {
+			useJellifyStore.getState().setUser({ id: 'user', name: 'demo', accessToken: 'token' })
+			const rows: (ViewRef | null)[] = []
+			const data = Array.from({ length: 11 }, (_, index) => ({
+				...track,
+				Id: `track-${index}`,
+			}))
+			await render(
+				<ThemeProvider>
+					<QueryClientProvider client={new QueryClient()}>
+						<View layout={{ width: 360, height: 800 }}>
+							<List
+								data={data}
+								renderItem={({ item, index }) => (
+									<View
+										ref={(node) => {
+											rows[index] = node
+										}}>
+										<Track
+											track={item}
+											index={index}
+											queue='Test'
+											showArtwork
+										/>
+									</View>
+								)}
+							/>
+						</View>
+					</QueryClientProvider>
+				</ThemeProvider>,
+			)
+			await waitFor(() => expect(rows[10]).toBeTruthy())
+			const tops = rows.map((row) => Math.round(row!.getFrameInWindow().y * displayScale))
+			expect(tops[10]! - tops[0]!).toBe(10 * upstreamRowPixels()!)
+		})
+	}
 
 	it('renders every subtitle variant', async () => {
 		for (const props of [
