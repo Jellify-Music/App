@@ -7,6 +7,7 @@ import type { RootStackParamList } from './types'
 import { getUser } from '../stores/auth/utils'
 import { bottomSheetOptions } from '../utils/navigating/form-sheet'
 import navigationRef from './navigation'
+import { navigationIntegration } from '../utils/logging/sentry'
 import { getJellifyNavTheme } from '../components/theme'
 import { useColorPresetSetting, useThemeSetting } from '../stores/settings/app'
 import LoginStack from './Login'
@@ -80,6 +81,7 @@ export default function Root(): React.JSX.Element {
 		<NavigationContainer
 			ref={navigationRef}
 			initialState={initialState}
+			onReady={() => navigationIntegration.registerNavigationContainer(navigationRef)}
 			theme={getJellifyNavTheme(colorPreset, resolvedMode)}>
 			<RootStack />
 		</NavigationContainer>

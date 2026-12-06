@@ -10,6 +10,7 @@ import {
 	dedupeIntegration,
 	defineIntegration,
 	functionToStringIntegration,
+	getCurrentScope,
 	getEnvelopeEndpointWithUrlEncodedAuth,
 	initAndBind,
 	linkedErrorsIntegration,
@@ -27,6 +28,34 @@ import { GLITCHTIP_DSN } from '../../configs/config'
 import { getSendMetricsSetting, useAppSettingsStore } from '../../stores/settings/app'
 
 let started = false
+
+type NavigationContainer = {
+	addListener: (type: 'state', listener: () => void) => unknown
+	getCurrentRoute: () => { name: string } | undefined
+	isReady: () => boolean
+}
+
+let previousRouteName: string | undefined
+
+export const navigationIntegration = {
+	name: 'ReactNavigation',
+	registerNavigationContainer(navigationContainer: NavigationContainer) {
+		const record = () => {
+			const routeName = navigationContainer.getCurrentRoute()?.name
+			if (!routeName || routeName === previousRouteName) return
+			addBreadcrumb({
+				category: 'navigation',
+				type: 'navigation',
+				message: `Navigation to ${routeName}`,
+				data: { from: previousRouteName, to: routeName },
+			})
+			getCurrentScope().setTransactionName(routeName)
+			previousRouteName = routeName
+		}
+		navigationContainer.addListener('state', record)
+		if (navigationContainer.isReady()) record()
+	},
+}
 
 /**
  * Strips the server address and query string from HTTP breadcrumbs before sending them to Sentry.
@@ -118,6 +147,7 @@ const startSentry = () => {
 		// and the query string (which can carry an api_key) so only the path is sent
 		beforeBreadcrumb,
 		integrations: [
+			navigationIntegration,
 			functionToStringIntegration(),
 			linkedErrorsIntegration(),
 			dedupeIntegration(),

@@ -9,7 +9,7 @@ import {
 } from 'nitro-ui-renderer'
 import { useAppSettingsStore } from '../../stores/settings/app'
 import i18n from '../../i18n'
-import { captureError, LoggingContext } from '../../utils/logging'
+import { captureException } from '@sentry/core'
 
 type Props = {
 	reloader: number
@@ -76,7 +76,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
 		const metricsEnabled = useAppSettingsStore.getState().sendMetrics
 
 		if (metricsEnabled) {
-			captureError(error, LoggingContext.UI, info.componentStack ?? undefined)
+			captureException(error, { extra: { componentStack: info.componentStack } })
 		}
 
 		this.setState({ hasError: true, error })

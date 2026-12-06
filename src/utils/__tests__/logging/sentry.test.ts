@@ -24,9 +24,9 @@ afterAll(() => {
 })
 
 const { useAppSettingsStore } = await import('../../../stores/settings/app')
-const { beforeBreadcrumb } = await import('../../logging/sentry')
+const { beforeBreadcrumb, navigationIntegration } = await import('../../logging/sentry')
 const { captureError, captureWarning, captureInfo, LoggingContext } = await import('../../logging')
-const { flush } = await import('@sentry/core')
+const { flush, getCurrentScope, getIsolationScope } = await import('@sentry/core')
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 
@@ -109,5 +109,31 @@ describe('consent', () => {
 		captureInfo(LoggingContext.UI, 'hello')
 		console.info = info
 		expect(calls).toEqual([['[UI]:', 'hello']])
+	})
+})
+
+describe('navigationIntegration', () => {
+	it('records navigation breadcrumbs and the current route name', () => {
+		useAppSettingsStore.setState({ sendMetrics: true })
+		const listeners: (() => void)[] = []
+		let route: { name: string } | undefined = { name: 'Tabs' }
+		navigationIntegration.registerNavigationContainer({
+			addListener: (_type, listener) => void listeners.push(listener),
+			getCurrentRoute: () => route,
+			isReady: () => true,
+		})
+		route = { name: 'Album' }
+		for (const listener of listeners) listener()
+		for (const listener of listeners) listener()
+
+		const breadcrumbs = getIsolationScope()
+			.getScopeData()
+			.breadcrumbs.filter((breadcrumb) => breadcrumb.category === 'navigation')
+		expect(breadcrumbs.map((breadcrumb) => breadcrumb.data)).toEqual([
+			{ from: undefined, to: 'Tabs' },
+			{ from: 'Tabs', to: 'Album' },
+		])
+		expect(getCurrentScope().getScopeData().transactionName).toBe('Album')
+		useAppSettingsStore.setState({ sendMetrics: false })
 	})
 })
