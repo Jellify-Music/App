@@ -9,14 +9,13 @@ import AccountScreen from './account'
 import GesturesScreen from './gestures'
 import PrivacyDeveloperScreen from './privacy-developer'
 import LibrarySelectionScreen from './library-selection'
+import StorageSelectionModal from './storage-selection-modal'
 import type { SettingsStackParamList } from './types'
 import { bottomSheetOptions } from '../../utils/navigating/form-sheet'
 import { stackScreenOptions } from '../navigation'
 import i18n from '../../i18n'
 
 const StorageManagementScreen = placeholderScreen('StorageManagement')
-const StorageSelectionModal = placeholderScreen('StorageSelectionReview')
-
 const SettingsStack = createNativeStackNavigator<SettingsStackParamList>({
 	initialRouteName: 'Settings',
 	screenOptions: stackScreenOptions,

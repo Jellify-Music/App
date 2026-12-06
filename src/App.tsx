@@ -14,6 +14,7 @@ import ContextSheet from './components/Context'
 import AddToPlaylistSheet from './components/AddToPlaylist'
 import AudioSpecsSheet from './components/AudioSpecs'
 import { WindowSafeAreaProvider } from './providers/WindowSafeArea'
+import { StorageProvider } from './providers/Storage'
 import { DisplayProvider } from './providers/Display/display-provider'
 import { setThemeSettingsSource, ThemeProvider, useTheme } from './theme'
 import useImageMemoryWarning from './hooks/use-image-memory-warning'
@@ -44,12 +45,14 @@ export function App() {
 				<ThemeProvider>
 					<WindowSafeAreaProvider>
 						<DisplayProvider>
-							<Root />
-							<PlayerScreen />
-							<MultipleArtistsSheet />
-							<ContextSheet />
-							<AddToPlaylistSheet />
-							<AudioSpecsSheet />
+							<StorageProvider>
+								<Root />
+								<PlayerScreen />
+								<MultipleArtistsSheet />
+								<ContextSheet />
+								<AddToPlaylistSheet />
+								<AudioSpecsSheet />
+							</StorageProvider>
 						</DisplayProvider>
 					</WindowSafeAreaProvider>
 					<Toasts />
