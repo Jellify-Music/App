@@ -1,5 +1,8 @@
 import { createNativeStackNavigator } from '../static'
-import placeholderScreen from '../placeholder'
+import Index from '../../components/Discover'
+import DiscoverAlbums from './albums'
+import PublicPlaylists from './playlists'
+import SuggestedArtists from './artists'
 import type DiscoverStackParamList from './types'
 import { DiscoverAlbumScreenType } from './types'
 import { BaseStackScreens } from '../base-stack'
@@ -7,11 +10,6 @@ import { stackScreenOptions } from '../navigation'
 import { getPublicServerInfo } from '../../api/queries/public-server-info'
 import i18n from '../../i18n'
 import type { RouteProp } from '@react-navigation/core'
-
-const Index = placeholderScreen('Discover')
-const DiscoverAlbums = placeholderScreen('Albums')
-const PublicPlaylists = placeholderScreen('PublicPlaylists')
-const SuggestedArtists = placeholderScreen('SuggestedArtists')
 
 const DiscoverStack = createNativeStackNavigator<DiscoverStackParamList>({
 	initialRouteName: 'Discover',

@@ -1,0 +1,58 @@
+import React from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNavigation } from 'nitro-ui-navigation'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
+import HorizontalCardList from '../../Global/components/horizontal-list'
+import ItemCard from '../../Global/components/Card'
+import AnimatedRow from '../../Global/utils/Animated/row'
+import DiscoverSectionHeader from './section-header'
+import { DiscoverAlbumScreenType } from '../../../screens/Discover/types'
+import type DiscoverStackParamList from '../../../screens/Discover/types'
+import type { NativeStackNavigationProp } from '../../../screens/types'
+import { useRecentlyAddedAlbums } from '../../../api/queries/album'
+import { openContextSheet } from '../../../stores/context'
+
+export default function RecentlyAdded(): React.JSX.Element {
+	const { t } = useTranslation()
+
+	const recentlyAddedAlbumsInfinityQuery = useRecentlyAddedAlbums()
+
+	const navigation = useNavigation<NativeStackNavigationProp<DiscoverStackParamList>>()
+
+	const recentlyAddedExists =
+		recentlyAddedAlbumsInfinityQuery.data && recentlyAddedAlbumsInfinityQuery.data.length > 0
+
+	const renderItem = ({ item }: { item: BaseItemDto }) => (
+		<ItemCard
+			caption={item.Name}
+			subCaption={`${item.Artists?.join(' • ')}`}
+			size='10'
+			item={item}
+			onPress={() => {
+				navigation.navigate('Album', { album: item })
+			}}
+			onLongPress={() => {
+				openContextSheet({ item, navigation })
+			}}
+			captionAlign='left'
+		/>
+	)
+
+	return recentlyAddedExists ? (
+		<AnimatedRow testID='discover-recently-added'>
+			<DiscoverSectionHeader
+				title={t('discover.recentlyAdded')}
+				onPress={() => {
+					navigation.navigate('Albums', { type: DiscoverAlbumScreenType.RecentlyAdded })
+				}}
+			/>
+
+			<HorizontalCardList
+				data={recentlyAddedAlbumsInfinityQuery.data}
+				renderItem={renderItem}
+			/>
+		</AnimatedRow>
+	) : (
+		<></>
+	)
+}
