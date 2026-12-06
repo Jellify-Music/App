@@ -217,7 +217,8 @@ export function TabView({
 	const pageWidth = `${100 / count}%` as const
 
 	return (
-		<View layout={{ flex: 1, flexDirection: 'column-reverse', overflow: 'hidden' }}>
+		<View layout={{ flex: 1, overflow: 'hidden' }}>
+			{renderTabBar(sceneProps)}
 			<View layout={{ flex: 1, overflow: 'hidden' }} gestureRecognizers={[gesture]}>
 				<View
 					ref={stripRef}
@@ -247,7 +248,6 @@ export function TabView({
 					))}
 				</View>
 			</View>
-			{renderTabBar(sceneProps)}
 		</View>
 	)
 }
