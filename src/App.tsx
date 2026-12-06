@@ -9,6 +9,7 @@ import QueryPersistenceConfig from './configs/querying/persistence.config'
 import { useOtaUpdate } from './hooks/ota'
 import Root from './screens'
 import ContextSheet from './components/Context'
+import AddToPlaylistSheet from './components/AddToPlaylist'
 import { WindowSafeAreaProvider } from './providers/WindowSafeArea'
 import { DisplayProvider } from './providers/Display/display-provider'
 import { setThemeSettingsSource, ThemeProvider, useTheme } from './theme'
@@ -42,6 +43,7 @@ export function App() {
 						<DisplayProvider>
 							<Root />
 							<ContextSheet />
+							<AddToPlaylistSheet />
 						</DisplayProvider>
 					</WindowSafeAreaProvider>
 					<Toasts />
