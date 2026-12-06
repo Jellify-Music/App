@@ -38,7 +38,11 @@ export default function BottomTabBar({
 		const parent = navigation.getParent<NavigationProp<ParamListBase> | undefined>()
 		if (parent === undefined || firstRoute === undefined) return
 		const onAndroidBackPress =
-			state.index === 0 ? undefined : () => navigation.navigate(firstRoute.name)
+			state.index !== 0
+				? () => navigation.navigate(firstRoute.name)
+				: parent.canGoBack()
+					? () => parent.goBack()
+					: undefined
 		parent.setOptions({ onAndroidBackPress })
 	}, [navigation, state.index, firstRoute])
 
