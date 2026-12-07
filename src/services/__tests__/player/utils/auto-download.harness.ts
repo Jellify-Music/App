@@ -16,6 +16,7 @@ import {
 	onPlaybackProgress,
 	onTracksNeedUpdate,
 } from '../../../player/utils/event-handlers'
+import { restoreUserDataLater } from '../../../../__tests__/support/fixture-writes'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
 const FIXTURE_TRACK_ID = 'fb6970e4ab9f7c7f1f2d4c4331ecf8e5'
@@ -39,6 +40,7 @@ describe('auto download against the local fixture server', () => {
 			user: { id: userId, name: 'demo', accessToken },
 			library: undefined,
 		})
+		await restoreUserDataLater({ server: SERVER, userId, accessToken }, [FIXTURE_TRACK_ID])
 		const items = (await fetch(
 			`${SERVER}/Items?userId=${userId}&Ids=${FIXTURE_TRACK_ID}&Fields=MediaSources`,
 			{ headers: { Authorization: `MediaBrowser Token="${accessToken}"` } },

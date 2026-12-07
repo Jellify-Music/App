@@ -48,6 +48,11 @@ import {
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../../../__tests__/support/press'
+import {
+	deleteLater,
+	fixtureRequest,
+	type FixtureUser,
+} from '../../../../../__tests__/support/fixture-writes'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
 const SERVER = `http://${ADDRESS}`
@@ -79,15 +84,13 @@ async function renderSheet(withNavigator = false) {
 describe('Context sheet playlist rows against the local fixture server', () => {
 	const previous = storage.getString('jellify-context-storage')
 	const toasts: ToastShowParams[] = []
-	const scratch: BaseItemDto[] = []
+	let fixture: FixtureUser
 	let tracks: BaseItemDto[] = []
 
 	const scratchPlaylist = async (name: string, items: BaseItemDto[]): Promise<BaseItemDto> => {
-		const id = await createPlaylist(name)
+		const id = await deleteLater(fixture, createPlaylist(name))
 		await addManyToPlaylist(getApi(), getUser(), items, { Id: id })
-		const playlist = { Id: id, Name: name, Type: BaseItemKind.Playlist, CanDelete: true }
-		scratch.push(playlist)
-		return playlist
+		return { Id: id, Name: name, Type: BaseItemKind.Playlist, CanDelete: true }
 	}
 
 	beforeAll(async () => {
@@ -95,6 +98,7 @@ describe('Context sheet playlist rows against the local fixture server', () => {
 		const { data } = await getAuthenticationApi(api).authenticateUserByName({
 			authenticateUserByName: { Username: 'demo', Pw: '' },
 		})
+		fixture = { server: SERVER, userId: data.User!.Id!, accessToken: data.AccessToken! }
 		useJellifyStore.setState({
 			server: { url: SERVER, address: ADDRESS },
 			user: { id: data.User!.Id!, name: 'demo', accessToken: data.AccessToken! },
@@ -126,9 +130,6 @@ describe('Context sheet playlist rows against the local fixture server', () => {
 	})
 
 	afterAll(async () => {
-		const api = getApi()
-		for (const playlist of scratch)
-			await api?.axiosInstance.delete(`${SERVER}/Items/${playlist.Id}`).catch(() => {})
 		if (previous === undefined) storage.remove('jellify-context-storage')
 		else storage.set('jellify-context-storage', previous)
 		useJellifyStore.setState({ server: undefined, user: undefined, library: undefined })
@@ -204,10 +205,11 @@ describe('Context sheet playlist rows against the local fixture server', () => {
 		press(i18n.t('common.delete'))
 
 		await waitFor(() => expect(routeName()).not.toBe('DeletePlaylist'))
-		const { data } = await getApi()!.axiosInstance.get(`${SERVER}/Items/${playlist.Id}`, {
-			validateStatus: () => true,
-		})
-		expect(data?.Id).toBeUndefined()
+		const deleted = await fixtureRequest(
+			fixture,
+			`/Users/${fixture.userId}/Items/${playlist.Id}`,
+		)
+		expect(deleted.status).toBe(404)
 		expect(cachedPlaylistIds() ?? []).not.toContain(playlist.Id)
 	})
 })

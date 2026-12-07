@@ -32,6 +32,11 @@ import {
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
+import {
+	fixtureRequest,
+	undoLater,
+	type FixtureUser,
+} from '../../../__tests__/support/fixture-writes'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
 const SERVER = `http://${ADDRESS}`
@@ -58,14 +63,29 @@ async function renderSheet() {
 
 describe('Add to playlist sheet against the local fixture server', () => {
 	const previous = storage.getString('jellify-context-storage')
+	let fixture: FixtureUser
 	let playlists: BaseItemDto[] = []
 	let track: BaseItemDto
+
+	const removeFromServer = async (playlist: BaseItemDto, trackId: string) => {
+		const path = `/Playlists/${playlist.Id}/Items`
+		const response = await fixtureRequest(fixture, `${path}?userId=${fixture.userId}`)
+		const { Items } = (await response.json()) as { Items: BaseItemDto[] }
+		const entryIds = Items.filter(({ Id }) => Id === trackId).map(
+			({ PlaylistItemId }) => PlaylistItemId,
+		)
+		if (entryIds.length > 0)
+			await fixtureRequest(fixture, `${path}?entryIds=${entryIds.join(',')}`, {
+				method: 'DELETE',
+			})
+	}
 
 	beforeAll(async () => {
 		const api = JellyfinInfo.createApi(SERVER, undefined, AXIOS_INSTANCE)
 		const { data } = await getAuthenticationApi(api).authenticateUserByName({
 			authenticateUserByName: { Username: 'demo', Pw: '' },
 		})
+		fixture = { server: SERVER, userId: data.User!.Id!, accessToken: data.AccessToken! }
 		useJellifyStore.setState({
 			server: { url: SERVER, address: ADDRESS },
 			user: { id: data.User!.Id!, name: 'demo', accessToken: data.AccessToken! },
@@ -114,6 +134,7 @@ describe('Add to playlist sheet against the local fixture server', () => {
 	it('adds the tracks to a playlist, moves it to the top, and removes them again', async () => {
 		const playlist = playlists[playlists.length - 1]!
 		const count = (await fetchPlaylistTracks(playlist.Id!)).length
+		undoLater(() => removeFromServer(playlist, track.Id!))
 
 		recordPresses()
 		await renderSheet()

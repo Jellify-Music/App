@@ -36,6 +36,7 @@ import {
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
+import { restoreUserDataLater } from '../../../__tests__/support/fixture-writes'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
 const SERVER = `http://${ADDRESS}`
@@ -123,6 +124,7 @@ describe('Context sheet row actions against the local fixture server', () => {
 
 	it('toggles the favourite on the server and keeps the sheet open', async () => {
 		if (await serverIsFavorite()) throw new Error('fixture track is already a favourite')
+		await restoreUserDataLater({ server: SERVER, userId, accessToken }, [TRACK_ID])
 		await renderSheet()
 		openContextSheet({ item: { ...track, UserData: undefined } })
 		await waitFor(() => expect(hasPress(label('addToFavorites'))).toBe(true))

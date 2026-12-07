@@ -10,6 +10,7 @@ import useJellifyStore from '../../../../stores/auth'
 import { storage } from '../../../../constants/storage'
 import { usePlayerQueueStore } from '../../../../stores/player/queue'
 import { onChangeTrack } from '../../../player/utils/event-handlers'
+import { restoreUserDataLater } from '../../../../__tests__/support/fixture-writes'
 import {
 	onNotificationButtonPress,
 	syncFavoriteButton,
@@ -66,6 +67,7 @@ describe('favorite button in the media controls against the local fixture server
 			id: track.Id!,
 			extraPayload: { item: JSON.stringify(track) },
 		} as unknown as TrackItem
+		await restoreUserDataLater({ server: SERVER, userId, accessToken }, [track.Id!])
 		await setServerFavorite(false)
 
 		Object.defineProperty(TrackPlayer, 'setNotificationButtonState', {
@@ -84,7 +86,6 @@ describe('favorite button in the media controls against the local fixture server
 			writable: true,
 			value: original,
 		})
-		await setServerFavorite(false)
 		await TrackPlayer.pause()
 		if (previous === undefined) storage.remove('jellify-context-storage')
 		else storage.set('jellify-context-storage', previous)

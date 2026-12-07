@@ -19,6 +19,7 @@ import {
 	onSeek,
 	onTracksNeedUpdate,
 } from '../../../player/utils/event-handlers'
+import { restoreUserDataLater } from '../../../../__tests__/support/fixture-writes'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
 const FIXTURE_TRACK_ID = 'fb6970e4ab9f7c7f1f2d4c4331ecf8e5'
@@ -85,6 +86,10 @@ describe('playback reporting against the local fixture server', () => {
 				`/Items?userId=${userId}&ParentId=${track.AlbumId}&SortBy=ParentIndexNumber,IndexNumber,SortName&Fields=MediaSources`,
 			)
 		).Items
+		await restoreUserDataLater(
+			{ server: SERVER, userId, accessToken },
+			tracklist.map(({ Id }) => Id!),
+		)
 
 		// iOS: the app's restored queue loads an item before the first play; without one AVPlayer can drop that play's rate (#531)
 		if (Platform.OS === 'ios') {

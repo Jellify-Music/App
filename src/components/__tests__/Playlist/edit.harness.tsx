@@ -23,6 +23,7 @@ import { PlaylistHeaderRight } from '../../Playlist'
 import useJellifyStore from '../../../stores/auth'
 import { storage } from '../../../constants/storage'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
+import { deleteLater } from '../../../__tests__/support/fixture-writes'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
 const SERVER = `http://${ADDRESS}`
@@ -110,8 +111,9 @@ describe('Playlist edit mode against the local fixture server', () => {
 			await call(`/Users/${userId}/Items?IncludeItemTypes=Audio&Recursive=true&Limit=5`)
 		).json()) as { Items: BaseItemDto[] }
 		trackIds = audio.Items.map(({ Id }) => Id!)
-		const created = (await (
-			await call('/Playlists', {
+		const id = await deleteLater(
+			{ server: SERVER, userId, accessToken },
+			call('/Playlists', {
 				method: 'POST',
 				body: JSON.stringify({
 					Name: SCRATCH_NAME,
@@ -120,8 +122,10 @@ describe('Playlist edit mode against the local fixture server', () => {
 					MediaType: 'Audio',
 				}),
 			})
-		).json()) as { Id: string }
-		playlist = { Id: created.Id, Name: SCRATCH_NAME, Type: 'Playlist' }
+				.then((response) => response.json() as Promise<{ Id: string }>)
+				.then(({ Id }) => Id),
+		)
+		playlist = { Id: id, Name: SCRATCH_NAME, Type: 'Playlist' }
 
 		interceptor = AXIOS_INSTANCE.interceptors.request.use((config) => {
 			requests.push({
@@ -140,7 +144,6 @@ describe('Playlist edit mode against the local fixture server', () => {
 
 	afterAll(async () => {
 		AXIOS_INSTANCE.interceptors.request.eject(interceptor)
-		if (playlist?.Id) await call(`/Items/${playlist.Id}`, { method: 'DELETE' })
 		if (previous === undefined) storage.remove('jellify-context-storage')
 		else storage.set('jellify-context-storage', previous)
 		useJellifyStore.setState({ server: undefined, user: undefined, library: undefined })

@@ -25,6 +25,7 @@ import useJellifyStore from '../../../stores/auth'
 import { PlaylistContext, usePlaylistContext } from '../../../providers/Playlist'
 import ReorderableList from '../../Global/components/Lists/reorderable-list'
 import type { RecycledListRef } from '../../Global/components/Lists/recycled-list'
+import { deleteLater } from '../../../__tests__/support/fixture-writes'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
 const SERVER = `http://${ADDRESS}`
@@ -158,8 +159,9 @@ describe('Playlist scroll position after leaving edit mode', () => {
 				`/Users/${userId}/Items?IncludeItemTypes=Audio&Recursive=true&Limit=${TRACK_COUNT}`,
 			)
 		).json()) as { Items: BaseItemDto[] }
-		const created = (await (
-			await call('/Playlists', {
+		const id = await deleteLater(
+			{ server: SERVER, userId, accessToken },
+			call('/Playlists', {
 				method: 'POST',
 				body: JSON.stringify({
 					Name: SCRATCH_NAME,
@@ -168,8 +170,10 @@ describe('Playlist scroll position after leaving edit mode', () => {
 					MediaType: 'Audio',
 				}),
 			})
-		).json()) as { Id: string }
-		playlist = { Id: created.Id, Name: SCRATCH_NAME, Type: 'Playlist' }
+				.then((response) => response.json() as Promise<{ Id: string }>)
+				.then(({ Id }) => Id),
+		)
+		playlist = { Id: id, Name: SCRATCH_NAME, Type: 'Playlist' }
 	})
 
 	afterEach(() => {
@@ -178,7 +182,6 @@ describe('Playlist scroll position after leaving edit mode', () => {
 	})
 
 	afterAll(async () => {
-		if (playlist?.Id) await call(`/Items/${playlist.Id}`, { method: 'DELETE' })
 		if (previous === undefined) storage.remove('jellify-context-storage')
 		else storage.set('jellify-context-storage', previous)
 		useJellifyStore.setState({ server: undefined, user: undefined, library: undefined })
