@@ -125,7 +125,7 @@
     "lint-staged": "17.6.2",
     "openai": "7.66.0",
     "patch-package": "8.0.1",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "react-dom": "19.3.0",
     "react-native-cli-bump-version": "1.5.1",
     "typescript": "6.0.3"
