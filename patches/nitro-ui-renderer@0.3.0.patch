@@ -1,5 +1,5 @@
 diff --git a/Sources/NitroUIRenderer/Components/HybridLabel.swift b/Sources/NitroUIRenderer/Components/HybridLabel.swift
-index 017556a..1c86abf 100644
+index 017556a..9ba240a 100644
 --- a/Sources/NitroUIRenderer/Components/HybridLabel.swift
 +++ b/Sources/NitroUIRenderer/Components/HybridLabel.swift
 @@ -1,5 +1,6 @@
@@ -9,7 +9,15 @@ index 017556a..1c86abf 100644
  internal import NitroLayout
  
  final class HybridLabel: HybridLabelSpec {
-@@ -75,6 +76,8 @@ final class HybridLabel: HybridLabelSpec {
+@@ -68,6 +69,7 @@ final class HybridLabel: HybridLabelSpec {
+   var fontWeight: FontWeight = .regular { didSet { needsTextUpdate = true } }
+   var font: String? { didSet { needsTextUpdate = true } }
+   var lineHeight: Double? { didSet { needsTextUpdate = true } }
++  var letterSpacing: Double? { didSet { needsTextUpdate = true } }
+   var textAlign: TextAlignment? {
+     get { view.paragraphAlignment }
+     set {
+@@ -75,6 +77,8 @@ final class HybridLabel: HybridLabelSpec {
        needsTextUpdate = true
      }
    }
@@ -18,9 +26,13 @@ index 017556a..1c86abf 100644
    var numberOfLines: Double = 0 { didSet { needsTextUpdate = true } }
    var ellipsizeMode: EllipsizeMode = .tail { didSet { needsTextUpdate = true } }
  
-@@ -95,13 +98,22 @@ final class HybridLabel: HybridLabelSpec {
+@@ -94,14 +98,26 @@ final class HybridLabel: HybridLabelSpec {
+         throw RuntimeError("lineHeight must be a positive, finite number.")
        }
      }
++    if let letterSpacing, !letterSpacing.isFinite {
++      throw RuntimeError("letterSpacing must be a finite number.")
++    }
  
 -    let resolvedFont: UIFont
 +    var resolvedFont: UIFont
@@ -42,6 +54,22 @@ index 017556a..1c86abf 100644
      let textColor = UIColor(rgba: rgba)
      let paragraph = NSMutableParagraphStyle()
      paragraph.alignment = view.resolvedParagraphAlignment
+@@ -110,11 +126,14 @@ final class HybridLabel: HybridLabelSpec {
+       paragraph.minimumLineHeight = lineHeight
+       paragraph.maximumLineHeight = lineHeight
+     }
+-    let attributes: [NSAttributedString.Key: Any] = [
++    var attributes: [NSAttributedString.Key: Any] = [
+       .font: resolvedFont,
+       .foregroundColor: textColor,
+       .paragraphStyle: paragraph,
+     ]
++    if let letterSpacing {
++      attributes[.kern] = letterSpacing
++    }
+     let content = text ?? ""
+     let attributedText = NSAttributedString(string: content, attributes: attributes)
+     view.font = resolvedFont
 diff --git a/Sources/NitroUIRenderer/Components/List/HybridListView.swift b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
 index 3122a9f..f790301 100644
 --- a/Sources/NitroUIRenderer/Components/List/HybridListView.swift
@@ -1090,7 +1118,7 @@ index f202573..cbbc1fc 100644
    return if (nightMode == Configuration.UI_MODE_NIGHT_YES) ColorSchemeName.DARK else ColorSchemeName.LIGHT
  }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
-index 2181987..28f596f 100644
+index 2181987..426dd40 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
 @@ -22,9 +22,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
@@ -1104,12 +1132,13 @@ index 2181987..28f596f 100644
      updateLineHeight()
      if (label.textSize == pixels) return
      label.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels)
-@@ -44,10 +42,12 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+@@ -44,10 +42,13 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
      set(value) {
        require(value.isFinite() && value > 0) { "fontSize must be positive and finite." }
        field = value
 -      label.textSize = value.toFloat()
 +      label.setTextSize(TypedValue.COMPLEX_UNIT_PX, fontPixels(label, sizeUnit(), value.toFloat()))
++      updateLetterSpacing()
        nativeState.layoutNode.markDirty()
      }
  
@@ -1118,7 +1147,27 @@ index 2181987..28f596f 100644
    private var needsFontUpdate = false
  
    override var fontWeight: FontWeight = FontWeight.REGULAR
-@@ -75,6 +75,22 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+@@ -71,10 +72,43 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+       updateLineHeight()
+     }
+ 
++  override var letterSpacing: Double? = null
++    set(value) {
++      if (value != null) {
++        require(value.isFinite()) { "letterSpacing must be finite." }
++      }
++      field = value
++      updateLetterSpacing()
++      nativeState.layoutNode.markDirty()
++    }
++
++  private fun updateLetterSpacing() {
++    val spacing = letterSpacing ?: 0.0
++    val pixels = TypedValue.applyDimension(sizeUnit(), spacing.toFloat(), label.resources.displayMetrics)
++    label.letterSpacing = pixels / label.textSize
++  }
++
+   override var textAlign: TextAlignment?
      get() = label.paragraphAlignment
      set(value) { label.paragraphAlignment = value }
  
@@ -1135,13 +1184,14 @@ index 2181987..28f596f 100644
 +      field = value
 +      label.setTextSize(TypedValue.COMPLEX_UNIT_PX, fontPixels(label, sizeUnit(), fontSize.toFloat()))
 +      updateLineHeight()
++      updateLetterSpacing()
 +      nativeState.layoutNode.markDirty()
 +    }
 +
    override var numberOfLines: Double = 0.0
      set(value) {
        require(value.isFinite() && value >= 0 && value <= Int.MAX_VALUE && value % 1 == 0.0) {
-@@ -102,6 +118,9 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+@@ -102,6 +136,9 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
    }
  
    private fun applyFont() {
@@ -1151,7 +1201,7 @@ index 2181987..28f596f 100644
      val asset = font
      if (asset != null) {
        label.typeface = AssetFonts.load(asset)
-@@ -129,7 +148,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+@@ -129,7 +166,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
      val height = lineHeight
      val pixels = if (height == null) null else {
        val metrics = label.resources.displayMetrics
@@ -1160,7 +1210,7 @@ index 2181987..28f596f 100644
        ceil(scaled).toInt()
      }
      if (heightSpan?.pixels == pixels) return
-@@ -161,7 +180,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+@@ -161,7 +198,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
      override fun constructor(): HybridLabel {
        val label = ParagraphTextView(AndroidHost.context)
        label.setTextColor(Color.BLACK)
@@ -2295,19 +2345,37 @@ index 0000000..b30bd0c
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/JHybridLabelSpec.cpp b/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
-index bae2975..09c4efa 100644
+index bae2975..000be8f 100644
 --- a/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
-@@ -37,6 +37,8 @@ namespace margelo::nitro::renderer {
+@@ -36,7 +36,10 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridProperty("fontWeight", &JHybridLabelSpec::getFontWeight, &JHybridLabelSpec::setFontWeight);
        clazz.registerHybridProperty("font", &JHybridLabelSpec::getFont, &JHybridLabelSpec::setFont);
        clazz.registerHybridProperty("lineHeight", &JHybridLabelSpec::getLineHeight, &JHybridLabelSpec::setLineHeight);
++      clazz.registerHybridProperty("letterSpacing", &JHybridLabelSpec::getLetterSpacing, &JHybridLabelSpec::setLetterSpacing);
        clazz.registerHybridProperty("textAlign", &JHybridLabelSpec::getTextAlign, &JHybridLabelSpec::setTextAlign);
 +      clazz.registerHybridProperty("tabularNumbers", &JHybridLabelSpec::getTabularNumbers, &JHybridLabelSpec::setTabularNumbers);
 +      clazz.registerHybridProperty("allowFontScaling", &JHybridLabelSpec::getAllowFontScaling, &JHybridLabelSpec::setAllowFontScaling);
        clazz.registerHybridProperty("numberOfLines", &JHybridLabelSpec::getNumberOfLines, &JHybridLabelSpec::setNumberOfLines);
        clazz.registerHybridProperty("ellipsizeMode", &JHybridLabelSpec::getEllipsizeMode, &JHybridLabelSpec::setEllipsizeMode);
        clazz.registerHybridConstructor(&JHybridLabelSpec::constructor);
-@@ -141,6 +143,24 @@ namespace margelo::nitro::renderer {
+@@ -132,6 +135,15 @@ namespace margelo::nitro::renderer {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* lineHeight */)>("setLineHeight");
+     __method(_javaPart, CxxPart::getClass(), lineHeight);
+   }
++  jni::local_ref<JOptional<jni::JDouble>> JHybridLabelSpec::getLetterSpacing() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JDouble>>()>("getLetterSpacing");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridLabelSpec::setLetterSpacing(const jni::local_ref<JOptional<jni::JDouble>>& letterSpacing) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* letterSpacing */)>("setLetterSpacing");
++    __method(_javaPart, CxxPart::getClass(), letterSpacing);
++  }
+   jni::local_ref<JOptional<JTextAlignment>> JHybridLabelSpec::getTextAlign() {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JTextAlignment>>()>("getTextAlign");
+     auto __result = __method(_javaPart, CxxPart::getClass());
+@@ -141,6 +153,24 @@ namespace margelo::nitro::renderer {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JTextAlignment>> /* textAlign */)>("setTextAlign");
      __method(_javaPart, CxxPart::getClass(), textAlign);
    }
@@ -3229,11 +3297,15 @@ index 0000000..e91ede5
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp
-index ef1abac..ddd0537 100644
+index ef1abac..f99ee8c 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp
-@@ -86,6 +86,10 @@ namespace margelo::nitro::renderer {
+@@ -84,8 +84,14 @@ namespace margelo::nitro::renderer {
+     void setFont(const jni::local_ref<JOptional<jni::JString>>& font);
+     jni::local_ref<JOptional<jni::JDouble>> getLineHeight();
      void setLineHeight(const jni::local_ref<JOptional<jni::JDouble>>& lineHeight);
++    jni::local_ref<JOptional<jni::JDouble>> getLetterSpacing();
++    void setLetterSpacing(const jni::local_ref<JOptional<jni::JDouble>>& letterSpacing);
      jni::local_ref<JOptional<JTextAlignment>> getTextAlign();
      void setTextAlign(const jni::local_ref<JOptional<JTextAlignment>>& textAlign);
 +    jboolean getTabularNumbers();
@@ -3926,10 +3998,22 @@ index 0000000..be90faf
 +  }
 +}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
-index d8b97c9..98e0af0 100644
+index d8b97c9..16abd99 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
-@@ -69,6 +69,18 @@ abstract class HybridLabelSpec: HybridViewSpec() {
+@@ -63,12 +63,30 @@ abstract class HybridLabelSpec: HybridViewSpec() {
+   @set:Keep
+   abstract var lineHeight: Double?
+ 
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var letterSpacing: Double?
++
+   @get:DoNotStrip
+   @get:Keep
+   @set:DoNotStrip
    @set:Keep
    abstract var textAlign: TextAlignment?
  
@@ -4576,10 +4660,25 @@ index 0000000..1611a66
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
-index 443b78a..5a27655 100644
+index 443b78a..2836799 100644
 --- a/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
-@@ -74,6 +74,22 @@ namespace margelo::nitro::renderer {
+@@ -66,6 +66,14 @@ namespace margelo::nitro::renderer {
+     return _swiftPart.setLineHeight(lineHeight);
+   }
+ 
++  swift::Optional<double> HybridLabelSpecSwift::getLetterSpacing() {
++    return _swiftPart.getLetterSpacing();
++  }
++
++  void HybridLabelSpecSwift::setLetterSpacing(const swift::Optional<double>& letterSpacing) {
++    return _swiftPart.setLetterSpacing(letterSpacing);
++  }
++
+   swift::Optional<::NitroUIRenderer::TextAlignment> HybridLabelSpecSwift::getTextAlign() {
+     return _swiftPart.getTextAlign();
+   }
+@@ -74,6 +82,22 @@ namespace margelo::nitro::renderer {
      return _swiftPart.setTextAlign(textAlign);
    }
  
@@ -4602,9 +4701,11 @@ index 443b78a..5a27655 100644
    double HybridLabelSpecSwift::getNumberOfLines() {
      return _swiftPart.getNumberOfLines();
    }
-@@ -111,6 +127,8 @@ namespace margelo::nitro::renderer {
+@@ -110,7 +134,10 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridProperty("fontWeight", &HybridLabelSpecSwift::getFontWeight, &HybridLabelSpecSwift::setFontWeight);
        clazz.registerHybridProperty("font", &HybridLabelSpecSwift::getFont, &HybridLabelSpecSwift::setFont);
        clazz.registerHybridProperty("lineHeight", &HybridLabelSpecSwift::getLineHeight, &HybridLabelSpecSwift::setLineHeight);
++      clazz.registerHybridProperty("letterSpacing", &HybridLabelSpecSwift::getLetterSpacing, &HybridLabelSpecSwift::setLetterSpacing);
        clazz.registerHybridProperty("textAlign", &HybridLabelSpecSwift::getTextAlign, &HybridLabelSpecSwift::setTextAlign);
 +      clazz.registerHybridProperty("tabularNumbers", &HybridLabelSpecSwift::getTabularNumbers, &HybridLabelSpecSwift::setTabularNumbers);
 +      clazz.registerHybridProperty("allowFontScaling", &HybridLabelSpecSwift::getAllowFontScaling, &HybridLabelSpecSwift::setAllowFontScaling);
@@ -5222,11 +5323,15 @@ index 0000000..6916172
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp
-index 4b0f2cc..73e6282 100644
+index 4b0f2cc..c07e823 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp
-@@ -70,6 +70,10 @@ namespace margelo::nitro::renderer {
+@@ -68,8 +68,14 @@ namespace margelo::nitro::renderer {
+     void setFont(const swift::Optional<swift::String>& font);
+     swift::Optional<double> getLineHeight();
      void setLineHeight(const swift::Optional<double>& lineHeight);
++    swift::Optional<double> getLetterSpacing();
++    void setLetterSpacing(const swift::Optional<double>& letterSpacing);
      swift::Optional<::NitroUIRenderer::TextAlignment> getTextAlign();
      void setTextAlign(const swift::Optional<::NitroUIRenderer::TextAlignment>& textAlign);
 +    bool getTabularNumbers();
@@ -5757,12 +5862,14 @@ index 0000000..76f960b
 +  }
 +}
 diff --git a/nitrogen/generated/apple/swift/HybridLabelSpec.swift b/nitrogen/generated/apple/swift/HybridLabelSpec.swift
-index 6f8f463..17317d6 100644
+index 6f8f463..1bcc26a 100644
 --- a/nitrogen/generated/apple/swift/HybridLabelSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridLabelSpec.swift
-@@ -20,6 +20,8 @@ public protocol HybridLabelSpec_protocol: HybridLabelSpec_base, HybridObject, Hy
+@@ -19,7 +19,10 @@ public protocol HybridLabelSpec_protocol: HybridLabelSpec_base, HybridObject, Hy
+   var fontWeight: FontWeight { get set }
    var font: String? { get set }
    var lineHeight: Double? { get set }
++  var letterSpacing: Double? { get set }
    var textAlign: TextAlignment? { get set }
 +  var tabularNumbers: Bool { get set }
 +  var allowFontScaling: Bool { get set }
@@ -5770,10 +5877,26 @@ index 6f8f463..17317d6 100644
    var ellipsizeMode: EllipsizeMode { get set }
  
 diff --git a/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
-index 4e1ad2a..61d1ffc 100644
+index 4e1ad2a..6d15afb 100644
 --- a/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
-@@ -196,6 +196,24 @@ public final class HybridLabelSpec_cxx: HybridViewSpec_cxx {
+@@ -187,6 +187,15 @@ public final class HybridLabelSpec_cxx: HybridViewSpec_cxx {
+     __implementation.lineHeight = lineHeight
+   }
+ 
++  public final func getLetterSpacing() -> Double? {
++    let value = __implementation.letterSpacing
++    return value
++  }
++
++  public final func setLetterSpacing(letterSpacing: Double?) -> Void {
++    __implementation.letterSpacing = letterSpacing
++  }
++
+   public final func getTextAlign() -> TextAlignment? {
+     let value = __implementation.textAlign
+     return value
+@@ -196,6 +205,24 @@ public final class HybridLabelSpec_cxx: HybridViewSpec_cxx {
      __implementation.textAlign = textAlign
    }
  
@@ -6615,7 +6738,7 @@ index 0cae792..1a29547 100644
 +  },
  })
 diff --git a/src/components/Text.tsx b/src/components/Text.tsx
-index 804ed48..fd52de3 100644
+index 804ed48..074761a 100644
 --- a/src/components/Text.tsx
 +++ b/src/components/Text.tsx
 @@ -9,13 +9,15 @@ import { processColor, type ColorValue } from "../ColorValue";
@@ -6623,7 +6746,7 @@ index 804ed48..fd52de3 100644
    Partial<Pick<Label,
      "text" | "fontSize" | "fontWeight" |
 -    "lineHeight" | "textAlign" | "numberOfLines" | "ellipsizeMode"
-+    "lineHeight" | "textAlign" | "numberOfLines" | "ellipsizeMode" | "allowFontScaling"
++    "lineHeight" | "letterSpacing" | "textAlign" | "numberOfLines" | "ellipsizeMode" | "allowFontScaling"
    >> & {
      /** Text color. Defaults to opaque black. */
      color?: ColorValue;
@@ -6635,7 +6758,7 @@ index 804ed48..fd52de3 100644
    };
  
  export const Text = registerView(
-@@ -33,7 +35,9 @@ export const Text = registerView(
+@@ -33,12 +35,15 @@ export const Text = registerView(
        }
        view.text = text;
      },
@@ -6645,6 +6768,12 @@ index 804ed48..fd52de3 100644
      fontSize(view, value) { view.fontSize = value ?? 17; },
      fontWeight(view, value) { view.fontWeight = value ?? "regular"; },
      font(view, value) { view.font = value; },
+     textAlign(view, value) { view.textAlign = value; },
+     lineHeight(view, value) { view.lineHeight = value; },
++    letterSpacing(view, value) { view.letterSpacing = value; },
+     numberOfLines(view, value) { view.numberOfLines = value ?? 0; },
+     ellipsizeMode(view, value) { view.ellipsizeMode = value ?? "tail"; },
+     gestureRecognizers(view, propValue) {
 diff --git a/src/components/TextInput/TextInput.tsx b/src/components/TextInput/TextInput.tsx
 index c96dbd1..c2f97fe 100644
 --- a/src/components/TextInput/TextInput.tsx
@@ -6841,11 +6970,15 @@ index 2c1a11b..ba848d0 100644
  
      /** Called when a tap is recognized, with the view the recognizer is attached to. */
 diff --git a/src/specs/Label.nitro.ts b/src/specs/Label.nitro.ts
-index 0160f7c..909f7ab 100644
+index 0160f7c..0aad66d 100644
 --- a/src/specs/Label.nitro.ts
 +++ b/src/specs/Label.nitro.ts
-@@ -40,6 +40,10 @@ export declare class Label extends View {
+@@ -38,8 +38,14 @@ export declare class Label extends View {
+   font?: string
+   /** Positive line spacing in the same units as fontSize. Undefined uses the font's metrics. */
    lineHeight?: number
++  /** Extra space between characters in the same units as fontSize. Zero turns off the font's kerning on iOS, as in React Native. Undefined keeps the font's kerning. */
++  letterSpacing?: number
    /** Paragraph alignment inside the label. Undefined preserves native text alignment. */
    textAlign?: TextAlignment
 +  /** Renders digits with equal advance widths (OpenType `tnum`). Defaults to false. */

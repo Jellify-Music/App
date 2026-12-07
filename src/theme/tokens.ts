@@ -1,3 +1,4 @@
+import { getDisplayScaleSync } from 'app-deviceinfo'
 import { Platform } from 'nitro-ui-core'
 
 export const sizeTokens = {
@@ -136,6 +137,14 @@ export const bodyLineHeights = {
 // SizableText gets lineHeight = body font lineHeight['4'] (size `true`)
 export const sizableTextLineBox = bodyLineHeights['4']
 
+const displayScale = getDisplayScaleSync()
+
+const ceilToPixel = (points: number) => Math.ceil(points * displayScale) / displayScale
+
+/** React Native's iOS text measurement rounding (`TextMeasurementRounding.h`). */
+export const textMeasurementRounding = (points: number) =>
+	Math.ceil((points + 0.001) * displayScale) / displayScale
+
 // iOS: RN centres glyphs in a taller line box, NitroUI puts all the extra leading above them (#281)
 export const sizableTextMetrics = (
 	fontSize: FontSizeToken,
@@ -144,16 +153,34 @@ export const sizableTextMetrics = (
 ) => {
 	if (Platform.OS !== 'ios') return { lineHeight: lineBox, layout }
 	const above = (lineBox - fontSizeTokens[fontSize] * 1.2) / 2
-	return { lineHeight: lineBox - above, layout: { ...layout, paddingBottom: above } }
+	const paddingBottom =
+		above < 0 ? above : textMeasurementRounding(lineBox) - ceilToPixel(lineBox - above)
+	return { lineHeight: lineBox - above, layout: { ...layout, paddingBottom } }
 }
 
 /** sizableTextMetrics for text that wraps: every line keeps the full line box. */
-export const sizableParagraphMetrics = (fontSize: FontSizeToken) => {
-	if (Platform.OS !== 'ios') return { lineHeight: sizableTextLineBox }
+export const sizableParagraphMetrics = (
+	fontSize: FontSizeToken,
+	layout: { flex?: number; flexShrink?: number } = {},
+) => {
+	if (Platform.OS !== 'ios') return { lineHeight: sizableTextLineBox, layout }
 	const above = (sizableTextLineBox - fontSizeTokens[fontSize] * 1.2) / 2
 	return {
 		lineHeight: sizableTextLineBox,
-		layout: { marginTop: -above, paddingBottom: above },
+		layout: {
+			...layout,
+			marginTop: -above,
+			paddingBottom: above + textMeasurementRounding(sizableTextLineBox) - sizableTextLineBox,
+		},
+	}
+}
+
+/** Text with a line box no taller than its font, such as the H1-H6 headings. */
+export const lineBoxMetrics = (lineHeight: number) => {
+	if (Platform.OS !== 'ios') return { lineHeight, layout: {} }
+	return {
+		lineHeight,
+		layout: { paddingBottom: textMeasurementRounding(lineHeight) - lineHeight },
 	}
 }
 

@@ -65,7 +65,12 @@ function JellifyToast({ theme, icon, accent, text1, text2, onPress }: JellifyToa
 						paddingRight: 15,
 					}}>
 					{text1 ? (
-						<JText fontSize={14} fontWeight={600} color={theme.color} numberOfLines={1}>
+						<JText
+							fontSize={14}
+							fontWeight={600}
+							color={theme.color}
+							letterSpacing={undefined}
+							numberOfLines={1}>
 							{text1}
 						</JText>
 					) : null}
@@ -74,6 +79,7 @@ function JellifyToast({ theme, icon, accent, text1, text2, onPress }: JellifyToa
 							fontSize={12}
 							fontWeight={600}
 							color={theme.neutral}
+							letterSpacing={undefined}
 							numberOfLines={1}
 							layout={{ marginTop: 2 }}>
 							{text2}

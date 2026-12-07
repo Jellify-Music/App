@@ -260,6 +260,18 @@ Remove: once NitroUI `Text` supports `allowFontScaling`.
 
 Tracking issue: #429 (`upstream:nitro-ui`).
 
+## nitro-ui-renderer@0.3.0 (letterSpacing, #495)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Gap: `Text` has no `letterSpacing`, and the iOS label always applies the font's kerning. Upstream's Tamagui fonts set `letterSpacing: 0` for every size, which React Native on iOS passes as `NSKernAttributeName: 0`, and that turns kerning off. Kerned Figtree is narrower: "Favorite" at 14 pt bold is 52.84 pt kerned and 53.49 pt unkerned (CoreText), laid out as 53.00 pt in the port and 53.67 pt upstream, so the Gestures action chips were 1-2 px narrow.
+
+Fix (spec changed, nitrogen regenerated): `Label.letterSpacing` (optional), set by the `Text` prop `letterSpacing`, the React Native prop. iOS adds the `.kern` attribute; Android sets `TextView.letterSpacing` to the value over the text size in em, as React Native's `CustomLetterSpacingSpan` does. `JText` passes 0, as Tamagui does.
+
+Remove: once NitroUI `Text` supports `letterSpacing`.
+
+Tracking issue: #529 (`upstream:nitro-ui`).
+
 ## nitro-ui-bundler: import.meta.env (patch)
 
 - Package: `nitro-ui-bundler` 0.3.0, same patch file `nitro-ui-bundler@0.3.0.patch`.

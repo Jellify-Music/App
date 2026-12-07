@@ -16,6 +16,7 @@ export interface JTextProps {
 	textAlign?: 'start' | 'center' | 'end' | 'justify'
 	numberOfLines?: number
 	lineHeight?: number
+	letterSpacing?: number | undefined
 	className?: string
 	fontVariant?: TextProps['fontVariant']
 	layout?: TextProps['layout']
@@ -56,6 +57,7 @@ export default function JText({
 		<Text
 			className={[colorClass, sizeClass, className].filter(Boolean).join(' ')}
 			font={getFigtreeFont(fontWeight, italic)}
+			letterSpacing={0}
 			{...(typeof fontSize === 'number' ? { fontSize } : {})}
 			{...(rawColor === undefined ? {} : { color: rawColor })}
 			{...(decorative ? { accessible: false, isUserInteractionEnabled: false } : {})}

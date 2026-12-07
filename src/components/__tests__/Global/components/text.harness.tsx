@@ -6,7 +6,12 @@ import type { ReactNode } from 'react'
 import JText from '../../../Global/components/text'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import { getFigtreeFont } from '../../../../configs/styling/fonts'
-import { fontSizeTokens, type FontSizeToken } from '../../../../theme/tokens'
+import {
+	fontSizeTokens,
+	sizableParagraphMetrics,
+	sizableTextMetrics,
+	type FontSizeToken,
+} from '../../../../theme/tokens'
 
 type Measurable = { getFrame(): { width: number; height: number } }
 type UpstreamPixels = { font: number; width: number }
@@ -28,7 +33,7 @@ const scale = getDisplayScaleSync()
 const upstream = UPSTREAM_PIXELS[`${Platform.OS}@${scale}`]
 const font = getFigtreeFont('6')
 
-async function widthOf(element: (ref: (node: Measurable | null) => void) => ReactNode) {
+async function frameOf(element: (ref: (node: Measurable | null) => void) => ReactNode) {
 	let view: Measurable | null = null
 	await render(
 		<ThemeProvider>
@@ -40,7 +45,12 @@ async function widthOf(element: (ref: (node: Measurable | null) => void) => Reac
 		</ThemeProvider>,
 	)
 	await waitFor(() => expect(view!.getFrame().width).toBeGreaterThan(0))
-	return Math.round(view!.getFrame().width * scale)
+	const frame = view!.getFrame()
+	return { width: Math.round(frame.width * scale), height: Math.round(frame.height * scale) }
+}
+
+async function widthOf(element: (ref: (node: Measurable | null) => void) => ReactNode) {
+	return (await frameOf(element)).width
 }
 
 if (Platform.OS === 'android') {
@@ -68,5 +78,67 @@ if (Platform.OS === 'android') {
 				expect(width).toBe(pixels.width)
 			})
 		}
+	})
+}
+
+const UPSTREAM_IOS_PIXELS: Record<
+	string,
+	{ chipLabels: Record<string, number>; kernedFavorite: number; line: number; twoLines: number }
+> = {
+	'ios@3': {
+		chipLabels: { Favorite: 161, 'Add to Playlist': 282, 'Play Later': 194, 'Play Next': 188 },
+		kernedFavorite: 159,
+		line: 67,
+		twoLines: 133,
+	},
+}
+
+if (Platform.OS === 'ios') {
+	const ios = UPSTREAM_IOS_PIXELS[`${Platform.OS}@${scale}`]
+
+	describe('Text metrics on iOS', () => {
+		it('has upstream pixel sizes for this device', () => {
+			expect(ios).toBeDefined()
+		})
+
+		for (const [label, width] of Object.entries(ios?.chipLabels ?? {})) {
+			it(`sets "${label}" without kerning, ${width} px wide like upstream`, async () => {
+				const measured = await widthOf((ref) => (
+					<JText ref={ref} fontSize='2' fontWeight='6'>
+						{label}
+					</JText>
+				))
+				expect(measured).toBe(width)
+			})
+		}
+
+		it('keeps kerning when letterSpacing is undefined, like the toast text', async () => {
+			const measured = await widthOf((ref) => (
+				<JText ref={ref} fontSize='2' fontWeight='6' letterSpacing={undefined}>
+					Favorite
+				</JText>
+			))
+			expect(measured).toBe(ios!.kernedFavorite)
+		})
+
+		it("lays a 16 pt SizableText line out in upstream's pixels", async () => {
+			const { height } = await frameOf((ref) => (
+				<JText ref={ref} fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
+					Theme
+				</JText>
+			))
+			expect(height).toBe(ios!.line)
+		})
+
+		it("lays a wrapped 14 pt paragraph out in upstream's pixels", async () => {
+			const { height } = await frameOf((ref) => (
+				<View ref={ref} layout={{ width: 60 }}>
+					<JText fontSize='2' fontWeight='6' {...sizableParagraphMetrics('2')}>
+						Match Device
+					</JText>
+				</View>
+			))
+			expect(height).toBe(ios!.twoLines)
+		})
 	})
 }

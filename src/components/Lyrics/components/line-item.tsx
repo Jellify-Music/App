@@ -110,6 +110,7 @@ export default function LyricLineItem({
 					ref={textRef}
 					className={textSizeClass['4']}
 					font={getFigtreeFont(undefined)}
+					letterSpacing={0}
 					textAlign='start'>
 					{item.text}
 				</Text>

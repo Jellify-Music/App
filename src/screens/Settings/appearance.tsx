@@ -11,7 +11,12 @@ import { useAppSettingsStore } from '../../stores/settings/app'
 import { PRESET_PALETTES } from '../../configs/styling/themes'
 import { usePressable } from '../../theme/pressable'
 import type { SpringPreset } from '../../components/Global/utils/sheet'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import {
+	radiusTokens,
+	sizableParagraphMetrics,
+	sizableTextMetrics,
+	spaceTokens,
+} from '../../theme/tokens'
 import { useTranslation } from 'react-i18next'
 import AppIconSettings from '../../components/Settings/components/settings/AppIcon'
 
@@ -79,7 +84,7 @@ function ThemeOptionCard({
 			style={{ cornerRadius: radiusTokens['4'] }}
 			gestureRecognizers={press}>
 			<Icon size='7' name={option.icon} color={isSelected ? 'primary' : 'borderColor'} />
-			<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2', { flex: 1 })}>
+			<JText fontSize='2' fontWeight='6' {...sizableParagraphMetrics('2', { flex: 1 })}>
 				{t(`settings.appearance.themes.${option.value}`)}
 			</JText>
 			{isSelected && <Icon size='7' name='check-circle-outline' color='primary' />}

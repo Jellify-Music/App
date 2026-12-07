@@ -8,6 +8,10 @@ import { useTheme } from '../../../../theme/ThemeProvider'
 import { getTokenValue } from '../../../../theme/helpers'
 import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../../../theme/tokens'
 
+const valueMetrics = sizableTextMetrics('4')
+const valuePaddingBottom =
+	'paddingBottom' in valueMetrics.layout ? valueMetrics.layout.paddingBottom : 0
+
 export default function LookaheadSettings() {
 	const { t } = useTranslation()
 
@@ -36,18 +40,22 @@ export default function LookaheadSettings() {
 					</JText>
 				</View>
 
-				<View
+				<JText
+					fontSize='4'
+					lineHeight={valueMetrics.lineHeight}
+					fontWeight='6'
+					fontVariant={['tabular-nums']}
+					color='primary'
 					className='border-primary'
 					layout={{
 						flexShrink: 1,
 						borderWidth: spaceTokens['1'],
 						padding: spaceTokens['2'],
+						paddingBottom: spaceTokens['2'] + valuePaddingBottom,
 					}}
 					style={{ cornerRadius: radiusTokens['2'] }}>
-					<JText fontSize='4' {...sizableTextMetrics('4')} fontWeight='6' color='primary'>
-						{lookahead}
-					</JText>
-				</View>
+					{lookahead}
+				</JText>
 			</View>
 
 			<Slider
