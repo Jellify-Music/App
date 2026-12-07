@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { processColor, View, type ViewRef } from 'nitro-ui-renderer'
 import useAppActive from '../../hooks/use-app-active'
+import { useMeasureOnLayout } from '../../hooks/use-measure-on-layout'
 import { useProgress } from '../../player'
 import { useTheme } from '../../theme/ThemeProvider'
 import { colorTokens, sizeTokens } from '../../theme/tokens'
 import { supportedShadow } from '../../utils/shadows'
 import { Easing, useAnimatedValue, useBoundRef, type Apply } from '../Global/utils/Animated'
 
-const WIDTH_POLL_MS = 16
 const FILL_RADIUS = 8
 const SHADOW_OPACITY = 0.75
 
@@ -48,20 +48,16 @@ export default function MiniPlayerProgress(): React.JSX.Element {
 		}
 	}, [position, isAppActive])
 
-	useEffect(() => {
-		let timer: ReturnType<typeof setTimeout>
-		const poll = () => {
-			const measured = track.current?.getFrame().width ?? 0
-			if (measured <= 0) {
-				timer = setTimeout(poll, WIDTH_POLL_MS)
-				return
-			}
+	const measure = () => {
+		const measured = track.current?.getFrame().width ?? 0
+		if (measured > 0 && measured !== width.current) {
 			width.current = measured
 			progressValue.set(progressValue.value)
 		}
-		poll()
-		return () => clearTimeout(timer)
-	}, [progressValue])
+		return measured
+	}
+
+	useMeasureOnLayout(measure)
 
 	const applyProgress: Apply = (view, percent) =>
 		view.setTranslation((percent / 100 - 1) * width.current, 0, 0)

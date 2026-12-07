@@ -6,6 +6,8 @@ import RadioGroup, { useRadioGroup } from '../../../Global/components/radio-grou
 import Slider from '../../../Global/components/slider'
 import { RadioGroupItemWithLabel } from '../../../Global/utils/radio-group-item-with-label'
 import { SwitchWithLabel } from '../../../Global/utils/switch-with-label'
+import { recordViewRefs } from '../../../../__tests__/support/view-refs'
+import { ResizableWindow, resizeWindow } from '../../../../__tests__/support/window-resize'
 
 async function frameOf(element: React.ReactNode, width?: number) {
 	let view: ViewRef | null = null
@@ -130,5 +132,28 @@ describe('Slider', () => {
 		const frame = await frameOf(<Harness value={3} />, 240)
 		expect(frame.height).toBeCloseTo(14, 0)
 		expect(frame.width).toBeCloseTo(240, 0)
+	})
+
+	it('keeps the thumb at its value when the window resizes', async () => {
+		const thumbs = recordViewRefs(
+			({ layout }) =>
+				(layout as { width?: unknown } | undefined)?.width === 8 &&
+				(layout as { height?: unknown }).height === 8,
+		)
+		try {
+			await render(
+				<ThemeProvider>
+					<ResizableWindow size={{ width: 240, height: 100 }}>
+						<Harness value={5} />
+					</ResizableWindow>
+				</ThemeProvider>,
+			)
+			const thumb = () => thumbs.views[0]!
+			await waitFor(() => expect(thumb().translation.x).toBeCloseTo((240 - 8) / 2, 0))
+			resizeWindow({ width: 480, height: 100 })
+			await waitFor(() => expect(thumb().translation.x).toBeCloseTo((480 - 8) / 2, 0))
+		} finally {
+			thumbs.stop()
+		}
 	})
 })

@@ -634,3 +634,15 @@ Verified by `src/components/__tests__/Global/components/icon-font.test.ts` (the 
 Remove: once NitroUI sends dev fonts without the per-byte array literal.
 
 Tracking issue: #640 (`upstream:nitro-ui`).
+
+## nitro-ui-runtime@0.3.0 (Android display cutout in landscape, #561)
+
+Patch file: `nitro-ui-runtime@0.3.0.patch` (same file as above)
+
+Bug: `NitroActivity` calls androidx.activity's `enableEdgeToEdge()`, which at the 1.8.x the runtime gets through `appcompat:1.8.0` leaves `layoutInDisplayCutoutMode` at `DEFAULT`. In landscape Android then letterboxes the window on the camera-cutout side, a black strip where upstream draws. React Native's `WindowUtil.enableEdgeToEdge` sets `ALWAYS` on API 30+ and `SHORT_EDGES` on API 28-29 (`dumpsys window` shows `layoutInDisplayCutoutMode=always` for upstream).
+
+Fix: `NitroActivity.onCreate` sets the same cutout mode right after `enableEdgeToEdge()`.
+
+Remove: once NitroUI's edge-to-edge setup draws into the display cutout.
+
+Tracking issue: #588 (`upstream:nitro-ui`).

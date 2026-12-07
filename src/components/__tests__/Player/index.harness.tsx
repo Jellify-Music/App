@@ -27,6 +27,7 @@ import {
 	hasPress,
 	hasText,
 	pressTestID,
+	propsOfType,
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
@@ -37,6 +38,9 @@ import {
 	touchTargetRecognizers,
 	touchTargetsAt,
 } from '../../../__tests__/support/touch-targets'
+import { recordViewRefs } from '../../../__tests__/support/view-refs'
+import { ResizableWindow, resizeWindow } from '../../../__tests__/support/window-resize'
+import { spaceTokens } from '../../../theme/tokens'
 
 const SCREEN_HEIGHT = 800
 
@@ -367,4 +371,75 @@ describe('Player Cast button touch area', () => {
 			}
 		}
 	})
+})
+
+describe('Player artwork after the window resizes while the player is closed', () => {
+	const PORTRAIT = { width: 400, height: 860 }
+	const LANDSCAPE = { width: 860, height: 480 }
+	let artworkBoxes: ReturnType<typeof recordViewRefs>
+
+	type ArtworkProps = {
+		layout?: { width?: unknown; height?: unknown }
+		style?: { cornerRadius?: unknown }
+	}
+
+	function shownArtworkSize() {
+		const sizes = (propsOfType(View) as ArtworkProps[])
+			.filter(
+				({ layout, style }) =>
+					typeof layout?.width === 'number' &&
+					layout.width === layout.height &&
+					style?.cornerRadius === Math.log(layout.width),
+			)
+			.map(({ layout }) => layout!.width as number)
+		return sizes.at(-1) ?? 0
+	}
+
+	function expectArtworkToFill() {
+		const box = artworkBoxes.views.at(-1)!
+		const height = box.getFrame().height
+		expect(height).toBeGreaterThan(10)
+		expect(Math.abs(shownArtworkSize() - height)).toBeLessThan(1)
+	}
+
+	const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+	beforeEach(() => {
+		usePlayerQueueStore.setState({ queue: [track], currentIndex: 0 })
+		artworkBoxes = recordViewRefs(
+			({ layout }) =>
+				(layout as { paddingHorizontal?: unknown } | undefined)?.paddingHorizontal ===
+					spaceTokens['2'] &&
+				(layout as { marginHorizontal?: unknown }).marginHorizontal === spaceTokens['4'],
+		)
+	})
+
+	afterEach(() => artworkBoxes.stop())
+
+	for (const [name, first, second] of [
+		['portrait, then landscape', PORTRAIT, LANDSCAPE],
+		['landscape, then portrait', LANDSCAPE, PORTRAIT],
+	] as const) {
+		it(`sizes the artwork for the window it reopens in (${name})`, async () => {
+			await render(
+				<QueryClientProvider client={testQueryClient}>
+					<ThemeProvider>
+						<ResizableWindow size={first}>
+							<PlayerScreen />
+						</ResizableWindow>
+					</ThemeProvider>
+				</QueryClientProvider>,
+			)
+			usePlayerStore.getState().setPlayerOpen(true)
+			await waitFor(expectArtworkToFill, { timeout: 3000 })
+			usePlayerStore.getState().setPlayerOpen(false)
+			await sleep(1500)
+			resizeWindow(second)
+			await sleep(500)
+			usePlayerStore.getState().setPlayerOpen(true)
+			await waitFor(expectArtworkToFill, { timeout: 3000 })
+			await sleep(1500)
+			expectArtworkToFill()
+		}, 20000)
+	}
 })

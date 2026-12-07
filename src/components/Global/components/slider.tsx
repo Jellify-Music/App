@@ -11,12 +11,12 @@ import { Platform } from 'nitro-ui-core'
 import { AnimatedValue, useAnimatedValue, type Apply, type SpringConfig } from '../utils/Animated'
 import { clamp, sliderPositionFromX, snapToStep } from '../utils/slider'
 import { supportedShadow } from '../../../utils/shadows'
+import { useMeasureOnLayout } from '../../../hooks/use-measure-on-layout'
 
 export const SLIDER_HIT_SLOP = 20
 const STEP_RESISTANCE = 0.3
 const STEP_SPRING: SpringConfig = { stiffness: 400, damping: 22, mass: 0.8 }
 const GESTURE_RELEASE_DELAY_MS = 100
-const WIDTH_POLL_MS = 16
 const UNBOUNDED_MOVEMENT = 100000
 const THUMB_SHADOW_OPACITY = 0.75
 
@@ -111,14 +111,7 @@ export default function Slider({
 		return width
 	}
 
-	useEffect(() => {
-		let timer: ReturnType<typeof setTimeout>
-		const poll = () => {
-			if (measure() <= 0) timer = setTimeout(poll, WIDTH_POLL_MS)
-		}
-		poll()
-		return () => clearTimeout(timer)
-	}, [measure])
+	useMeasureOnLayout(measure)
 
 	const moveTo = (position: number, released = false) => {
 		const { maxValue: max, step: stepSize, stepResistance: resistance } = latest.current

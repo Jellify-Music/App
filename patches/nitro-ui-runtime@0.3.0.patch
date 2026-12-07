@@ -74,10 +74,21 @@ index 0000000000000000000000000000000000000000..44ca519c2d7575d04b7ad2438c945111
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
-index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..05160905990dcc640c142a828e96f3e8315d7f3d 100644
+index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..10bffce1f79eb1d33e95d14e7473cbaf2f798cce 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
-@@ -13,11 +13,13 @@ import androidx.lifecycle.LifecycleEventObserver
+@@ -1,8 +1,10 @@
+ package com.margelo.nitroui.runtime
+ 
+ import android.content.ComponentCallbacks2
++import android.os.Build
+ import android.os.Bundle
+ import android.view.View
++import android.view.WindowManager
+ import androidx.activity.enableEdgeToEdge
+ import androidx.appcompat.app.AppCompatActivity
+ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+@@ -13,11 +15,13 @@ import androidx.lifecycle.LifecycleEventObserver
  import androidx.lifecycle.ViewModelProvider
  import com.margelo.nitro.renderer.AndroidHost
  import com.margelo.nitro.renderer.HybridApplication
@@ -91,7 +102,19 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..05160905990dcc640c142a828e96f3e8
    private val reloadOnStart = LifecycleEventObserver { _, event ->
      if (event == Lifecycle.Event.ON_START) reload()
    }
-@@ -44,7 +46,9 @@ open class NitroActivity : AppCompatActivity() {
+@@ -28,6 +32,11 @@ open class NitroActivity : AppCompatActivity() {
+     // After process death there is no runtime, so JS reconstructs the application.
+     super.onCreate(null)
+     enableEdgeToEdge()
++    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
++      window.attributes.layoutInDisplayCutoutMode =
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
++        else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
++    }
+     for (initializer in activityInitializers) initializer.onCreate(this)
+     // Library loads are serialized, so this starts after the initializers have loaded theirs.
+     RuntimeLibrary.preload()
+@@ -44,7 +53,9 @@ open class NitroActivity : AppCompatActivity() {
      container.doOnLayout {
        AndroidHost.attach(this, ::reload)
        val window = session.window
@@ -102,7 +125,7 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..05160905990dcc640c142a828e96f3e8
        else {
          window.makeKeyAndVisible()
          session.runtime?.setActive(true)
-@@ -58,13 +62,15 @@ open class NitroActivity : AppCompatActivity() {
+@@ -58,13 +69,15 @@ open class NitroActivity : AppCompatActivity() {
  
    private fun startBundled() {
      session.close()

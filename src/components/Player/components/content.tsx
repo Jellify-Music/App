@@ -10,9 +10,9 @@ import Lyrics from '../../Lyrics/lyrics'
 import ItemImage from '../../Global/components/image'
 import FadeInView from '../../Miniplayer/fade-in-view'
 import { applyScale, useAnimatedValue, useBoundRef } from '../../Global/utils/Animated'
+import { useMeasureOnLayout } from '../../../hooks/use-measure-on-layout'
 
 const INITIAL_ARTWORK_SIZE = 200
-const MEASURE_POLL_MS = 16
 const SNAPPY_SPRING = { damping: 110, mass: 4, stiffness: 900 }
 
 export default function PlayerContent(): React.JSX.Element {
@@ -51,30 +51,26 @@ function PlayerArtwork(): React.JSX.Element {
 	const item = getTrackDto(nowPlaying)
 
 	const container = useRef<ViewRef>(null)
+	const shownSize = useRef(INITIAL_ARTWORK_SIZE)
 	const [size, setSize] = useState(INITIAL_ARTWORK_SIZE)
 
 	const scale = useAnimatedValue(1)
 	const bindScale = useBoundRef(scale, applyScale)
 
-	useEffect(() => {
-		let timer: ReturnType<typeof setTimeout>
-		const poll = () => {
-			const measured = container.current?.getFrame().height ?? 0
-			if (measured <= 0) {
-				timer = setTimeout(poll, MEASURE_POLL_MS)
-				return
-			}
-			if (measured !== INITIAL_ARTWORK_SIZE) {
-				scale.set(INITIAL_ARTWORK_SIZE / measured)
-				setSize(measured)
-			}
+	const measure = () => {
+		const measured = container.current?.getFrame().height ?? 0
+		if (measured > 0 && measured !== shownSize.current) {
+			scale.set(shownSize.current / measured)
+			shownSize.current = measured
+			setSize(measured)
 		}
-		poll()
-		return () => clearTimeout(timer)
-	}, [scale])
+		return measured
+	}
+
+	useMeasureOnLayout(measure)
 
 	useEffect(() => {
-		if (size !== INITIAL_ARTWORK_SIZE) scale.spring(1, SNAPPY_SPRING)
+		if (scale.value !== 1) scale.spring(1, SNAPPY_SPRING)
 	}, [size, scale])
 
 	return (

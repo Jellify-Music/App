@@ -30,7 +30,6 @@ export interface TextTickerProps extends Partial<
 }
 
 interface TextTickerState extends TickerState {
-	containerWidth: number
 	textWidth: number
 }
 
@@ -49,7 +48,6 @@ export function TextTicker({ children, layout, testID, centered, ...props }: Tex
 		contentFits: true,
 		shouldBounce: false,
 		isScrolling: false,
-		containerWidth: 0,
 		textWidth: 0,
 	})
 	const controller = useRef<TickerController | null>(null)
@@ -73,7 +71,6 @@ export function TextTicker({ children, layout, testID, centered, ...props }: Tex
 				onState: (next) =>
 					setState({
 						...next,
-						containerWidth: ticker.containerWidth,
 						textWidth: ticker.textWidth,
 					}),
 			},
@@ -132,10 +129,8 @@ export function TextTicker({ children, layout, testID, centered, ...props }: Tex
 	useEffect(() => () => pan.dispose(), [pan])
 
 	const scrolling = !state.contentFits && !state.isScrolling && !options.disabled
-	const centerOffset =
-		centered && state.contentFits
-			? Math.max(0, (state.containerWidth - state.textWidth) / 2)
-			: 0
+	const justifyContent =
+		centered && state.contentFits && state.textWidth > 0 ? 'center' : undefined
 	const bouncing =
 		options.animationType === 'bounce' ||
 		(options.animationType === 'auto' && state.shouldBounce && options.bounce)
@@ -143,13 +138,13 @@ export function TextTicker({ children, layout, testID, centered, ...props }: Tex
 	return (
 		<View
 			ref={container}
-			layout={{ flexDirection: 'row', overflow: 'hidden', ...layout }}
+			layout={{ flexDirection: 'row', overflow: 'hidden', justifyContent, ...layout }}
 			gestureRecognizers={[pan]}>
-			<View layout={{ flexDirection: 'row', width: UNBOUNDED_WIDTH }}>
+			<View layout={{ flexDirection: 'row', width: UNBOUNDED_WIDTH, justifyContent }}>
 				<View
 					ref={bindText}
 					{...(testID === undefined ? {} : { testID })}
-					layout={{ flexDirection: 'row', flexShrink: 0, marginLeft: centerOffset }}>
+					layout={{ flexDirection: 'row', flexShrink: 0 }}>
 					{children}
 					{scrolling && !bouncing ? (
 						<DecorativeTextContext.Provider value>
