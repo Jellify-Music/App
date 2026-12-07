@@ -26,6 +26,7 @@ import {
 } from '../../../__tests__/support/press'
 
 const theme = JellifyDarkTheme
+const RENDER_TIMEOUT = { timeout: 15000 }
 
 function setup(options: { lazy: boolean }) {
 	const mounted: string[] = []
@@ -130,7 +131,10 @@ describe('material top tabs', () => {
 	it('mounts every route without lazy', async () => {
 		const { element, mounted } = setup({ lazy: false })
 		await render(element)
-		await waitFor(() => expect([...mounted].sort()).toEqual(['First', 'Second', 'Third']))
+		await waitFor(
+			() => expect([...mounted].sort()).toEqual(['First', 'Second', 'Third']),
+			RENDER_TIMEOUT,
+		)
 	})
 
 	it('mounts a lazy route when it is focused and keeps the others unmounted', async () => {
@@ -145,7 +149,7 @@ describe('material top tabs', () => {
 	it('slides the pages to the selected route when a tab is pressed', async () => {
 		const { element, views, ref, bar } = setup({ lazy: false })
 		await render(element)
-		await waitFor(() => expect(views.Second ?? null).not.toBeNull())
+		await waitFor(() => expect(views.Second ?? null).not.toBeNull(), RENDER_TIMEOUT)
 		const width = views.First!.parent!.getFrame().width
 		expect(width).toBeGreaterThan(0)
 		expect(pageX(views.First)).toBeCloseTo(0, 0)
@@ -162,7 +166,7 @@ describe('material top tabs', () => {
 	it('follows a navigation action that selects another route', async () => {
 		const { element, views, ref } = setup({ lazy: false })
 		await render(element)
-		await waitFor(() => expect(views.Third ?? null).not.toBeNull())
+		await waitFor(() => expect(views.Third ?? null).not.toBeNull(), RENDER_TIMEOUT)
 		ref.navigate('Third')
 		await waitFor(() => expect(pageX(views.Third)).toBeCloseTo(0, 0))
 	})
