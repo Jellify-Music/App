@@ -137,7 +137,11 @@ function screenshotSection(result: ParityResult) {
 		const sizes = pair.sizes
 			? `<br>sizes ${pair.sizes.upstream.join('×')} vs ${pair.sizes.rewrite.join('×')}`
 			: ''
-		return `<tr data-status="${tags}"><td><code>${escape(pair.path)}</code> #${pair.occurrence}<br><span class="s-${pair.status}">${pair.status}</span><br>${(pair.diffRatio * 100).toFixed(2)}% (${pair.diffPixels} px)${sizes}${accepted}</td><td>${image(pair.upstream, stampOf(result, pair.upstream, pair))}</td><td>${image(pair.rewrite, stampOf(result, pair.rewrite, pair))}</td><td>${image(pair.diff)}</td></tr>`
+		const beyond =
+			pair.beyondNoise === undefined
+				? ''
+				: `<br>${(pair.beyondNoise * 100).toFixed(2)}% outside what changed between the upstream runs`
+		return `<tr data-status="${tags}"><td><code>${escape(pair.path)}</code> #${pair.occurrence}<br><span class="s-${pair.status}">${pair.status}</span><br>${(pair.diffRatio * 100).toFixed(2)}% (${pair.diffPixels} px)${beyond}${sizes}${accepted}</td><td>${image(pair.upstream, stampOf(result, pair.upstream, pair))}</td><td>${image(pair.rewrite, stampOf(result, pair.rewrite, pair))}</td><td>${image(pair.diff)}</td></tr>`
 	})
 	return `<section><h2>Screenshot pairs</h2><p>Compared ${escape(result.compared.upstream)} with ${escape(result.compared.rewrite)}${result.compared.upstreamAgain ? `; unstable against ${escape(result.compared.upstreamAgain)}` : ''}.</p>
 <table class="totals"><thead><tr><th>Area</th>${statuses.map((s) => `<th>${s}</th>`).join('')}</tr></thead><tbody>${totals}</tbody></table>

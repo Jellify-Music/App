@@ -51,6 +51,7 @@ const { values } = parseArgs({
 		'no-proxy': { type: 'boolean', default: false },
 		out: { type: 'string', default: 'parity-out' },
 		device: { type: 'string' },
+		'adb-port': { type: 'string' },
 		'upstream-build': { type: 'string' },
 		'rewrite-build': { type: 'string' },
 		'proxy-port': { type: 'string', default: '8096' },
@@ -64,10 +65,13 @@ const { values } = parseArgs({
 const platform = values.platform as Platform
 if (platform !== 'android' && platform !== 'ios') {
 	console.error(
-		'Usage: bun parity/run.ts --platform android|ios [--apps upstream,rewrite] [--iterations upstream,rewrite,upstream] [--flows setup,home] [--no-proxy] [--out parity-out] [--device <serial|udid>] [--expect-detected testid,limit,move]',
+		'Usage: bun parity/run.ts --platform android|ios [--apps upstream,rewrite] [--iterations upstream,rewrite,upstream] [--flows setup,home] [--no-proxy] [--out parity-out] [--device <serial|udid>] [--adb-port 5038] [--expect-detected testid,limit,move]',
 	)
 	process.exit(2)
 }
+
+const adbPort = values['adb-port'] ?? process.env.ANDROID_ADB_SERVER_PORT
+if (adbPort) process.env.ANDROID_ADB_SERVER_PORT = adbPort
 
 const list = (value: string | undefined) => value?.split(',').filter(Boolean) ?? []
 const apps = list(values.apps)
@@ -187,14 +191,18 @@ async function runIteration(iteration: number, app: string, dir: string): Promis
 	else await ios.launch(serial, build.id)
 	const stopWatching = watchScreenshots(dir)
 	const env = { server_address: appServer, username }
-	const run = await runMaestro({ flow, cwd: dir, device: serial, env })
+	const adbd =
+		platform === 'android' && adbPort && adbPort !== '5037'
+			? android.adbdPort(serial)
+			: undefined
+	const run = await runMaestro({ flow, cwd: dir, device: serial, adbd, env })
 	const firstLog = readFileSync(path.join(dir, 'maestro-output.log'), 'utf8')
 	if (deviceNotFound(firstLog)) {
 		stopWatching()
 		await stopLogs()
 		return notRun(
 			infra(
-				`Maestro could not find ${serial} (it only lists devices of the adb server on port 5037). The app was not tested.`,
+				`Maestro could not find or reach ${serial} (it only lists devices of the adb server on port 5037; pass --adb-port for an emulator on another adb server). The app was not tested.`,
 			),
 		)
 	}
@@ -220,7 +228,14 @@ async function runIteration(iteration: number, app: string, dir: string): Promis
 			continuationFlow(header, controlUrl, remaining, `continued_test_suite_${round}`),
 		)
 		const log = `maestro-output-continued-${round}.log`
-		const next = await runMaestro({ flow: continuation, cwd: dir, device: serial, env, log })
+		const next = await runMaestro({
+			flow: continuation,
+			cwd: dir,
+			device: serial,
+			adbd,
+			env,
+			log,
+		})
 		const allMarks = await marksSoFar()
 		const marks = allMarks.slice(markCount)
 		markCount = allMarks.length

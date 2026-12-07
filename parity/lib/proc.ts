@@ -9,7 +9,7 @@ export async function exec(
 	try {
 		const child = Bun.spawn(command, {
 			cwd: options.cwd,
-			env: options.env ? { ...process.env, ...options.env } : undefined,
+			env: { ...process.env, ...options.env },
 			stdout: 'pipe',
 			stderr: 'pipe',
 		})
@@ -31,7 +31,7 @@ export async function execInherit(
 	console.log(`$ ${command.join(' ')}`)
 	const child = Bun.spawn(command, {
 		cwd: options.cwd,
-		env: options.env ? { ...process.env, ...options.env } : undefined,
+		env: { ...process.env, ...options.env },
 		stdout: 'inherit',
 		stderr: 'inherit',
 	})
@@ -40,7 +40,7 @@ export async function execInherit(
 
 export function background(command: string[], logFile: string, options: { cwd?: string } = {}) {
 	const fd = openSync(logFile, 'w')
-	const child = Bun.spawn(command, { cwd: options.cwd, stdout: fd, stderr: fd })
+	const child = Bun.spawn(command, { cwd: options.cwd, env: process.env, stdout: fd, stderr: fd })
 	return async () => {
 		child.kill()
 		await child.exited

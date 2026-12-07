@@ -5,6 +5,9 @@ import { PNG } from 'pngjs'
 
 export const SAME_RATIO = 0.001
 const THRESHOLD = 0.1
+const NOISE_MARGIN = 8
+const CLUSTER_WINDOW = 20
+const CLUSTER_PIXELS = 100
 
 export type PairStatus = 'same' | 'different' | 'missing-upstream' | 'missing-rewrite' | 'unstable'
 
@@ -17,6 +20,7 @@ export type ScreenPair = {
 	diffPixels: number
 	diffRatio: number
 	status: PairStatus
+	beyondNoise?: number
 	sizes?: { upstream: [number, number]; rewrite: [number, number] }
 }
 
@@ -50,17 +54,66 @@ export function ignoreMask(
 	return mask
 }
 
+/** `mask` plus every pixel within `NOISE_MARGIN` of one that differs between `a` and `b`. */
+export function noiseMask(a: PNG, b: PNG, mask?: Uint8Array) {
+	const { width, height } = a
+	const diff = new PNG({ width, height })
+	pixelmatch(a.data, b.data, diff.data, width, height, {
+		threshold: THRESHOLD,
+		ignoreMask: mask,
+		diffMask: true,
+	})
+	const rows = new Uint8Array(width * height)
+	for (let y = 0; y < height; y++) {
+		let last = -Infinity
+		for (let x = 0; x < width; x++) {
+			if (diff.data[(y * width + x) * 4 + 3]) last = x
+			if (x - last <= NOISE_MARGIN) rows[y * width + x] = 1
+		}
+		last = Infinity
+		for (let x = width - 1; x >= 0; x--) {
+			if (diff.data[(y * width + x) * 4 + 3]) last = x
+			if (last - x <= NOISE_MARGIN) rows[y * width + x] = 1
+		}
+	}
+	const out = mask ? Uint8Array.from(mask) : new Uint8Array(width * height)
+	for (let x = 0; x < width; x++) {
+		let last = -Infinity
+		for (let y = 0; y < height; y++) {
+			if (rows[y * width + x]) last = y
+			if (y - last <= NOISE_MARGIN) out[y * width + x] = 1
+		}
+		last = Infinity
+		for (let y = height - 1; y >= 0; y--) {
+			if (rows[y * width + x]) last = y
+			if (last - y <= NOISE_MARGIN) out[y * width + x] = 1
+		}
+	}
+	return out
+}
+
 export function compareImages(a: PNG, b: PNG, mask?: Uint8Array) {
 	if (a.width !== b.width || a.height !== b.height) {
 		const pixels = Math.max(a.width * a.height, b.width * b.height)
-		return { diffPixels: pixels, diffRatio: 1, diff: null }
+		return { diffPixels: pixels, diffRatio: 1, cluster: pixels, diff: null }
 	}
 	const diff = new PNG({ width: a.width, height: a.height })
-	const diffPixels = pixelmatch(a.data, b.data, diff.data, a.width, a.height, {
-		threshold: THRESHOLD,
-		ignoreMask: mask,
-	})
-	return { diffPixels, diffRatio: diffPixels / (a.width * a.height), diff }
+	const options = { threshold: THRESHOLD, ignoreMask: mask }
+	const diffPixels = pixelmatch(a.data, b.data, diff.data, a.width, a.height, options)
+	const ratio = diffPixels / (a.width * a.height)
+	const cluster =
+		diffPixels > CLUSTER_PIXELS && ratio <= SAME_RATIO
+			? pixelmatch(a.data, b.data, undefined, a.width, a.height, {
+					...options,
+					windowSize: CLUSTER_WINDOW,
+				})
+			: diffPixels
+	return { diffPixels, diffRatio: ratio, cluster, diff }
+}
+
+/** More than 0.1% of the pixels, or a dense patch such as a recoloured icon. */
+function differs(result: { diffRatio: number; cluster: number }) {
+	return result.diffRatio > SAME_RATIO || result.cluster > CLUSTER_PIXELS
 }
 
 function readPng(file: string) {
@@ -85,7 +138,8 @@ export function captureKey(relative: string) {
 
 /**
  * Pairs the captures of two runs by path. With a second upstream run, a capture that differs
- * between the two upstream runs is `unstable`.
+ * between the two upstream runs is `unstable` unless the rewrite also differs outside the
+ * regions that changed between them (`beyondNoise`), which makes it `different`.
  */
 export function diffScreens(options: {
 	upstream: string
@@ -107,20 +161,27 @@ export function diffScreens(options: {
 			return { ...base, upstream: null, rewrite: imageB && b, status: 'missing-upstream' }
 		if (!imageB) return { ...base, upstream: a, rewrite: null, status: 'missing-rewrite' }
 		const mask = ignoreMask(key.path, masks, imageA.width, imageA.height)
-		const result = compareImages(imageA, imageB, mask)
+		let result = compareImages(imageA, imageB, mask)
+		let status: PairStatus = differs(result) ? 'different' : 'same'
+		let beyondNoise: number | undefined
+		if (upstreamAgain && result.diff) {
+			const imageC = readPng(path.join(upstreamAgain, relative))
+			const sized = imageC?.width === imageA.width && imageC.height === imageA.height
+			if (imageC && (!sized || differs(compareImages(imageA, imageC, mask)))) {
+				status = 'unstable'
+				if (sized) {
+					const beyond = compareImages(imageA, imageB, noiseMask(imageA, imageC, mask))
+					beyondNoise = beyond.diffRatio
+					if (differs(beyond)) status = 'different'
+					result = { ...result, diff: beyond.diff }
+				}
+			}
+		}
 		let diffFile: string | null = null
 		if (result.diff) {
 			diffFile = path.join(diffDir, relative)
 			mkdirSync(path.dirname(diffFile), { recursive: true })
 			writeFileSync(diffFile, PNG.sync.write(result.diff))
-		}
-		let status: PairStatus = result.diffRatio <= SAME_RATIO ? 'same' : 'different'
-		if (upstreamAgain) {
-			const c = path.join(upstreamAgain, relative)
-			const imageC = readPng(c)
-			const stable =
-				imageC !== null && compareImages(imageA, imageC, mask).diffRatio <= SAME_RATIO
-			if (!stable) status = 'unstable'
 		}
 		const pair: ScreenPair = {
 			...key,
@@ -131,6 +192,7 @@ export function diffScreens(options: {
 			diffRatio: result.diffRatio,
 			status,
 		}
+		if (beyondNoise !== undefined) pair.beyondNoise = beyondNoise
 		if (imageA.width !== imageB.width || imageA.height !== imageB.height)
 			pair.sizes = {
 				upstream: [imageA.width, imageA.height],

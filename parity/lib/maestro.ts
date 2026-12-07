@@ -84,16 +84,20 @@ export async function runMaestro(options: {
 	flow: string
 	cwd: string
 	device?: string
+	adbd?: number
 	env: Record<string, string>
 	log?: string
 }): Promise<{ exit: number; failedStep: string | null }> {
 	const command = [maestroBin()]
-	if (options.device) command.push('--device', options.device)
+	if (options.adbd)
+		command.push('--host', 'localhost', '--port', String(options.adbd), '--platform', 'android')
+	else if (options.device) command.push('--device', options.device)
 	command.push('test', '--debug-output', 'debug-output', options.flow)
 	for (const [key, value] of Object.entries(options.env)) command.push('--env', `${key}=${value}`)
 	console.log(`🎭 Running Maestro flow: ${options.flow}`)
 	const child = Bun.spawn(command, {
 		cwd: options.cwd,
+		env: process.env,
 		stdout: 'pipe',
 		stderr: 'pipe',
 	})
@@ -117,9 +121,9 @@ export async function runMaestro(options: {
 	return { exit, failedStep: scan.failedStep }
 }
 
-/** Maestro exits before running any step when it cannot find the requested device. */
+/** Maestro stops when it cannot find the requested device or loses the connection to it. */
 export function deviceNotFound(log: string) {
-	return /Device .* was requested, but it is not connected/.test(log)
+	return /Device .* was requested, but it is not connected|DeviceUnreachableException/.test(log)
 }
 
 /** A crash fails the run even if every assertion passed after a relaunch. */

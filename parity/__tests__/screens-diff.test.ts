@@ -86,7 +86,7 @@ describe('diffScreens', () => {
 		expect(byPath['home/truncated']).toMatchObject({ status: 'missing-rewrite', rewrite: null })
 	})
 
-	it('marks captures that differ between two upstream runs as unstable', () => {
+	it('marks captures that differ between two upstream runs as unstable and keeps the status of captures the rerun missed', () => {
 		const again = run(root, 'again', {
 			'home/same/1.png': white,
 			'home/pixel/1.png': onePixel,
@@ -100,7 +100,90 @@ describe('diffScreens', () => {
 		const status = Object.fromEntries(result.map((pair) => [pair.path, pair.status]))
 		expect(status['home/same']).toBe('same')
 		expect(status['home/pixel']).toBe('unstable')
-		expect(status['home/masked']).toBe('unstable')
+		expect(status['home/size']).toBe('different')
+		expect(status['home/masked']).toBe('different')
+
+		const noisy = run(root, 'noisy', { 'home/size/1.png': onePixel })
+		const sized = diffScreens({
+			upstream,
+			rewrite,
+			upstreamAgain: noisy,
+			diffDir: path.join(root, 'diffs4'),
+		})
+		expect(sized.find((pair) => pair.path === 'home/size')!.status).toBe('different')
+	})
+
+	it('marks a capture different when the rewrite also differs outside what changed upstream', () => {
+		const block = (x0: number, y0: number) =>
+			png(40, 40, (x, y) =>
+				x >= x0 && x < x0 + 4 && y >= y0 && y < y0 + 4 ? [0, 0, 0] : undefined,
+			)
+		const blank = png(40, 40)
+		const base = run(root, 'noise-upstream', {
+			'player/inside/1.png': blank,
+			'player/outside/1.png': blank,
+		})
+		const again = run(root, 'noise-again', {
+			'player/inside/1.png': block(2, 2),
+			'player/outside/1.png': block(2, 2),
+		})
+		const changed = run(root, 'noise-rewrite', {
+			'player/inside/1.png': block(4, 4),
+			'player/outside/1.png': block(30, 30),
+		})
+		const result = diffScreens({
+			upstream: base,
+			rewrite: changed,
+			upstreamAgain: again,
+			diffDir: path.join(root, 'diffs3'),
+		})
+		const byName = Object.fromEntries(result.map((pair) => [pair.path, pair]))
+		expect(byName['player/inside']).toMatchObject({ status: 'unstable', beyondNoise: 0 })
+		expect(byName['player/outside']).toMatchObject({
+			status: 'different',
+			beyondNoise: 16 / 1600,
+		})
+		expect(existsSync(byName['player/outside']!.diff!)).toBe(true)
+	})
+})
+
+describe('diffScreens on a small change', () => {
+	const root = mkdtempSync(path.join(tmpdir(), 'parity-cluster-'))
+	const blank = png(600, 600)
+	const icon = png(600, 600, (x, y) => (x < 16 && y < 16 ? [214, 88, 15] : undefined))
+	const dots = png(600, 600, (x, y) =>
+		x % 20 === 0 && y % 20 === 0 && y < 220 ? [214, 88, 15] : undefined,
+	)
+	const pairs = diffScreens({
+		upstream: run(root, 'upstream', { 'icon/1.png': blank, 'dots/1.png': blank }),
+		rewrite: run(root, 'rewrite', { 'icon/1.png': icon, 'dots/1.png': dots }),
+		diffDir: path.join(root, 'diffs'),
+	})
+	const byPath = Object.fromEntries(pairs.map((pair) => [pair.path, pair]))
+
+	it('marks a recoloured icon different though it covers under 0.1% of the pixels', () => {
+		expect(byPath['icon']).toMatchObject({ status: 'different', diffPixels: 256 })
+	})
+
+	it('counts dense patches in 20 px squares', () => {
+		const root = mkdtempSync(path.join(tmpdir(), 'parity-window-'))
+		const blank = png(600, 600)
+		const square = png(600, 600, (x, y) => (x < 11 && y < 11 ? [214, 88, 15] : undefined))
+		const grid = png(600, 600, (x, y) =>
+			x < 30 && y < 30 && x % 2 === 0 && y % 2 === 0 ? [214, 88, 15] : undefined,
+		)
+		const pairs = diffScreens({
+			upstream: run(root, 'upstream', { 'square/1.png': blank, 'grid/1.png': blank }),
+			rewrite: run(root, 'rewrite', { 'square/1.png': square, 'grid/1.png': grid }),
+			diffDir: path.join(root, 'diffs'),
+		})
+		const status = Object.fromEntries(pairs.map((pair) => [pair.path, pair.status]))
+		expect(status['square']).toBe('different')
+		expect(status['grid']).toBe('same')
+	})
+
+	it('keeps scattered pixels under 0.1% the same', () => {
+		expect(byPath['dots']).toMatchObject({ status: 'same', diffPixels: 330 })
 	})
 })
 

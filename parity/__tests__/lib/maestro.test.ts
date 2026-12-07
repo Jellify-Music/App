@@ -62,6 +62,14 @@ describe('deviceNotFound', () => {
 		).toBe(true)
 	})
 
+	it('spots Maestro losing an emulator reached through its adbd port', () => {
+		expect(
+			deviceNotFound(
+				'Exception in thread "Thread-5" maestro.DeviceUnreachableException: Device localhost:5589 is unreachable during \'shell: pm list packages\'\n',
+			),
+		).toBe(true)
+	})
+
 	it('ignores a normal run', () => {
 		expect(deviceNotFound('Running on emulator-5586\n > Flow parity-flow-full\n')).toBe(false)
 	})
