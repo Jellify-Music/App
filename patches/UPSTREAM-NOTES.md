@@ -550,3 +550,17 @@ Verified by `src/components/__tests__/Global/components/text.harness.tsx` ("Empt
 Remove: once NitroUI measures empty text as one line on iOS.
 
 Tracking issue: #591 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 (pull-to-refresh indicator stays after onRefresh, #581)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: a pull puts the native control (`UIRefreshControl`, `SwipeRefreshLayout`) into its refreshing state, but `ListHost` only calls `setRefreshControl` when a `refreshControl` field changes. A list whose `refreshing` stays `false` through the refresh (upstream binds Playlist, Album, Artist and the item lists to the query's `isPending`) kept its spinner on screen until something else changed the prop. React Native's `RefreshControl` is controlled: after `onRefresh` it re-renders and sets the native state back to the `refreshing` prop, so upstream's spinner goes away once the pull is handled.
+
+Fix: `List` hands the native control a stable `onRefresh` that calls the caller's `onRefresh` and then, after a 0 ms timer and a microtask, sets the native control back to `refreshing: false` if the prop is still `false`. The delay lets state updates queued by `onRefresh` commit first (TanStack Query notifies on a 0 ms timer, and React renders that external-store update in a microtask, which NitroUI may only drain after a whole batch of expired timers), so a list bound to `isFetching` keeps the spinner from the pull until the refetch ends, without the end-then-programmatic-begin of React Native (which NitroUI iOS would not show, #344). `src/components/Artist/index.tsx` no longer needs its own `pulled` flag and binds `refreshing` to `fetchingAlbums` like upstream.
+
+Verified by `src/components/__tests__/Global/components/Lists/refresh-control.harness.tsx`.
+
+Remove: once NitroUI's `refreshControl` follows the `refreshing` prop after `onRefresh`.
+
+Tracking issue: #595 (`upstream:nitro-ui`).

@@ -1,6 +1,8 @@
-import { afterEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import { useState } from 'react'
+import { afterEach, describe, expect, it, render, spyOn, waitFor } from 'nitro-ui-harness'
 import { View, type ViewRef } from 'nitro-ui-renderer'
 import { Uniwind, useUniwind } from 'uniwind'
+import type { Appearance } from '../../types/theme'
 import { setThemeSettingsSource } from '../settings-source'
 import { ThemeProvider, useTheme, useThemeName } from '../ThemeProvider'
 import { themes } from '../resolve'
@@ -44,6 +46,36 @@ describe('theme provider', () => {
 		await waitFor(() => expect(seen.uniwind).toBe('ocean_oled'))
 		expect(seen.name).toBe('ocean_oled')
 		expect(seen.primary).toBe(themes.ocean_oled.primary)
+	})
+
+	it('switches the Uniwind theme without updates from an insertion effect', async () => {
+		let switchTheme: (theme: Appearance) => void = () => {}
+		setThemeSettingsSource({
+			useThemeSetting: () => {
+				const [theme, setTheme] = useState<Appearance>('light')
+				switchTheme = setTheme
+				return [theme]
+			},
+			useColorPresetSetting: () => ['haze'],
+		})
+		const errors = spyOn(console, 'error')
+		try {
+			await render(
+				<ThemeProvider>
+					<Probe />
+				</ThemeProvider>,
+			)
+			await waitFor(() => expect(seen.uniwind).toBe('haze_light'))
+			switchTheme('dark')
+			await waitFor(() => expect(seen.uniwind).toBe('haze_dark'))
+			expect(seen.name).toBe('haze_dark')
+			expect(seen.primary).toBe(themes.haze_dark.primary)
+			expect(errors.mock.calls.map(([message]) => String(message))).not.toContain(
+				'useInsertionEffect must not schedule updates.',
+			)
+		} finally {
+			errors.mockRestore()
+		}
 	})
 })
 

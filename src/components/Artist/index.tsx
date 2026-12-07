@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React from 'react'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
@@ -30,18 +30,6 @@ export default function Artist(): React.JSX.Element {
 	const { featuredOn, albums, fetchingAlbums, refresh } = useArtistContext()
 
 	const theme = useTheme()
-
-	const [pulled, setPulled] = useState(false)
-
-	// nitro-ui only re-applies `refreshing` when it changes, so flip it to end a pull like RN's RefreshControl
-	useEffect(() => {
-		if (pulled) setPulled(false)
-	}, [pulled])
-
-	const onRefresh = () => {
-		setPulled(true)
-		refresh()
-	}
 
 	const sections: ArtistSection[] = albums
 		? [
@@ -106,8 +94,8 @@ export default function Artist(): React.JSX.Element {
 			renderSectionHeader={renderSectionHeader}
 			renderItem={renderItem}
 			refreshControl={{
-				refreshing: fetchingAlbums || pulled,
-				onRefresh,
+				refreshing: fetchingAlbums,
+				onRefresh: refresh,
 				tintColor: theme.primary,
 			}}
 			ListFooterComponent={SimilarArtists}

@@ -1,5 +1,5 @@
 import '../global.css'
-import { createContext, useContext, useInsertionEffect, type ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, type ReactNode } from 'react'
 import { useColorScheme } from 'nitro-ui-renderer'
 import { Uniwind } from 'uniwind'
 import {
@@ -27,7 +27,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 	const systemScheme = useColorScheme()
 
 	const name = resolveThemeName(theme, colorPreset, systemScheme)
-	useInsertionEffect(() => {
+	useLayoutEffect(() => {
 		Uniwind.setTheme(name)
 	}, [name])
 

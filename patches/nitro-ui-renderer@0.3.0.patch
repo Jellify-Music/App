@@ -7207,16 +7207,17 @@ index 1559456..93f207d 100644
 +  },
  };
 diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
-index 9bc7e81..dca976b 100644
+index 9bc7e81..19fb237 100644
 --- a/src/components/List/List.tsx
 +++ b/src/components/List/List.tsx
-@@ -1,4 +1,4 @@
+@@ -1,4 +1,5 @@
 -import { useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
-+import { useCallback, useContext, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
++import { useCallback, useContext, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
++import { processColor } from '../../ColorValue'
  import { RendererContext } from '../../contexts/RendererContext'
  import { RootLayoutContext } from '../../contexts/RootLayoutContext'
  import type { RefreshControl } from '../RefreshControl'
-@@ -7,7 +7,31 @@ import type { ListItemDescriptor, ListView } from '../../specs/ListView.nitro'
+@@ -7,7 +8,31 @@ import type { ListItemDescriptor, ListView } from '../../specs/ListView.nitro'
  import type { ReactRoot } from '../../types/ReactRoot'
  import type { SharedViewProps } from '../View'
  import type { ListDataSource, ListDataSourceEntry, ListDataSourceSnapshot, ListItem } from './ListDataSource'
@@ -7249,7 +7250,7 @@ index 9bc7e81..dca976b 100644
  
  type CellSlot<Types> = {
    id: number
-@@ -52,6 +76,14 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
+@@ -52,6 +77,14 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
     * This hint is used by iOS Flow Layout.
     */
    estimatedItemSize?: number
@@ -7264,7 +7265,7 @@ index 9bc7e81..dca976b 100644
    /**
     * Space inside the scrolling content, in points. Edges must be finite and non-negative.
     * Missing edges default to zero. Include safe-area insets here if the list extends into them.
-@@ -63,6 +95,16 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
+@@ -63,6 +96,16 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
    showsVerticalScrollIndicator?: boolean
    /** Shows the horizontal scroll indicator. Defaults to true; removing the prop restores it. */
    showsHorizontalScrollIndicator?: boolean
@@ -7281,7 +7282,7 @@ index 9bc7e81..dca976b 100644
  }
  
  function renderItem<Types, Type extends keyof Types & string>(
-@@ -88,6 +130,10 @@ export function List<Types>(props: ListProps<Types>) {
+@@ -88,6 +131,10 @@ export function List<Types>(props: ListProps<Types>) {
    if (estimate !== undefined && (Number.isFinite(estimate) === false || estimate <= 0)) {
      throw new RangeError('List estimatedItemSize must be a positive, finite number.')
    }
@@ -7292,20 +7293,42 @@ index 9bc7e81..dca976b 100644
    const [instance, setInstance] = useState(() => ({ dataSource: props.dataSource, key: 0 }))
    if (instance.dataSource !== props.dataSource) {
      setInstance({ dataSource: props.dataSource, key: instance.key + 1 })
-@@ -99,7 +145,7 @@ export function List<Types>(props: ListProps<Types>) {
+@@ -99,7 +146,7 @@ export function List<Types>(props: ListProps<Types>) {
  function ListInstance<Types>(props: ListProps<Types>) {
    // The React Compiler skips this component, because it changes the slots Map in place.
    'use no memo'
 -  const { dataSource, renderers, anchorItem, horizontal = false, layout, ...viewProps } = props
-+  const { dataSource, renderers, anchorItem, drawDistance, drawDistanceStartItem, horizontal = false, layout, ref, ...viewProps } = props
++  const { dataSource, renderers, anchorItem, drawDistance, drawDistanceStartItem, horizontal = false, layout, ref, refreshControl, ...viewProps } = props
    const contextRenderer = useContext(RendererContext)
    if (contextRenderer === undefined) {
      throw new Error('List must be used inside a NitroUI root.')
-@@ -109,12 +155,24 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -109,12 +156,46 @@ function ListInstance<Types>(props: ListProps<Types>) {
      return new Map<number, CellSlot<Types>>()
    })
    const [, setRevision] = useState(0)
 +  const listView = useRef<ListView | null>(null)
++  const latestRefreshControl = useRef(refreshControl)
++
++  useLayoutEffect(() => {
++    latestRefreshControl.current = refreshControl
++  })
++
++  // Like React Native's RefreshControl, the indicator a pull started follows `refreshing` again after onRefresh.
++  const [onRefresh] = useState(() => {
++    const onPull = () => {
++      latestRefreshControl.current?.onRefresh()
++      setTimeout(() => queueMicrotask(() => {
++        const list = listView.current
++        const control = latestRefreshControl.current
++        if (list === null || control === undefined || control.refreshing) {
++          return
++        }
++        const tint = control.tintColor === undefined ? undefined : processColor(control.tintColor)
++        list.setRefreshControl(onPull, false, control.progressViewOffset ?? 0, tint)
++      }), 0)
++    }
++    return onPull
++  })
 +
 +  useImperativeHandle(ref, () => ({
 +    scrollToItem(item, options) {
@@ -7326,7 +7349,7 @@ index 9bc7e81..dca976b 100644
      const warnedTypes = __DEV__ ? new Set<string>() : undefined
      let connected = true
      let applying = false
-@@ -217,6 +275,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -217,6 +298,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
      apply(snapshot)
      return () => {
        connected = false
@@ -7334,9 +7357,11 @@ index 9bc7e81..dca976b 100644
        unsubscribe()
        pending = undefined
        list.clearRefreshControl()
-@@ -242,6 +301,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -241,7 +323,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
+     <>
        <ListHost
          {...viewProps}
++        refreshControl={refreshControl === undefined ? undefined : { ...refreshControl, onRefresh: onRefresh }}
          anchorItem={anchorItem}
 +        drawDistance={{ distance: drawDistance, startItem: drawDistanceStartItem }}
          ref={attachList}
