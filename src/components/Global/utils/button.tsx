@@ -103,11 +103,12 @@ export default function Button({
 	})
 
 	const sizedIcon =
-		isValidElement<ComponentProps<typeof Icon>>(icon) &&
-		icon.type === Icon &&
-		icon.props.size === undefined
+		isValidElement<ComponentProps<typeof Icon> | ComponentProps<typeof Spinner>>(icon) &&
+		(icon.type === Icon || icon.type === Spinner)
 			? cloneElement(icon, {
 					size: defaultSizing.sizes[resolvedSize].px.icon,
+					color: 'color',
+					...icon.props,
 				})
 			: icon
 

@@ -606,3 +606,17 @@ Verified by `src/components/__tests__/Library/tab-bar.android.harness.tsx`, whic
 Remove: once NitroUI re-records discarded box shadow nodes.
 
 Tracking issue: #625 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 (Android pull-to-refresh indicator tinted, #641)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: `HybridListView.kt` applied `refreshControl.tintColor` to `SwipeRefreshLayout` (`setColorSchemeColors`). React Native's `RefreshControl.tintColor` is iOS-only; Android's indicator only changes with `colors` / `progressBackgroundColor`, which upstream never passes. Upstream's Android indicator is the default black arrow on the light circle, the port's was `theme.primary` (purple) on Home, Discover, Playlists, Album, Artist and the section lists, and `theme.success` on Instant Mix.
+
+Fix: Android no longer applies `tint`, so `SwipeRefreshLayout` keeps its default colours. iOS still sets `UIRefreshControl.tintColor`. NitroUI has no Android colour props; nothing in Jellify needs them, so the patch adds none.
+
+Verified on an Android cloud emulator (Pixel 8, API 34) against upstream; `src/components/__tests__/Global/components/Lists/refresh-control.harness.tsx` checks the tint still reaches the native control (iOS), including after a pull resets the indicator.
+
+Remove: once NitroUI applies `tintColor` only on iOS.
+
+Tracking issue: #643 (`upstream:nitro-ui`).

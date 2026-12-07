@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { Text, View } from 'nitro-ui-renderer'
+import { processColor, Text, View } from 'nitro-ui-renderer'
 import jsxRuntime from 'react/jsx-runtime'
 import List from '../../../../Global/components/Lists/utils'
 
@@ -18,7 +18,12 @@ type HostRef = (list: NativeList | null) => void
 const runtime = jsxRuntime as unknown as Runtime
 const originals = { jsx: runtime.jsx, jsxs: runtime.jsxs }
 const refs = new WeakMap<HostRef, HostRef>()
-let applied: { list: NativeList; refreshing: boolean; fetching: number }[] = []
+let applied: {
+	list: NativeList
+	refreshing: boolean
+	fetching: number
+	tint: number | undefined
+}[] = []
 let client: QueryClient | undefined
 let host: { list?: NativeList; onRefresh?: () => void } = {}
 
@@ -31,7 +36,7 @@ function record(list: NativeList) {
 			offset: number,
 			tint: number | undefined,
 		) {
-			applied.push({ list, refreshing, fetching: client?.isFetching() ?? 0 })
+			applied.push({ list, refreshing, fetching: client?.isFetching() ?? 0, tint })
 			return setRefreshControl.call(list, onRefresh, refreshing, offset, tint)
 		},
 	})
@@ -135,6 +140,27 @@ describe('List refresh control', () => {
 		expect(onRefresh).toHaveBeenCalledTimes(1)
 		await waitFor(() => expect(appliedSince(start)).toEqual([false]))
 		expect(applied[start].list).toBe(host.list)
+	})
+
+	it('hands the tint to the native control and keeps it when a pull resets the indicator', async () => {
+		applied = []
+		host = {}
+		await render(
+			<Box>
+				<List
+					data={rows}
+					renderItem={({ item }) => <Row label={item.Id} />}
+					refreshControl={{
+						refreshing: false,
+						onRefresh: () => {},
+						tintColor: '#cc2f71',
+					}}
+				/>
+			</Box>,
+		)
+		const start = await pull()
+		await waitFor(() => expect(appliedSince(start)).toEqual([false]))
+		expect(applied.map(({ tint }) => tint)).toEqual(applied.map(() => processColor('#cc2f71')))
 	})
 
 	it('keeps the indicator a pull started while refreshing follows the refetch', async () => {

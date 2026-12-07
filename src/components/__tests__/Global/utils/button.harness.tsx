@@ -1,18 +1,35 @@
 import type { ComponentProps } from 'react'
 import { describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
-import { GestureRecognizerState, View, type ViewRef, type ViewSpec } from 'nitro-ui-renderer'
+import {
+	GestureRecognizerState,
+	processColor,
+	View,
+	type ViewRef,
+	type ViewSpec,
+} from 'nitro-ui-renderer'
+import { SPINNER_DIAMETER } from 'app-spinner'
 import Button from '../../../Global/utils/button'
 import Icon from '../../../Global/components/icon'
+import Spinner from '../../../Global/components/spinner'
+import { createdSpinners } from '../../../../__tests__/support/spinners'
 import { getFontSize } from '../../../../theme/helpers'
 import { resolveGlyph } from '../../../../theme/icon-glyph'
 import { labelWithText } from '../../../../__tests__/support/labels'
-import { ThemeProvider } from '../../../../theme/ThemeProvider'
+import { ThemeProvider, useTheme } from '../../../../theme/ThemeProvider'
+import type { ThemeValues } from '../../../../theme/resolve'
 import { usePressable } from '../../../../theme/pressable'
 import {
 	propsOfType,
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../../__tests__/support/press'
+
+let probed: ThemeValues | undefined
+
+function ThemeProbe() {
+	probed = useTheme()
+	return null
+}
 
 async function frameOf(element: React.ReactNode) {
 	let view: ViewRef | null = null
@@ -192,6 +209,39 @@ describe('Button', () => {
 		await waitFor(() =>
 			expect(labelWithText(resolveGlyph('refresh'))!.fontSize).toBe(getFontSize('7')),
 		)
+	})
+
+	for (const [size, diameter] of [
+		[undefined, 16],
+		['xs', 12],
+		['xl', 20],
+	] as const) {
+		it(`sizes a Spinner icon to the ${size ?? 'default'} button's icon size in the theme's text colour`, async () => {
+			await frameOf(
+				<>
+					<ThemeProbe />
+					<Button size={size} icon={<Spinner />} />
+				</>,
+			)
+			const spinner = createdSpinners().at(-1)!
+			await waitFor(() => expect(spinner.getFrame().width).toBeCloseTo(diameter, 0))
+			expect(spinner.getFrame().height).toBeCloseTo(diameter, 0)
+			expect(spinner.size).toBe('small')
+			expect(spinner.color).toBe(processColor(probed!.color))
+		})
+	}
+
+	it("keeps a Spinner icon's own size and colour", async () => {
+		await frameOf(
+			<>
+				<ThemeProbe />
+				<Button icon={<Spinner size='large' color='danger' />} />
+			</>,
+		)
+		const spinner = createdSpinners().at(-1)!
+		await waitFor(() => expect(spinner.getFrame().width).toBeCloseTo(SPINNER_DIAMETER.large, 0))
+		expect(spinner.size).toBe('large')
+		expect(spinner.color).toBe(processColor(probed!.danger))
 	})
 })
 

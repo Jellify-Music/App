@@ -6,18 +6,18 @@ import { themeKeyOf } from './text'
 
 interface SpinnerProps {
 	color?: ThemeKey | ColorValue
-	size?: SpinnerSize
+	size?: SpinnerSize | number
 }
 
 export default function Spinner({ color, size = 'small' }: SpinnerProps) {
 	const theme = useTheme()
 	const key = themeKeyOf(color)
 	const resolved = key ? theme[key] : color
-	const diameter = SPINNER_DIAMETER[size]
+	const diameter = typeof size === 'number' ? size : SPINNER_DIAMETER[size]
 
 	return (
 		<NativeSpinner
-			size={size}
+			size={typeof size === 'number' ? 'small' : size}
 			color={resolved}
 			layout={{ width: diameter, height: diameter }}
 		/>
