@@ -104,6 +104,26 @@ async function renderPlayer() {
 
 const topOf = (index: number) => pages[index]?.getFrameInWindow().y
 
+/** A cold first open on an Android emulator can take several seconds to settle. */
+const SHEET_SETTLED = { timeout: 10_000 }
+
+/** Waits for the view `find` returns to lie on screen and stop moving with the opening sheet. */
+async function settled(find: () => ViewRef | undefined) {
+	let view: ViewRef | undefined
+	let previous: string | undefined
+	await waitFor(() => {
+		view = find()
+		const frame = view?.getFrameInWindow()
+		const current =
+			frame && `${view!.layoutNodePtr} ${frame.x} ${frame.y} ${frame.width} ${frame.height}`
+		const last = previous
+		previous = current
+		expect(frame !== undefined && frame.y + frame.height <= SCREEN_HEIGHT).toBe(true)
+		expect(current).toBe(last)
+	}, SHEET_SETTLED)
+	return view!
+}
+
 beforeEach(() => {
 	pages[0] = null
 	pages[1] = null
@@ -135,16 +155,16 @@ describe('Player sheet', () => {
 		await waitFor(() => {
 			expect(topOf(0)).toBeCloseTo(0, 0)
 			expect(pages[0]!.getFrame().height).toBeCloseTo(SCREEN_HEIGHT, 0)
-		})
-		expect(context?.pageHeight).toBeCloseTo(SCREEN_HEIGHT, 0)
+			expect(context?.pageHeight).toBeCloseTo(SCREEN_HEIGHT, 0)
+		}, SHEET_SETTLED)
 		usePlayerStore.getState().setPlayerOpen(false)
-		await waitFor(() => expect(pages[0]).toBe(null))
+		await waitFor(() => expect(pages[0]).toBe(null), SHEET_SETTLED)
 	})
 
 	it('pages between the player and the queue', async () => {
 		await renderPages()
 		usePlayerStore.getState().setPlayerOpen(true)
-		await waitFor(() => expect(topOf(0)).toBeCloseTo(0, 0))
+		await waitFor(() => expect(topOf(0)).toBeCloseTo(0, 0), SHEET_SETTLED)
 		expect(topOf(1)).toBeCloseTo(SCREEN_HEIGHT, 0)
 
 		context!.scrollViewRef.current!.scrollTo({ x: 0, y: context!.pageHeight, animated: true })
@@ -158,7 +178,7 @@ describe('Player sheet', () => {
 	it('keeps the queue page inside the pager content, where touches reach it', async () => {
 		await renderPages()
 		usePlayerStore.getState().setPlayerOpen(true)
-		await waitFor(() => expect(topOf(0)).toBeCloseTo(0, 0))
+		await waitFor(() => expect(topOf(0)).toBeCloseTo(0, 0), SHEET_SETTLED)
 
 		context!.scrollViewRef.current!.scrollTo({ y: context!.pageHeight, animated: false })
 		await waitFor(() => expect(topOf(1)).toBeCloseTo(0, 0))
@@ -221,18 +241,16 @@ describe('Player scrubber touch area', () => {
 	async function renderSliderBox() {
 		await renderPlayer()
 		usePlayerStore.getState().setPlayerOpen(true)
-		let box: ViewRef | undefined
-		await waitFor(() => {
+		const box = await settled(() => {
 			const drag = touchTargetRecognizers().find(
 				(recognizer) =>
 					((recognizer as Partial<LongPressGestureRecognizer>).allowableMovement ?? 0) >
 					SCREEN_HEIGHT,
 			)
-			box = drag && touchTargetOf(drag)
-			expect(box?.getFrameInWindow().width ?? 0).toBeGreaterThan(0)
+			return drag && touchTargetOf(drag)
 		})
-		await new Promise((resolve) => setTimeout(resolve, 1000))
-		return box!
+		expect(box.getFrameInWindow().width).toBeGreaterThan(0)
+		return box
 	}
 
 	it('hands touches on the bar and within its hit slop to the slider, past the track ends on Android only', async () => {
@@ -293,29 +311,29 @@ describe('Player Cast button touch area', () => {
 	it('takes touches up to its 8 pt hit slop past the button on every side', async () => {
 		await renderPlayer()
 		usePlayerStore.getState().setPlayerOpen(true)
-		let cast: ViewRef | undefined
-		await waitFor(() => {
-			cast = touchTargetRecognizers()
-				.filter(
-					(recognizer) => typeof (recognizer as { onTap?: unknown }).onTap === 'function',
-				)
-				.map((recognizer) => touchTargetOf(recognizer))
-				.filter((view): view is ViewRef => {
-					const frame = view?.getFrameInWindow()
-					return (
-						frame !== undefined &&
-						frame.width < 400 &&
-						frame.y + frame.height <= SCREEN_HEIGHT
+		const cast = await settled(
+			() =>
+				touchTargetRecognizers()
+					.filter(
+						(recognizer) =>
+							typeof (recognizer as { onTap?: unknown }).onTap === 'function',
 					)
-				})
-				.sort((a, b) => b.getFrameInWindow().y - a.getFrameInWindow().y)[0]
-			expect(cast?.getFrameInWindow().height ?? 0).toBeGreaterThan(CAST_HIT_SLOP * 2)
-		})
-		await new Promise((resolve) => setTimeout(resolve, 1000))
+					.map((recognizer) => touchTargetOf(recognizer))
+					.filter((view): view is ViewRef => {
+						const frame = view?.getFrameInWindow()
+						return (
+							frame !== undefined &&
+							frame.width < 400 &&
+							frame.height > CAST_HIT_SLOP * 2 &&
+							frame.y + frame.height <= SCREEN_HEIGHT
+						)
+					})
+					.sort((a, b) => b.getFrameInWindow().y - a.getFrameInWindow().y)[0],
+		)
 
-		let root = cast!
+		let root = cast
 		while (root.parent) root = root.parent as ViewRef
-		const frame = cast!.getFrameInWindow()
+		const frame = cast.getFrameInWindow()
 		const button = {
 			left: frame.x + CAST_HIT_SLOP,
 			top: frame.y + CAST_HIT_SLOP,
@@ -325,7 +343,7 @@ describe('Player Cast button touch area', () => {
 		const midX = (button.left + button.right) / 2
 		const midY = (button.top + button.bottom) / 2
 		const reaches = (x: number, y: number) =>
-			touchTargetsAt(root, x, y).some((view) => view.layoutNodePtr === cast!.layoutNodePtr)
+			touchTargetsAt(root, x, y).some((view) => view.layoutNodePtr === cast.layoutNodePtr)
 
 		expect(button.bottom - button.top).toBeGreaterThan(20)
 		for (const [outside, expected] of [

@@ -167,7 +167,8 @@ export function MaterialTopTabBar({
 	descriptors,
 	position,
 	jumpTo,
-}: MaterialTopTabBarProps) {
+	testID,
+}: MaterialTopTabBarProps & { testID?: string }) {
 	const { colors } = useTheme()
 	const count = state.routes.length
 	const focusedRoute = state.routes[state.index]
@@ -186,6 +187,7 @@ export function MaterialTopTabBar({
 
 	return (
 		<View
+			testID={testID}
 			style={{
 				background: focusedOptions.tabBarStyle?.backgroundColor ?? colors.card,
 				...SHADOW,

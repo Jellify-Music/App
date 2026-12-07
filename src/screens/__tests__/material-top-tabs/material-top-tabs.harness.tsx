@@ -15,15 +15,10 @@ import { Platform } from 'nitro-ui-core'
 import { NavigationContainer } from 'nitro-ui-navigation'
 import { View, type ViewRef } from 'nitro-ui-renderer'
 import { createMaterialTopTabNavigator } from '../../static'
-import type { MaterialTopTabBarProps } from '../../material-top-tabs'
+import { MaterialTopTabBar, type MaterialTopTabBarProps } from '../../material-top-tabs'
 import { JellifyDarkTheme } from '../../../components/theme'
 import LibraryTabs from '../../../components/Library/component'
-import {
-	hasTestID,
-	recordPresses,
-	stopRecordingPresses,
-	viewOfTestID,
-} from '../../../__tests__/support/press'
+import { recordPresses, stopRecordingPresses, viewOfTestID } from '../../../__tests__/support/press'
 
 const theme = JellifyDarkTheme
 const RENDER_TIMEOUT = { timeout: 15000 }
@@ -228,6 +223,7 @@ describe('MaterialTopTabBar', () => {
 
 	it("raises the bar to upstream's elevation", async () => {
 		const Tabs = createMaterialTopTabNavigator({
+			tabBar: (props) => <MaterialTopTabBar {...props} testID='material-top-tab-bar' />,
 			screens: {
 				First: { screen: Page, options: { tabBarButtonTestID: 'first-tab-button' } },
 				Second: { screen: Page, options: { tabBarButtonTestID: 'second-tab-button' } },
@@ -239,9 +235,8 @@ describe('MaterialTopTabBar', () => {
 				<Tabs />
 			</NavigationContainer>,
 		)
-		await waitFor(() => expect(hasTestID('first-tab-button')).toBe(true))
-		await waitFor(() => expect(viewOfTestID('first-tab-button')).toBeDefined())
-		const bar = viewOfTestID('first-tab-button')!.parent!.parent!
+		await waitFor(() => expect(viewOfTestID('material-top-tab-bar')).toBeDefined())
+		const bar = viewOfTestID('material-top-tab-bar')!
 		expect(bar.translation.z).toBe(UPSTREAM_TAB_BAR_ELEVATION[Platform.OS])
 	})
 })

@@ -5,7 +5,7 @@ import { View, type ViewRef } from 'nitro-ui-renderer'
 import { createBottomTabNavigator } from '../../static'
 import BottomTabBar from '../../Tabs/bottom-tab-bar'
 import { JellifyDarkTheme } from '../../../components/theme'
-import { device, displayScale } from '../../../__tests__/support/row-height'
+import { displayScale } from '../../../__tests__/support/row-height'
 import {
 	hasTestID,
 	propsOfType,
@@ -15,23 +15,29 @@ import {
 	viewOfTestID,
 } from '../../../__tests__/support/press'
 
+/** React Native's `StyleSheet.hairlineWidth`, `PixelRatio.roundToNearestPixel(0.4)`, in pixels. */
+const HAIRLINE_PIXELS = Math.round(0.4 * displayScale) || 1
+
+/** React Navigation's UIKit tab bar height, in points. */
+const TAB_BAR_HEIGHT = 49
+
 /** Upstream's tab buttons below the bar's top hairline border, in device pixels. */
-const UPSTREAM_ITEM_PIXELS: Record<string, { top: number; height: number }> = {
-	'ios@3': { top: 1, height: 146 },
-	'android@2.625': { top: 1, height: 128 },
+const UPSTREAM_ITEM_PIXELS = {
+	top: HAIRLINE_PIXELS,
+	height: Math.round(TAB_BAR_HEIGHT * displayScale) - HAIRLINE_PIXELS,
 }
 
 /**
  * Upstream's hairline border, in device pixels from the bar's top edge. React Native's Android
  * border strokes 1 px centred on the edge, so half of it lies above the bar.
  */
-const UPSTREAM_HAIRLINE_PIXELS: Record<string, { top: number; height: number; alpha: number }[]> = {
-	'ios@3': [{ top: 0, height: 1, alpha: 0xff }],
-	'android@2.625': [
-		{ top: -1, height: 1, alpha: 0x80 },
-		{ top: 0, height: 1, alpha: 0x80 },
-	],
-}
+const UPSTREAM_HAIRLINE_PIXELS =
+	Platform.OS === 'android' && HAIRLINE_PIXELS === 1
+		? [
+				{ top: -1, height: 1, alpha: 0x80 },
+				{ top: 0, height: 1, alpha: 0x80 },
+			]
+		: [{ top: 0, height: HAIRLINE_PIXELS, alpha: 0xff }]
 
 /** Upstream's bar elevation (`elevation: 8` in React Navigation's styles, Android only). */
 const UPSTREAM_ELEVATION: Record<string, number> = { ios: 0, android: 8 }
@@ -39,6 +45,7 @@ const UPSTREAM_ELEVATION: Record<string, number> = { ios: 0, android: 8 }
 const BORDER_COLOR = '#888888'
 const BORDER_RGB = 0x88888800
 
+const BAR_TEST_ID = 'bottom-tab-bar'
 const testIDs = ['home-tab-button', 'search-tab-button']
 
 function Screen() {
@@ -46,21 +53,16 @@ function Screen() {
 }
 
 async function renderTabBar() {
-	let bar: ViewRef | null = null
 	const Tabs = createBottomTabNavigator({
 		tabBar: (props) => (
-			<View
-				ref={(node) => {
-					bar = node
-				}}>
-				<BottomTabBar
-					{...props}
-					backgroundColor='#000000'
-					borderColor={BORDER_COLOR}
-					activeTintColor='#ffffff'
-					inactiveTintColor={BORDER_COLOR}
-				/>
-			</View>
+			<BottomTabBar
+				{...props}
+				testID={BAR_TEST_ID}
+				backgroundColor='#000000'
+				borderColor={BORDER_COLOR}
+				activeTintColor='#ffffff'
+				inactiveTintColor={BORDER_COLOR}
+			/>
 		),
 		screens: {
 			HomeTab: {
@@ -79,9 +81,9 @@ async function renderTabBar() {
 			<Tabs />
 		</NavigationContainer>,
 	)
-	await waitFor(() => expect(testIDs.every(hasTestID)).toBe(true))
+	await waitFor(() => expect([BAR_TEST_ID, ...testIDs].every(hasTestID)).toBe(true))
 	await waitFor(() => expect(viewOfTestID(testIDs[0]!)!.getFrame().height).toBeGreaterThan(0))
-	return bar!.getFrameInWindow()
+	return viewOfTestID(BAR_TEST_ID)!
 }
 
 describe('BottomTabBar', () => {
@@ -91,20 +93,18 @@ describe('BottomTabBar', () => {
 	})
 
 	it("lays out the tab buttons below the hairline border, as upstream's bar does", async () => {
-		const upstream = UPSTREAM_ITEM_PIXELS[device]
-		expect(upstream).toBeDefined()
-		const bar = await renderTabBar()
+		const bar = (await renderTabBar()).getFrameInWindow()
 		for (const testID of testIDs) {
 			const item = viewOfTestID(testID)!.getFrameInWindow()
-			expect(Math.round((item.y - bar.y) * displayScale)).toBe(upstream!.top)
-			expect(Math.round(item.height * displayScale)).toBe(upstream!.height)
+			expect({
+				top: Math.round((item.y - bar.y) * displayScale),
+				height: Math.round(item.height * displayScale),
+			}).toEqual(UPSTREAM_ITEM_PIXELS)
 		}
 	})
 
 	it("draws upstream's hairline border", async () => {
-		const upstream = UPSTREAM_HAIRLINE_PIXELS[device]
-		expect(upstream).toBeDefined()
-		const bar = await renderTabBar()
+		const bar = (await renderTabBar()).getFrameInWindow()
 		const hairlines = new Set(
 			propsOfType(View)
 				.map((props) => viewOfProps(props))
@@ -123,12 +123,11 @@ describe('BottomTabBar', () => {
 				}
 			})
 			.sort((a, b) => a.top - b.top)
-		expect(pixels).toEqual(upstream!)
+		expect(pixels).toEqual(UPSTREAM_HAIRLINE_PIXELS)
 	})
 
 	it("raises the bar to upstream's elevation", async () => {
-		await renderTabBar()
-		const root = viewOfTestID(testIDs[0]!)!.parent!.parent!
-		expect(root.translation.z).toBe(UPSTREAM_ELEVATION[Platform.OS])
+		const bar = await renderTabBar()
+		expect(bar.translation.z).toBe(UPSTREAM_ELEVATION[Platform.OS])
 	})
 })

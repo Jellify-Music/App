@@ -30,6 +30,7 @@ function halfCovered(color: string) {
 }
 
 export type BottomTabBarProps = TabBarProps & {
+	testID?: string
 	backgroundColor: string
 	borderColor: string
 	activeTintColor: string
@@ -44,6 +45,7 @@ export default function BottomTabBar({
 	state,
 	descriptors,
 	navigation,
+	testID,
 	backgroundColor,
 	borderColor,
 	activeTintColor,
@@ -67,6 +69,7 @@ export default function BottomTabBar({
 
 	return (
 		<View
+			testID={testID}
 			style={{ background: backgroundColor, ...ELEVATION }}
 			layout={{
 				height: TABBAR_HEIGHT_UIKIT + insets.bottom,
