@@ -1739,10 +1739,16 @@ index 2181987..426dd40 100644
        label.ellipsize = TextUtils.TruncateAt.END
        val measure = textMeasure(label)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
-index e0e8bc3..ae904c6 100644
+index e0e8bc3..cb6aa8e 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
-@@ -6,6 +6,7 @@ import android.view.ViewGroup
+@@ -1,11 +1,13 @@
+ package com.margelo.nitro.renderer
+ 
+ import android.content.Context
++import android.view.MotionEvent
+ import android.view.View
+ import android.view.ViewGroup
  import androidx.recyclerview.widget.DefaultItemAnimator
  import androidx.recyclerview.widget.DiffUtil
  import androidx.recyclerview.widget.LinearLayoutManager
@@ -1750,7 +1756,7 @@ index e0e8bc3..ae904c6 100644
  import android.graphics.Color
  import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
  import androidx.recyclerview.widget.RecyclerView
-@@ -13,6 +14,7 @@ import com.margelo.nitro.core.Callback
+@@ -13,6 +15,7 @@ import com.margelo.nitro.core.Callback
  import com.margelo.nitro.core.RuntimeResources
  import com.margelo.nitro.core.callSync
  import com.margelo.nitro.core.createMainHandler
@@ -1758,7 +1764,7 @@ index e0e8bc3..ae904c6 100644
  import kotlin.math.roundToInt
  
  class HybridListView private constructor(
-@@ -20,7 +22,81 @@ class HybridListView private constructor(
+@@ -20,7 +23,81 @@ class HybridListView private constructor(
    override val nativeState: ViewState,
  ) : HybridListViewSpec(), NativeView, ViewOperations by nativeState, AutoCloseable {
    private val recyclerView = RecyclerView(shell.context)
@@ -1841,7 +1847,7 @@ index e0e8bc3..ae904c6 100644
    private val horizontal: Boolean get() = layoutManager.orientation == RecyclerView.HORIZONTAL
    private var refreshLayout: SwipeRefreshLayout? = null
    private var refreshOffset: Int? = null
-@@ -46,7 +122,16 @@ class HybridListView private constructor(
+@@ -46,7 +123,16 @@ class HybridListView private constructor(
    private var nextCellId = 0
    private var nextItemId = 0L
    private val viewTypes = mutableMapOf<String, Int>()
@@ -1859,7 +1865,7 @@ index e0e8bc3..ae904c6 100644
  
    init {
      nativeState.bind(this)
-@@ -54,12 +139,25 @@ class HybridListView private constructor(
+@@ -54,12 +140,25 @@ class HybridListView private constructor(
      recyclerView.layoutManager = layoutManager
      recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
        override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
@@ -1886,7 +1892,7 @@ index e0e8bc3..ae904c6 100644
      recyclerView.isVerticalScrollBarEnabled = true
      recyclerView.isHorizontalScrollBarEnabled = true
      itemAnimator.supportsChangeAnimations = false
-@@ -89,7 +187,7 @@ class HybridListView private constructor(
+@@ -89,7 +188,7 @@ class HybridListView private constructor(
      if (horizontal) return
      require(offset.isFinite()) { "List refresh indicator offset must be finite." }
      val control = refreshLayout ?: attachRefreshLayout()
@@ -1895,7 +1901,7 @@ index e0e8bc3..ae904c6 100644
      val density = nativeState.density
      val top = (offset * density).roundToInt()
      if (refreshOffset != top) {
-@@ -98,8 +196,6 @@ class HybridListView private constructor(
+@@ -98,21 +197,41 @@ class HybridListView private constructor(
        control.setProgressViewOffset(false, top - diameter, top + target - diameter)
        refreshOffset = top
      }
@@ -1904,8 +1910,19 @@ index e0e8bc3..ae904c6 100644
      if (control.isRefreshing != refreshing) control.isRefreshing = refreshing
    }
  
-@@ -107,6 +203,10 @@ class HybridListView private constructor(
-     val control = SwipeRefreshLayout(shell.context)
+   private fun attachRefreshLayout(): SwipeRefreshLayout {
+-    val control = SwipeRefreshLayout(shell.context)
++    val control = object : SwipeRefreshLayout(shell.context) {
++      private var touchesFittingContent = false
++
++      override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
++        if (ev.actionMasked == MotionEvent.ACTION_DOWN) touchesFittingContent = isOnFittingContent(ev.y)
++        return super.dispatchTouchEvent(ev)
++      }
++
++      override fun onStartNestedScroll(child: View, target: View, nestedScrollAxes: Int): Boolean =
++        !touchesFittingContent && super.onStartNestedScroll(child, target, nestedScrollAxes)
++    }
      shell.removeView(recyclerView)
      control.addView(recyclerView)
 +    stickyCell?.let {
@@ -1915,7 +1932,21 @@ index e0e8bc3..ae904c6 100644
      shell.addView(control)
      refreshLayout = control
      scheduleApply()
-@@ -120,12 +220,37 @@ class HybridListView private constructor(
+     return control
+   }
+ 
++  /** React Native's ScrollView starts no nested scroll for a touch on content that fits, so its refresh indicator follows such a drag at half speed. */
++  private fun isOnFittingContent(y: Float): Boolean {
++    if (recyclerView.canScrollVertically(-1) || recyclerView.canScrollVertically(1)) return false
++    val bottom = (0 until recyclerView.childCount).maxOfOrNull { layoutManager.getDecoratedBottom(recyclerView.getChildAt(it)) }
++      ?: recyclerView.paddingTop
++    return y - recyclerView.top < bottom + recyclerView.paddingBottom
++  }
++
+   override fun clearRefreshControl() {
+     val control = refreshLayout ?: return
+     control.setOnRefreshListener(null)
+@@ -120,12 +239,37 @@ class HybridListView private constructor(
      control.removeView(recyclerView)
      shell.removeView(control)
      shell.addView(recyclerView)
@@ -1954,7 +1985,7 @@ index e0e8bc3..ae904c6 100644
  
    override fun setAnchorItemId(id: String?, alignment: Double?) {
      anchorAlignment = alignment ?: 0.0
-@@ -161,6 +286,132 @@ class HybridListView private constructor(
+@@ -161,6 +305,132 @@ class HybridListView private constructor(
      }
    }
  
@@ -2087,7 +2118,7 @@ index e0e8bc3..ae904c6 100644
    override fun setContentPadding(padding: EdgeInsets) {
      val validTop = padding.top.isFinite() && padding.top >= 0
      val validRight = padding.right.isFinite() && padding.right >= 0
-@@ -194,6 +445,7 @@ class HybridListView private constructor(
+@@ -194,6 +464,7 @@ class HybridListView private constructor(
      cellRenderer = null
      anchorId = null
      anchorPosition = RecyclerView.NO_POSITION
@@ -2095,7 +2126,7 @@ index e0e8bc3..ae904c6 100644
      needsClearDataSource = true
      scheduleApply()
    }
-@@ -248,8 +500,15 @@ class HybridListView private constructor(
+@@ -248,8 +519,15 @@ class HybridListView private constructor(
        pendingSnapshot = null
        if (snapshot != null) applySnapshotUpdate(snapshot)
        val generation = snapshotGeneration
@@ -2112,7 +2143,7 @@ index e0e8bc3..ae904c6 100644
        // An offscreen self-sizing cell must be attached before its alignment is known.
        if (hasAnchor && layoutManager.findViewByPosition(anchorPosition) == null) {
          layoutManager.scrollToPositionWithOffset(anchorPosition, 0)
-@@ -260,6 +519,9 @@ class HybridListView private constructor(
+@@ -260,6 +538,9 @@ class HybridListView private constructor(
        content.measure(widthSpec, heightSpec)
        content.layout(0, 0, width, height)
        if (hasAnchor) positionMeasuredAnchor()
@@ -2122,7 +2153,7 @@ index e0e8bc3..ae904c6 100644
        if (snapshot != null) {
          val animator = recyclerView.itemAnimator
          if (animator == null) {
-@@ -280,6 +542,9 @@ class HybridListView private constructor(
+@@ -280,6 +561,9 @@ class HybridListView private constructor(
      recyclerView.itemAnimator?.endAnimations()
      val previousCount = items.size
      items = emptyList()
@@ -2132,7 +2163,7 @@ index e0e8bc3..ae904c6 100644
      if (isClosed) {
        recyclerView.adapter = null
      } else {
-@@ -319,12 +584,18 @@ class HybridListView private constructor(
+@@ -319,12 +603,18 @@ class HybridListView private constructor(
      }
      items = next
      updateAnchorPosition()
@@ -2151,7 +2182,7 @@ index e0e8bc3..ae904c6 100644
      if (snapshotGeneration != generation) return
      val completion = snapshotCompletion
      snapshotCompletion = null
-@@ -388,6 +659,14 @@ class HybridListView private constructor(
+@@ -388,6 +678,14 @@ class HybridListView private constructor(
      }
    }
  
@@ -2166,7 +2197,7 @@ index e0e8bc3..ae904c6 100644
    private data class CellItem(
      val descriptor: ListItemDescriptor,
      val stableId: Long,
-@@ -409,6 +688,7 @@ class HybridListView private constructor(
+@@ -409,6 +707,7 @@ class HybridListView private constructor(
  
    private class CellView(context: Context, private val content: ViewState) : ViewGroup(context) {
      init {
@@ -2174,7 +2205,7 @@ index e0e8bc3..ae904c6 100644
        addView(content.view)
      }
  
-@@ -432,7 +712,7 @@ class HybridListView private constructor(
+@@ -432,7 +731,7 @@ class HybridListView private constructor(
      }
    }
  
@@ -2183,7 +2214,7 @@ index e0e8bc3..ae904c6 100644
      override var hasPendingLayout = false
      var onLayoutRequested: (() -> Unit)? = null
  
-@@ -449,6 +729,9 @@ class HybridListView private constructor(
+@@ -449,6 +748,9 @@ class HybridListView private constructor(
    }
  
    companion object : HybridListViewSpec.Companion {

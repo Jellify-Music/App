@@ -163,6 +163,23 @@ async function screenColumn({ serial, app }: TestedApp, x: number, top: number, 
 	return column
 }
 
+/** Puts a finger down at `from` and moves it to `to` in `steps` moves, leaving it down. */
+async function holdDrag(
+	{ serial, app }: TestedApp,
+	x: number,
+	from: number,
+	to: number,
+	steps: number,
+) {
+	await foregroundActivity(serial, app)
+	const moves = Array.from(
+		{ length: steps },
+		(_, index) =>
+			`input motionevent MOVE ${x} ${Math.round(from + ((to - from) * (index + 1)) / steps)}`,
+	)
+	await adb('-s', serial, 'shell', [`input motionevent DOWN ${x} ${from}`, ...moves].join('; '))
+}
+
 process.on('SIGTERM', () => process.exit(0))
 process.on('SIGINT', () => process.exit(0))
 process.on('exit', restoreAllSync)
@@ -207,6 +224,25 @@ Bun.serve({
 					value,
 				)
 				await Bun.sleep(500)
+				return reply('ok')
+			}
+			const drag = pathname.match(/^\/hold-drag\/(\d+)\/(\d+)\/(\d+)\/(\d+)$/)
+			if (drag !== null) {
+				const [x, from, to, steps] = drag.slice(1).map(Number) as [
+					number,
+					number,
+					number,
+					number,
+				]
+				if (steps < 1) return reply('bad steps', 400)
+				await holdDrag(await device(), x, from, to, steps)
+				return reply('ok')
+			}
+			const release = pathname.match(/^\/release\/(\d+)\/(\d+)$/)
+			if (release !== null) {
+				const [x, y] = release.slice(1) as [string, string]
+				const { serial } = await device()
+				await adb('-s', serial, 'shell', 'input', 'motionevent', 'UP', x, y)
 				return reply('ok')
 			}
 			const column = pathname.match(/^\/screen-column\/(\d+)\/(\d+)\/(\d+)$/)
