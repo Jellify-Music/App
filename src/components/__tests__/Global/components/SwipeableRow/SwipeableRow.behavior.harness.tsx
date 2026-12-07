@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
 import { GestureRecognizerState, View, type ViewRef } from 'nitro-ui-renderer'
 import SwipeableRow from '../../../../Global/components/SwipeableRow'
+import HideableArtwork from '../../../../Global/components/SwipeableRow/hideable-artwork'
 import {
 	closeAllSwipeableRows,
 	notifySwipeableRowOpened,
@@ -156,6 +157,42 @@ describe('SwipeableRow', () => {
 			pressTestID('quick-action-left-0')
 			expect(onQuick).toHaveBeenCalledTimes(1)
 		})
+
+		for (const [side, dx] of [
+			['leftAction', 100],
+			['rightAction', -100],
+		] as const) {
+			it(`springs the row back to rest after a swipe runs its ${side}`, async () => {
+				const onTrigger = fn()
+				let column: ViewRef | null = null
+				let row: ViewRef | null = null
+				await render(
+					<ThemeProvider>
+						<View
+							ref={(node) => {
+								column = node
+							}}
+							layout={{ width: 300, flexDirection: 'row' }}>
+							<SwipeableRow {...{ [side]: { ...single, onTrigger } }}>
+								<View
+									ref={(node) => {
+										row = node
+									}}
+									layout={{ height: 64, flexDirection: 'row' }}>
+									<HideableArtwork item={{ Id: 'track', Type: 'Audio' }} />
+								</View>
+							</SwipeableRow>
+						</View>
+					</ThemeProvider>,
+				)
+				await waitFor(() => expect(column!.getFrame().height).toBeGreaterThan(0))
+				swipe(column!, dx, 0)
+				expect(onTrigger).toHaveBeenCalledTimes(1)
+				await new Promise((resolve) => setTimeout(resolve, 400))
+				expect(row!.parent!.translation.x).toBeCloseTo(0, 0)
+				expect(onTrigger).toHaveBeenCalledTimes(1)
+			})
+		}
 
 		it('closes an open row through the registry so presses reach the row again', async () => {
 			const onPress = fn()

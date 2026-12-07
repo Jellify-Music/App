@@ -21,7 +21,7 @@ export type TimingConfig = { duration?: number; easing?: EasingSpec }
 
 const DEFAULT_TIMING_MS = 300
 
-type Binding = { view: ViewSpec; apply: Apply }
+type Binding = { view: ViewSpec; apply: Apply; follows: boolean }
 
 /** A number mirrored onto native views like a shared value; `value` is the target after a call. */
 export class AnimatedValue {
@@ -34,7 +34,16 @@ export class AnimatedValue {
 	constructor(public value: number) {}
 
 	bind(view: ViewSpec, apply: Apply) {
-		const binding = { view, apply }
+		return this.add({ view, apply, follows: false })
+	}
+
+	/** Binds an `apply` that animates the view itself; animations call it once with their target. */
+	follow(view: ViewSpec, apply: Apply) {
+		return this.add({ view, apply, follows: true })
+	}
+
+	private add(binding: Binding) {
+		const { view, apply } = binding
 		this.bindings.add(binding)
 		apply(view, this.value)
 		return () => {
@@ -123,7 +132,11 @@ export class AnimatedValue {
 	}
 
 	private run(durationMs: number, easing: EasingSpec, to: number) {
-		for (const { view, apply } of this.bindings) {
+		for (const { view, apply, follows } of this.bindings) {
+			if (follows) {
+				apply(view, to)
+				continue
+			}
 			const changes = () => apply(view, to)
 			const animator =
 				easing.kind === 'spring'
@@ -137,10 +150,16 @@ export class AnimatedValue {
 
 export const useAnimatedValue = (initial: number) => useState(() => new AnimatedValue(initial))[0]
 
-export function useBoundRef(value: AnimatedValue, apply: Apply) {
-	const unbind = useRef<(() => void) | undefined>(undefined)
+function useConnectedRef(connect: (view: ViewRef) => () => void) {
+	const disconnect = useRef<(() => void) | undefined>(undefined)
 	return (view: ViewRef | null) => {
-		unbind.current?.()
-		unbind.current = view ? value.bind(view, apply) : undefined
+		disconnect.current?.()
+		disconnect.current = view ? connect(view) : undefined
 	}
 }
+
+export const useBoundRef = (value: AnimatedValue, apply: Apply) =>
+	useConnectedRef((view) => value.bind(view, apply))
+
+export const useFollowingRef = (value: AnimatedValue, apply: Apply) =>
+	useConnectedRef((view) => value.follow(view, apply))

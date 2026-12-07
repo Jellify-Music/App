@@ -11,7 +11,7 @@ import HideableArtwork from './SwipeableRow/hideable-artwork'
 import { useSwipeableRowContext } from './SwipeableRow/context'
 import { RunTimeTicks } from '../utils/time-codes'
 import { buildSwipeConfig } from '../utils/swipe-actions'
-import { useBoundRef } from '../utils/Animated'
+import { useFollowingRef } from '../utils/Animated'
 import { springParams } from '../utils/Animated/easing'
 import { QueuingType } from '../../../enums/queuing-type'
 import navigationRef from '../../../screens/navigation'
@@ -261,7 +261,7 @@ function SlidingTextArea({
 			view.setTranslation(offset, 0, 0)
 		}).startAnimation()
 	}
-	const slideRef = useBoundRef(tx, slide)
+	const slideRef = useFollowingRef(tx, slide)
 
 	return (
 		<View ref={slideRef} layout={{ flex: 5, flexShrink: 1, paddingRight: spacing }}>

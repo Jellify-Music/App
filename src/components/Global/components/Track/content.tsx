@@ -9,7 +9,7 @@ import DownloadIndicator from '../DownloadIndicator'
 import { useSwipeableRowContext } from '../SwipeableRow/context'
 import HideableArtwork from '../SwipeableRow/hideable-artwork'
 import { isExplicit } from '../../../../utils/audio/explicit'
-import { useBoundRef } from '../../utils/Animated'
+import { useFollowingRef } from '../../utils/Animated'
 import { usePressable } from '../../../../theme/pressable'
 import type { ThemeKey } from '../../../../theme/resolve'
 import { sizableTextMetrics, sizeTokens, spaceTokens } from '../../../../theme/tokens'
@@ -55,7 +55,7 @@ function SlidingTextArea({
 			view.setTranslation(offset, 0, 0)
 		}).startAnimation()
 	}
-	const slideRef = useBoundRef(tx, slide)
+	const slideRef = useFollowingRef(tx, slide)
 
 	return (
 		<View ref={slideRef} layout={{ flex: 1, flexGrow: 1 }}>

@@ -113,6 +113,18 @@ describe('AnimatedValue', () => {
 		expect(raw.opacity).toBe(0.5)
 	})
 
+	test('follow passes targets outside the native animation', () => {
+		const { view, calls } = fakeView()
+		const value = new AnimatedValue(0)
+		const seen: number[] = []
+		value.follow(view, (_, to) => seen.push(to))
+		value.timing(120)
+		value.spring(0)
+		value.set(40)
+		expect(seen).toEqual([0, 120, 0, 40])
+		expect(calls).toEqual([])
+	})
+
 	test('repeat alternates and stops when cancelled', async () => {
 		const { view, calls } = fakeView()
 		const value = new AnimatedValue(0)
