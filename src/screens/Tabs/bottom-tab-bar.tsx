@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { getDisplayScaleSync } from 'app-deviceinfo'
 import { CommonActions, type NavigationProp, type ParamListBase } from '@react-navigation/core'
 import { Platform } from 'nitro-ui-core'
 import type { TabBarProps } from 'nitro-ui-navigation'
@@ -9,7 +10,8 @@ const TABBAR_HEIGHT_UIKIT = 49
 const ICON_SIZE_WIDE = 31
 const ICON_SIZE_TALL = 28
 const ICON_SIZE_ROUND = 25
-const HAIRLINE_SCALE = 1 / 3
+const displayScale = getDisplayScaleSync()
+const HAIRLINE_WIDTH = (Math.round(0.4 * displayScale) || 1) / displayScale
 
 export type BottomTabBarProps = TabBarProps & {
 	backgroundColor: string
@@ -52,17 +54,14 @@ export default function BottomTabBar({
 			layout={{
 				height: TABBAR_HEIGHT_UIKIT + insets.bottom,
 				paddingBottom: insets.bottom,
-				paddingHorizontal: Math.max(insets.left, insets.right),
 			}}>
+			<View style={{ background: borderColor }} layout={{ height: HAIRLINE_WIDTH }} />
 			<View
-				style={{
-					background: borderColor,
-					scaleY: HAIRLINE_SCALE,
-					translateY: -HAIRLINE_SCALE,
-				}}
-				layout={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1 }}
-			/>
-			<View layout={{ flex: 1, flexDirection: 'row' }}>
+				layout={{
+					flex: 1,
+					flexDirection: 'row',
+					paddingHorizontal: Math.max(insets.left, insets.right),
+				}}>
 				{state.routes.map((route, index) => {
 					const descriptor = descriptors[route.key]
 					if (descriptor === undefined) return null
