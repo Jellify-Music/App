@@ -705,3 +705,27 @@ Verified with uiautomator on a cloud emulator (Home and Search lists, Privacy & 
 Remove: once NitroUI keeps scroll containers non-clickable or lets a recognizer opt out of accessibility activation.
 
 Tracking issue: #630 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 (Android JavaScript calls while the Activity is recreated, #616)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: a configuration change the Activity doesn't handle (display density, font scale) recreates it. `NitroActivity.onDestroy` marks the runtime inactive, and the new Activity activates it again in `doOnLayout`, after `window.makeKeyAndVisible()`. Native code that called JavaScript synchronously in that window crashed the app with `RuntimeException: The Android host is detached from its runtime.` Upstream's Activity is recreated and survives. Two paths did it:
+
+- `makeKeyAndVisible` re-attaches the retained views, so each `VisibleImageView` is visible at once (it keeps its old size), and `HybridImageLoader.requestImage` called the JS `load` callback. This hit every on-screen `Image` whose loader had no cached source; `createRemoteImage` uses `allowCaching: false`, so every artwork.
+- `HybridListView` posts its layout pass (`applyPendingUpdates`) on the main Handler. A post still pending while a list scrolls or takes a snapshot ran between `onDestroy` and the new `doOnLayout`, and called `onScroll` (`emit`) and the snapshot's `onApplied` (`completeSnapshot`). `completeSnapshot` also runs when the item animator ends its animations on detach.
+
+Fix: these calls wait in `RuntimeResources.whenActive`, like NitroUI's other native-initiated JavaScript calls, and run when the runtime is active again:
+
+- `requestImage` records its token as before and starts the load in `whenActive`; a `dropImage`, newer request or `close` that comes first cancels it.
+- `HybridListView`'s posted `applyUpdate` runs `applyPendingUpdates` in `whenActive`, so its layout, cell binding, scroll emit and completion run against the state current at that time. `isApplyScheduled` stays set meanwhile, so later changes join the same pass.
+- A scroll emit while the runtime is inactive is queued once and reads the offset, range and viewport when it runs; an `onScrollBeginDrag` emit while inactive is dropped. `completeSnapshot` checks the snapshot generation when it runs, so a completion for a snapshot that a newer snapshot or `clearDataSource` replaced is dropped, as before. `onRefresh` waits in `whenActive` too.
+- While the runtime is active each of these takes the previous path with no extra allocation.
+
+Reordering `NitroActivity` to activate the runtime before `makeKeyAndVisible()` (as on a cold start) matches the cold start and fixes the image path, but doesn't cover work posted before `doOnLayout` (the list calls above).
+
+Verified by `src/components/__tests__/Global/utils/remote-image.android.harness.ts` ("loads the image again when the Activity is recreated") and `src/components/__tests__/Global/components/Lists/recycled-list.android.harness.tsx`.
+
+Remove: once NitroUI doesn't call JavaScript while the runtime is detached.
+
+Tracking issue: #624 (`upstream:nitro-ui`).
