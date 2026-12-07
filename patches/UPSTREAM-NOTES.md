@@ -674,3 +674,20 @@ Verified by `src/__tests__/root-background.test.ts` (neither `registerApp` sets 
 Remove: once NitroUI's default root follows the system color scheme and Uniwind's `registerApp` copy follows it.
 
 Tracking issue: #634 (`upstream:nitro-ui`).
+
+## nitro-ui-player@0.1.0 (Android Cast setup blocks JavaScript at startup, #650)
+
+Patch file: `nitro-ui-player@0.1.0.patch` (same file as above)
+
+Bug: `NitroPlayerPlaybackService.onCreate` builds ExoPlayer and the MediaSession, then calls `CastContext.getSharedInstance(context)`, which loads the Cast framework from Google Play services (a Dynamite module) and builds the `CastPlayer`, all on the main thread. react-native-nitro-player 1.11.1 does the same, but there the main thread is only React Native's UI thread. In NitroUI the main Looper also runs JavaScript, so importing the player stalled JavaScript for the whole service setup, about 1 s of it Cast (#633's logcat).
+
+Fix (Android): `initCast` calls `CastContext.getSharedInstance(context, Dispatchers.IO.asExecutor())`. The Cast framework's options and `MediaRouter` are still read on the main thread inside that call; the `CastContext` itself is built on the executor. When the task completes, its main-thread listener builds the `CastPlayer` and `CastSessionController` (not after `onDestroy`). ExoPlayer and the MediaSession are still built first, in upstream's order.
+
+- The player core no longer reads the controller from the binder in `initFromService`; it registers `NitroPlayerPlaybackService.whenCastReady`, which runs at once when Cast is ready or when it becomes ready, and never when Cast is unavailable. `attachCast` then wires the controller as before (`attachCore` adopts a live session and emits the current Cast state to JavaScript).
+- Until then the Cast getters return what they returned before the service bound (`no_devices_available`, not casting, no device name), and `useCastState` gets the real state from the event `attachCore` emits.
+- `Cast.showCastPicker()` called before Cast is ready shows the picker once it is (if the Activity is still alive) instead of being dropped.
+- Player switching needs the controller, so a session can only switch the player after it is attached, as before.
+
+Verified with perfetto cold-start traces (player `serviceCreate` on the main thread: median 876 ms on main, 321 ms with the fix; ExoPlayer and the MediaSession still take up to about 0.6 s as in upstream), by `cast.harness.ts`, and on an Android cloud emulator against upstream (Cast button state, route picker).
+
+Remove: once nitro-ui-player sets up Cast off the main thread.
