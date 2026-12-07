@@ -777,3 +777,17 @@ Tracking issue: #624 (`upstream:nitro-ui`).
 - Remove: once NitroUI compresses the bundle itself.
 
 Tracking issue: #676 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 (Android long press keeps the touch, #610, #611)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Gap: on Android a recognizer that has begun cannot keep the touch. `GestureDispatcher` observes events in `NitroViewGroup.dispatchTouchEvent` before the children get them, so the views inside the recognizer's view keep scrolling (`RecyclerView`) and refreshing (`SwipeRefreshLayout`), and recognizers on ancestors keep observing the same drag. Only `PanGestureRecognizer` calls `requestDisallowInterceptTouchEvent`. iOS gives a recognized `UILongPressGestureRecognizer` the touch, and React Native Gesture Handler cancels the native scroll view handler and disallows interception for an active handler, which is how react-native-drax's handle drag keeps upstream's list, pull-to-refresh and player pager still. In Re-Jellify the reorder long press was taken over by the player's pager (#610), and in playlist edit mode pull-to-refresh fired, a short upward drag scrolled the list and the drop did not happen (#611).
+
+Fix (Android only): a `LongPressGestureRecognizer` that begins after a nonzero `minimumPressDuration` calls `claimTouch` (`GestureDispatcher.kt`): its `NitroViewGroup` sends `ACTION_CANCEL` to its children and keeps the rest of the touch to itself (`NitroScrollView` inherits the no-op `claimTouch`, so a long press on a scroll-view host does not cancel its children), the parent chain gets `requestDisallowInterceptTouchEvent(true)`, and each ancestor's `GestureDispatcher` cancels its recognizers and ignores events until the next `ACTION_DOWN`. The claim is skipped when a recognizer on an ancestor is already `BEGAN` or `CHANGED`: a swipeable row's long press begins natively while its pan on the ancestor is mid-drag, and cancelling that pan left the row half-open. Zero-duration long presses (touch-down press feedback, `Slider`, `AZScroller`) begin on touch down and do not claim.
+
+Verified by `src/components/__tests__/Global/components/Lists/reorderable-list.android.harness.tsx`, which drives a real long-press-then-drag through the device server's `/motion` endpoint (`adb shell input motionevent`) and reads the screen through `/screen-column` while a row is held: the rows that make room for it stay visible, which relies on the Android list cell clipping fix (#565, above).
+
+Remove: once NitroUI lets a recognizer that begins keep the touch on Android.
+
+Tracking issue: #638 (`upstream:nitro-ui`).

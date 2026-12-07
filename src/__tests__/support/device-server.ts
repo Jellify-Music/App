@@ -10,7 +10,7 @@ const harness = NitroModulesProxy.getHybridClass<DevBundles>('dev.DevBundles')
 	.match(/:(\d+)\/?$/)?.[1]
 
 /** Calls an endpoint of `testing/device-server` for the device that runs this test. */
-export function deviceServer(path: string) {
+export function deviceServer(path: string, init?: RequestInit) {
 	if (harness === undefined) throw new Error('The app was not started by the harness')
-	return fetch(`${DEVICE_SERVER}${path}?harness=${harness}`)
+	return fetch(`${DEVICE_SERVER}${path}?harness=${harness}`, init)
 }

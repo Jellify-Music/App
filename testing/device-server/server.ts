@@ -144,6 +144,36 @@ async function foreground({ serial, app }: TestedApp) {
 	backgrounded.delete(serial)
 }
 
+type Motion = { action: 'DOWN' | 'MOVE' | 'UP'; x: number; y: number; wait?: number }
+
+const MOTION_ACTIONS = new Set(['DOWN', 'MOVE', 'UP'])
+const MOTION_MAX_EVENTS = 200
+const MOTION_MAX_WAIT = 5000
+
+function motionScript(events: unknown) {
+	if (!Array.isArray(events) || events.length === 0 || events.length > MOTION_MAX_EVENTS)
+		return null
+	const commands: string[] = []
+	for (const event of events as Partial<Motion>[]) {
+		const { action, x, y, wait = 0 } = event
+		if (!MOTION_ACTIONS.has(String(action))) return null
+		if (![x, y, wait].every((value) => Number.isFinite(value) && Number(value) >= 0))
+			return null
+		if (wait > MOTION_MAX_WAIT) return null
+		commands.push(`input motionevent ${action} ${Math.round(x!)} ${Math.round(y!)}`)
+		if (wait > 0) commands.push(`sleep ${(wait / 1000).toFixed(3)}`)
+	}
+	return commands.join('; ')
+}
+
+async function motion(target: TestedApp, events: unknown) {
+	const script = motionScript(events)
+	if (script === null) return false
+	await foregroundActivity(target.serial, target.app)
+	await adb('-s', target.serial, 'shell', script)
+	return true
+}
+
 async function screenColumn({ serial, app }: TestedApp, x: number, top: number, bottom: number) {
 	await foregroundActivity(serial, app)
 	const child = Bun.spawn(['adb', '-s', serial, 'exec-out', 'screencap', '-p'], {
@@ -209,6 +239,12 @@ Bun.serve({
 			if (pathname === '/foreground') {
 				await foreground(await device())
 				return reply('ok')
+			}
+			if (pathname === '/motion' && request.method === 'POST') {
+				const { events } = (await request.json()) as { events?: unknown }
+				return (await motion(await device(), events))
+					? reply('ok')
+					: reply('bad events', 400)
 			}
 			if (pathname === '/restore') {
 				await restoreAll(harness === null ? undefined : (await device()).serial)

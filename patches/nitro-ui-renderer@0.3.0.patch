@@ -1493,7 +1493,7 @@ index 808df1a..cdd08aa 100644
      val spread = shadowPixels(shadow.spreadDistance, density)
      val outset = if (shadow.inset) -spread else spread
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt b/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
-index b730f04..74ebfb8 100644
+index b730f04..7ff91ab 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
 @@ -2,6 +2,7 @@ package com.margelo.nitro.renderer
@@ -1504,7 +1504,7 @@ index b730f04..74ebfb8 100644
  import com.margelo.nitro.core.Callback
  import com.margelo.nitro.core.ErrorSource
  import com.margelo.nitro.core.GlobalErrorHandler
-@@ -30,6 +31,14 @@ internal fun <G : HybridGestureRecognizerSpec> G.shouldBegin(
+@@ -30,6 +31,31 @@ internal fun <G : HybridGestureRecognizerSpec> G.shouldBegin(
    return accepted && isEnabled && state == GestureRecognizerState.POSSIBLE
  }
  
@@ -1516,10 +1516,27 @@ index b730f04..74ebfb8 100644
 +  return Point((rawX - origin[0]) / density, (rawY - origin[1]) / density)
 +}
 +
++/** Keeps the rest of the touch for the begun recognizer on [host] unless an ancestor recognizer is active. */
++internal fun claimTouch(host: ViewState) {
++  val view = host.view
++  var ancestor = view.parent
++  while (ancestor is View) {
++    if ((ancestor.tag as? ViewState)?.gestures?.hasActiveRecognizer() == true) return
++    ancestor = ancestor.parent
++  }
++  (view as? GestureHost)?.claimTouch()
++  view.parent?.requestDisallowInterceptTouchEvent(true)
++  ancestor = view.parent
++  while (ancestor is View) {
++    (ancestor.tag as? ViewState)?.gestures?.yieldTouch()
++    ancestor = ancestor.parent
++  }
++}
++
  class GestureDispatcher(private val host: ViewState, recognizers: Array<HybridGestureRecognizerSpec>) :
    View.OnTouchListener, View.OnAttachStateChangeListener {
    private val view = host.view
-@@ -42,13 +51,16 @@ class GestureDispatcher(private val host: ViewState, recognizers: Array<HybridGe
+@@ -42,13 +68,16 @@ class GestureDispatcher(private val host: ViewState, recognizers: Array<HybridGe
    init {
      if (view is GestureHost) view.observeTouch = { event -> onTouch(view, event) }
      else view.setOnTouchListener(this)
@@ -1541,6 +1558,47 @@ index b730f04..74ebfb8 100644
      if (longClickable)
        view.setOnLongClickListener {
          var handled = false
+@@ -58,12 +87,28 @@ class GestureDispatcher(private val host: ViewState, recognizers: Array<HybridGe
+     view.addOnAttachStateChangeListener(this)
+   }
+ 
++  private var yielded = false
++
+   override fun onTouch(v: View, event: MotionEvent): Boolean {
+     if (!v.isEnabled) return false
++    if (event.actionMasked == MotionEvent.ACTION_DOWN) yielded = false
++    if (yielded) return true
+     for (handler in handlers) handler.onTouch(host, event)
+     return true
+   }
+ 
++  internal fun hasActiveRecognizer() =
++    handlers.any {
++      val state = (it as HybridGestureRecognizerSpec).state
++      state == GestureRecognizerState.BEGAN || state == GestureRecognizerState.CHANGED
++    }
++
++  internal fun yieldTouch() {
++    if (yielded) return
++    yielded = true
++    for (handler in handlers) handler.cancel(host.owner)
++  }
++
+   override fun onViewAttachedToWindow(v: View) {}
+ 
+   override fun onViewDetachedFromWindow(v: View) {
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/GestureHost.kt b/android/src/main/java/com/margelo/nitro/renderer/GestureHost.kt
+index a961d68..901ff8f 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/GestureHost.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/GestureHost.kt
+@@ -4,4 +4,7 @@ import android.view.MotionEvent
+ 
+ interface GestureHost {
+   var observeTouch: ((MotionEvent) -> Unit)?
++
++  /** Stops passing the current touch to the views inside this one: they get ACTION_CANCEL. */
++  fun claimTouch() {}
+ }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt b/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt
 index 39956ae..57a1e24 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt
@@ -2225,10 +2283,10 @@ index e0e8bc3..cb6aa8e 100644
        val shell = ListViewShell(AndroidHost.context)
        val state = ViewState(shell)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
-index 5a5ae67..0a207af 100644
+index 5a5ae67..9ac2e83 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
-@@ -25,6 +25,8 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -25,14 +25,16 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
    private val handler = createMainHandler()
    private var x = 0f
    private var y = 0f
@@ -2237,6 +2295,16 @@ index 5a5ae67..0a207af 100644
    private var taps = 0
    private var lastUp = 0L
    private var pendingView: WeakReference<HybridViewSpec>? = null
+   private val pendingBegin = Runnable {
+     val view = pendingView?.get() ?: return@Runnable
+     pendingView = null
+-    if (isEnabled && state == GestureRecognizerState.POSSIBLE && numberOfTouches == numberOfTouchesRequired)
+-      begin(view)
++    if (isEnabled && state == GestureRecognizerState.POSSIBLE && numberOfTouches == numberOfTouchesRequired && begin(view))
++      claimTouch(ViewState.of(view))
+   }
+ 
+   private fun begin(view: HybridViewSpec): Boolean {
 @@ -46,6 +48,14 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
      return true
    }
@@ -2575,6 +2643,39 @@ index dddd9ca..f5cdfec 100644
    }
  
    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
+index dc34866..b64d74d 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
+@@ -101,9 +101,28 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
+ 
+   override var observeTouch: ((MotionEvent) -> Unit)? = null
+ 
++  private var touchClaimed = false
++  private var childrenCancelled = false
++
++  override fun claimTouch() {
++    touchClaimed = true
++    childrenCancelled = false
++  }
++
+   override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+     if (!isEnabled) return false
++    if (event.actionMasked == MotionEvent.ACTION_DOWN) touchClaimed = false
+     observeTouch?.invoke(event)
++    if (touchClaimed) {
++      if (!childrenCancelled) {
++        childrenCancelled = true
++        val cancel = MotionEvent.obtain(event)
++        cancel.action = MotionEvent.ACTION_CANCEL
++        super.dispatchTouchEvent(cancel)
++        cancel.recycle()
++      }
++      return true
++    }
+     val handled = super.dispatchTouchEvent(event)
+     return handled || observeTouch != null
+   }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
 index d465380..8392ae3 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
@@ -2628,7 +2729,7 @@ index 32997ea..ecfde5d 100644
    fun setBackgroundColor(color: Double?)
  
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-index ba7162b..2c649a1 100644
+index ba7162b..b1535b6 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 @@ -2,15 +2,17 @@ package com.margelo.nitro.renderer
@@ -2650,7 +2751,7 @@ index ba7162b..2c649a1 100644
  import kotlin.math.roundToInt
  
  class ViewState(
-@@ -27,13 +29,17 @@ class ViewState(
+@@ -27,14 +29,19 @@ class ViewState(
  
    internal var cornerPixels = squareCorners
      private set
@@ -2663,14 +2764,17 @@ index ba7162b..2c649a1 100644
    private var gradientBackground: GradientBackground? = null
    private val textInsets = if (view is TextView) FloatArray(4) else null
    var layoutFrame = Frame(0.0, 0.0, 0.0, 0.0)
+-  private var gestures: GestureDispatcher? = null
 +
 +  /** Whether the layout engine has applied a frame to this view yet. */
 +  var hasFrame = false
 +    private set
-   private var gestures: GestureDispatcher? = null
++  internal var gestures: GestureDispatcher? = null
++    private set
  
    fun bind(owner: HybridViewSpec) {
-@@ -280,6 +286,7 @@ class ViewState(
+     AndroidHost.register(this)
+@@ -280,6 +287,7 @@ class ViewState(
    override fun setFrame(frame: Frame) {
      HybridAnimator.record(this)
      this.layoutFrame = frame
@@ -2678,7 +2782,7 @@ index ba7162b..2c649a1 100644
      val left = (frame.x * density).roundToInt()
      val top = (frame.y * density).roundToInt()
      val pixelWidth = (frame.width * density).roundToInt()
-@@ -298,10 +305,10 @@ class ViewState(
+@@ -298,10 +306,10 @@ class ViewState(
      view.layout(left, top, left + width, top + height)
      if (textInsets != null) {
        layoutNode.readInsets(textInsets)
@@ -2693,7 +2797,7 @@ index ba7162b..2c649a1 100644
        view.setPadding(insetLeft, insetTop, insetRight, insetBottom)
      }
      view.requestLayout()
-@@ -366,6 +373,52 @@ class ViewState(
+@@ -366,6 +374,52 @@ class ViewState(
        view.isEnabled = value
      }
  
@@ -2746,7 +2850,7 @@ index ba7162b..2c649a1 100644
    override fun setGestureRecognizers(gestureRecognizers: Array<HybridGestureRecognizerSpec>?) {
      gestures?.detach()
      gestures = gestureRecognizers?.let { GestureDispatcher(this, it) }
-@@ -390,10 +443,10 @@ class ViewState(
+@@ -390,10 +444,10 @@ class ViewState(
    }
  
    internal fun applyAnimatedBorder(color: Int, width: Double) {
