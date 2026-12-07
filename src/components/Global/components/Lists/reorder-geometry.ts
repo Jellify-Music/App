@@ -16,10 +16,6 @@ export type ReorderEvent<T> = {
 
 export const clampSlot = (slot: number, count: number) => Math.min(Math.max(slot, 0), count - 1)
 
-/** Slot under a content y position for rows of equal height starting at `firstTop`. */
-export const slotAt = (contentY: number, firstTop: number, itemHeight: number, count: number) =>
-	clampSlot(Math.floor((contentY - firstTop) / itemHeight), count)
-
 /** How far row `index` moves while the row at `from` is held over `slot`. */
 export const shiftFor = (index: number, from: number, slot: number, itemHeight: number) => {
 	if (index === from) return 0

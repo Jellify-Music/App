@@ -81,12 +81,15 @@ const ROW = 50
 const CONTAINER_TOP = 100
 const items = ['a', 'b', 'c', 'd', 'e', 'f']
 
-function setup(count = items.length, opts: { reducedMotion?: boolean } = {}) {
+function setup(
+	count = items.length,
+	opts: { reducedMotion?: boolean; rowHeight?: number; heights?: number[] } = {},
+) {
 	const timers = new ManualTimers()
 	const data = items.slice(0, count)
+	const height = opts.rowHeight ?? ROW
 	const host = {
 		data: () => data,
-		itemHeight: () => ROW,
 		hoverStyle: () => ({ opacity: 0.9, scale: 1.05 }),
 		reducedMotion: () => opts.reducedMotion ?? false,
 		showHover: mock((_: number | null) => {}),
@@ -99,12 +102,21 @@ function setup(count = items.length, opts: { reducedMotion?: boolean } = {}) {
 	controller.setHost(host as ReorderHost<string>)
 	const container = fakeView({ x: 0, y: CONTAINER_TOP, width: 300, height: 300 })
 	controller.setContainer(container.view)
+	const heights = opts.heights ?? data.map(() => height)
+	const tops = heights.map((_, i) => heights.slice(0, i).reduce((sum, h) => sum + h, 0))
 	const rows = data.map((_, i) => {
-		const row = fakeView({ x: 0, y: CONTAINER_TOP + i * ROW, width: 300, height: ROW })
+		const row = fakeView({ x: 0, y: CONTAINER_TOP + tops[i]!, width: 300, height: heights[i]! })
 		return { ...row, unregister: controller.registerRow(i, row.view) }
 	})
-	const hover = fakeView({ x: 0, y: 0, width: 300, height: ROW })
-	return { controller, host, rows, hover, timers, container }
+	const hover = fakeView({ x: 0, y: 0, width: 300, height })
+	/** Scrolls the list: rows move up by `offset`, then the list reports it. */
+	const scrollTo = (offset: number, contentLength = 1200) => {
+		rows.forEach((row, i) => {
+			row.state.frame = { ...row.state.frame, y: CONTAINER_TOP + tops[i]! - offset }
+		})
+		controller.onScroll({ offset, contentLength, viewportLength: 300 })
+	}
+	return { controller, host, rows, hover, timers, container, scrollTo }
 }
 
 const middleOf = (row: number) => row * ROW + ROW / 2
@@ -149,6 +161,21 @@ describe('ReorderController drag', () => {
 		controller.update(middleOf(1) - ROW)
 		expect(rows.map((r) => r.state.ty)).toEqual(
 			[0, 0, 0, 0, 0, 0].map((_, i) => (i === 0 ? ROW : 0)),
+		)
+	})
+
+	test('slots and shifts follow the measured height of the dragged row', () => {
+		const tall = 58.3
+		const { controller, rows, hover, host, timers } = setup(6, { rowHeight: tall })
+		controller.begin(1, tall * 1.5)
+		controller.setHoverView(hover.view)
+		controller.update(tall * 4.5)
+		expect(rows.map((r) => r.state.ty)).toEqual([0, 0, -tall, -tall, -tall, 0])
+		controller.end(false)
+		timers.advance(1000)
+		expect(hover.state.ty).toBeCloseTo(4 * tall)
+		expect(host.onReorder).toHaveBeenCalledWith(
+			expect.objectContaining({ fromIndex: 1, toIndex: 4 }),
 		)
 	})
 
@@ -351,15 +378,32 @@ describe('ReorderController auto-scroll', () => {
 		expect(host.scrollToOffset).toHaveBeenCalledTimes(2)
 	})
 
-	test('the slot follows the scroll offset while the finger is still', () => {
-		const { controller, rows, hover } = setup()
-		controller.onScroll(scrollEvent(0))
+	test('the slot follows the rows under the hover while the finger is still', () => {
+		const { controller, rows, hover, scrollTo } = setup()
+		scrollTo(0)
 		controller.begin(0, middleOf(0))
 		controller.setHoverView(hover.view)
 		controller.update(middleOf(0) + 100)
 		expect(rows.map((r) => r.state.ty)).toEqual([0, -ROW, -ROW, 0, 0, 0])
-		controller.onScroll(scrollEvent(100))
+		scrollTo(100)
 		expect(rows.map((r) => r.state.ty)).toEqual([0, -ROW, -ROW, -ROW, -ROW, 0])
+	})
+
+	test('the slot comes from the rows on screen, not from the reported offset', () => {
+		const { controller, rows, hover, scrollTo, host, timers } = setup()
+		scrollTo(0)
+		controller.begin(0, middleOf(0))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(4))
+		scrollTo(50)
+		// A list that estimates its offset reports less than the rows really moved.
+		controller.onScroll(scrollEvent(20))
+		expect(rows.map((r) => r.state.ty)).toEqual([0, -ROW, -ROW, -ROW, -ROW, -ROW])
+		controller.end(false)
+		timers.advance(350)
+		expect(host.onReorder).toHaveBeenCalledWith(
+			expect.objectContaining({ fromIndex: 0, toIndex: 5 }),
+		)
 	})
 
 	test('stops scrolling on drop', () => {
@@ -371,6 +415,59 @@ describe('ReorderController auto-scroll', () => {
 		controller.end(false)
 		timers.advance(1000)
 		expect(host.scrollToOffset).toHaveBeenCalledTimes(1)
+	})
+})
+
+describe('ReorderController with rows of different heights', () => {
+	const heights = [50, 80, 50, 120, 50, 50]
+
+	test('the slot is the row whose measured frame holds the hover center', () => {
+		const { controller, rows, hover } = setup(6, { heights })
+		controller.begin(0, 25)
+		controller.setHoverView(hover.view)
+		// Rows start at 0, 50, 130, 180, 300 and 350.
+		controller.update(25 + 130)
+		expect(rows.map((r) => r.state.ty)).toEqual([0, -50, -50, 0, 0, 0])
+		controller.update(25 + 190)
+		expect(rows.map((r) => r.state.ty)).toEqual([0, -50, -50, -50, 0, 0])
+	})
+
+	test('dropping below the dragged row lines its bottom up with the slot row', () => {
+		const { controller, hover, host, timers } = setup(6, { heights })
+		controller.begin(0, 25)
+		controller.setHoverView(hover.view)
+		controller.update(25 + 190)
+		controller.end(false)
+		timers.advance(350)
+		expect(hover.state.ty).toBe(180 + 120 - 50)
+		expect(host.onReorder).toHaveBeenCalledWith(
+			expect.objectContaining({ fromIndex: 0, toIndex: 3 }),
+		)
+	})
+
+	test('dropping above the dragged row puts it at the slot row', () => {
+		const { controller, hover, host, timers } = setup(6, { heights })
+		controller.begin(4, 325)
+		controller.setHoverView(hover.view)
+		controller.update(325 - 170)
+		controller.end(false)
+		timers.advance(350)
+		expect(hover.state.ty).toBe(130)
+		expect(host.onReorder).toHaveBeenCalledWith(
+			expect.objectContaining({ fromIndex: 4, toIndex: 2 }),
+		)
+	})
+
+	test('past the rows on screen it counts rows as tall as the dragged one', () => {
+		const { controller, rows, hover, host } = setup(6)
+		rows[4]!.unregister()
+		rows[5]!.unregister()
+		controller.begin(0, 25)
+		controller.setHoverView(hover.view)
+		controller.update(25 + 260)
+		expect(rows.slice(0, 4).map((r) => r.state.ty)).toEqual([0, -ROW, -ROW, -ROW])
+		controller.end(false)
+		expect(host.onDragEnd).toHaveBeenCalledWith(expect.objectContaining({ toIndex: 5 }))
 	})
 })
 

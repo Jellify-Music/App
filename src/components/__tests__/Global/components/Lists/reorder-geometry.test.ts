@@ -2,21 +2,18 @@ import { describe, expect, test } from 'bun:test'
 import {
 	autoScrollDirection,
 	autoScrollOffset,
+	clampSlot,
 	moveItem,
 	reorderEvent,
 	sameItems,
 	shiftFor,
-	slotAt,
 } from '../../../../Global/components/Lists/reorder-geometry'
 
-describe('slotAt', () => {
-	test('maps a content position to a row and clamps to the ends', () => {
-		expect(slotAt(0, 0, 50, 6)).toBe(0)
-		expect(slotAt(149, 0, 50, 6)).toBe(2)
-		expect(slotAt(150, 0, 50, 6)).toBe(3)
-		expect(slotAt(-40, 0, 50, 6)).toBe(0)
-		expect(slotAt(9999, 0, 50, 6)).toBe(5)
-		expect(slotAt(180, 30, 50, 6)).toBe(3)
+describe('clampSlot', () => {
+	test('keeps a slot within the rows', () => {
+		expect(clampSlot(-2, 6)).toBe(0)
+		expect(clampSlot(3, 6)).toBe(3)
+		expect(clampSlot(9, 6)).toBe(5)
 	})
 })
 

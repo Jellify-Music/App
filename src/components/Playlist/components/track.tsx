@@ -10,7 +10,6 @@ import { IconGlyph } from '../../Global/components/icon'
 import { ReorderHandle } from '../../Global/components/Lists/reorderable-list'
 import { openContextSheet } from '../../../stores/context'
 import { useTapGesture } from '../../../hooks/gestures'
-import { ITEM_ROW_HEIGHT } from '../../../configs/styling/dimensions'
 import { textColorClass } from '../../../theme/classes'
 import { getFontSize } from '../../../theme/helpers'
 import { spaceTokens } from '../../../theme/tokens'
@@ -55,7 +54,6 @@ export default function PlaylistTrack({
 				flexDirection: 'row',
 				alignItems: 'center',
 				paddingHorizontal: spaceTokens['2'],
-				height: ITEM_ROW_HEIGHT,
 			}}>
 			<ReorderHandle hitSlop={HANDLE_HIT_SLOP} layout={{ marginRight: spaceTokens['2'] }}>
 				<IconGlyph

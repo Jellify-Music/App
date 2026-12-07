@@ -84,11 +84,7 @@ export default function Input(props: InputProps): React.JSX.Element {
 	const clear = usePressable({ onPress: () => onChangeText?.('') })
 
 	return (
-		<View
-			layout={{
-				flex,
-				marginHorizontal: marginHorizontal ? spaceTokens[marginHorizontal] : undefined,
-			}}>
+		<View layout={{ flex }}>
 			{title && (
 				<JText
 					fontSize='4'
@@ -123,6 +119,9 @@ export default function Input(props: InputProps): React.JSX.Element {
 					font={getFigtreeFont(fontWeight ?? '4')}
 					layout={{
 						flexGrow: 1,
+						marginHorizontal: marginHorizontal
+							? spaceTokens[marginHorizontal]
+							: undefined,
 						// iOS UITextField content is 21.7 pt for 16 pt Figtree where RN's is 19.2 (#281)
 						height:
 							Platform.OS === 'ios'

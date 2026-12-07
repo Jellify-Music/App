@@ -1,10 +1,16 @@
 import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { useRef, useState } from 'react'
 import { Platform } from 'nitro-ui-core'
-import { View, type TextInputRef } from 'nitro-ui-renderer'
+import { View, type TextInputRef, type ViewRef } from 'nitro-ui-renderer'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import Input from '../../../Global/utils/Input'
 import useControlledText from '../../../Global/utils/Input/use-controlled-text'
+import { spaceTokens } from '../../../../theme/tokens'
+import {
+	recordPresses,
+	stopRecordingPresses,
+	viewOfTestID,
+} from '../../../../__tests__/support/press'
 
 function makeNative(initial: string) {
 	const native = {
@@ -239,5 +245,41 @@ describe('Input', () => {
 		expect(empty).toBeCloseTo(300, 0)
 		if (Platform.OS === 'android') expect(filled).toBeLessThan(empty)
 		else expect(filled).toBeCloseTo(empty, 0)
+	})
+
+	it('insets the field by marginHorizontal and keeps the Android clear button at the edge', async () => {
+		recordPresses()
+		let box: ViewRef | null = null
+		let input: TextInputRef | null = null
+		await render(
+			<ThemeProvider>
+				<View
+					ref={(node) => {
+						box = node
+					}}
+					layout={{ width: 300 }}>
+					<Input
+						value='Sunday Chill'
+						onChangeText={() => {}}
+						marginHorizontal='4'
+						ref={(node) => {
+							input = node
+						}}
+					/>
+				</View>
+			</ThemeProvider>,
+		)
+		await waitFor(() => expect(input!.getFrame().width).toBeGreaterThan(0))
+		const left = box!.getFrameInWindow().x
+		const field = input!.getFrameInWindow()
+		expect(field.x - left).toBeCloseTo(spaceTokens['4'], 0)
+		if (Platform.OS === 'android') {
+			const clear = viewOfTestID('input-clear-button')!.getFrameInWindow()
+			expect(clear.x - (field.x + field.width)).toBeCloseTo(spaceTokens['4'], 0)
+			expect(clear.x + clear.width - left).toBeCloseTo(300, 0)
+		} else {
+			expect(field.width).toBeCloseTo(300 - 2 * spaceTokens['4'], 0)
+		}
+		stopRecordingPresses()
 	})
 })

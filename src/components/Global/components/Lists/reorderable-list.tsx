@@ -24,13 +24,8 @@ import { defaultListItemLongPressDelay } from './reorder-params'
 
 export type { ReorderEvent } from './reorder-geometry'
 
-type ReorderableListProps<T> = Omit<
-	RecycledListProps<T>,
-	'ref' | 'estimatedItemSize' | 'animateChanges'
-> & {
+type ReorderableListProps<T> = Omit<RecycledListProps<T>, 'ref' | 'animateChanges'> & {
 	ref?: Ref<RecycledListRef>
-	/** Rows must all be this tall: slots, shifts and auto-scroll are computed from it. */
-	itemHeight: number
 	itemDraxViewProps?: Partial<DragItemProps>
 	longPressDelay?: number
 	onReorder: (event: ReorderEvent<T>) => unknown
@@ -73,11 +68,15 @@ function ReorderRow({
 	controller: RowRegistry
 	children: ReactNode
 }) {
+	const shifted = useRef<ViewRef>(null)
+	// React attaches the inner ref first, so the outer one registers both views.
 	const register = (view: ViewRef | null) =>
-		view ? controller.registerRow(index, view) : undefined
+		view && shifted.current ? controller.registerRow(index, shifted.current, view) : undefined
 	return (
 		<RowContext value={{ controller, index }}>
-			<View ref={register}>{children}</View>
+			<View ref={register}>
+				<View ref={shifted}>{children}</View>
+			</View>
 		</RowContext>
 	)
 }
@@ -91,7 +90,6 @@ export default function ReorderableList<T>({
 	ref,
 	data,
 	renderItem,
-	itemHeight,
 	itemDraxViewProps,
 	longPressDelay,
 	onReorder,
@@ -108,7 +106,6 @@ export default function ReorderableList<T>({
 
 	const host: ReorderHost<T> = {
 		data: () => data,
-		itemHeight: () => itemHeight,
 		hoverStyle: () => ({
 			opacity: hoverStyle?.opacity ?? 1,
 			scale: hoverStyle?.transform?.[0]?.scale ?? 1,
@@ -173,7 +170,6 @@ export default function ReorderableList<T>({
 				ref={list}
 				data={data}
 				layout={NO_LAYOUT}
-				estimatedItemSize={itemHeight}
 				renderItem={(info) => (
 					<ReorderRow index={info.index} controller={controller}>
 						{renderItem(info)}
@@ -190,7 +186,6 @@ export default function ReorderableList<T>({
 						left: 0,
 						right: 0,
 						top: 0,
-						height: itemHeight,
 					}}>
 					{renderItem(hover)}
 				</View>

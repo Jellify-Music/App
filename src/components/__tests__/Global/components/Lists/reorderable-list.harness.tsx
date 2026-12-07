@@ -24,7 +24,7 @@ function viewOf(id: string) {
 	return views[0]!
 }
 
-function Row({ id }: { id: string }) {
+function Row({ id, height = ROW }: { id: string; height?: number }) {
 	return (
 		<View
 			ref={(view) => {
@@ -36,14 +36,18 @@ function Row({ id }: { id: string }) {
 					views.delete(view)
 				}
 			}}
-			layout={{ height: ROW, flexDirection: 'row', alignItems: 'center' }}>
-			<ReorderHandle layout={{ width: HANDLE, height: ROW }} />
+			layout={{ height, flexDirection: 'row', alignItems: 'center' }}>
+			<ReorderHandle layout={{ width: HANDLE, height }} />
 			<Text>{id}</Text>
 		</View>
 	)
 }
 
-async function mount(onReorder: (event: ReorderEvent<(typeof rows)[number]>) => void) {
+async function mount(
+	onReorder: (event: ReorderEvent<(typeof rows)[number]>) => void,
+	rowHeight = ROW,
+	headerHeight = 0,
+) {
 	frames.clear()
 	recordPresses()
 	let box: ViewRef | null = null
@@ -56,8 +60,11 @@ async function mount(onReorder: (event: ReorderEvent<(typeof rows)[number]>) => 
 			<ReorderableList
 				data={rows}
 				keyExtractor={(item) => item.Id}
-				itemHeight={ROW}
-				renderItem={({ item }) => <Row id={item.Id} />}
+				estimatedItemSize={ROW}
+				ListHeaderComponent={
+					headerHeight > 0 ? <View layout={{ height: headerHeight }} /> : undefined
+				}
+				renderItem={({ item }) => <Row id={item.Id} height={rowHeight} />}
 				onReorder={onReorder}
 			/>
 		</View>,
@@ -111,6 +118,47 @@ describe('ReorderableList', () => {
 		stopRecordingPresses()
 	})
 
+	it('moves rows taller than the estimate by their own height', async () => {
+		const onReorder = fn((_: ReorderEvent<(typeof rows)[number]>) => {})
+		const tall = 80
+		const box = await mount(onReorder, tall)
+		const startY = tall + tall / 2
+		const drag = touch(box, HANDLE / 2, startY)
+		drag.begin()
+		drag.move(startY + 20)
+		drag.move(startY + 2 * tall)
+		drag.end()
+		await waitFor(() => expect(onReorder).toHaveBeenCalledTimes(1), { timeout: 3000 })
+		expect(onReorder.mock.calls[0]![0].fromIndex).toBe(1)
+		expect(onReorder.mock.calls[0]![0].toIndex).toBe(3)
+		stopRecordingPresses()
+	})
+
+	it('drops rows taller than the estimate under the finger after auto-scrolling', async () => {
+		const onReorder = fn((_: ReorderEvent<(typeof rows)[number]>) => {})
+		const tall = 80
+		const header = 200
+		const box = await mount(onReorder, tall, header)
+		const startY = header + tall / 2
+		const drag = touch(box, HANDLE / 2, startY)
+		drag.begin()
+		drag.move(startY + 20)
+		drag.move(380)
+		// The list scrolls to its end, and the last row moves up one row to make room for the hover.
+		await waitFor(
+			() => {
+				const last = viewOf('row-11').getFrameInWindow()
+				expect(last.y + last.height - box.getFrameInWindow().y).toBeCloseTo(400 - tall, 0)
+			},
+			{ timeout: 10000 },
+		)
+		drag.end()
+		await waitFor(() => expect(onReorder).toHaveBeenCalledTimes(1), { timeout: 3000 })
+		expect(onReorder.mock.calls[0]![0].fromIndex).toBe(0)
+		expect(onReorder.mock.calls[0]![0].toIndex).toBe(11)
+		stopRecordingPresses()
+	})
+
 	it('does not begin a press that is not on a handle', async () => {
 		const onReorder = fn((_: ReorderEvent<(typeof rows)[number]>) => {})
 		const box = await mount(onReorder)
@@ -149,7 +197,7 @@ describe('ReorderableList after a drop', () => {
 					<ReorderableList
 						data={data}
 						keyExtractor={(item) => item.Id}
-						itemHeight={ROW}
+						estimatedItemSize={ROW}
 						renderItem={({ item }) => <Row id={item.Id} />}
 						onReorder={({ data: next }) => setData(next)}
 					/>

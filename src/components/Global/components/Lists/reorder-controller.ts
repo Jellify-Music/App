@@ -3,9 +3,9 @@ import { springParams } from '../../utils/Animated/easing'
 import {
 	autoScrollDirection,
 	autoScrollOffset,
+	clampSlot,
 	reorderEvent,
 	shiftFor,
-	slotAt,
 	type AutoScrollDirection,
 	type ReorderEvent,
 } from './reorder-geometry'
@@ -37,7 +37,6 @@ export type ReorderTimers = Pick<
 
 export type ReorderHost<T> = {
 	data: () => readonly T[]
-	itemHeight: () => number
 	hoverStyle: () => { opacity: number; scale: number }
 	reducedMotion: () => boolean
 	showHover: (index: number | null) => void
@@ -47,10 +46,17 @@ export type ReorderHost<T> = {
 	onDragEnd?: (info: { index: number; item: T; toIndex: number; cancelled: boolean }) => void
 }
 
+type Row = {
+	/** Takes the shift and the opacity. */
+	view: ReorderView
+	/** Holds the row's own layout position, without the shift. */
+	frame: ReorderView
+}
+
 type Session = {
 	from: number
 	slot: number
-	firstTop: number
+	height: number
 	grabY: number
 	startY: number
 	hoverTop: number
@@ -64,14 +70,15 @@ type Session = {
 const springAnimation = springParams(springPreset)
 
 /**
- * Drag-to-reorder state for a list of equal-height rows, with react-native-drax 1.1.0's behaviour:
- * rows shift with a spring while a hover copy follows the finger, the list auto-scrolls near its
- * edges, and the hover snaps to the drop slot before `onReorder` reports the move.
+ * Drag-to-reorder state with react-native-drax 1.1.0's behaviour: rows shift with a spring while a
+ * hover copy follows the finger, the list auto-scrolls near its edges, and the hover snaps to the
+ * drop slot before `onReorder` reports the move. Like drax's `useSortableList`, slots come from
+ * the measured frames of the rows on screen.
  */
 export class ReorderController<T> {
 	private container?: ReorderView
 	private hoverView?: ReorderView
-	private rows = new Map<number, ReorderView>()
+	private rows = new Map<number, Row>()
 	private handles = new Map<number, { view: ReorderView; hitSlop: number }>()
 	private shifts = new Map<number, number>()
 	private shiftAnimations = new Map<
@@ -103,16 +110,18 @@ export class ReorderController<T> {
 		this.hoverView = view ?? undefined
 		if (view && this.session) {
 			const row = this.rows.get(this.session.from)
-			if (row) row.opacity = 0
+			if (row) row.view.opacity = 0
 		}
 		this.applyHover()
 	}
 
-	registerRow(index: number, view: ReorderView) {
-		this.rows.set(index, view)
+	/** `frame` is measured for slots and must not move with the shift; it defaults to `view`. */
+	registerRow(index: number, view: ReorderView, frame: ReorderView = view) {
+		const row = { view, frame }
+		this.rows.set(index, row)
 		this.placeRow(index, view)
 		return () => {
-			if (this.rows.get(index) !== view) return
+			if (this.rows.get(index) !== row) return
 			this.rows.delete(index)
 			this.shifts.delete(index)
 		}
@@ -127,7 +136,7 @@ export class ReorderController<T> {
 			this.shifts.set(index, 0)
 			return
 		}
-		const shift = shiftFor(index, session.from, session.slot, this.host.itemHeight())
+		const shift = shiftFor(index, session.from, session.slot, session.height)
 		view.setTranslation(0, shift, 0)
 		view.opacity = index === session.from ? 0 : 1
 		this.shifts.set(index, shift)
@@ -165,12 +174,12 @@ export class ReorderController<T> {
 		const row = this.rows.get(index)
 		const data = this.host.data()
 		if (!this.container || !row || index >= data.length) return false
-		const rowTop = row.getFrameInWindow().y - this.container.getFrameInWindow().y
-		const height = this.host.itemHeight()
+		const { y: rowY, height } = row.frame.getFrameInWindow()
+		const rowTop = rowY - this.container.getFrameInWindow().y
 		this.session = {
 			from: index,
 			slot: index,
-			firstTop: rowTop + this.offset - index * height,
+			height,
 			grabY: y - rowTop,
 			startY: y,
 			hoverTop: rowTop,
@@ -198,7 +207,6 @@ export class ReorderController<T> {
 		this.stopScroll()
 		session.phase = 'snapping'
 		const to = session.moved ? session.slot : session.from
-		const height = this.host.itemHeight()
 		const data = this.host.data()
 		this.host.onDragEnd?.({
 			index: session.from,
@@ -206,9 +214,8 @@ export class ReorderController<T> {
 			toIndex: to,
 			cancelled,
 		})
-		const top = session.firstTop + to * height - this.offset
 		session.timers.push(
-			this.timers.setTimeout(() => this.snapHover(top), defaultSnapbackDelay),
+			this.timers.setTimeout(() => this.snapHover(this.dropTop(to)), defaultSnapbackDelay),
 			this.timers.setTimeout(
 				() => this.finish(to),
 				defaultSnapbackDelay + defaultSnapbackDuration,
@@ -239,7 +246,7 @@ export class ReorderController<T> {
 		this.session = undefined
 		this.shiftAnimations.forEach((animation) => animation.stopAnimation(true))
 		this.shiftAnimations.clear()
-		this.rows.forEach((view) => {
+		this.rows.forEach(({ view }) => {
 			view.setTranslation(0, 0, 0)
 			view.opacity = 1
 		})
@@ -266,14 +273,13 @@ export class ReorderController<T> {
 	private evaluate(fingerY?: number) {
 		const session = this.session
 		if (!session) return
-		const height = this.host.itemHeight()
 		if (!session.moved) {
 			if (fingerY === undefined) return
 			if (Math.abs(fingerY - session.startY) < FINGER_JITTER_THRESHOLD) return
 			session.moved = true
 		}
-		const center = session.hoverTop + height / 2
-		const slot = slotAt(center + this.offset, session.firstTop, height, this.host.data().length)
+		const center = session.hoverTop + session.height / 2
+		const slot = this.slotAt(center) ?? session.slot
 		if (slot !== session.slot) {
 			session.slot = slot
 			this.applyShifts()
@@ -289,9 +295,8 @@ export class ReorderController<T> {
 	private applyShifts() {
 		const session = this.session
 		if (!session) return
-		const height = this.host.itemHeight()
-		this.rows.forEach((view, index) => {
-			const target = shiftFor(index, session.from, session.slot, height)
+		this.rows.forEach(({ view }, index) => {
+			const target = shiftFor(index, session.from, session.slot, session.height)
 			if ((this.shifts.get(index) ?? 0) === target) return
 			this.shifts.set(index, target)
 			if (this.host.reducedMotion()) return view.setTranslation(0, target, 0)
@@ -304,6 +309,50 @@ export class ReorderController<T> {
 			this.shiftAnimations.set(index, animation)
 			animation.startAnimation()
 		})
+	}
+
+	/** Frames of the rows on screen, in the container's coordinates, without their shifts. */
+	private frames() {
+		const containerY = this.container?.getFrameInWindow().y ?? 0
+		const count = this.host.data().length
+		const frames: { index: number; top: number; height: number }[] = []
+		this.rows.forEach(({ frame }, index) => {
+			if (index >= count) return
+			const { y, height } = frame.getFrameInWindow()
+			if (height > 0) frames.push({ index, top: y - containerY, height })
+		})
+		return frames
+	}
+
+	/**
+	 * Slot of the row under `y`, in the container's coordinates. Past the rows on screen it counts
+	 * rows as tall as the dragged one from the nearest of them.
+	 */
+	private slotAt(y: number) {
+		const session = this.session
+		if (!session) return undefined
+		let nearest: { index: number; top: number; height: number; distance: number } | undefined
+		for (const frame of this.frames()) {
+			const bottom = frame.top + frame.height
+			if (y >= frame.top && y < bottom) return frame.index
+			const distance = y < frame.top ? frame.top - y : y - bottom
+			if (!nearest || distance < nearest.distance) nearest = { ...frame, distance }
+		}
+		if (!nearest) return undefined
+		const rows =
+			y < nearest.top
+				? -Math.ceil((nearest.top - y) / session.height)
+				: Math.floor((y - nearest.top - nearest.height) / session.height) + 1
+		return clampSlot(nearest.index + rows, this.host.data().length)
+	}
+
+	/** Where the dragged row's top lands in slot `to`, in the container's coordinates. */
+	private dropTop(to: number) {
+		const session = this.session
+		if (!session) return 0
+		const frame = this.frames().find(({ index }) => index === to)
+		if (!frame) return session.hoverTop
+		return to > session.from ? frame.top + frame.height - session.height : frame.top
 	}
 
 	private applyHover() {

@@ -40,7 +40,7 @@ export default function Queue(): React.JSX.Element {
 				data={queue}
 				keyExtractor={keyExtractor}
 				renderItem={({ item }) => <QueuedTrack item={item} />}
-				itemHeight={ITEM_ROW_HEIGHT}
+				estimatedItemSize={ITEM_ROW_HEIGHT}
 				itemDraxViewProps={itemDraxViewProps}
 				onReorder={onReorder}
 				initialScrollIndex={currentIndex}

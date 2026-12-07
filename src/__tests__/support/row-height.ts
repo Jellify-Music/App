@@ -5,6 +5,7 @@ import { spaceTokens } from '../../theme/tokens'
 /** Upstream's SizableText line box (22 pt) as React Native lays it out, in device pixels. */
 const UPSTREAM_TEXT_LINE_PIXELS: Record<string, number> = {
 	'ios@3': 67,
+	'android@2.625': 58,
 }
 
 export const displayScale = getDisplayScaleSync()

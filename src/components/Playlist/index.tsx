@@ -153,7 +153,7 @@ export default function Playlist(): React.JSX.Element {
 				keyExtractor={ItemKeyExtractor}
 				renderItem={renderItem}
 				onReorder={onReorder}
-				itemHeight={ITEM_ROW_HEIGHT}
+				estimatedItemSize={ITEM_ROW_HEIGHT}
 				refreshControl={{ refreshing: isPending, onRefresh }}
 			/>
 		</View>

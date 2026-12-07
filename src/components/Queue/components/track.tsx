@@ -6,7 +6,6 @@ import { removeItemFromQueue } from '../../../player/queuing'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
 import { usePlayerQueueStore } from '../../../stores/player/queue'
 import { useTapGesture } from '../../../hooks/gestures'
-import { ITEM_ROW_HEIGHT } from '../../../configs/styling/dimensions'
 import { spaceTokens } from '../../../theme/tokens'
 import { IconGlyph } from '../../Global/components/icon'
 import { textColorClass } from '../../../theme/classes'
@@ -42,7 +41,6 @@ export default function QueuedTrack({ item }: QueuedTrackProps): React.JSX.Eleme
 				flexDirection: 'row',
 				alignItems: 'center',
 				paddingHorizontal: spaceTokens['2'],
-				height: ITEM_ROW_HEIGHT,
 			}}>
 			<ReorderHandle hitSlop={HANDLE_HIT_SLOP} layout={{ marginRight: spaceTokens['2'] }}>
 				<IconGlyph
