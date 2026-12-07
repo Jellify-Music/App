@@ -12,7 +12,7 @@ import { AnimatedValue, useAnimatedValue, type Apply, type SpringConfig } from '
 import { clamp, sliderPositionFromX, snapToStep } from '../utils/slider'
 import { supportedShadow } from '../../../utils/shadows'
 
-const HIT_SLOP = 20
+export const SLIDER_HIT_SLOP = 20
 const STEP_RESISTANCE = 0.3
 const STEP_SPRING: SpringConfig = { stiffness: 400, damping: 22, mass: 0.8 }
 const GESTURE_RELEASE_DELAY_MS = 100
@@ -71,7 +71,7 @@ export default function Slider({
 	step,
 	stepResistance = STEP_RESISTANCE,
 	gestureActiveRef,
-	hitSlop = HIT_SLOP,
+	hitSlop = SLIDER_HIT_SLOP,
 	testID,
 }: SliderProps) {
 	const internalGestureActive = useRef(false)

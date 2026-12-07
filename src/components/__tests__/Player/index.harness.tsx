@@ -3,13 +3,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { TrackItem } from 'nitro-ui-player'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models'
 import { afterEach, beforeEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
-import { View, type ViewRef } from 'nitro-ui-renderer'
+import { Platform } from 'nitro-ui-core'
+import { View, type LongPressGestureRecognizer, type ViewRef } from 'nitro-ui-renderer'
 import PlayerScreen from '../../Player'
 import { PlayerProvider, usePlayerContext } from '../../../providers/Player'
 import { usePlayerQueueStore } from '../../../stores/player/queue'
 import usePlayerStore from '../../../stores/player'
+import useJellifyStore from '../../../stores/auth'
 import i18n from '../../../i18n'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
+import { getTokenValue } from '../../../theme/helpers'
+import { SLIDER_HIT_SLOP } from '../../Global/components/slider'
 import {
 	hasPress,
 	hasText,
@@ -17,6 +21,13 @@ import {
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
+import {
+	recordTouchTargets,
+	stopRecordingTouchTargets,
+	touchTargetOf,
+	touchTargetRecognizers,
+	touchTargetsAt,
+} from '../../../__tests__/support/touch-targets'
 
 const SCREEN_HEIGHT = 800
 
@@ -90,12 +101,14 @@ beforeEach(() => {
 	context = undefined
 	usePlayerQueueStore.setState({ queue: [], currentIndex: undefined, queueRef: undefined })
 	usePlayerStore.getState().setPlayerOpen(false)
+	useJellifyStore.getState().setUser({ id: 'user', name: 'demo', accessToken: 'token' })
 	recordPresses()
 })
 
 afterEach(() => {
 	usePlayerQueueStore.setState({ queue: [], currentIndex: undefined, queueRef: undefined })
 	usePlayerStore.getState().setPlayerOpen(false)
+	useJellifyStore.getState().setUser(undefined)
 	stopRecordingPresses()
 })
 
@@ -173,5 +186,77 @@ describe('Player heading', () => {
 		usePlayerStore.getState().setPlayerOpen(true)
 		await new Promise((resolve) => setTimeout(resolve, 500))
 		expect(hasText(i18n.t('player.playingFrom'))).toBe(false)
+	})
+})
+
+describe('Player scrubber touch area', () => {
+	const trackHeight = getTokenValue('2')!
+
+	beforeEach(() => {
+		usePlayerQueueStore.setState({ queue: [track], currentIndex: 0 })
+		recordTouchTargets()
+	})
+
+	afterEach(() => {
+		stopRecordingTouchTargets()
+	})
+
+	async function renderSliderBox() {
+		await renderPlayer()
+		usePlayerStore.getState().setPlayerOpen(true)
+		let box: ViewRef | undefined
+		await waitFor(() => {
+			const drag = touchTargetRecognizers().find(
+				(recognizer) =>
+					((recognizer as Partial<LongPressGestureRecognizer>).allowableMovement ?? 0) >
+					SCREEN_HEIGHT,
+			)
+			box = drag && touchTargetOf(drag)
+			expect(box?.getFrameInWindow().width ?? 0).toBeGreaterThan(0)
+		})
+		await new Promise((resolve) => setTimeout(resolve, 1000))
+		return box!
+	}
+
+	it('hands touches on the bar and within its hit slop to the slider, past the track ends on Android only', async () => {
+		const box = await renderSliderBox()
+		const controls = box.parent!.parent!
+		const frame = box.getFrameInWindow()
+		const centre = frame.y + frame.height / 2
+		const left = frame.x + SLIDER_HIT_SLOP
+		const width = frame.width - SLIDER_HIT_SLOP * 2
+		expect(frame.height).toBeCloseTo((trackHeight + SLIDER_HIT_SLOP) * 2, 0)
+
+		const onTrack = [0.01, 0.25, 0.5, 0.75, 0.99].map((fraction) => left + width * fraction)
+		const pastEnds = [left - SLIDER_HIT_SLOP / 2, left + width + SLIDER_HIT_SLOP / 2]
+		const pastEndsTargets = Platform.OS === 'android' ? [box.layoutNodePtr] : []
+		for (const dy of [
+			-SLIDER_HIT_SLOP,
+			-10,
+			-trackHeight / 2,
+			0,
+			trackHeight / 2,
+			10,
+			SLIDER_HIT_SLOP,
+		]) {
+			for (const x of [...onTrack, ...pastEnds]) {
+				const targets = touchTargetsAt(controls, x, centre + dy).map(
+					(view) => view.layoutNodePtr,
+				)
+				const expected = onTrack.includes(x) ? [box.layoutNodePtr] : pastEndsTargets
+				expect({ x, dy, targets }).toEqual({ x, dy, targets: expected })
+			}
+		}
+	})
+
+	it('ends the slider touch area where its hit slop ends', async () => {
+		const box = await renderSliderBox()
+		const controls = box.parent!.parent!
+		const frame = box.getFrameInWindow()
+		const x = frame.x + frame.width / 2
+		for (const y of [frame.y - 1, frame.y + frame.height + 1]) {
+			const targets = touchTargetsAt(controls, x, y).map((view) => view.layoutNodePtr)
+			expect(targets).not.toContain(box.layoutNodePtr)
+		}
 	})
 })

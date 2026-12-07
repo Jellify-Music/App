@@ -1,5 +1,6 @@
 import React from 'react'
 import { View } from 'nitro-ui-renderer'
+import { Platform } from 'nitro-ui-core'
 import { PlayerProvider, usePlayerContext } from '../../providers/Player'
 import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { spaceTokens } from '../../theme/tokens'
@@ -13,6 +14,11 @@ import { useCurrentTrack } from '../../stores/player/queue'
 import Queue from '../Queue'
 import PlayerHeading from './components/heading'
 import BlurredBackground from './components/blurred-background'
+
+const controlsInset =
+	Platform.OS === 'android'
+		? { marginVertical: spaceTokens['4'], paddingHorizontal: spaceTokens['4'] }
+		: { margin: spaceTokens['4'] }
 
 export default function PlayerScreen(): React.JSX.Element {
 	return (
@@ -54,7 +60,7 @@ export function Player(): React.JSX.Element {
 						flexShrink: 1,
 						gap: spaceTokens['4'],
 						justifyContent: 'flex-start',
-						margin: spaceTokens['4'],
+						...controlsInset,
 					}}>
 					<SongInfo />
 					<Scrubber />

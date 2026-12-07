@@ -6,7 +6,7 @@ import { useProgress } from '../../../player'
 import QualityBadge from './quality-badge'
 import { useDisplayAudioQualityBadge } from '../../../stores/settings/player'
 import { useCurrentTrack } from '../../../stores/player/queue'
-import Slider from '../../Global/components/slider'
+import Slider, { SLIDER_HIT_SLOP } from '../../Global/components/slider'
 import { Easing, useAnimatedValue } from '../../Global/utils/Animated'
 import getTrackDto, { getTrackMediaSourceInfo } from '../../../utils/mapping/track-extra-payload'
 import useAppActive from '../../../hooks/use-app-active'
@@ -73,7 +73,13 @@ export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.
 	}
 
 	return (
-		<View layout={{ alignItems: 'stretch', gap: spaceTokens['4'] }}>
+		<View
+			layout={{
+				alignItems: 'stretch',
+				gap: spaceTokens['4'],
+				margin: -SLIDER_HIT_SLOP,
+				padding: SLIDER_HIT_SLOP,
+			}}>
 			<Slider
 				value={displayPosition}
 				maxValue={totalDuration}
