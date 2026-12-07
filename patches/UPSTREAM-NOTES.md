@@ -753,3 +753,13 @@ Verified by `src/components/__tests__/Global/utils/remote-image.android.harness.
 Remove: once NitroUI doesn't call JavaScript while the runtime is detached.
 
 Tracking issue: #624 (`upstream:nitro-ui`).
+
+## nitro-ui-bundler, nitro-ui-harness: gzip the app bundle (patch)
+
+- Packages: `nitro-ui-bundler` 0.3.0 (`src/dev.ts`) and `nitro-ui-harness` 0.3.0 (`src/host/server.ts`), in `nitro-ui-bundler@0.3.0.patch` and `nitro-ui-harness@0.3.0.patch`.
+- Bug: both servers send `/app.js` uncompressed. Re-Jellify's Debug bundle is 11.2 MB (2.5 MB gzipped), and over the adb tunnel to a cloud emulator the download alone took 12-20 s of a 25-30 s cold start (#582). The Android dev launcher's `HttpURLConnection` already asks for gzip and inflates the answer.
+- Fix: the servers compress the bundle once per build with `Bun.gzipSync` and answer `Content-Encoding: gzip` when the request's `Accept-Encoding` includes gzip; other clients still get the plain text.
+- Measured (Pixel 8 API 34 x86_64 cloud emulator, 5 interleaved cold starts each, `am start` to the first content frame): 28.8 s without, 14.0 s with; the download went from 16.6 s to 3.4 s.
+- Remove: once NitroUI compresses the bundle itself.
+
+Tracking issue: #676 (`upstream:nitro-ui`).

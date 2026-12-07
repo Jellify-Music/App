@@ -55,7 +55,7 @@ index 1851caa..04a5971 100644
  
  // The dev server sends this before the app bundle.
 diff --git a/src/dev.ts b/src/dev.ts
-index 7628312..88383f9 100644
+index 7628312..473d863 100644
 --- a/src/dev.ts
 +++ b/src/dev.ts
 @@ -6,6 +6,7 @@ import { bundleDevClient } from './bundle'
@@ -66,7 +66,7 @@ index 7628312..88383f9 100644
  import { reactCompiler } from './reactCompiler'
  import { devServerPort } from './config'
  import type { BuildError, Connected, DevMenuCommand, Update } from './protocol'
-@@ -21,16 +22,22 @@ type Client = { id: string; bundle: PlatformBundle; ready: boolean; updates: Upd
+@@ -21,22 +22,35 @@ type Client = { id: string; bundle: PlatformBundle; ready: boolean; updates: Upd
  
  const { values, positionals } = parseArgs({
    allowPositionals: true,
@@ -91,7 +91,20 @@ index 7628312..88383f9 100644
  const project = dirname(dirname(resolve(entry)))
  const sourceMaps = new SourceMaps(project)
  const assets: DevServerAssets = { images: new Map() }
-@@ -65,16 +72,21 @@ const startEngine = async (platform: BundlePlatform, bundle: BundleState) => {
+ // Each platform gets its own bundle, so `Platform.select` keeps only that platform's value.
+ const bundles = new Map<BundlePlatform, PlatformBundle>()
+ const fullReload: Update = { type: 'FullReload' }
++let gzipped: { code: string; bytes: Uint8Array } | undefined
++
++// The app bundle is megabytes of text, which takes seconds over an adb tunnel to a remote emulator.
++function compressed(code: string) {
++  if (gzipped?.code !== code) gzipped = { code: code, bytes: Bun.gzipSync(code) }
++  return gzipped.bytes
++}
+ 
+ // Queue patches until the client has finished loading its first bundle.
+ function sendUpdate(socket: ServerWebSocket<Client>, update: Update) {
+@@ -65,16 +79,21 @@ const startEngine = async (platform: BundlePlatform, bundle: BundleState) => {
    const engine = await dev({
      input: entry,
      // The React Compiler runs before refreshPlugin, so Fast Refresh registers the compiled components.
@@ -115,6 +128,20 @@ index 7628312..88383f9 100644
      preserveEntrySignatures: false,
      experimental: {
        devMode: {
+@@ -209,9 +228,10 @@ const server = serve<Client>({
+       await engine.ensureLatestBuildOutput()
+       const code = bundle.code
+       if (typeof code !== 'string') return Response.json(await code, { status: 500 })
+-      return new Response(code, {
+-        headers: { 'Cache-Control': 'no-store', 'Content-Type': 'application/javascript' },
+-      })
++      const headers: Record<string, string> = { 'Cache-Control': 'no-store', 'Content-Type': 'application/javascript' }
++      if (request.headers.get('Accept-Encoding')?.includes('gzip') !== true) return new Response(code, { headers: headers })
++      headers['Content-Encoding'] = 'gzip'
++      return new Response(compressed(code), { headers: headers })
+     }
+ 
+     return new Response('Not found', { status: 404 })
 diff --git a/src/internal.ts b/src/internal.ts
 index 0743a49..1560806 100644
 --- a/src/internal.ts
