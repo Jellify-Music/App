@@ -9,6 +9,8 @@ import { ThemeProvider } from '../../../theme/ThemeProvider'
 import { queryClient } from '../../../api/client'
 import useJellifyStore from '../../../stores/auth'
 import AXIOS_INSTANCE from '../../../configs/networking/axios.config'
+import { IS_MAESTRO_BUILD } from '../../../configs/config'
+import { textInputByTestID } from '../../../__tests__/support/text-inputs'
 
 const navigate = fn()
 const originalAdapter = AXIOS_INSTANCE.defaults.adapter
@@ -196,5 +198,21 @@ describe('ServerAuthentication', () => {
 		await settle()
 		expect(navigate).not.toHaveBeenCalled()
 		expect(useJellifyStore.getState().user).toBeUndefined()
+	})
+
+	it('masks the password always and the username only in Maestro builds, blacked out there', async () => {
+		await render(wrap(<ServerAuthentication />))
+		await waitFor(() => expect(textInputByTestID('password_input')).toBeDefined())
+
+		const username = textInputByTestID('username_input')!
+		const password = textInputByTestID('password_input')!
+		expect(password.secureTextEntry).toBe(true)
+		expect(username.secureTextEntry).toBe(IS_MAESTRO_BUILD)
+		if (IS_MAESTRO_BUILD) {
+			expect(username.color).toBe(0x000000ff)
+			expect(password.color).toBe(0x000000ff)
+		} else {
+			expect(username.color).not.toBe(0x000000ff)
+		}
 	})
 })

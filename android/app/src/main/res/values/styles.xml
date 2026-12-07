@@ -2,5 +2,7 @@
   <style name="NitroUITheme" parent="Theme.Material3.DayNight.NoActionBar">
     <item name="android:windowLightStatusBar">false</item>
     <item name="android:windowLightNavigationBar">false</item>
+    <item name="colorControlActivated">@color/accent_material</item>
+    <item name="android:textColorHighlight">@color/highlighted_text_material</item>
   </style>
 </resources>
