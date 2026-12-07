@@ -19,11 +19,13 @@ export interface PressableOptions {
 
 const DEFAULT_SPRING: SpringPreset = { duration: 0.3, dampingRatio: 0.6 }
 const LONG_PRESS_DELAY_MS = 500
+let responder: LongPressGestureRecognizer | undefined
 
 /**
  * Press recognizer: animates scale and/or opacity to the pressed value while a finger is down
  * and springs back on release or cancellation. A single zero-duration long press is used because
- * a tap recognizer beside it never fires on iOS.
+ * a tap recognizer beside it never fires on iOS. Like React Native's responder, the innermost
+ * pressable with a handler takes the touch: Android also delivers it to every enclosing pressable.
  */
 export function usePressable(options: PressableOptions): ViewProps['gestureRecognizers'] {
 	const latest = useRef(options)
@@ -59,10 +61,12 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 		const cancelled = state === GestureRecognizerState.Cancelled
 		if (!began && !ended && !cancelled) return
 		if (began) {
+			if (onPress || latest.current.onLongPress) responder = press
 			onPressIn?.()
 			longPressed = false
 			if (latest.current.onLongPress) {
 				longPressTimer = setTimeout(() => {
+					if (responder !== press) return
 					longPressed = true
 					latest.current.onLongPress?.()
 				}, LONG_PRESS_DELAY_MS)
@@ -79,6 +83,8 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 			if (opacity != null) view.opacity = began ? opacity : 1
 		})
 		animator.startAnimation()
+		if (began || responder !== press) return
+		responder = undefined
 		if (ended && !longPressed) onPress?.()
 	}
 

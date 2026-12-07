@@ -1,9 +1,27 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { afterEach, cleanup, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import {
+	afterEach,
+	beforeEach,
+	cleanup,
+	describe,
+	expect,
+	it,
+	render,
+	waitFor,
+} from 'nitro-ui-harness'
 import { Platform } from 'nitro-ui-core'
 import { View, type ViewRef } from 'nitro-ui-renderer'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import ItemRow from '../../../Global/components/item-row'
+import navigationRef from '../../../../screens/navigation'
+import useContextSheetStore, { closeContextSheet } from '../../../../stores/context'
+import {
+	pressNested,
+	recognizerOfIcon,
+	recognizerOfTestID,
+	recordPresses,
+	stopRecordingPresses,
+} from '../../../../__tests__/support/press'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import useJellifyStore from '../../../../stores/auth'
 import { displayScale, upstreamRowPixels } from '../../../../__tests__/support/row-height'
@@ -94,5 +112,71 @@ describe('ItemRow', () => {
 
 	it('renders an item without an id or name', async () => {
 		expect((await frameOf({ Type: BaseItemKind.Playlist })).height).toBeGreaterThan(0)
+	})
+
+	describe('•••', () => {
+		const dispatched: { type: string; payload?: { name: string } }[] = []
+		const originalDispatch = navigationRef.dispatch
+		const originalIsReady = navigationRef.isReady
+		const routes: Record<string, string> = {
+			artist: 'Artist',
+			album: 'Album',
+			playlist: 'Playlist',
+		}
+
+		beforeEach(() => {
+			dispatched.length = 0
+			navigationRef.isReady = () => true
+			navigationRef.dispatch = ((action: never) => {
+				dispatched.push(action)
+			}) as typeof navigationRef.dispatch
+			recordPresses()
+		})
+
+		afterEach(() => {
+			navigationRef.dispatch = originalDispatch
+			navigationRef.isReady = originalIsReady
+			closeContextSheet()
+			stopRecordingPresses()
+		})
+
+		for (const [name, route] of Object.entries(routes)) {
+			it(`opens the context sheet over the list without opening the ${name}`, async () => {
+				const item = items[name]!
+				await frameOf(item)
+
+				pressNested(
+					recognizerOfTestID(`item-row-${item.Id}`),
+					recognizerOfIcon('dots-horizontal'),
+				)
+
+				expect(useContextSheetStore.getState().context?.item).toBe(item)
+				expect(dispatched).toEqual([])
+			})
+
+			it(`still opens the ${name} on a row press`, async () => {
+				const item = items[name]!
+				await frameOf(item)
+
+				pressNested(recognizerOfTestID(`item-row-${item.Id}`))
+
+				expect(dispatched.map((action) => action.payload?.name)).toEqual([route])
+				expect(useContextSheetStore.getState().context).toBeUndefined()
+			})
+		}
+
+		it('opens the context sheet without playing the track', async () => {
+			const presses: string[] = []
+			const item = items.track!
+			await frameOf(item, { onPress: () => void presses.push(item.Id!) })
+
+			pressNested(
+				recognizerOfTestID(`item-row-${item.Id}`),
+				recognizerOfIcon('dots-horizontal'),
+			)
+
+			expect(useContextSheetStore.getState().context?.item).toBe(item)
+			expect(presses).toEqual([])
+		})
 	})
 })

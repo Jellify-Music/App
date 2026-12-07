@@ -17,6 +17,7 @@ const originals = { jsx: runtime.jsx, jsxs: runtime.jsxs }
 const recorded = new Map<Recognizer, string>()
 const groups = new Map<Recognizer, unknown[]>()
 const recordedIDs = new Map<string, Recognizer>()
+const recordedIcons = new Map<string, Recognizer>()
 const texts = new Set<string>()
 const textProps = new Map<string, Record<string, unknown>>()
 const testIDs = new Set<string>()
@@ -53,12 +54,15 @@ function record(args: unknown[]) {
 	recorded.set(recognizer, textOf(props?.children))
 	groups.set(recognizer, props.gestureRecognizers!)
 	if (props?.testID) recordedIDs.set(props.testID, recognizer)
+	const glyph = (props?.children as { props?: { name?: unknown } } | undefined)?.props?.name
+	if (typeof glyph === 'string') recordedIcons.set(glyph, recognizer)
 }
 
 function clearRecorded() {
 	recorded.clear()
 	groups.clear()
 	recordedIDs.clear()
+	recordedIcons.clear()
 	texts.clear()
 	textProps.clear()
 	testIDs.clear()
@@ -150,6 +154,29 @@ export function pressTestID(testID: string) {
 	}
 	recognizer.onLongPress({ state: GestureRecognizerState.Began }, pressView)
 	recognizer.onLongPress({ state: GestureRecognizerState.Ended }, pressView)
+}
+
+/** The recognizer last recorded for an element with this testID. */
+export function recognizerOfTestID(testID: string) {
+	const recognizer = recordedIDs.get(testID)
+	if (!recognizer) throw new Error(`No pressable with testID ${testID}`)
+	return recognizer
+}
+
+/** The recognizer last recorded for a pressable `Icon` with this glyph name. */
+export function recognizerOfIcon(name: string) {
+	const recognizer = recordedIcons.get(name)
+	if (!recognizer) throw new Error(`No pressable icon ${name}`)
+	return recognizer
+}
+
+/**
+ * Presses nested pressables with one touch the way Android delivers it: every enclosing view's
+ * recognizer sees the touch, outermost first.
+ */
+export function pressNested(...recognizers: Recognizer[]) {
+	for (const r of recognizers) r.onLongPress({ state: GestureRecognizerState.Began }, pressView)
+	for (const r of recognizers) r.onLongPress({ state: GestureRecognizerState.Ended }, pressView)
 }
 
 /** The recognizers recorded for elements with the given text, in render order. */
