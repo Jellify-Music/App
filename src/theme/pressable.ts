@@ -4,6 +4,7 @@ import {
 	LongPressGestureRecognizer,
 	type Animator,
 	type ViewProps,
+	type ViewSpec,
 } from 'nitro-ui-renderer'
 import type { SpringPreset } from '../components/Global/utils/sheet'
 
@@ -17,16 +18,45 @@ export interface PressableOptions {
 	spring?: SpringPreset | undefined
 }
 
+interface TouchedPressable {
+	press: LongPressGestureRecognizer
+	claims: boolean
+	unpress: () => void
+	pressIn: () => void
+}
+
 const DEFAULT_SPRING: SpringPreset = { duration: 0.3, dampingRatio: 0.6 }
 const LONG_PRESS_DELAY_MS = 500
 let responder: LongPressGestureRecognizer | undefined
+let touched: TouchedPressable[] = []
+let settleTimer: ReturnType<typeof setTimeout> | undefined
 
-/**
- * Press recognizer: animates scale and/or opacity to the pressed value while a finger is down
- * and springs back on release or cancellation. A single zero-duration long press is used because
- * a tap recognizer beside it never fires on iOS. Like React Native's responder, the innermost
- * pressable with a handler takes the touch: Android also delivers it to every enclosing pressable.
- */
+function settleTouch() {
+	clearTimeout(settleTimer)
+	const settling = touched
+	touched = []
+	for (const { pressIn } of settling) pressIn()
+}
+
+function touch(pressable: TouchedPressable) {
+	if (pressable.claims) {
+		responder = pressable.press
+		for (const { unpress } of touched) unpress()
+		touched = []
+	}
+	touched.push(pressable)
+	clearTimeout(settleTimer)
+	settleTimer = setTimeout(settleTouch, 0)
+}
+
+function release(press: LongPressGestureRecognizer) {
+	if (touched.some((pressable) => pressable.press === press)) settleTouch()
+	if (responder !== press) return false
+	responder = undefined
+	return true
+}
+
+/** Press recognizer where, like React Native's responder, the innermost pressable with a handler takes the touch. */
 export function usePressable(options: PressableOptions): ViewProps['gestureRecognizers'] {
 	const latest = useRef(options)
 	useInsertionEffect(() => {
@@ -44,48 +74,60 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 	const press = new LongPressGestureRecognizer()
 	let longPressTimer: ReturnType<typeof setTimeout> | undefined
 	let longPressed = false
+	let pressed = false
 	let animator: Animator | undefined
 	press.minimumPressDuration = 0
+
+	const apply = (view: ViewSpec, down: boolean) => {
+		const { scale, opacity } = latest.current
+		if (scale != null) {
+			const value = down ? scale : 1
+			view.setScale(value, value, 1)
+		}
+		if (opacity != null) view.opacity = down ? opacity : 1
+	}
+
+	const animate = (view: ViewSpec, down: boolean) => {
+		const { spring = DEFAULT_SPRING } = latest.current
+		animator?.stopAnimation(true)
+		animator = view.animateSpring(spring.duration, spring.dampingRatio, () => apply(view, down))
+		animator.startAnimation()
+	}
+
 	press.onLongPress = ({ state }, view) => {
-		const {
-			scale,
-			opacity,
-			disabled,
-			onPress,
-			onPressIn,
-			spring = DEFAULT_SPRING,
-		} = latest.current
+		const { disabled, onPress, onLongPress } = latest.current
 		if (disabled) return
-		const began = state === GestureRecognizerState.Began
-		const ended = state === GestureRecognizerState.Ended
-		const cancelled = state === GestureRecognizerState.Cancelled
-		if (!began && !ended && !cancelled) return
-		if (began) {
-			if (onPress || latest.current.onLongPress) responder = press
-			onPressIn?.()
+		if (state === GestureRecognizerState.Began) {
+			pressed = true
 			longPressed = false
-			if (latest.current.onLongPress) {
+			if (onLongPress) {
 				longPressTimer = setTimeout(() => {
 					if (responder !== press) return
 					longPressed = true
 					latest.current.onLongPress?.()
 				}, LONG_PRESS_DELAY_MS)
 			}
-		} else {
-			clearTimeout(longPressTimer)
+			animate(view, true)
+			touch({
+				press,
+				claims: onPress != null || onLongPress != null,
+				unpress: () => {
+					pressed = false
+					clearTimeout(longPressTimer)
+					animator?.stopAnimation(true)
+					apply(view, false)
+				},
+				pressIn: () => latest.current.onPressIn?.(),
+			})
+			return
 		}
-		animator?.stopAnimation(true)
-		animator = view.animateSpring(spring.duration, spring.dampingRatio, () => {
-			if (scale != null) {
-				const value = began ? scale : 1
-				view.setScale(value, value, 1)
-			}
-			if (opacity != null) view.opacity = began ? opacity : 1
-		})
-		animator.startAnimation()
-		if (began || responder !== press) return
-		responder = undefined
-		if (ended && !longPressed) onPress?.()
+		const ended = state === GestureRecognizerState.Ended
+		if (!ended && state !== GestureRecognizerState.Cancelled) return
+		const responded = release(press)
+		clearTimeout(longPressTimer)
+		if (pressed) animate(view, false)
+		pressed = false
+		if (responded && ended && !longPressed) onPress?.()
 	}
 
 	return [press]

@@ -179,6 +179,31 @@ export function pressNested(...recognizers: Recognizer[]) {
 	for (const r of recognizers) r.onLongPress({ state: GestureRecognizerState.Ended }, pressView)
 }
 
+/** A stand-in for a pressed view that keeps the opacity and scale a press animates it to. */
+export function pressedView() {
+	const view = {
+		...pressView,
+		scale: 1,
+		setScale: (value: number) => {
+			view.scale = value
+		},
+	}
+	return view
+}
+
+/**
+ * Holds nested pressables with one touch the way Android delivers it, outermost first, and
+ * returns each one's opacity and scale while the finger is down.
+ */
+export async function holdNested(holdMs: number, ...recognizers: Recognizer[]) {
+	const views = recognizers.map(pressedView)
+	recognizers.forEach((r, i) => r.onLongPress({ state: GestureRecognizerState.Began }, views[i]))
+	await new Promise((resolve) => setTimeout(resolve, holdMs))
+	const held = views.map(({ opacity, scale }) => ({ opacity, scale }))
+	recognizers.forEach((r, i) => r.onLongPress({ state: GestureRecognizerState.Ended }, views[i]))
+	return held
+}
+
 /** The recognizers recorded for elements with the given text, in render order. */
 export function recognizersOf(text: string) {
 	return [...recorded]

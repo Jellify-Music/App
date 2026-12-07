@@ -16,6 +16,7 @@ import ItemRow from '../../../Global/components/item-row'
 import navigationRef from '../../../../screens/navigation'
 import useContextSheetStore, { closeContextSheet } from '../../../../stores/context'
 import {
+	holdNested,
 	pressNested,
 	recognizerOfIcon,
 	recognizerOfTestID,
@@ -162,6 +163,22 @@ describe('ItemRow', () => {
 
 				expect(dispatched.map((action) => action.payload?.name)).toEqual([route])
 				expect(useContextSheetStore.getState().context).toBeUndefined()
+			})
+		}
+
+		for (const name of ['artist', 'track']) {
+			it(`dims only the ••• while it is held on the ${name} row`, async () => {
+				const item = items[name]!
+				await frameOf(item)
+
+				const [row, dots] = await holdNested(
+					300,
+					recognizerOfTestID(`item-row-${item.Id}`),
+					recognizerOfIcon('dots-horizontal'),
+				)
+
+				expect(row!.opacity).toBe(1)
+				expect(dots!.opacity).toBeLessThan(1)
 			})
 		}
 

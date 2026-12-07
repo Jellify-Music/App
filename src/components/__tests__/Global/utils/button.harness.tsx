@@ -197,7 +197,7 @@ describe('usePressable', () => {
 			opacity: 1,
 		}
 		recognizer.onLongPress({ state: GestureRecognizerState.Began }, view)
-		expect(onPressIn).toHaveBeenCalledTimes(1)
+		await waitFor(() => expect(onPressIn).toHaveBeenCalledTimes(1))
 		expect(onPress).not.toHaveBeenCalled()
 		recognizer.onLongPress({ state: GestureRecognizerState.Ended }, view)
 		expect(onPress).toHaveBeenCalledTimes(1)
