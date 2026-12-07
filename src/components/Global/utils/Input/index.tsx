@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { TextInput, View, type TextInputRef } from 'nitro-ui-renderer'
 import { Platform } from 'nitro-ui-core'
 import { useTranslation } from 'react-i18next'
@@ -50,6 +50,13 @@ export default function Input(props: InputProps): React.JSX.Element {
 	}
 
 	const handleTextChanged = useControlledText(value, input, onChangeText)
+
+	useLayoutEffect(() => {
+		const node = input.current
+		return () => {
+			if (node?.isFocused) node.blur()
+		}
+	}, [])
 
 	const showAndroidClearButton =
 		Platform.OS === 'android' &&

@@ -540,7 +540,7 @@ index 2a0023b..b8db9d1 100644
      set(value) {
        field = value
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fc..153469b 100644
+index 55b13fc..0ac555d 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -396,9 +396,7 @@ private constructor(
@@ -554,8 +554,16 @@ index 55b13fc..153469b 100644
      val gesture = backGesture
      if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
        (gesture.outgoing === screen || gesture.incoming === screen)) {
+@@ -473,6 +471,7 @@ private constructor(
+     }
+     transaction.setPrimaryNavigationFragment(active)
+     active?.sharedElementEnterTransition = sharedTransition
++    content.hideKeyboardIfFocusLeaves(active)
+     try {
+       transaction.commitNow()
+       displayedScreen = next
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-index 800bdfa..14fe8ed 100644
+index 800bdfa..0c31119 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 @@ -45,6 +45,12 @@ private constructor(
@@ -579,6 +587,14 @@ index 800bdfa..14fe8ed 100644
      listenToBar()
      updateMenu()
      bindFragment()
+@@ -228,6 +235,7 @@ private constructor(
+       }
+     }
+     transaction.setPrimaryNavigationFragment(active)
++    content.hideKeyboardIfFocusLeaves(active)
+     transaction.commitNow()
+   }
+ 
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt b/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
 index b9f7918..3d4bb61 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
@@ -770,6 +786,26 @@ index effd689..5ed903c 100644
  }
 +
 +private const val HEADER_ELEVATION_DP = 4f
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/ScreenKeyboard.kt b/android/src/main/java/com/margelo/nitro/navigation/ScreenKeyboard.kt
+new file mode 100644
+index 0000000..d147223
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitro/navigation/ScreenKeyboard.kt
+@@ -0,0 +1,14 @@
++package com.margelo.nitro.navigation
++
++import android.content.Context
++import android.view.inputmethod.InputMethodManager
++import androidx.fragment.app.Fragment
++import androidx.fragment.app.FragmentContainerView
++
++// Hiding or removing the screen that holds the focused input clears its focus but leaves the keyboard open.
++internal fun FragmentContainerView.hideKeyboardIfFocusLeaves(active: Fragment?) {
++  val focused = focusedChild ?: return
++  if (focused === active?.view) return
++  (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
++    ?.hideSoftInputFromWindow(windowToken, InputMethodManager.HIDE_NOT_ALWAYS)
++}
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/ToolbarTitle.kt b/android/src/main/java/com/margelo/nitro/navigation/ToolbarTitle.kt
 new file mode 100644
 index 0000000..cad1eba

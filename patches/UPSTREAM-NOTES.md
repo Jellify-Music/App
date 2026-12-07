@@ -432,3 +432,17 @@ Verified by `src/components/__tests__/Global/utils/input-insets.harness.tsx`, wh
 Remove: once Starlight returns unrounded insets and NitroUI draws borders at fractional widths.
 
 Tracking issue: #536 (upstream:nitro-ui).
+
+## nitro-ui-navigation@0.3.0 (Android keyboard on a hidden screen, #552)
+
+Patch file: `nitro-ui-navigation@0.3.0.patch` (same file as above)
+
+Bug: on Android, `HybridNavigationStack` and `HybridNavigationTabs` hide the outgoing screen's fragment, which clears the focused input's focus but leaves the software keyboard open on the next screen (after sign-in, server address → sign-in, Search → result). react-native-screens hides the keyboard in `ScreenContainer.removeView` when the removed screen is the container's `focusedChild`. On iOS UIKit resigns the first responder when the screen leaves the window.
+
+Fix: `ScreenKeyboard.kt` adds `FragmentContainerView.hideKeyboardIfFocusLeaves(active)`, which calls `hideSoftInputFromWindow(windowToken, HIDE_NOT_ALWAYS)` when the container's `focusedChild` is not the active screen's view. Both navigators call it before committing their fragment transaction.
+
+Related (no patch): NitroUI's `TextInput` does not blur on unmount, where React Native's blurs itself when it is the focused input, so on Android the keyboard stayed open when the playlist name field unmounted on save. `src/components/Global/utils/Input` blurs its native input on unmount when it is focused.
+
+Remove: once NitroUI hides the keyboard with a focused screen and blurs a focused `TextInput` on unmount.
+
+Tracking issue: #553 (`upstream:nitro-ui`).
