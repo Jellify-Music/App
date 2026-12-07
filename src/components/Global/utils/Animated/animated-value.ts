@@ -3,6 +3,8 @@ import type { ViewRef, ViewSpec } from 'nitro-ui-renderer'
 import { Easing, springParams, type EasingSpec, type SpringConfig } from './easing'
 
 export type Apply = (view: ViewSpec, value: number) => void
+/** An {@link Apply} that is also told how many milliseconds the value takes to reach `value`. */
+export type Follow = (view: ViewSpec, value: number, settlesInMs: number) => void
 
 export const applyTranslateX: Apply = (view, value) =>
 	view.setTranslation(value, view.translation.y, 0)
@@ -21,7 +23,7 @@ export type TimingConfig = { duration?: number; easing?: EasingSpec }
 
 const DEFAULT_TIMING_MS = 300
 
-type Binding = { view: ViewSpec; apply: Apply; follows: boolean }
+type Binding = { view: ViewSpec; apply: Follow; follows: boolean }
 
 /** A number mirrored onto native views like a shared value; `value` is the target after a call. */
 export class AnimatedValue {
@@ -37,15 +39,15 @@ export class AnimatedValue {
 		return this.add({ view, apply, follows: false })
 	}
 
-	/** Binds an `apply` that animates the view itself; animations call it once with their target. */
-	follow(view: ViewSpec, apply: Apply) {
+	/** Binds an `apply` that animates the view itself; animations call it once with their target and duration. */
+	follow(view: ViewSpec, apply: Follow) {
 		return this.add({ view, apply, follows: true })
 	}
 
 	private add(binding: Binding) {
 		const { view, apply } = binding
 		this.bindings.add(binding)
-		apply(view, this.value)
+		apply(view, this.value, 0)
 		return () => {
 			this.bindings.delete(binding)
 		}
@@ -62,7 +64,7 @@ export class AnimatedValue {
 		this.cancel()
 		const changed = value !== this.value
 		this.value = value
-		this.bindings.forEach(({ view, apply }) => apply(view, value))
+		this.bindings.forEach(({ view, apply }) => apply(view, value, 0))
 		if (changed) this.listeners.forEach((listener) => listener(value))
 	}
 
@@ -111,12 +113,12 @@ export class AnimatedValue {
 			this.run(duration, easing, target)
 			target = reverse ? (target === to ? from : to) : to
 			this.timer = setTimeout(() => {
-				if (!reverse) this.bindings.forEach(({ view, apply }) => apply(view, from))
+				if (!reverse) this.bindings.forEach(({ view, apply }) => apply(view, from, 0))
 				step()
 			}, duration)
 		}
 		this.value = from
-		this.bindings.forEach(({ view, apply }) => apply(view, from))
+		this.bindings.forEach(({ view, apply }) => apply(view, from, 0))
 		step()
 		return () => {
 			if (token === this.token) this.cancel()
@@ -134,10 +136,10 @@ export class AnimatedValue {
 	private run(durationMs: number, easing: EasingSpec, to: number) {
 		for (const { view, apply, follows } of this.bindings) {
 			if (follows) {
-				apply(view, to)
+				apply(view, to, durationMs)
 				continue
 			}
-			const changes = () => apply(view, to)
+			const changes = () => apply(view, to, durationMs)
 			const animator =
 				easing.kind === 'spring'
 					? view.animateSpring(durationMs / 1000, easing.dampingRatio, changes)
@@ -161,5 +163,5 @@ function useConnectedRef(connect: (view: ViewRef) => () => void) {
 export const useBoundRef = (value: AnimatedValue, apply: Apply) =>
 	useConnectedRef((view) => value.bind(view, apply))
 
-export const useFollowingRef = (value: AnimatedValue, apply: Apply) =>
+export const useFollowingRef = (value: AnimatedValue, apply: Follow) =>
 	useConnectedRef((view) => value.follow(view, apply))

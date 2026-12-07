@@ -113,15 +113,22 @@ describe('AnimatedValue', () => {
 		expect(raw.opacity).toBe(0.5)
 	})
 
-	test('follow passes targets outside the native animation', () => {
+	test('follow passes targets and settle times outside the native animation', () => {
 		const { view, calls } = fakeView()
 		const value = new AnimatedValue(0)
-		const seen: number[] = []
-		value.follow(view, (_, to) => seen.push(to))
+		const seen: [number, number][] = []
+		value.follow(view, (_, to, settlesInMs) => seen.push([to, settlesInMs]))
 		value.timing(120)
-		value.spring(0)
+		value.timing(0, { duration: 160 })
+		const springMs = value.spring(10)
 		value.set(40)
-		expect(seen).toEqual([0, 120, 0, 40])
+		expect(seen).toEqual([
+			[0, 0],
+			[120, 300],
+			[0, 160],
+			[10, springMs],
+			[40, 0],
+		])
 		expect(calls).toEqual([])
 	})
 

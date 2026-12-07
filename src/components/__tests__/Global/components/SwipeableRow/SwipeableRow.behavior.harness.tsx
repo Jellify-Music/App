@@ -14,6 +14,7 @@ import {
 	recognizerOf,
 	recordPresses,
 	stopRecordingPresses,
+	viewOfTestID,
 } from '../../../../../__tests__/support/press'
 
 async function frameOf(element: React.ReactNode) {
@@ -100,13 +101,17 @@ describe('SwipeableRow', () => {
 			throw new Error('No pan recognizer')
 		}
 
-		function swipe(view: ViewRef, translationX: number, velocityX: number) {
-			const pan = panOf()
-			const states = [
+		function swipe(
+			view: ViewRef,
+			translationX: number,
+			velocityX: number,
+			states = [
 				GestureRecognizerState.Began,
 				GestureRecognizerState.Changed,
 				GestureRecognizerState.Ended,
-			]
+			],
+		) {
+			const pan = panOf()
 			Object.defineProperties(pan, {
 				translation: { value: () => ({ x: translationX, y: 0 }), configurable: true },
 				velocity: { value: () => ({ x: velocityX, y: 0 }), configurable: true },
@@ -162,7 +167,7 @@ describe('SwipeableRow', () => {
 			['leftAction', 100],
 			['rightAction', -100],
 		] as const) {
-			it(`springs the row back to rest after a swipe runs its ${side}`, async () => {
+			it(`returns the row to rest after a swipe runs its ${side}`, async () => {
 				const onTrigger = fn()
 				let column: ViewRef | null = null
 				let row: ViewRef | null = null
@@ -193,6 +198,55 @@ describe('SwipeableRow', () => {
 				expect(onTrigger).toHaveBeenCalledTimes(1)
 			})
 		}
+
+		it('fades the artwork back in only once the row is back at rest', async () => {
+			let column: ViewRef | null = null
+			let row: ViewRef | null = null
+			await render(
+				<ThemeProvider>
+					<View
+						ref={(node) => {
+							column = node
+						}}
+						layout={{ width: 300, flexDirection: 'row' }}>
+						<SwipeableRow leftAction={single}>
+							<View
+								ref={(node) => {
+									row = node
+								}}
+								layout={{ height: 64, flexDirection: 'row' }}>
+								<HideableArtwork
+									testID='artwork'
+									item={{ Id: 'track', Type: 'Audio' }}
+								/>
+							</View>
+						</SwipeableRow>
+					</View>
+				</ThemeProvider>,
+			)
+			await waitFor(() => expect(column!.getFrame().height).toBeGreaterThan(0))
+			const artwork = viewOfTestID('artwork')!.parent!
+			const foreground = row!.parent!
+			swipe(column!, 100, 0, [GestureRecognizerState.Began, GestureRecognizerState.Changed])
+			await new Promise((resolve) => setTimeout(resolve, 400))
+			expect(artwork.opacity).toBeCloseTo(0, 2)
+			const released = Date.now()
+			swipe(column!, 100, 0, [GestureRecognizerState.Ended])
+			const samples: { at: number; opacity: number; tx: number }[] = []
+			while (Date.now() - released < 700) {
+				samples.push({
+					at: Date.now() - released,
+					opacity: artwork.opacity,
+					tx: foreground.translation.x,
+				})
+				await new Promise((resolve) => setTimeout(resolve, 4))
+			}
+			const rising = samples.findIndex((sample) => sample.opacity > 0.001)
+			expect(rising).toBeGreaterThanOrEqual(0)
+			expect(samples[rising]!.at).toBeGreaterThanOrEqual(160)
+			expect(Math.abs(samples[rising]!.tx)).toBeLessThan(1)
+			expect(samples.at(-1)!.opacity).toBeCloseTo(1, 2)
+		})
 
 		it('closes an open row through the registry so presses reach the row again', async () => {
 			const onPress = fn()
