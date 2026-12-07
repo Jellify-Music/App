@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { TextInput, View, type TextInputRef } from 'nitro-ui-renderer'
 import { Platform } from 'nitro-ui-core'
 import { useTranslation } from 'react-i18next'
@@ -42,10 +42,6 @@ export default function Input(props: InputProps): React.JSX.Element {
 	} = props
 
 	const input = useRef<TextInputRef | null>(null)
-
-	useEffect(() => {
-		if (autoFocus) input.current?.focus()
-	}, [])
 
 	const attach = (node: TextInputRef | null) => {
 		input.current = node

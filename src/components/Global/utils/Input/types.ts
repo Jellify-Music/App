@@ -52,7 +52,7 @@ export type InputProps = Pick<
 	style?: { backgroundColor?: ColorValue | undefined; color?: ColorValue | undefined } | undefined
 
 	/**
-	 * Focuses the input when it mounts.
+	 * Has no effect, like `autoFocus` on Tamagui's native Input, which only reads `autoFocusNative`.
 	 */
 	autoFocus?: boolean | undefined
 

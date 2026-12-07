@@ -153,6 +153,23 @@ describe('Input', () => {
 		expect(input!.returnKeyType).toBe('done')
 	})
 
+	it('does not focus on mount when autoFocus is set', async () => {
+		let input: TextInputRef | null = null
+		await render(
+			<ThemeProvider>
+				<Input
+					autoFocus
+					ref={(node) => {
+						input = node
+					}}
+				/>
+			</ThemeProvider>,
+		)
+		await waitFor(() => expect(input).not.toBeNull())
+		await new Promise((resolve) => setTimeout(resolve, 500))
+		expect(input!.isFocused).toBe(false)
+	})
+
 	it('passes the autofill configuration to the native input', async () => {
 		let input: TextInputRef | null = null
 		await render(

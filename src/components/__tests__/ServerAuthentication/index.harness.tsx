@@ -2,8 +2,9 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { NavigationContext } from '@react-navigation/core'
 import { AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
 import { afterEach, beforeEach, describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
-import { View, type ViewRef } from 'nitro-ui-renderer'
+import { View, useKeyboardInset, useSafeAreaInsets, type ViewRef } from 'nitro-ui-renderer'
 import ServerAuthentication, { useSignIn } from '../../ServerAuthentication'
+import { LoginContainer } from '../../../providers/Login'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
 import { queryClient } from '../../../api/client'
 import useJellifyStore from '../../../stores/auth'
@@ -26,6 +27,13 @@ function wrap(children: React.ReactNode) {
 			</ThemeProvider>
 		</QueryClientProvider>
 	)
+}
+
+function InsetsProbe({ onInsets }: { onInsets: (keyboard: number, bottom: number) => void }) {
+	const keyboard = useKeyboardInset()
+	const { bottom } = useSafeAreaInsets()
+	onInsets(keyboard, bottom)
+	return null
 }
 
 function FormProbe() {
@@ -82,6 +90,45 @@ describe('ServerAuthentication', () => {
 			),
 		)
 		await waitFor(() => expect(screen!.getFrame().height).toBeGreaterThan(0))
+	})
+
+	it('keeps the form at the bottom of the screen without raising the keyboard', async () => {
+		let root: ViewRef | null = null
+		let screen: ViewRef | null = null
+		let keyboard = -1
+		let bottom = -1
+		await render(
+			wrap(
+				<View
+					ref={(node) => {
+						root = node
+					}}
+					layout={{ flex: 1 }}>
+					<LoginContainer>
+						<InsetsProbe
+							onInsets={(keyboardInset, bottomInset) => {
+								keyboard = keyboardInset
+								bottom = bottomInset
+							}}
+						/>
+						<View
+							ref={(node) => {
+								screen = node
+							}}
+							layout={{ flex: 1 }}>
+							<ServerAuthentication />
+						</View>
+					</LoginContainer>
+				</View>,
+			),
+		)
+		await waitFor(() => expect(screen!.getFrame().height).toBeGreaterThan(0))
+		await settle()
+		await settle()
+		expect(keyboard).toBe(0)
+		const frame = screen!.getFrameInWindow()
+		const rootFrame = root!.getFrameInWindow()
+		expect(frame.y + frame.height).toBeCloseTo(rootFrame.y + rootFrame.height - bottom, 0)
 	})
 
 	it('signs in with an empty password when only a username is entered', async () => {
