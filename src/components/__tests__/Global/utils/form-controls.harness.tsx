@@ -55,18 +55,27 @@ describe('SwitchWithLabel', () => {
 })
 
 describe('RadioGroupItemWithLabel', () => {
-	for (const [size, diameter] of [
-		['3', 18],
-		['4', 22],
+	for (const [size, diameter, rowHeight] of [
+		['3', 18, 28.33],
+		['4', 22, 30.33],
 	] as const) {
-		it(`sizes the radio circle at ${diameter}px for size ${size}`, async () => {
+		it(`sizes the radio circle at ${diameter}px and the row at ${rowHeight}px for size ${size}`, async () => {
+			let circle: ViewRef | null = null
 			const frame = await frameOf(
 				<RadioGroup value='a'>
-					<RadioGroupItemWithLabel size={size} value='a' label='' />
+					<RadioGroupItemWithLabel
+						size={size}
+						value='a'
+						label='Original Quality'
+						circleRef={(node) => {
+							circle = node
+						}}
+					/>
 				</RadioGroup>,
 			)
-			expect(frame.height).toBeCloseTo(diameter + 8, 0)
-			expect(frame.width).toBeCloseTo(diameter + 7, 0)
+			expect(circle!.getFrame().width).toBeCloseTo(diameter, 0)
+			expect(circle!.getFrame().height).toBeCloseTo(diameter, 0)
+			expect(frame.height).toBeCloseTo(rowHeight, 0)
 		})
 	}
 
