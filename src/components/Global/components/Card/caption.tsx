@@ -1,6 +1,7 @@
 import { View } from 'nitro-ui-renderer'
 import JText from '../text'
-import { sizableTextMetrics, sizeTokens, spaceTokens } from '../../../../theme/tokens'
+import { sizableTextMetrics, sizeTokens } from '../../../../theme/tokens'
+import { CAPTION_SPACER } from './height'
 import type { CardCaptionAlign, CardSizeToken } from './types'
 
 interface ItemCardCaptionProps {
@@ -11,8 +12,6 @@ interface ItemCardCaptionProps {
 }
 
 const textAlign = { center: 'center', left: 'start', right: 'end' } as const
-
-const SPACER = spaceTokens['4']
 
 export default function ItemCardCaption({
 	captionAlign = 'center',
@@ -44,7 +43,12 @@ export default function ItemCardCaption({
 			) : (
 				<View
 					isUserInteractionEnabled={false}
-					layout={{ width: SPACER, height: SPACER, minWidth: SPACER, minHeight: SPACER }}
+					layout={{
+						width: CAPTION_SPACER,
+						height: CAPTION_SPACER,
+						minWidth: CAPTION_SPACER,
+						minHeight: CAPTION_SPACER,
+					}}
 				/>
 			)}
 		</View>

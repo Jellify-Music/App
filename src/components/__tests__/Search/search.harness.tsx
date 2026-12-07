@@ -10,7 +10,8 @@ import {
 	render,
 	waitFor,
 } from 'nitro-ui-harness'
-import type { TextInputRef } from 'nitro-ui-renderer'
+import { Platform } from 'nitro-ui-core'
+import type { TextInputRef, ViewRef } from 'nitro-ui-renderer'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import jsxRuntime from 'react/jsx-runtime'
 import AXIOS_INSTANCE from '../../../configs/networking/axios.config'
@@ -28,13 +29,16 @@ import Spinner from '../../Global/components/spinner'
 import Track from '../../Global/components/Track'
 import ItemCard from '../../Global/components/Card'
 import HorizontalCardList from '../../Global/components/horizontal-list'
+import { itemCardHeight } from '../../Global/components/Card/height'
 import {
 	hasText,
 	hasTestID,
 	pressTestID,
+	recognizerOfTestID,
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
+import { displayScale } from '../../../__tests__/support/row-height'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
 
@@ -107,6 +111,7 @@ let primarySpinners = 0
 let suggestedTrack: ElementProps | undefined
 let suggestedArtistCard: ElementProps | undefined
 let suggestedArtistsRow: BaseItemDto[] | undefined
+let suggestedArtistsView: ViewRef | null = null
 
 const elementType = (node: unknown) => (node as { type?: unknown } | null)?.type
 
@@ -115,6 +120,7 @@ function watchElements() {
 	suggestedTrack = undefined
 	suggestedArtistCard = undefined
 	suggestedArtistsRow = undefined
+	suggestedArtistsView = null
 	for (const name of ['jsx', 'jsxs'] as const) {
 		const next = runtime[name]
 		runtime[name] = (...args: unknown[]) => {
@@ -128,6 +134,10 @@ function watchElements() {
 					.find((child) => elementType(child) === HorizontalCardList)
 				suggestedArtistsRow = (row as { props: { data: BaseItemDto[] } } | undefined)?.props
 					.data
+				const ref = (view: ViewRef | null) => {
+					if (view) suggestedArtistsView = view
+				}
+				return next(args[0], { ...props, ref }, ...args.slice(2))
 			}
 			return next(...args)
 		}
@@ -217,14 +227,17 @@ describe('Search', () => {
 		await renderSearch(client)
 		typeText('bowie')
 
-		await waitFor(() => expect(hasTestID('artist-search-results')).toBe(true), {
-			timeout: 3000,
-		})
+		await waitFor(
+			() => {
+				expect(hasTestID('artist-search-results')).toBe(true)
+				expect(hasText('Bowie Album')).toBe(true)
+				expect(hasText('Bowie Song')).toBe(true)
+			},
+			{ timeout: 3000 },
+		)
 		expect(hasTestID('artist-search-result-0')).toBe(true)
 		expect(hasTestID('artist-search-result-1')).toBe(false)
 		expect(hasText('Results')).toBe(true)
-		expect(hasText('Bowie Album')).toBe(true)
-		expect(hasText('Bowie Song')).toBe(true)
 	})
 
 	it('shows the no results message', async () => {
@@ -243,9 +256,7 @@ describe('Search', () => {
 		seed(client, 'bowie', [artist, album])
 		await renderSearch(client)
 		typeText('bowie')
-		await waitFor(() => expect(hasTestID('artist-search-result-0')).toBe(true), {
-			timeout: 3000,
-		})
+		await waitFor(() => recognizerOfTestID('artist-search-result-0'), { timeout: 3000 })
 
 		pressTestID('artist-search-result-0')
 
@@ -281,9 +292,7 @@ describe('Search', () => {
 		seed(client, 'bowie', [artist])
 		await renderSearch(client)
 		typeText('bowie')
-		await waitFor(() => expect(hasTestID('artist-search-result-0')).toBe(true), {
-			timeout: 3000,
-		})
+		await waitFor(() => recognizerOfTestID('artist-search-result-0'), { timeout: 3000 })
 		pressTestID('artist-search-result-0')
 		await waitFor(() => expect(currentRouteName()).toBe('Artist'))
 
@@ -315,6 +324,25 @@ describe('Search', () => {
 		await waitFor(() => expect(hasText('Suggestions')).toBe(true))
 		expect(suggestedArtistsRow).toEqual([])
 		expect(hasText('Bowie Album')).toBe(true)
+	})
+
+	it('sizes the suggested artists row to its size 8 cards', async () => {
+		const empty = suggestionsClient()
+		seedSuggestions(empty, [album])
+		await renderSearch(empty)
+		await waitFor(() => expect(suggestedArtistsView?.getFrame().height ?? 0).toBeGreaterThan(0))
+		const titleOnly = suggestedArtistsView!.getFrame().height
+
+		const client = suggestionsClient()
+		seedSuggestions(client, [artist, album])
+		await renderSearch(client)
+		await waitFor(() => expect(suggestedArtistCard).toBeDefined())
+		const row = itemCardHeight({ size: '8', caption: 'Bowie' })
+		await waitFor(() =>
+			expect(
+				Math.abs(suggestedArtistsView!.getFrame().height - titleOnly - row) * displayScale,
+			).toBeLessThan(Platform.OS === 'ios' ? 0.01 : 1.01),
+		)
 	})
 
 	it('pushes the artist screen when a suggested artist is pressed', async () => {

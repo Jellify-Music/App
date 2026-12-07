@@ -14,12 +14,9 @@ import { pickRandomItemFromArray } from '../../utils/parsing/random'
 import { SEARCH_PLACEHOLDERS } from '../../configs/messaging/search'
 import { formatArtistName } from '../../utils/formatting/artist-names'
 import { ItemKeyExtractor } from '../../utils/parsing/key-extractor'
-import { sizableTextLineBox, sizableTextMetrics, sizeTokens, spaceTokens } from '../../theme/tokens'
+import { sizableTextMetrics, spaceTokens } from '../../theme/tokens'
 import { groupSearchResults } from './utils'
 import type { SearchStackNavigation } from './types'
-
-const CARD_HEIGHT =
-	spaceTokens['2'] + sizeTokens['8'] + spaceTokens['1'] + sizableTextLineBox + spaceTokens['4']
 
 interface SuggestionsHeaderProps {
 	suggestions?: BaseItemDto[]
@@ -53,15 +50,7 @@ function SuggestionsHeader({ suggestions }: SuggestionsHeaderProps): React.JSX.E
 				{t('search.suggestions')}
 			</JText>
 
-			<HorizontalCardList
-				data={suggestedArtists ?? []}
-				renderItem={renderItem}
-				layout={{
-					height: suggestedArtists?.length ? CARD_HEIGHT : 0,
-					flex: 0,
-					overflow: 'hidden',
-				}}
-			/>
+			<HorizontalCardList data={suggestedArtists ?? []} renderItem={renderItem} />
 		</View>
 	)
 }

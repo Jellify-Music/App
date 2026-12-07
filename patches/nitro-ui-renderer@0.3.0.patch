@@ -1597,7 +1597,7 @@ index 2181987..426dd40 100644
        label.ellipsize = TextUtils.TruncateAt.END
        val measure = textMeasure(label)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
-index e0e8bc3..c2bdd39 100644
+index e0e8bc3..e98d892 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 @@ -6,6 +6,7 @@ import android.view.ViewGroup
@@ -1713,7 +1713,7 @@ index e0e8bc3..c2bdd39 100644
    private val applyUpdate = Runnable { applyPendingUpdates() }
  
    init {
-@@ -54,10 +137,22 @@ class HybridListView private constructor(
+@@ -54,12 +137,25 @@ class HybridListView private constructor(
      recyclerView.layoutManager = layoutManager
      recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
        override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
@@ -1736,8 +1736,11 @@ index e0e8bc3..c2bdd39 100644
 +      }
      })
      recyclerView.clipToPadding = false
++    recyclerView.clipChildren = false
      recyclerView.isVerticalScrollBarEnabled = true
-@@ -107,6 +202,10 @@ class HybridListView private constructor(
+     recyclerView.isHorizontalScrollBarEnabled = true
+     itemAnimator.supportsChangeAnimations = false
+@@ -107,6 +203,10 @@ class HybridListView private constructor(
      val control = SwipeRefreshLayout(shell.context)
      shell.removeView(recyclerView)
      control.addView(recyclerView)
@@ -1748,7 +1751,7 @@ index e0e8bc3..c2bdd39 100644
      shell.addView(control)
      refreshLayout = control
      scheduleApply()
-@@ -120,12 +219,37 @@ class HybridListView private constructor(
+@@ -120,12 +220,37 @@ class HybridListView private constructor(
      control.removeView(recyclerView)
      shell.removeView(control)
      shell.addView(recyclerView)
@@ -1787,7 +1790,7 @@ index e0e8bc3..c2bdd39 100644
  
    override fun setAnchorItemId(id: String?, alignment: Double?) {
      anchorAlignment = alignment ?: 0.0
-@@ -161,6 +285,123 @@ class HybridListView private constructor(
+@@ -161,6 +286,123 @@ class HybridListView private constructor(
      }
    }
  
@@ -1911,7 +1914,7 @@ index e0e8bc3..c2bdd39 100644
    override fun setContentPadding(padding: EdgeInsets) {
      val validTop = padding.top.isFinite() && padding.top >= 0
      val validRight = padding.right.isFinite() && padding.right >= 0
-@@ -194,6 +435,7 @@ class HybridListView private constructor(
+@@ -194,6 +436,7 @@ class HybridListView private constructor(
      cellRenderer = null
      anchorId = null
      anchorPosition = RecyclerView.NO_POSITION
@@ -1919,7 +1922,7 @@ index e0e8bc3..c2bdd39 100644
      needsClearDataSource = true
      scheduleApply()
    }
-@@ -248,8 +490,15 @@ class HybridListView private constructor(
+@@ -248,8 +491,15 @@ class HybridListView private constructor(
        pendingSnapshot = null
        if (snapshot != null) applySnapshotUpdate(snapshot)
        val generation = snapshotGeneration
@@ -1936,7 +1939,7 @@ index e0e8bc3..c2bdd39 100644
        // An offscreen self-sizing cell must be attached before its alignment is known.
        if (hasAnchor && layoutManager.findViewByPosition(anchorPosition) == null) {
          layoutManager.scrollToPositionWithOffset(anchorPosition, 0)
-@@ -260,6 +509,9 @@ class HybridListView private constructor(
+@@ -260,6 +510,9 @@ class HybridListView private constructor(
        content.measure(widthSpec, heightSpec)
        content.layout(0, 0, width, height)
        if (hasAnchor) positionMeasuredAnchor()
@@ -1946,7 +1949,7 @@ index e0e8bc3..c2bdd39 100644
        if (snapshot != null) {
          val animator = recyclerView.itemAnimator
          if (animator == null) {
-@@ -280,6 +532,9 @@ class HybridListView private constructor(
+@@ -280,6 +533,9 @@ class HybridListView private constructor(
      recyclerView.itemAnimator?.endAnimations()
      val previousCount = items.size
      items = emptyList()
@@ -1956,7 +1959,7 @@ index e0e8bc3..c2bdd39 100644
      if (isClosed) {
        recyclerView.adapter = null
      } else {
-@@ -319,6 +574,8 @@ class HybridListView private constructor(
+@@ -319,6 +575,8 @@ class HybridListView private constructor(
      }
      items = next
      updateAnchorPosition()
@@ -1965,7 +1968,7 @@ index e0e8bc3..c2bdd39 100644
      cellRenderer = snapshot.renderer
      snapshotCompletion = snapshot.onApplied
      difference.dispatchUpdatesTo(adapter)
-@@ -388,6 +645,14 @@ class HybridListView private constructor(
+@@ -388,6 +646,14 @@ class HybridListView private constructor(
      }
    }
  
@@ -1980,7 +1983,15 @@ index e0e8bc3..c2bdd39 100644
    private data class CellItem(
      val descriptor: ListItemDescriptor,
      val stableId: Long,
-@@ -449,6 +714,9 @@ class HybridListView private constructor(
+@@ -409,6 +675,7 @@ class HybridListView private constructor(
+ 
+   private class CellView(context: Context, private val content: ViewState) : ViewGroup(context) {
+     init {
++      clipChildren = false
+       addView(content.view)
+     }
+ 
+@@ -449,6 +716,9 @@ class HybridListView private constructor(
    }
  
    companion object : HybridListViewSpec.Companion {

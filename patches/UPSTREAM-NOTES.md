@@ -580,3 +580,15 @@ Verified by `src/components/__tests__/Global/components/Lists/lists.harness.tsx`
 Remove: once NitroUI's iOS `List` re-measures rows whose frame changed after their cell reported its size, or keeps their measured size when the estimate changes.
 
 Tracking issue: #586 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 (Android list cells clip their content, #557)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Gap: on Android a View's `clipChildren` clips each child to that child's own bounds, and neither the RecyclerView nor `HybridListView.CellView` turns it off, so every cell's content is clipped at the cell edge. Box shadows inside a cell are cut off there (the horizontal card rows' first card shadow ended 4 pt from the list edge). iOS cells and React Native views don't clip.
+
+Fix (Android): `recyclerView.clipChildren = false` and `clipChildren = false` in `CellView.init`, like `NitroViewGroup`. The list still clips at its own bounds through the shell's `overflow: 'hidden'`. iOS is unaffected.
+
+Remove: once NitroUI list cells stop clipping on Android, drop these hunks.
+
+Tracking issue: #565 (`upstream:nitro-ui`).

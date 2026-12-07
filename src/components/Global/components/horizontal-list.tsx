@@ -1,10 +1,8 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
-import React from 'react'
+import React, { isValidElement } from 'react'
 import { AnimatedList, type AnimatedListProps } from './Lists/utils'
 import { useDisplayContext } from '../../../providers/Display/display-provider'
-import { sizableTextLineBox, sizeTokens, spaceTokens } from '../../../theme/tokens'
-
-const CARD_HEIGHT = spaceTokens['2'] + sizeTokens['10'] + spaceTokens['1'] + sizableTextLineBox * 2
+import { itemCardHeight, type ItemCardHeightProps } from './Card/height'
 
 type HorizontalCardListProps = AnimatedListProps<BaseItemDto> & {
 	slice?: boolean
@@ -27,6 +25,14 @@ export default function HorizontalCardList({
 
 	const slicedData = slice ? data?.slice(0, horizontalItems) : data
 
+	const height = Math.max(
+		0,
+		...slicedData.map((item, index) => {
+			const card = renderItem({ item, index })
+			return itemCardHeight(isValidElement<ItemCardHeightProps>(card) ? card.props : {})
+		}),
+	)
+
 	return (
 		<AnimatedList<BaseItemDto>
 			horizontal
@@ -35,7 +41,7 @@ export default function HorizontalCardList({
 			estimatedItemSize={estimatedItemSize}
 			itemLayoutAnimation
 			contentPadding={{ left: 4, right: 4 }}
-			layout={{ height: CARD_HEIGHT, flex: 0, overflow: 'hidden' }}
+			layout={{ height, flex: 0 }}
 			{...props}
 		/>
 	)
