@@ -1,5 +1,3 @@
-// eslint-disable-next-line no-restricted-imports -- variadic deps; the compiler rejects them and a new GestureGroup per render would re-parent the leaves
-import { useMemo } from 'react'
 import { GestureGroup, type GestureMode } from './arbiter'
 import type { Gesture } from './types'
 
@@ -11,15 +9,19 @@ export const composeGestures = (mode: GestureMode, gestures: Gesture[]): Gesture
 	),
 })
 
-const useComposed = (mode: GestureMode, gestures: Gesture[]) =>
-	useMemo(() => composeGestures(mode, gestures), gestures)
+const useComposed = (mode: GestureMode, a: Gesture, b: Gesture, c?: Gesture) => {
+	'use memo'
+	return composeGestures(mode, c ? [a, b, c] : [a, b])
+}
 
 /** The first gesture to activate wins; the others are cancelled until it finalizes. */
-export const useCompetingGestures = (...gestures: Gesture[]) => useComposed('competing', gestures)
+export const useCompetingGestures = (a: Gesture, b: Gesture, c?: Gesture) =>
+	useComposed('competing', a, b, c)
 
 /** All gestures may activate together. */
-export const useSimultaneousGestures = (...gestures: Gesture[]) =>
-	useComposed('simultaneous', gestures)
+export const useSimultaneousGestures = (a: Gesture, b: Gesture, c?: Gesture) =>
+	useComposed('simultaneous', a, b, c)
 
 /** Earlier gestures take priority; a single tap waits for a higher-priority multi-tap to fail. */
-export const useExclusiveGestures = (...gestures: Gesture[]) => useComposed('exclusive', gestures)
+export const useExclusiveGestures = (a: Gesture, b: Gesture, c?: Gesture) =>
+	useComposed('exclusive', a, b, c)

@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useInsertionEffect, useRef } from 'react'
 import { AnimationCurve, type ViewSpec } from 'nitro-ui-renderer'
 import { usePanGesture } from './pan'
 import type { Gesture } from './types'
@@ -41,7 +41,9 @@ const restore = (view: ViewSpec) =>
 /** Drag-handle reordering for equal-height rows; apply `onReorder(from, to)` with `List.moveItem`. */
 export const useDragReorder = (options: DragReorderOptions): Gesture => {
 	const latest = useRef(options)
-	latest.current = options
+	useInsertionEffect(() => {
+		latest.current = options
+	})
 	const delta = useRef(0)
 
 	return usePanGesture({

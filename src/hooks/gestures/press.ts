@@ -1,5 +1,4 @@
-// eslint-disable-next-line no-restricted-imports -- these hooks don't compile (ref getter used in render); the memo rebuilds the native recognizer only when its config changes
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useInsertionEffect, useRef } from 'react'
 import { Platform } from 'nitro-ui-core'
 import {
 	GestureRecognizerState,
@@ -47,7 +46,7 @@ const ZERO = { translationX: 0, translationY: 0, velocityX: 0, velocityY: 0, x: 
 
 export const DEFAULT_LONG_PRESS_MIN_DURATION = 500
 
-export const createTapMachine = (getOptions: () => TapOptions) => {
+export const createTapMachine = (getOptions: () => TapOptions, numberOfTaps = 1) => {
 	let begun = false
 	let view: ViewSpec | undefined
 	let point: Point = { x: 0, y: 0 }
@@ -78,7 +77,7 @@ export const createTapMachine = (getOptions: () => TapOptions) => {
 
 	const leaf = new GestureLeaf(() => finalize(true), {
 		tap: true,
-		multiTap: (getOptions().numberOfTaps ?? 1) > 1,
+		multiTap: numberOfTaps > 1,
 	})
 
 	return {
@@ -163,23 +162,48 @@ const phaseOf = (state: GestureRecognizerState): PressPhase | undefined => {
 	return undefined
 }
 
+const useTapRecognizer = (getOptions: () => TapOptions, numberOfTaps: number): Gesture => {
+	const machine = createTapMachine(getOptions, numberOfTaps)
+	const recognizer = new TapGestureRecognizer()
+	recognizer.numberOfTapsRequired = numberOfTaps
+	recognizer.gestureRecognizerShouldBegin = () => machine.shouldBegin()
+	recognizer.onTap = (_, view) => {
+		const location = recognizer.location(view)
+		machine.handle('began', view, location)
+		machine.handle('ended', view, location)
+	}
+	const gesture = { recognizers: [recognizer], node: machine.leaf }
+
+	useEffect(() => () => gesture.recognizers[0]?.dispose(), [gesture])
+
+	return gesture
+}
+
 /** Native tap: every callback fires on release; slop and duration are the native limits. */
 export const useTapGesture = (options: TapOptions): Gesture => {
 	const latest = useRef(options)
-	latest.current = options
+	useInsertionEffect(() => {
+		latest.current = options
+	})
+	return useTapRecognizer(() => latest.current, options.numberOfTaps ?? 1)
+}
 
-	const gesture = useMemo(() => {
-		const machine = createTapMachine(() => latest.current)
-		const recognizer = new TapGestureRecognizer()
-		recognizer.numberOfTapsRequired = options.numberOfTaps ?? 1
-		recognizer.gestureRecognizerShouldBegin = () => machine.shouldBegin()
-		recognizer.onTap = (_, view) => {
-			const location = recognizer.location(view)
-			machine.handle('began', view, location)
-			machine.handle('ended', view, location)
-		}
-		return { recognizers: [recognizer], node: machine.leaf }
-	}, [options.numberOfTaps])
+const useLongPressRecognizer = (
+	getOptions: () => LongPressOptions,
+	minDuration: number,
+	maxDistance: number | undefined,
+): Gesture => {
+	const machine = createLongPressMachine(getOptions)
+	const recognizer = new LongPressGestureRecognizer()
+	recognizer.minimumPressDuration = minDuration / 1000
+	if (maxDistance !== undefined) recognizer.allowableMovement = maxDistance
+	recognizer.gestureRecognizerShouldBegin = (_, view) =>
+		machine.shouldBegin({ ...ZERO, ...recognizer.location(view), view })
+	recognizer.onLongPress = (r, view) => {
+		const phase = phaseOf(r.state)
+		if (phase) machine.handle(phase, view, recognizer.location(view))
+	}
+	const gesture = { recognizers: [recognizer], node: machine.leaf }
 
 	useEffect(() => () => gesture.recognizers[0]?.dispose(), [gesture])
 
@@ -188,22 +212,26 @@ export const useTapGesture = (options: TapOptions): Gesture => {
 
 export const useLongPressGesture = (options: LongPressOptions): Gesture => {
 	const latest = useRef(options)
-	latest.current = options
+	useInsertionEffect(() => {
+		latest.current = options
+	})
+	return useLongPressRecognizer(
+		() => latest.current,
+		options.minDuration ?? DEFAULT_LONG_PRESS_MIN_DURATION,
+		options.maxDistance,
+	)
+}
 
-	const gesture = useMemo(() => {
-		const machine = createLongPressMachine(() => latest.current)
-		const recognizer = new LongPressGestureRecognizer()
-		recognizer.minimumPressDuration =
-			(options.minDuration ?? DEFAULT_LONG_PRESS_MIN_DURATION) / 1000
-		if (options.maxDistance !== undefined) recognizer.allowableMovement = options.maxDistance
-		recognizer.gestureRecognizerShouldBegin = (_, view) =>
-			machine.shouldBegin({ ...ZERO, ...recognizer.location(view), view })
-		recognizer.onLongPress = (r, view) => {
-			const phase = phaseOf(r.state)
-			if (phase) machine.handle(phase, view, recognizer.location(view))
-		}
-		return { recognizers: [recognizer], node: machine.leaf }
-	}, [options.minDuration, options.maxDistance])
+const useTouchDownPressRecognizer = (getOptions: () => PressOptions): Gesture => {
+	const machine = createTapMachine(getOptions)
+	const recognizer = new LongPressGestureRecognizer()
+	recognizer.minimumPressDuration = 0
+	recognizer.gestureRecognizerShouldBegin = () => machine.shouldBegin()
+	recognizer.onLongPress = (r, view) => {
+		const phase = phaseOf(r.state)
+		if (phase) machine.handle(phase, view, recognizer.location(view))
+	}
+	const gesture = { recognizers: [recognizer], node: machine.leaf }
 
 	useEffect(() => () => gesture.recognizers[0]?.dispose(), [gesture])
 
@@ -212,23 +240,10 @@ export const useLongPressGesture = (options: LongPressOptions): Gesture => {
 
 const useTouchDownPressGesture = (options: PressOptions): Gesture => {
 	const latest = useRef(options)
-	latest.current = options
-
-	const gesture = useMemo(() => {
-		const machine = createTapMachine(() => latest.current)
-		const recognizer = new LongPressGestureRecognizer()
-		recognizer.minimumPressDuration = 0
-		recognizer.gestureRecognizerShouldBegin = () => machine.shouldBegin()
-		recognizer.onLongPress = (r, view) => {
-			const phase = phaseOf(r.state)
-			if (phase) machine.handle(phase, view, recognizer.location(view))
-		}
-		return { recognizers: [recognizer], node: machine.leaf }
-	}, [])
-
-	useEffect(() => () => gesture.recognizers[0]?.dispose(), [gesture])
-
-	return gesture
+	useInsertionEffect(() => {
+		latest.current = options
+	})
+	return useTouchDownPressRecognizer(() => latest.current)
 }
 
 /**

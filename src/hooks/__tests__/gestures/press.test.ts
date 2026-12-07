@@ -70,7 +70,7 @@ describe('tap machine', () => {
 		const single = { onActivate: mock(), onFinalize: mock() }
 		const double = { numberOfTaps: 2, onActivate: mock(), onFinalize: mock() }
 		const s = createTapMachine(() => single)
-		const d = createTapMachine(() => double)
+		const d = createTapMachine(() => double, double.numberOfTaps)
 		new GestureGroup('exclusive', [d.leaf, s.leaf])
 		s.handle('began')
 		s.handle('ended')
@@ -87,7 +87,7 @@ describe('tap machine', () => {
 		const single = { onActivate: mock() }
 		const double = { numberOfTaps: 2 }
 		const s = createTapMachine(() => single)
-		const d = createTapMachine(() => double)
+		const d = createTapMachine(() => double, double.numberOfTaps)
 		new GestureGroup('exclusive', [d.leaf, s.leaf])
 		s.handle('began')
 		s.handle('ended')

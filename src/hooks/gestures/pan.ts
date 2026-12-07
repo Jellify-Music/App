@@ -1,5 +1,4 @@
-// eslint-disable-next-line no-restricted-imports -- this hook doesn't compile (ref getter used in render); the memo keeps one native recognizer per mount
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useInsertionEffect, useRef } from 'react'
 import { GestureRecognizerState, PanGestureRecognizer, type ViewSpec } from 'nitro-ui-renderer'
 import { GestureLeaf } from './arbiter'
 import type { FinalizeEvent, Gesture, GestureEvent } from './types'
@@ -116,46 +115,49 @@ export const createPanMachine = (getOptions: () => PanOptions) => {
 	}
 }
 
-/** Pan with RNGH activation and fail offsets, enforced in JS over a dominant-axis native begin. */
-export const usePanGesture = (options: PanOptions): Gesture => {
-	const latest = useRef(options)
-	latest.current = options
-
-	const gesture = useMemo(() => {
-		const machine = createPanMachine(() => latest.current)
-		const recognizer = new PanGestureRecognizer()
-		const read = (view: ViewSpec): GestureEvent => {
-			const translation = recognizer.translation(view)
-			const velocity = recognizer.velocity(view)
-			const location = recognizer.location(view)
-			return {
-				translationX: translation.x,
-				translationY: translation.y,
-				velocityX: velocity.x,
-				velocityY: velocity.y,
-				x: location.x,
-				y: location.y,
-				view,
-			}
+const usePanRecognizer = (getOptions: () => PanOptions): Gesture => {
+	const machine = createPanMachine(getOptions)
+	const recognizer = new PanGestureRecognizer()
+	const read = (view: ViewSpec): GestureEvent => {
+		const translation = recognizer.translation(view)
+		const velocity = recognizer.velocity(view)
+		const location = recognizer.location(view)
+		return {
+			translationX: translation.x,
+			translationY: translation.y,
+			velocityX: velocity.x,
+			velocityY: velocity.y,
+			x: location.x,
+			y: location.y,
+			view,
 		}
-		recognizer.gestureRecognizerShouldBegin = (_, view) => machine.shouldBegin(read(view))
-		recognizer.onPan = (_, view) => {
-			const e = read(view)
-			switch (recognizer.state) {
-				case GestureRecognizerState.Began:
-					return machine.handle('began', e)
-				case GestureRecognizerState.Changed:
-					return machine.handle('changed', e)
-				case GestureRecognizerState.Ended:
-					return machine.handle('ended', e)
-				case GestureRecognizerState.Cancelled:
-					return machine.handle('cancelled', e)
-			}
+	}
+	recognizer.gestureRecognizerShouldBegin = (_, view) => machine.shouldBegin(read(view))
+	recognizer.onPan = (_, view) => {
+		const e = read(view)
+		switch (recognizer.state) {
+			case GestureRecognizerState.Began:
+				return machine.handle('began', e)
+			case GestureRecognizerState.Changed:
+				return machine.handle('changed', e)
+			case GestureRecognizerState.Ended:
+				return machine.handle('ended', e)
+			case GestureRecognizerState.Cancelled:
+				return machine.handle('cancelled', e)
 		}
-		return { recognizers: [recognizer], node: machine.leaf }
-	}, [])
+	}
+	const gesture = { recognizers: [recognizer], node: machine.leaf }
 
 	useEffect(() => () => gesture.recognizers[0]?.dispose(), [gesture])
 
 	return gesture
+}
+
+/** Pan with RNGH activation and fail offsets, enforced in JS over a dominant-axis native begin. */
+export const usePanGesture = (options: PanOptions): Gesture => {
+	const latest = useRef(options)
+	useInsertionEffect(() => {
+		latest.current = options
+	})
+	return usePanRecognizer(() => latest.current)
 }

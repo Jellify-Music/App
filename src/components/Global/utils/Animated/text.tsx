@@ -1,5 +1,4 @@
-// eslint-disable-next-line no-restricted-imports -- TextTicker doesn't compile (it mutates and reads its controller in render); the memo keeps one controller and native pan per mount
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useInsertionEffect, useRef, useState, type ReactNode } from 'react'
 import {
 	GestureRecognizerState,
 	PanGestureRecognizer,
@@ -10,7 +9,7 @@ import {
 } from 'nitro-ui-renderer'
 import { TEXT_TICKER_CONFIG } from '../../../../configs/animating/text-ticker'
 import { DecorativeTextContext } from '../../components/text'
-import { AnimatedValue, applyTranslateX } from './animated-value'
+import { applyTranslateX, useAnimatedValue } from './animated-value'
 import {
 	TICKER_DEFAULTS,
 	TickerController,
@@ -30,6 +29,11 @@ export interface TextTickerProps extends Partial<
 	centered?: boolean
 }
 
+interface TextTickerState extends TickerState {
+	containerWidth: number
+	textWidth: number
+}
+
 // Natural text width without a horizontal ScrollView or no-wrap Text: #268
 const UNBOUNDED_WIDTH = 100000
 
@@ -39,56 +43,58 @@ export function TextTicker({ children, layout, testID, centered, ...props }: Tex
 	const options: TickerOptions = { ...TICKER_DEFAULTS, ...props }
 	const container = useRef<ViewRef | null>(null)
 	const text = useRef<ViewRef | null>(null)
-	const value = useMemo(() => new AnimatedValue(0), [])
-	const [state, setState] = useState<TickerState>({
+	const value = useAnimatedValue(0)
+	const [state, setState] = useState<TextTickerState>({
 		animating: false,
 		contentFits: true,
 		shouldBounce: false,
 		isScrolling: false,
+		containerWidth: 0,
+		textWidth: 0,
 	})
-	const stateRef = useRef(state)
-	stateRef.current = state
-
-	const controller = useMemo(
-		() =>
-			new TickerController(
-				value,
-				{
-					measure: () =>
-						container.current && text.current
-							? {
-									containerWidth: container.current.getFrame().width,
-									textWidth: text.current.getFrame().width,
-								}
-							: undefined,
-					onState: (next) => {
-						stateRef.current = next
-						setState(next)
-					},
-				},
-				options,
-			),
-		[value],
-	)
+	const controller = useRef<TickerController | null>(null)
 	const previous = useRef(options)
-	controller.options = options
+
+	useInsertionEffect(() => {
+		if (controller.current) controller.current.options = options
+	})
 
 	useEffect(() => {
-		controller.mount()
-		return () => controller.dispose()
-	}, [controller])
+		const ticker = new TickerController(
+			value,
+			{
+				measure: () =>
+					container.current && text.current
+						? {
+								containerWidth: container.current.getFrame().width,
+								textWidth: text.current.getFrame().width,
+							}
+						: undefined,
+				onState: (next) =>
+					setState({
+						...next,
+						containerWidth: ticker.containerWidth,
+						textWidth: ticker.textWidth,
+					}),
+			},
+			previous.current,
+		)
+		controller.current = ticker
+		ticker.mount()
+		return () => ticker.dispose()
+	}, [value])
 
 	useEffect(() => {
-		controller.update(previous.current)
+		controller.current?.update(previous.current)
 		previous.current = options
-	}, [controller, options.disabled])
+	}, [options.disabled])
 
 	const firstChildren = useRef(children)
 	useEffect(() => {
 		if (firstChildren.current === children) return
 		firstChildren.current = children
-		controller.childrenChanged()
-	}, [controller, children])
+		controller.current?.childrenChanged()
+	}, [children])
 
 	const bound = useRef<(() => void) | undefined>(undefined)
 	useEffect(
@@ -103,33 +109,32 @@ export function TextTicker({ children, layout, testID, centered, ...props }: Tex
 		bound.current = view ? value.bind(view as ViewSpec, applyTranslateX) : undefined
 	}
 
-	const pan = useMemo(() => {
-		const recognizer = new PanGestureRecognizer()
-		recognizer.gestureRecognizerShouldBegin = (self, view) => {
-			const { x, y } = self.translation(view)
-			return (
-				controller.options.scroll &&
-				!stateRef.current.contentFits &&
-				Math.abs(x) > Math.abs(y)
-			)
-		}
-		recognizer.onPan = (self, view) => {
-			const gesture = self.state
-			if (gesture === GestureRecognizerState.Began) controller.scrollBegin()
-			if (DRAGGING_STATES.includes(gesture)) controller.scrollTo(self.translation(view).x)
-			else if (
-				gesture === GestureRecognizerState.Ended ||
-				gesture === GestureRecognizerState.Cancelled
-			)
-				controller.scrollEnd()
-		}
-		return recognizer
-	}, [controller])
+	const pan = new PanGestureRecognizer()
+	pan.gestureRecognizerShouldBegin = (self, view) => {
+		const ticker = controller.current
+		if (!ticker) return false
+		const { x, y } = self.translation(view)
+		return ticker.options.scroll && !ticker.state.contentFits && Math.abs(x) > Math.abs(y)
+	}
+	pan.onPan = (self, view) => {
+		const ticker = controller.current
+		if (!ticker) return
+		const gesture = self.state
+		if (gesture === GestureRecognizerState.Began) ticker.scrollBegin()
+		if (DRAGGING_STATES.includes(gesture)) ticker.scrollTo(self.translation(view).x)
+		else if (
+			gesture === GestureRecognizerState.Ended ||
+			gesture === GestureRecognizerState.Cancelled
+		)
+			ticker.scrollEnd()
+	}
+
+	useEffect(() => () => pan.dispose(), [pan])
 
 	const scrolling = !state.contentFits && !state.isScrolling && !options.disabled
 	const centerOffset =
 		centered && state.contentFits
-			? Math.max(0, (controller.containerWidth - controller.textWidth) / 2)
+			? Math.max(0, (state.containerWidth - state.textWidth) / 2)
 			: 0
 	const bouncing =
 		options.animationType === 'bounce' ||
@@ -153,7 +158,7 @@ export function TextTicker({ children, layout, testID, centered, ...props }: Tex
 								isUserInteractionEnabled={false}
 								layout={{
 									position: 'absolute',
-									left: controller.textWidth + options.repeatSpacer,
+									left: state.textWidth + options.repeatSpacer,
 									flexDirection: 'row',
 								}}>
 								{children}
