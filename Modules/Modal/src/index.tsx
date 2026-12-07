@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { registerView, viewPropsSetters, type SharedViewProps } from 'nitro-ui-renderer'
+import { registerView, View, viewPropsSetters, type SharedViewProps } from 'nitro-ui-renderer'
 import { Modal as NativeModal, type ModalAnimationType, type ModalWindowSize } from './Modal.nitro'
 
 export type { ModalAnimationType }
@@ -84,7 +84,11 @@ export function Modal({
 				width: size?.width,
 				height: size?.height,
 			}}>
-			{children}
+			<View
+				layout={{ flex: 1 }}
+				style={{ background: transparent ? 'transparent' : 'white' }}>
+				{children}
+			</View>
 		</ModalHost>
 	)
 }

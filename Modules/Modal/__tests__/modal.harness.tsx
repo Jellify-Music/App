@@ -5,7 +5,10 @@ import { View } from 'nitro-ui-renderer'
 import { Modal } from '../src'
 import type { ModalAnimationType } from '../src'
 
-type Probed = { getFrame: () => { width: number; height: number } }
+type Probed = {
+	getFrame: () => { width: number; height: number }
+	parent?: { backgroundColor?: number }
+}
 type Counts = { mounts: number; unmounts: number }
 
 function tracked(counts: Counts) {
@@ -157,6 +160,24 @@ describe('Modal', () => {
 		expect(mounted).toBe(0)
 		await view.rerender(shown)
 		await waitFor(() => expect(mounted).toBeGreaterThan(0))
+	})
+
+	it('backs its children with white unless transparent', async () => {
+		let probed: Probed | undefined
+		const element = (transparent: boolean) => (
+			<Probe
+				visible
+				animationType='none'
+				transparent={transparent}
+				onView={(view) => {
+					probed = view
+				}}
+			/>
+		)
+		const view = await render(element(false))
+		await waitFor(() => expect(probed?.parent?.backgroundColor).toBe(0xffffffff))
+		await view.rerender(element(true))
+		await waitFor(() => expect(probed?.parent?.backgroundColor).toBe(0x00000000))
 	})
 
 	it('shows an opaque modal', async () => {

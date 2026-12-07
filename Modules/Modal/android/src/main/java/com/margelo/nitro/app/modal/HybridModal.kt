@@ -15,6 +15,7 @@ import android.view.animation.AccelerateInterpolator
 import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import com.margelo.nitro.core.Callback
@@ -45,6 +46,7 @@ private constructor(
 ) : HybridModalSpec(), NativeView, ViewOperations by nativeState, ActivityAttachment {
   private var dialog: ComponentDialog? = null
   private var dismissing = false
+  private var owesDismiss = false
   private var dimAnimator: ValueAnimator? = null
 
   override var visible = false
@@ -69,15 +71,23 @@ private constructor(
     }
   }
 
-  override fun onActivityAttached(activity: FragmentActivity) = Unit
+  override fun onActivityAttached(activity: FragmentActivity) {
+    if (visible) show()
+  }
 
   override fun onActivityDetached() {
     dialog?.let { release(it) }
+    if (!visible) emitDismiss()
   }
 
   override fun afterUpdate() {
     nativeState.afterUpdate()
-    if (visible) show() else hide()
+    if (visible) {
+      owesDismiss = true
+      show()
+    } else {
+      hide()
+    }
   }
 
   override fun setFrame(frame: Frame) {}
@@ -171,8 +181,18 @@ private constructor(
   private fun applySystemAppearance(window: Window, activity: Activity) {
     if (Build.VERSION.SDK_INT > Build.VERSION_CODES.R) {
       val activityBars = WindowInsetsControllerCompat(activity.window, activity.window.decorView)
-      WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars =
-        activityBars.isAppearanceLightStatusBars
+      val dialogBars = WindowInsetsControllerCompat(window, window.decorView)
+      activityBars.systemBarsBehavior =
+        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+      dialogBars.systemBarsBehavior =
+        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+      dialogBars.isAppearanceLightStatusBars = activityBars.isAppearanceLightStatusBars
+      activity.window.decorView.rootWindowInsets?.let { insets ->
+        val activityInsets = WindowInsetsCompat.toWindowInsetsCompat(insets)
+        for (type in SYSTEM_BAR_TYPES) {
+          if (activityInsets.isVisible(type)) dialogBars.show(type) else dialogBars.hide(type)
+        }
+      }
     } else {
       window.decorView.systemUiVisibility = activity.window.decorView.systemUiVisibility
     }
@@ -189,11 +209,15 @@ private constructor(
   }
 
   private fun hide() {
-    val current = dialog ?: return
+    val current = dialog
+    if (current == null) {
+      emitDismiss()
+      return
+    }
     if (dismissing) return
     if (animationType != ModalAnimationType.FADE) {
       release(current)
-      onDismiss?.callAndForget()
+      emitDismiss()
       return
     }
     dismissing = true
@@ -201,9 +225,15 @@ private constructor(
     fadeTo(0f) {
       if (dialog === current) {
         release(current)
-        onDismiss?.callAndForget()
+        emitDismiss()
       }
     }
+  }
+
+  private fun emitDismiss() {
+    if (!owesDismiss) return
+    owesDismiss = false
+    onDismiss?.callAndForget()
   }
 
   private fun fadeTo(alpha: Float, end: (() -> Unit)? = null) {
@@ -245,6 +275,8 @@ private constructor(
     private val DARK_NAVIGATION_BAR = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     private const val DIM_AMOUNT = 0.5f
     private const val MATCH_PARENT = ViewGroup.LayoutParams.MATCH_PARENT
+    private val SYSTEM_BAR_TYPES =
+      listOf(WindowInsetsCompat.Type.statusBars(), WindowInsetsCompat.Type.navigationBars())
 
     override fun constructor(): HybridModal {
       val context = AndroidHost.context
