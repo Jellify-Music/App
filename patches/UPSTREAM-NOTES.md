@@ -592,3 +592,17 @@ Fix (Android): `recyclerView.clipChildren = false` and `clipChildren = false` in
 Remove: once NitroUI list cells stop clipping on Android, drop these hunks.
 
 Tracking issue: #565 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 (Android box shadow lost after its view was hidden, #615)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: `BoxShadowRenderer` records each shadow into its own `RenderNode` and records again only when the view's size, border, corners or density change. Android discards a `RenderNode`'s display list once nothing draws it (see `RenderNode.hasDisplayList`), which happens to every node of a screen while another tab is shown. When the view was drawn again it drew the emptied nodes, so the shadow was gone: the Library header's shadow above the top tabs disappeared after switching to Settings and back (`#c4c3c4` became `#eaeaea`, only the bar's elevation left), with or without a dark-mode switch. iOS draws box shadows with `CALayer` shadows, which have no such cache.
+
+Fix: `update` records the nodes again when any of them has no display list.
+
+Verified by `src/components/__tests__/Library/tab-bar.android.harness.tsx`, which reads the screen column above the top tabs through the device server's `/screen-column` endpoint.
+
+Remove: once NitroUI re-records discarded box shadow nodes.
+
+Tracking issue: #625 (`upstream:nitro-ui`).

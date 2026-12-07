@@ -1378,7 +1378,7 @@ index 0000000..9da7023
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt b/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt
-index 808df1a..a79992d 100644
+index 808df1a..cdd08aa 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt
 @@ -22,7 +22,7 @@ internal class BoxShadowRenderer(private val options: Array<BoxShadowOptions>) {
@@ -1390,6 +1390,15 @@ index 808df1a..a79992d 100644
    private var corners: FloatArray? = null
    private var density = 0f
    private var borderPath = Path()
+@@ -44,7 +44,7 @@ internal class BoxShadowRenderer(private val options: Array<BoxShadowOptions>) {
+   fun update(w: Int, h: Int, state: ViewState) {
+     val edge = state.borderPixels
+     val radii = state.cornerPixels
+-    if (w == width && h == height && edge == border && corners === radii && density == state.density) return
++    if (w == width && h == height && edge == border && corners === radii && density == state.density && isRecorded()) return
+     width = w
+     height = h
+     border = edge
 @@ -59,7 +59,7 @@ internal class BoxShadowRenderer(private val options: Array<BoxShadowOptions>) {
      val outerRadii = fitRadii(bounds.width(), bounds.height(), radii)
      borderPath = roundedPath(bounds, outerRadii)
@@ -1399,6 +1408,16 @@ index 808df1a..a79992d 100644
      val innerRadii = FloatArray(8) { (outerRadii[it] - edge).coerceAtLeast(0f) }
      paddingPath = roundedPath(padding, innerRadii)
  
+@@ -73,6 +73,9 @@ internal class BoxShadowRenderer(private val options: Array<BoxShadowOptions>) {
+     }
+   }
+ 
++  // Android discards a RenderNode's display list once nothing draws it, for example while its view is hidden.
++  private fun isRecorded() = outsets.all { it.hasDisplayList() } && insets.all { it.hasDisplayList() }
++
+   private fun record(shadow: BoxShadowOptions, bounds: RectF, radii: FloatArray, nodes: MutableList<RenderNode>) {
+     val spread = shadowPixels(shadow.spreadDistance, density)
+     val outset = if (shadow.inset) -spread else spread
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt b/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
 index b730f04..2057fcf 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt

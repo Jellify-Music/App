@@ -1,3 +1,6 @@
+import { Buffer } from 'node:buffer'
+import { PNG } from 'pngjs'
+
 const port = Number(process.env.PORT ?? 9879)
 
 type Original = { serial: string; namespace: string; key: string; value: string }
@@ -178,6 +181,26 @@ async function foreground() {
 	backgrounded.delete(serial)
 }
 
+async function screenColumn(x: number, top: number, bottom: number) {
+	const { serial, app } = await testedApp()
+	await foregroundActivity(serial, app)
+	const child = Bun.spawn(['adb', '-s', serial, 'exec-out', 'screencap', '-p'], {
+		stdout: 'pipe',
+		stderr: 'ignore',
+	})
+	const png = Buffer.from(await new Response(child.stdout).arrayBuffer())
+	if ((await child.exited) !== 0) throw new Error('adb screencap failed')
+	const screen = PNG.sync.read(png)
+	if (x >= screen.width || bottom >= screen.height) throw new Error('Outside the screen')
+	const column: string[] = []
+	for (let y = top; y <= bottom; y++) {
+		const offset = (y * screen.width + x) * 4
+		const rgb = screen.data.subarray(offset, offset + 3)
+		column.push(`#${Buffer.from(rgb).toString('hex')}`)
+	}
+	return column
+}
+
 process.on('SIGTERM', () => process.exit(0))
 process.on('SIGINT', () => process.exit(0))
 process.on('exit', restoreAllSync)
@@ -220,6 +243,12 @@ Bun.serve({
 				)
 				await Bun.sleep(500)
 				return reply('ok')
+			}
+			const column = pathname.match(/^\/screen-column\/(\d+)\/(\d+)\/(\d+)$/)
+			if (column !== null) {
+				const [x, top, bottom] = column.slice(1).map(Number) as [number, number, number]
+				if (top > bottom) return reply('bad rows', 400)
+				return reply(JSON.stringify(await screenColumn(x, top, bottom)))
 			}
 		} catch (error) {
 			return reply(String(error), 500)
