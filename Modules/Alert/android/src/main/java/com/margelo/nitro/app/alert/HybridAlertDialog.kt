@@ -1,7 +1,16 @@
 package com.margelo.nitro.app.alert
 
+import android.content.Context
+import android.text.TextUtils
+import android.util.TypedValue
 import android.view.ContextThemeWrapper
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.ViewCompat
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.invoke
 import com.margelo.nitro.renderer.AndroidHost
@@ -18,13 +27,10 @@ class HybridAlertDialog : HybridAlertDialogSpec() {
     onAction: Callback<(index: Double) -> Unit>,
     onDismiss: Callback<() -> Unit>,
   ) {
-    val context = ContextThemeWrapper(
-      AndroidHost.activity,
-      androidx.appcompat.R.style.Theme_AppCompat_DayNight_NoActionBar,
-    )
+    val context = AppCompatAlertContext(AndroidHost.activity)
     val builder = AlertDialog.Builder(context)
-    if (title.isNotEmpty()) builder.setTitle(title)
-    if (message.isNotEmpty()) builder.setMessage(message)
+    builder.setCustomTitle(accessibleTitle(context, title))
+    builder.setMessage(message)
     builder.setCancelable(cancelable)
 
     val shown = buttons.take(3)
@@ -68,6 +74,60 @@ class HybridAlertDialog : HybridAlertDialogSpec() {
       else -> androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL
     }
     dialog?.getButton(which)?.performClick()
+  }
+
+  private fun accessibleTitle(context: Context, text: String): View {
+    val metrics = context.resources.displayMetrics
+    val padding = TypedValue()
+    context.theme.resolveAttribute(android.R.attr.dialogPreferredPadding, padding, true)
+    val horizontal = TypedValue.complexToDimensionPixelSize(padding.data, metrics)
+    val top = (18 * metrics.density + 0.5f).toInt()
+    val container = LinearLayout(context)
+    container.orientation = LinearLayout.HORIZONTAL
+    container.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+    container.setPaddingRelative(horizontal, top, horizontal, 0)
+    val label = DialogTitle(context)
+    label.ellipsize = TextUtils.TruncateAt.END
+    label.isSingleLine = true
+    label.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+    label.text = text
+    label.isFocusable = true
+    ViewCompat.setAccessibilityHeading(label, true)
+    container.addView(
+      label,
+      LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        LinearLayout.LayoutParams.WRAP_CONTENT,
+      ),
+    )
+    return container
+  }
+
+  private class AppCompatAlertContext(base: Context) :
+    ContextThemeWrapper(
+      base,
+      base.resources.newTheme().apply {
+        applyStyle(androidx.appcompat.R.style.Theme_AppCompat_DayNight_NoActionBar, true)
+      },
+    ) {
+    private val inflater = LayoutInflater.from(base.applicationContext).cloneInContext(this)
+
+    override fun getSystemService(name: String): Any? =
+      if (name == Context.LAYOUT_INFLATER_SERVICE) inflater else super.getSystemService(name)
+  }
+
+  private class DialogTitle(context: Context) :
+    TextView(context, null, android.R.attr.windowTitleStyle) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+      super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+      val layout = layout ?: return
+      val lines = layout.lineCount
+      if (lines > 0 && layout.getEllipsisCount(lines - 1) > 0) {
+        isSingleLine = false
+        maxLines = 2
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+      }
+    }
   }
 
   companion object : HybridAlertDialogSpec.Companion {
