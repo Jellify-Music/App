@@ -458,3 +458,17 @@ Related (no patch): NitroUI's `TextInput` does not blur on unmount, where React 
 Remove: once NitroUI hides the keyboard with a focused screen and blurs a focused `TextInput` on unmount.
 
 Tracking issue: #553 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 (Android images moved on screen by a translation, #558)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: `VisibleImageView` asked its loader for an image only while `getGlobalVisibleRect` was true, re-checked on attach, visibility, `OnScrollChanged` and `OnGlobalLayout`, and so missed views brought on screen by an ancestor's `translationY`. The player's queue page is the second page of the translate-based `Sheet.PagingScrollView`: its rows mount clipped below the first page, and after paging to the queue their artwork stayed on the blurhash until something else laid out or the list scrolled. iOS `CustomImageView` loads on `didMoveToWindow`; upstream's TurboImage (Coil) loads on mount.
+
+Fix: `updateVisibility` requires an attached, shown view in a visible window with a non-zero size, without `getGlobalVisibleRect`. Nothing it checks changes on scroll, so the `OnScrollChangedListener` is gone. Rows RecyclerView detaches still drop their images. The hunk is byte for byte the one in #567 (#307), which needs it for list rows rendered ahead of the viewport.
+
+Verified by `src/components/__tests__/Queue/index.harness.tsx` ("loads the artwork of every row once the queue page is shown").
+
+Remove: once NitroUI loads images of views that a translation moves on screen.
+
+Tracking issue: #577 (`upstream:nitro-ui`).

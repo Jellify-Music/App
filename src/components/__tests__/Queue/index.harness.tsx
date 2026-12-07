@@ -10,10 +10,13 @@ import useJellifyStore from '../../../stores/auth'
 import usePlayerStore from '../../../stores/player'
 import i18n from '../../../i18n'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
+import { clearImageCache } from '../../../services/storage/images'
 import {
 	hasTestID,
 	hasText,
+	pressNested,
 	pressTestID,
+	recognizerOfIcon,
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
@@ -35,6 +38,30 @@ const makeTrack = (n: number) =>
 	}) as unknown as TrackItem
 
 const tracks = [0, 1, 2, 3].map(makeTrack)
+
+const IMAGE_SERVER = 'http://127.0.0.1:9878'
+
+const ARTWORK_TIMEOUT = { timeout: 5000 }
+
+const LAYOUT_SETTLE_MS = 2000
+
+const artworkTracks = [0, 1, 2, 3].map((n) => {
+	const id = `item-queue-${n}`
+	return {
+		...makeTrack(n),
+		id,
+		extraPayload: {
+			item: JSON.stringify({ Id: id, Name: `Title ${n}` }),
+			sessionId: 's',
+			mediaSourceInfo: '{}',
+		},
+	} as unknown as TrackItem
+})
+
+async function artworkRequests(id: string) {
+	const response = await fetch(`${IMAGE_SERVER}/count/Items/${id}/Images/Primary`)
+	return Number(await response.text())
+}
 
 async function renderPlayer() {
 	await render(
@@ -115,5 +142,30 @@ describe('Queue page', () => {
 			currentIndex = (await TrackPlayer.getState()).currentIndex
 		}
 		expect(currentIndex).toBe(2)
+	})
+
+	it('loads the artwork of every row once the queue page is shown', async () => {
+		await fetch(`${IMAGE_SERVER}/reset`)
+		await clearImageCache()
+		useJellifyStore.setState({ server: { url: IMAGE_SERVER, address: '127.0.0.1:9878' } })
+		usePlayerQueueStore.setState({ queue: artworkTracks, currentIndex: 1 })
+		await renderPlayer()
+		usePlayerStore.getState().setPlayerOpen(true)
+		await waitFor(() => expect(hasTestID('queue-item-3')).toBe(true), ARTWORK_TIMEOUT)
+		await waitFor(
+			async () => expect(await artworkRequests('item-queue-1')).toBeGreaterThan(0),
+			ARTWORK_TIMEOUT,
+		)
+		await new Promise((resolve) => setTimeout(resolve, LAYOUT_SETTLE_MS))
+		pressNested(recognizerOfIcon('playlist-music'))
+		await waitFor(async () => {
+			expect(await artworkRequests('item-queue-0')).toBe(1)
+			expect(await artworkRequests('item-queue-2')).toBe(1)
+			expect(await artworkRequests('item-queue-3')).toBe(1)
+		}, ARTWORK_TIMEOUT)
+		await waitFor(
+			async () => expect(await artworkRequests('item-queue-1')).toBe(2),
+			ARTWORK_TIMEOUT,
+		)
 	})
 })

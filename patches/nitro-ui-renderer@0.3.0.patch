@@ -2028,6 +2028,64 @@ index ba7162b..2c649a1 100644
    }
  
    internal fun applyAnimatedRadius(radius: Double) {
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt b/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt
+index 4f2fbcc..bddcd47 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt
+@@ -2,7 +2,6 @@ package com.margelo.nitro.renderer
+ 
+ import android.content.Context
+ import android.graphics.Canvas
+-import android.graphics.Rect
+ import android.graphics.RectF
+ import android.view.View
+ import android.view.ViewTreeObserver
+@@ -11,7 +10,6 @@ import androidx.annotation.RequiresApi
+ 
+ internal class VisibleImageView(context: Context) :
+   ImageView(context),
+-  ViewTreeObserver.OnScrollChangedListener,
+   ViewTreeObserver.OnGlobalLayoutListener {
+   private var shadows: DropShadowRenderer? = null
+   internal val hasDropShadows: Boolean get() = shadows != null
+@@ -64,18 +62,15 @@ internal class VisibleImageView(context: Context) :
+ 
+   var onSizeChange: (() -> Unit)? = null
+   var onVisibility: ((Boolean) -> Unit)? = null
+-  private val visibleRect = Rect()
+   private var visible = false
+ 
+   override fun onAttachedToWindow() {
+     super.onAttachedToWindow()
+-    viewTreeObserver.addOnScrollChangedListener(this)
+     viewTreeObserver.addOnGlobalLayoutListener(this)
+     updateVisibility()
+   }
+ 
+   override fun onDetachedFromWindow() {
+-    viewTreeObserver.removeOnScrollChangedListener(this)
+     viewTreeObserver.removeOnGlobalLayoutListener(this)
+     setVisible(false)
+     super.onDetachedFromWindow()
+@@ -96,8 +91,6 @@ internal class VisibleImageView(context: Context) :
+     onSizeChange?.invoke()
+   }
+ 
+-  override fun onScrollChanged() = updateVisibility()
+-
+   override fun onGlobalLayout() = updateVisibility()
+ 
+   private fun updateVisibility() {
+@@ -105,7 +98,8 @@ internal class VisibleImageView(context: Context) :
+       isAttachedToWindow &&
+         isShown &&
+         windowVisibility == VISIBLE &&
+-        getGlobalVisibleRect(visibleRect)
++        width > 0 &&
++        height > 0
+     setVisible(next)
+   }
+ 
 diff --git a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake b/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
 index d6b660f..c524161 100644
 --- a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake

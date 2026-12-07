@@ -29,6 +29,7 @@ export default function QueueListHeader(): React.JSX.Element {
 				flexDirection: 'row',
 				justifyContent: 'center',
 				paddingHorizontal: spaceTokens['2'],
+				paddingBottom: spaceTokens['1'],
 				height: ITEM_ROW_HEIGHT,
 				marginTop: top,
 			}}>
