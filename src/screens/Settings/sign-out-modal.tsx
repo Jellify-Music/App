@@ -64,7 +64,7 @@ export default function SignOutModal(): React.JSX.Element {
 				paddingLeft: left,
 			}}>
 			<View layout={{ margin: spaceTokens['4'], gap: spaceTokens['4'] }}>
-				<JText fontSize={22} {...lineBoxMetrics(26)} fontWeight={600}>
+				<JText fontSize={22} {...lineBoxMetrics(22, 26)} fontWeight={600}>
 					{`Sign out of ${server?.ServerName ?? 'Jellyfin'}?`}
 				</JText>
 				<View layout={{ flexDirection: 'row', gap: spaceTokens['2'] }}>

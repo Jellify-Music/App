@@ -10,7 +10,7 @@ import useAuthenticateUserByName from '../../api/mutations/authentication'
 import { usePublicServerInfo } from '../../api/queries/public-server-info'
 import type { NativeStackNavigationProp, RootStackParamList } from '../../screens/types'
 import type LoginStackParamList from '../../screens/Login/types'
-import { sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
 import { useTheme } from '../../theme/ThemeProvider'
 import Icon from '../Global/components/icon'
 import Spinner from '../Global/components/spinner'
@@ -78,13 +78,17 @@ export default function ServerAuthentication(): React.JSX.Element {
 				<View ref={fade}>
 					<JText
 						fontSize={28}
-						lineHeight={34}
+						{...lineBoxMetrics(28, 34)}
 						fontWeight={800}
 						textAlign='center'
 						testID='server_authentication_title'>
 						{t('login.signInTo', { server: serverInfo?.ServerName ?? 'Jellyfin' })}
 					</JText>
-					<JText fontSize={22} lineHeight={26} fontWeight={600} textAlign='center'>
+					<JText
+						fontSize={22}
+						{...lineBoxMetrics(22, 26)}
+						fontWeight={600}
+						textAlign='center'>
 						{serverInfo?.Version ?? t('login.unknownVersion')}
 					</JText>
 				</View>

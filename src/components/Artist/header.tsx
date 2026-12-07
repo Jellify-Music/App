@@ -19,7 +19,7 @@ import type { ImageUrlOptions } from '../../api/queries/image/utils'
 import { handleError } from '../../utils/errors'
 import { LoggingContext } from '../../utils/logging'
 import { usePressable } from '../../theme/pressable'
-import { sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
 
 export default function ArtistHeader(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -93,9 +93,8 @@ export default function ArtistHeader(): React.JSX.Element {
 						}}>
 						<JText
 							fontSize={22}
-							lineHeight={26}
-							fontWeight={600}
-							layout={{ flexGrow: 1 }}>
+							{...lineBoxMetrics(22, 26, { flexGrow: 1 })}
+							fontWeight={600}>
 							{artist.Name}
 						</JText>
 					</View>

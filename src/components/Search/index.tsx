@@ -13,7 +13,7 @@ import { closeAllSwipeableRows } from '../Global/components/SwipeableRow/registe
 import { pickRandomItemFromArray } from '../../utils/parsing/random'
 import { SEARCH_PLACEHOLDERS } from '../../configs/messaging/search'
 import useSearchResults from '../../api/queries/search'
-import { spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics, spaceTokens } from '../../theme/tokens'
 import { SearchHeader } from './header'
 import Suggestions from './suggestions'
 import type { SearchStackNavigation } from './types'
@@ -131,7 +131,7 @@ function SearchEmpty({
 					gap: spaceTokens['3'],
 					paddingHorizontal: spaceTokens['4'],
 				}}>
-				<JText fontSize={22} lineHeight={26} fontWeight={600}>
+				<JText fontSize={22} {...lineBoxMetrics(22, 26)} fontWeight={600}>
 					{t('search.noResults')}
 				</JText>
 				<JText fontSize='2' textAlign='center'>

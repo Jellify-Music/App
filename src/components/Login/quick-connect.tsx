@@ -20,7 +20,9 @@ import { BUTTON_PRESS_STYLES, ICON_PRESS_STYLES } from '../../configs/styling/el
 import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { applyHapticFeedback } from '../../utils/haptics'
 import { usePressable } from '../../theme/pressable'
-import { spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics, spaceTokens } from '../../theme/tokens'
+
+const titleMetrics = lineBoxMetrics(28, 34)
 
 export function useCopyCode(code: string) {
 	const { t } = useTranslation()
@@ -103,7 +105,7 @@ function QuickConnectDisplay({
 				gestureRecognizers={pressable}>
 				<Icon size='7' name={copyIconName} color='primary' />
 
-				<JText fontSize={20} lineHeight={25} fontWeight={600} color='primary'>
+				<JText fontSize={20} {...lineBoxMetrics(20, 24)} fontWeight={600} color='primary'>
 					{code}
 				</JText>
 			</View>
@@ -177,15 +179,19 @@ export default function QuickConnectInitiator() {
 					layout={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
 					<JText
 						fontSize={28}
-						lineHeight={34}
+						lineHeight={titleMetrics.lineHeight}
+						layout={{ ...titleMetrics.layout, marginHorizontal: spaceTokens['2'] }}
 						fontWeight={800}
 						textAlign='center'
-						layout={{ marginHorizontal: spaceTokens['2'] }}
 						testID='quick_connect_title'>
 						{t('login.quickConnect')}
 					</JText>
 
-					<JText fontSize={22} lineHeight={26} fontWeight={600} textAlign='center'>
+					<JText
+						fontSize={22}
+						{...lineBoxMetrics(22, 26)}
+						fontWeight={600}
+						textAlign='center'>
 						{t('login.quickConnectHint')}
 					</JText>
 				</View>

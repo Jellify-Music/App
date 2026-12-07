@@ -99,6 +99,11 @@ describe('ItemRow', () => {
 			const frame = await frameOf(items.track!)
 			expect(Math.round(frame.height * displayScale)).toBe(upstreamRowPixels()!)
 		})
+
+		it("keeps an empty genre line in an artist row, as tall as upstream's", async () => {
+			const frame = await frameOf({ ...items.artist!, Genres: [] })
+			expect(Math.round(frame.height * displayScale)).toBe(upstreamRowPixels()!)
+		})
 	}
 
 	it('renders circular rows, release-date sorting and a custom press handler', async () => {

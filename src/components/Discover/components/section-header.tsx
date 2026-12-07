@@ -2,7 +2,7 @@ import { View } from 'nitro-ui-renderer'
 import Icon from '../../Global/components/icon'
 import JText from '../../Global/components/text'
 import { usePressable } from '../../../theme/pressable'
-import { spaceTokens } from '../../../theme/tokens'
+import { lineBoxMetrics, spaceTokens } from '../../../theme/tokens'
 
 const TITLE_FONT_SIZE = 24
 const TITLE_LINE_HEIGHT = 29
@@ -30,7 +30,7 @@ export default function DiscoverSectionHeader({
 			}}>
 			<JText
 				fontSize={TITLE_FONT_SIZE}
-				lineHeight={TITLE_LINE_HEIGHT}
+				{...lineBoxMetrics(TITLE_FONT_SIZE, TITLE_LINE_HEIGHT)}
 				fontWeight={600}
 				numberOfLines={numberOfLines}>
 				{title}

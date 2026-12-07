@@ -7,7 +7,9 @@ import JText from '../../../Global/components/text'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import { getFigtreeFont } from '../../../../configs/styling/fonts'
 import {
+	bodyLineHeights,
 	fontSizeTokens,
+	lineBoxMetrics,
 	sizableParagraphMetrics,
 	sizableTextMetrics,
 	type FontSizeToken,
@@ -83,13 +85,26 @@ if (Platform.OS === 'android') {
 
 const UPSTREAM_IOS_PIXELS: Record<
 	string,
-	{ chipLabels: Record<string, number>; kernedFavorite: number; line: number; twoLines: number }
+	{
+		chipLabels: Record<string, number>
+		kernedFavorite: number
+		line: number
+		twoLines: number
+		headings: [number, number, number][]
+		titleLine: number
+	}
 > = {
 	'ios@3': {
 		chipLabels: { Favorite: 161, 'Add to Playlist': 282, 'Play Later': 194, 'Play Next': 188 },
 		kernedFavorite: 159,
 		line: 67,
 		twoLines: 133,
+		headings: [
+			[28, 34, 103],
+			[22, 26, 79],
+			[24, 29, 88],
+		],
+		titleLine: 82,
 	},
 }
 
@@ -99,6 +114,18 @@ if (Platform.OS === 'ios') {
 	describe('Text metrics on iOS', () => {
 		it('has upstream pixel sizes for this device', () => {
 			expect(ios).toBeDefined()
+		})
+
+		it('lays empty text out one line tall, like React Native', async () => {
+			const lineOf = (text: string) =>
+				frameOf((ref) => (
+					<View ref={ref} layout={{ width: 60 }}>
+						<JText fontSize='2' {...sizableTextMetrics('2')}>
+							{text}
+						</JText>
+					</View>
+				))
+			expect((await lineOf('')).height).toBe((await lineOf('I')).height)
 		})
 
 		for (const [label, width] of Object.entries(ios?.chipLabels ?? {})) {
@@ -139,6 +166,30 @@ if (Platform.OS === 'ios') {
 				</View>
 			))
 			expect(height).toBe(ios!.twoLines)
+		})
+
+		for (const [fontSize, lineBox, pixels] of ios?.headings ?? []) {
+			it(`lays a ${fontSize} pt heading in a ${lineBox} pt line out in upstream's ${pixels} px`, async () => {
+				const { height } = await frameOf((ref) => (
+					<JText ref={ref} fontSize={fontSize} {...lineBoxMetrics(fontSize, lineBox)}>
+						Welcome!
+					</JText>
+				))
+				expect(height).toBe(pixels)
+			})
+		}
+
+		it("lays a 24 pt title in its 27 pt line out in upstream's pixels", async () => {
+			const { height } = await frameOf((ref) => (
+				<JText
+					ref={ref}
+					fontSize='6'
+					fontWeight='6'
+					{...sizableTextMetrics('6', undefined, bodyLineHeights['6'])}>
+					Select Genres
+				</JText>
+			))
+			expect(height).toBe(ios!.titleLine)
 		})
 	})
 }

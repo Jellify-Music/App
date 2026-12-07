@@ -15,7 +15,7 @@ import { ICON_PRESS_STYLES } from '../../configs/styling/elements'
 import { loadNewQueue } from '../../player/queuing'
 import { useTheme } from '../../theme'
 import { usePressable } from '../../theme/pressable'
-import { sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
 
 /**
  * Renders a header for an Album's track list
@@ -79,7 +79,7 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 				}}>
 				<JText
 					fontSize={22}
-					lineHeight={26}
+					{...lineBoxMetrics(22, 26)}
 					fontWeight={600}
 					textAlign='center'
 					numberOfLines={5}>

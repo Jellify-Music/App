@@ -4,7 +4,7 @@ import { useInstantMixContext } from '../../providers/InstantMix'
 import ItemImage from '../Global/components/image'
 import JText from '../Global/components/text'
 import { getItemName } from '../../utils/formatting/item-names'
-import { spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics, spaceTokens } from '../../theme/tokens'
 
 export default function MixTrackListHeader() {
 	const { t } = useTranslation()
@@ -27,7 +27,7 @@ export default function MixTrackListHeader() {
 				/>
 			</View>
 
-			<JText fontSize={22} lineHeight={26} fontWeight={600} textAlign='center'>
+			<JText fontSize={22} {...lineBoxMetrics(22, 26)} fontWeight={600} textAlign='center'>
 				{t('instantMix.title', { name: getItemName(item) })}
 			</JText>
 		</View>

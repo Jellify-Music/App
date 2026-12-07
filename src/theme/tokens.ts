@@ -139,24 +139,35 @@ export const sizableTextLineBox = bodyLineHeights['4']
 
 const displayScale = getDisplayScaleSync()
 
-const ceilToPixel = (points: number) => Math.ceil(points * displayScale) / displayScale
+const ceilToPixel = (points: number) => Math.ceil(points * displayScale - 1e-6) / displayScale
 
 /** React Native's iOS text measurement rounding (`TextMeasurementRounding.h`). */
 export const textMeasurementRounding = (points: number) =>
 	Math.ceil((points + 0.001) * displayScale) / displayScale
 
-// iOS: RN centres glyphs in a taller line box, NitroUI puts all the extra leading above them (#281)
+const FIGTREE_LINE_EM = 1.2
+const FIGTREE_ASCENT_EM = 0.95
+
+// iOS: RN centres glyphs in a taller line box and rounds their baseline up to a pixel; NitroUI puts all the leading above them and rounds to the nearest pixel (#281)
+export const lineBoxMetrics = (
+	fontSize: number,
+	lineBox: number,
+	layout: { flex?: number; flexShrink?: number; flexGrow?: number } = {},
+) => {
+	if (Platform.OS !== 'ios') return { lineHeight: lineBox, layout }
+	const line = fontSize * FIGTREE_LINE_EM
+	const ascent = fontSize * FIGTREE_ASCENT_EM
+	const baseline = ceilToPixel((lineBox - line) / 2 + ascent)
+	const lineHeight = lineBox > line ? line + baseline - ascent - 0.001 : lineBox
+	const paddingBottom = textMeasurementRounding(lineBox) - ceilToPixel(lineHeight)
+	return { lineHeight, layout: { ...layout, paddingBottom } }
+}
+
 export const sizableTextMetrics = (
 	fontSize: FontSizeToken,
 	layout: { flex?: number; flexShrink?: number } = {},
 	lineBox: number = sizableTextLineBox,
-) => {
-	if (Platform.OS !== 'ios') return { lineHeight: lineBox, layout }
-	const above = (lineBox - fontSizeTokens[fontSize] * 1.2) / 2
-	const paddingBottom =
-		above < 0 ? above : textMeasurementRounding(lineBox) - ceilToPixel(lineBox - above)
-	return { lineHeight: lineBox - above, layout: { ...layout, paddingBottom } }
-}
+) => lineBoxMetrics(fontSizeTokens[fontSize], lineBox, layout)
 
 /** sizableTextMetrics for text that wraps: every line keeps the full line box. */
 export const sizableParagraphMetrics = (
@@ -172,15 +183,6 @@ export const sizableParagraphMetrics = (
 			marginTop: -above,
 			paddingBottom: above + textMeasurementRounding(sizableTextLineBox) - sizableTextLineBox,
 		},
-	}
-}
-
-/** Text with a line box no taller than its font, such as the H1-H6 headings. */
-export const lineBoxMetrics = (lineHeight: number) => {
-	if (Platform.OS !== 'ios') return { lineHeight, layout: {} }
-	return {
-		lineHeight,
-		layout: { paddingBottom: textMeasurementRounding(lineHeight) - lineHeight },
 	}
 }
 

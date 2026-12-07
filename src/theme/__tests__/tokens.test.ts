@@ -37,7 +37,7 @@ describe('textMeasurementRounding', () => {
 describe('sizableTextMetrics on iOS @3x', () => {
 	it('lays a 16 pt line out in 67 px (22.33 pt), as upstream', () => {
 		const metrics = sizableTextMetrics('3')
-		expect(metrics.lineHeight).toBeCloseTo(20.6, 6)
+		expect(metrics.lineHeight).toBeCloseTo(20 + 2 / 3, 2)
 		expect(paddingOf(metrics) * SCALE).toBeCloseTo(5, 6)
 		expect(boxPixels(metrics)).toBeCloseTo(67, 6)
 	})
@@ -50,6 +50,7 @@ describe('sizableTextMetrics on iOS @3x', () => {
 		['2', bodyLineHeights['2'], 52],
 		['3', bodyLineHeights['3'], 61],
 		['5', bodyLineHeights['5'], 76],
+		['6', bodyLineHeights['6'], 82],
 	] as [FontSizeToken, number, number][])(
 		'font %s in a %d pt line box is %d px tall',
 		(fontSize, lineBox, pixels) => {
@@ -87,12 +88,51 @@ describe('sizableParagraphMetrics on iOS @3x', () => {
 
 describe('lineBoxMetrics on iOS @3x', () => {
 	it.each([
-		[26, 79],
-		[34, 103],
-		[25, 76],
-	])('lays a %d pt heading line out in %d px, as upstream', (lineHeight, pixels) => {
-		const { layout } = lineBoxMetrics(lineHeight) as { layout: { paddingBottom: number } }
-		expect((lineHeight + layout.paddingBottom) * SCALE).toBeCloseTo(pixels, 6)
+		[22, 26, 79],
+		[28, 34, 103],
+		[20, 25, 76],
+		[24, 29, 88],
+	])(
+		'lays a %d pt heading in a %d pt line out in %d px, as upstream',
+		(fontSize, lineBox, pixels) => {
+			expect(boxPixels(lineBoxMetrics(fontSize, lineBox))).toBeCloseTo(pixels, 6)
+		},
+	)
+
+	// NitroUI draws the baseline at the leading above the glyphs plus the ascent, rounded to the nearest pixel
+	const baselinePixels = (fontSize: number, { lineHeight }: { lineHeight: number }) =>
+		Math.round((lineHeight - fontSize * 1.2 + fontSize * 0.95) * SCALE)
+
+	// Upstream's last ink row below the frame top, for text without descenders, on an iPhone 17 Pro
+	it.each([
+		['Welcome!', 28, 34, 81],
+		['12.4.0', 22, 26, 62],
+		['Recent Artists', 24, 29, 69],
+		['Select Genres', 24, 27, 63],
+		['!T.O.O.H.!', 14, 22, 48],
+	])(
+		'puts the baseline of "%s" (%d pt in a %d pt line) %d px down, as upstream',
+		(_, fontSize, lineBox, pixels) => {
+			expect(baselinePixels(fontSize, lineBoxMetrics(fontSize, lineBox))).toBe(pixels)
+		},
+	)
+
+	it('puts the baseline on a whole pixel when React Native centres the glyphs', () => {
+		for (const [fontSize, lineBox] of [
+			[28, 34],
+			[20, 25],
+			[24, 29],
+			[16, 22],
+		] as const) {
+			const { lineHeight } = lineBoxMetrics(fontSize, lineBox)
+			const baseline = (lineHeight - fontSize * 1.2 + fontSize * 0.95) * SCALE
+			expect(baseline).toBeCloseTo(Math.round(baseline), 1)
+		}
+	})
+
+	it('keeps a line box shorter than the font, which React Native does not offset', () => {
+		expect(lineBoxMetrics(22, 26).lineHeight).toBe(26)
+		expect(sizableTextMetrics('6', {}, bodyLineHeights['6']).lineHeight).toBe(27)
 	})
 })
 
@@ -101,6 +141,6 @@ describe('Android', () => {
 		;(Platform as { OS: string }).OS = 'android'
 		expect(sizableTextMetrics('3')).toEqual({ lineHeight: 22, layout: {} })
 		expect(sizableParagraphMetrics('2')).toEqual({ lineHeight: 22, layout: {} })
-		expect(lineBoxMetrics(26)).toEqual({ lineHeight: 26, layout: {} })
+		expect(lineBoxMetrics(22, 26)).toEqual({ lineHeight: 26, layout: {} })
 	})
 })

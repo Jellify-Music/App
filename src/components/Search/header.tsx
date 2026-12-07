@@ -10,7 +10,7 @@ import type { SearchStackNavigation } from './types'
 import type { SEARCH_PLACEHOLDERS } from '../../configs/messaging/search'
 import { formatArtistName } from '../../utils/formatting/artist-names'
 import { openContextSheet } from '../../stores/context'
-import { spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics, spaceTokens } from '../../theme/tokens'
 
 interface SearchHeaderProps {
 	inputRef: RefObject<TextInputRef | null>
@@ -57,7 +57,7 @@ function ArtistResults({
 
 	return (
 		<View accessibilityLabel={t('search.artistResults')}>
-			<JText fontSize={28} lineHeight={34} fontWeight={800}>
+			<JText fontSize={28} {...lineBoxMetrics(28, 34)} fontWeight={800}>
 				{t('search.results')}
 			</JText>
 

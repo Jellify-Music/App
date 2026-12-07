@@ -1,5 +1,5 @@
 diff --git a/Sources/NitroUIRenderer/Components/HybridLabel.swift b/Sources/NitroUIRenderer/Components/HybridLabel.swift
-index 017556a..9ba240a 100644
+index 017556a..f915097 100644
 --- a/Sources/NitroUIRenderer/Components/HybridLabel.swift
 +++ b/Sources/NitroUIRenderer/Components/HybridLabel.swift
 @@ -1,5 +1,6 @@
@@ -9,7 +9,19 @@ index 017556a..9ba240a 100644
  internal import NitroLayout
  
  final class HybridLabel: HybridLabelSpec {
-@@ -68,6 +69,7 @@ final class HybridLabel: HybridLabelSpec {
+@@ -22,7 +23,10 @@ final class HybridLabel: HybridLabelSpec {
+         ? CGFloat.greatestFiniteMagnitude
+         : CGFloat(height)
+       let availableSize = CGSize(width: availableWidth, height: availableHeight)
+-      let measuredSize = label.sizeThatFits(availableSize)
++      var measuredSize = label.sizeThatFits(availableSize)
++      if label.text?.isEmpty ?? true {
++        measuredSize = CGSize(width: 0, height: label.emptyLineHeight)
++      }
+       var measuredWidth = Float(measuredSize.width)
+       var measuredHeight = Float(measuredSize.height)
+ 
+@@ -68,6 +72,7 @@ final class HybridLabel: HybridLabelSpec {
    var fontWeight: FontWeight = .regular { didSet { needsTextUpdate = true } }
    var font: String? { didSet { needsTextUpdate = true } }
    var lineHeight: Double? { didSet { needsTextUpdate = true } }
@@ -17,7 +29,7 @@ index 017556a..9ba240a 100644
    var textAlign: TextAlignment? {
      get { view.paragraphAlignment }
      set {
-@@ -75,6 +77,8 @@ final class HybridLabel: HybridLabelSpec {
+@@ -75,6 +80,8 @@ final class HybridLabel: HybridLabelSpec {
        needsTextUpdate = true
      }
    }
@@ -26,7 +38,7 @@ index 017556a..9ba240a 100644
    var numberOfLines: Double = 0 { didSet { needsTextUpdate = true } }
    var ellipsizeMode: EllipsizeMode = .tail { didSet { needsTextUpdate = true } }
  
-@@ -94,14 +98,26 @@ final class HybridLabel: HybridLabelSpec {
+@@ -94,14 +101,26 @@ final class HybridLabel: HybridLabelSpec {
          throw RuntimeError("lineHeight must be a positive, finite number.")
        }
      }
@@ -54,7 +66,7 @@ index 017556a..9ba240a 100644
      let textColor = UIColor(rgba: rgba)
      let paragraph = NSMutableParagraphStyle()
      paragraph.alignment = view.resolvedParagraphAlignment
-@@ -110,11 +126,14 @@ final class HybridLabel: HybridLabelSpec {
+@@ -110,17 +129,25 @@ final class HybridLabel: HybridLabelSpec {
        paragraph.minimumLineHeight = lineHeight
        paragraph.maximumLineHeight = lineHeight
      }
@@ -70,6 +82,29 @@ index 017556a..9ba240a 100644
      let content = text ?? ""
      let attributedText = NSAttributedString(string: content, attributes: attributes)
      view.font = resolvedFont
+     view.textColor = textColor
+     view.numberOfLines = lines
+     view.lineBreakMode = paragraph.lineBreakMode
++    if content.isEmpty {
++      // React Native measures empty text as one line of a placeholder glyph, zero wide.
++      view.attributedText = NSAttributedString(string: "I", attributes: attributes)
++      view.emptyLineHeight = view.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)).height
++    }
+     view.attributedText = attributedText
+     NLMarkDirty(layoutNode.ref)
+     needsTextUpdate = false
+diff --git a/Sources/NitroUIRenderer/Components/LabelView.swift b/Sources/NitroUIRenderer/Components/LabelView.swift
+index ffcca12..d113d93 100644
+--- a/Sources/NitroUIRenderer/Components/LabelView.swift
++++ b/Sources/NitroUIRenderer/Components/LabelView.swift
+@@ -1,6 +1,7 @@
+ internal import UIKit
+ 
+ final class LabelView: UILabel {
++  var emptyLineHeight: CGFloat = 0
+   var paragraphAlignment: TextAlignment?
+   var resolvedParagraphAlignment: NSTextAlignment {
+     switch paragraphAlignment {
 diff --git a/Sources/NitroUIRenderer/Components/List/HybridListView.swift b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
 index 3122a9f..f9324fc 100644
 --- a/Sources/NitroUIRenderer/Components/List/HybridListView.swift

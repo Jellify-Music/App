@@ -13,7 +13,7 @@ import { RunTimeTicks } from '../../Global/utils/time-codes'
 import { fadeInDown } from '../../Global/utils/Animated'
 import { loadNewQueue } from '../../../player/queuing'
 import { usePlaylistContext } from '../../../providers/Playlist'
-import { spaceTokens } from '../../../theme/tokens'
+import { lineBoxMetrics, spaceTokens } from '../../../theme/tokens'
 
 const enterFadeInDown = (view: ViewSpec | null) => {
 	if (view) fadeInDown(view)
@@ -58,7 +58,7 @@ export default function PlaylistTracklistHeader(): React.JSX.Element {
 					<View layout={{ alignItems: 'center', gap: spaceTokens['2'] }}>
 						<JText
 							fontSize={22}
-							lineHeight={26}
+							{...lineBoxMetrics(22, 26)}
 							fontWeight={600}
 							textAlign='center'
 							numberOfLines={5}>

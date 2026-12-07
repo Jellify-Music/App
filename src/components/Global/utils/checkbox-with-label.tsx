@@ -1,6 +1,6 @@
 import { View } from 'nitro-ui-renderer'
 import { usePressable } from '../../../theme/pressable'
-import { radiusTokens, spaceTokens } from '../../../theme/tokens'
+import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../../theme/tokens'
 import Icon from '../components/icon'
 import JText from '../components/text'
 
@@ -44,7 +44,7 @@ export function CheckboxWithLabel({
 			<View gestureRecognizers={labelPress}>
 				<JText
 					fontSize='4'
-					lineHeight={CHECKBOX_SIZE}
+					{...sizableTextMetrics('4')}
 					fontWeight='6'
 					color={disabled ? 'borderColor' : 'primary'}>
 					{label}

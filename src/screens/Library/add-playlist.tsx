@@ -9,7 +9,7 @@ import Icon from '../../components/Global/components/icon'
 import JText from '../../components/Global/components/text'
 import Spinner from '../../components/Global/components/spinner'
 import { useAddPlaylist } from '../../api/mutations/playlist'
-import { sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { bodyLineHeights, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
 import type LibraryStackParamList from './types'
 import type { NativeStackNavigationProp } from '../types'
 
@@ -25,7 +25,10 @@ export default function AddPlaylist(): React.JSX.Element {
 	return (
 		<View layout={{ margin: spaceTokens['4'], gap: spaceTokens['4'] }}>
 			<View layout={{ gap: spaceTokens['2'] }}>
-				<JText fontSize='2' fontWeight='6' lineHeight={17}>
+				<JText
+					fontSize='2'
+					fontWeight='6'
+					{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 					{t('playlist.name')}
 				</JText>
 				<Input onChangeText={setName} />

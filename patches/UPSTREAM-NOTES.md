@@ -536,3 +536,17 @@ Not covered: iOS renders nothing behind the viewport (UIKit drops cells as they 
 Remove: once NitroUI's `List` has a draw distance of its own.
 
 Tracking issue: #475 (upstream:nitro-ui).
+
+## nitro-ui-renderer@0.3.0 (iOS empty text height, #548)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: the iOS label measured an empty string as 0 x 0 (`UILabel.sizeThatFits`). React Native measures empty text as one line of a placeholder `"I"`, zero wide (`TextLayoutManager.mm`, `ensurePlaceholderIfEmpty_DO_NOT_USE`); NitroUI's Android `TextView` already measures one line. Library › Artists rows render an empty genres line for artists without genres, so they were 58 pt (174 px) instead of upstream's 58.67 pt (176 px).
+
+Fix: when the text is empty, `afterUpdate` measures `"I"` with the label's attributes into `LabelView.emptyLineHeight`, and the measure function returns that height with zero width.
+
+Verified by `src/components/__tests__/Global/components/text.harness.tsx` ("Empty text") and `item-row.harness.tsx` ("keeps an empty genre line in an artist row").
+
+Remove: once NitroUI measures empty text as one line on iOS.
+
+Tracking issue: #591 (`upstream:nitro-ui`).
