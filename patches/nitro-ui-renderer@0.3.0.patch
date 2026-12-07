@@ -841,25 +841,84 @@ index b730f04..2057fcf 100644
  class GestureDispatcher(private val host: ViewState, recognizers: Array<HybridGestureRecognizerSpec>) :
    View.OnTouchListener, View.OnAttachStateChangeListener {
    private val view = host.view
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
+index f202573..cbbc1fc 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
+@@ -1,5 +1,6 @@
+ package com.margelo.nitro.renderer
+ 
++import android.content.ComponentCallbacks
+ import android.content.Context
+ import android.content.res.Configuration
+ import androidx.appcompat.app.AppCompatDelegate
+@@ -11,11 +12,19 @@ class HybridAppearance : HybridAppearanceSpec(), ActivityAttachment {
+   private val listeners = mutableSetOf<Callback<(ColorSchemeName) -> Unit>>()
+   private var lastColorScheme = colorScheme(AndroidHost.context)
+ 
++  private val configurationCallbacks =
++    object : ComponentCallbacks {
++      override fun onConfigurationChanged(newConfig: Configuration) = notifyIfChanged(colorScheme(newConfig))
++
++      override fun onLowMemory() = Unit
++    }
++
+   init {
+     AndroidHost.register(this)
++    AndroidHost.context.applicationContext.registerComponentCallbacks(configurationCallbacks)
+   }
+ 
+-  override fun getColorScheme() = colorScheme(AndroidHost.context)
++  override fun getColorScheme() = lastColorScheme
+ 
+   override fun addOnColorSchemeChangedListener(
+     listener: Callback<(ColorSchemeName) -> Unit>
+@@ -38,9 +47,9 @@ class HybridAppearance : HybridAppearanceSpec(), ActivityAttachment {
+     AppCompatDelegate.setDefaultNightMode(mode)
+   }
+ 
+-  // Switching dark mode recreates the Activity, so the new Activity carries the new scheme.
+-  override fun onActivityAttached(activity: FragmentActivity) {
+-    val colorScheme = colorScheme(activity)
++  override fun onActivityAttached(activity: FragmentActivity) = notifyIfChanged(colorScheme(activity))
++
++  private fun notifyIfChanged(colorScheme: ColorSchemeName) {
+     if (colorScheme == lastColorScheme) return
+     lastColorScheme = colorScheme
+     val current = listeners.toList()
+@@ -54,7 +63,9 @@ class HybridAppearance : HybridAppearanceSpec(), ActivityAttachment {
+   }
+ }
+ 
+-private fun colorScheme(context: Context): ColorSchemeName {
+-  val nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
++private fun colorScheme(context: Context): ColorSchemeName = colorScheme(context.resources.configuration)
++
++private fun colorScheme(configuration: Configuration): ColorSchemeName {
++  val nightMode = configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+   return if (nightMode == Configuration.UI_MODE_NIGHT_YES) ColorSchemeName.DARK else ColorSchemeName.LIGHT
+ }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
-index 2181987..7b89bae 100644
+index 2181987..28f596f 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
-@@ -24,7 +24,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+@@ -22,9 +22,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+   }
+ 
    override fun onActivityAttached(activity: androidx.fragment.app.FragmentActivity) {
-     val metrics = label.resources.displayMetrics
-     val size = fontSize.toFloat()
+-    val metrics = label.resources.displayMetrics
+-    val size = fontSize.toFloat()
 -    val pixels = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, metrics)
-+    val pixels = TypedValue.applyDimension(sizeUnit(), size, metrics)
++    val pixels = fontPixels(label, sizeUnit(), fontSize.toFloat())
      updateLineHeight()
      if (label.textSize == pixels) return
      label.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels)
-@@ -44,10 +44,12 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+@@ -44,10 +42,12 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
      set(value) {
        require(value.isFinite() && value > 0) { "fontSize must be positive and finite." }
        field = value
 -      label.textSize = value.toFloat()
-+      label.setTextSize(sizeUnit(), value.toFloat())
++      label.setTextSize(TypedValue.COMPLEX_UNIT_PX, fontPixels(label, sizeUnit(), value.toFloat()))
        nativeState.layoutNode.markDirty()
      }
  
@@ -868,7 +927,7 @@ index 2181987..7b89bae 100644
    private var needsFontUpdate = false
  
    override var fontWeight: FontWeight = FontWeight.REGULAR
-@@ -75,6 +77,22 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+@@ -75,6 +75,22 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
      get() = label.paragraphAlignment
      set(value) { label.paragraphAlignment = value }
  
@@ -883,7 +942,7 @@ index 2181987..7b89bae 100644
 +    set(value) {
 +      if (field == value) return
 +      field = value
-+      label.setTextSize(sizeUnit(), fontSize.toFloat())
++      label.setTextSize(TypedValue.COMPLEX_UNIT_PX, fontPixels(label, sizeUnit(), fontSize.toFloat()))
 +      updateLineHeight()
 +      nativeState.layoutNode.markDirty()
 +    }
@@ -891,7 +950,17 @@ index 2181987..7b89bae 100644
    override var numberOfLines: Double = 0.0
      set(value) {
        require(value.isFinite() && value >= 0 && value <= Int.MAX_VALUE && value % 1 == 0.0) {
-@@ -129,7 +147,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+@@ -102,6 +118,9 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+   }
+ 
+   private fun applyFont() {
++    val styled = font != null || fontWeight != FontWeight.REGULAR
++    label.paintFlags =
++      if (styled) label.paintFlags or STYLED_TEXT_FLAGS else label.paintFlags and STYLED_TEXT_FLAGS.inv()
+     val asset = font
+     if (asset != null) {
+       label.typeface = AssetFonts.load(asset)
+@@ -129,7 +148,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
      val height = lineHeight
      val pixels = if (height == null) null else {
        val metrics = label.resources.displayMetrics
@@ -900,6 +969,15 @@ index 2181987..7b89bae 100644
        ceil(scaled).toInt()
      }
      if (heightSpan?.pixels == pixels) return
+@@ -161,7 +180,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+     override fun constructor(): HybridLabel {
+       val label = ParagraphTextView(AndroidHost.context)
+       label.setTextColor(Color.BLACK)
+-      label.textSize = 17f
++      label.setTextSize(TypedValue.COMPLEX_UNIT_PX, fontPixels(label, TypedValue.COMPLEX_UNIT_SP, 17f))
+       label.includeFontPadding = false
+       label.ellipsize = TextUtils.TruncateAt.END
+       val measure = textMeasure(label)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 index e0e8bc3..2ffe5ac 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
@@ -1261,23 +1339,24 @@ index 85fd4be..0eef659 100644
        MotionEvent.ACTION_DOWN -> {
          if (event.eventTime - lastUp > ViewConfiguration.getDoubleTapTimeout()) taps = 0
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
-index 2fce484..92f6d13 100644
+index 2fce484..3eec855 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
-@@ -1,8 +1,12 @@
+@@ -1,8 +1,13 @@
  package com.margelo.nitro.renderer
  
 +import android.content.res.Configuration
  import android.graphics.Color
 +import android.graphics.Typeface
  import android.text.InputType
++import android.util.TypedValue
  import android.view.Gravity
 +import android.view.View
 +import android.view.inputmethod.EditorInfo
  import android.view.inputmethod.InputMethodManager
  import com.margelo.nitro.core.Callback
  import com.margelo.nitro.core.ErrorSource
-@@ -17,11 +21,11 @@ private constructor(
+@@ -17,11 +22,11 @@ private constructor(
    override val nativeState: ViewState,
  ) : HybridTextInputSpec(), NativeView, ViewOperations by nativeState {
    private var beforeChange: Callback<(TextInputEdit) -> String>? = null
@@ -1290,7 +1369,7 @@ index 2fce484..92f6d13 100644
  
    init {
      nativeState.bind(this)
-@@ -40,6 +44,133 @@ private constructor(
+@@ -40,6 +45,135 @@ private constructor(
        }
      }
      editor.onNativeChange = ::didChange
@@ -1317,7 +1396,7 @@ index 2fce484..92f6d13 100644
 +    set(value) {
 +      require(value.isFinite() && value > 0) { "fontSize must be positive and finite." }
 +      field = value
-+      editor.textSize = value.toFloat()
++      editor.setTextSize(TypedValue.COMPLEX_UNIT_PX, fontPixels(editor, TypedValue.COMPLEX_UNIT_SP, value.toFloat()))
 +      invalidateLayout()
 +    }
 +
@@ -1400,6 +1479,8 @@ index 2fce484..92f6d13 100644
 +  private fun applyFont() {
 +    val asset = font
 +    editor.typeface = if (asset != null) AssetFonts.load(asset) else Typeface.DEFAULT
++    editor.paintFlags =
++      if (asset != null) editor.paintFlags or STYLED_TEXT_FLAGS else editor.paintFlags and STYLED_TEXT_FLAGS.inv()
 +  }
 +
 +  private fun applyInputType() {
@@ -1424,7 +1505,7 @@ index 2fce484..92f6d13 100644
    }
  
    override val text: String
-@@ -71,15 +202,7 @@ private constructor(
+@@ -71,15 +205,7 @@ private constructor(
      get() = editor.hasFocus()
  
    override fun setText(text: String) {
@@ -1441,7 +1522,7 @@ index 2fce484..92f6d13 100644
      editor.replaceText(text)
      previous = snapshot()
      invalidateLayout()
-@@ -122,10 +245,6 @@ private constructor(
+@@ -122,10 +248,6 @@ private constructor(
        for (listener in current) listener.callOnUI(change)
      }
      if (change.text != old.text) invalidateLayout()
@@ -1452,7 +1533,7 @@ index 2fce484..92f6d13 100644
    }
  
    private fun invalidateLayout() {
-@@ -142,6 +261,10 @@ private constructor(
+@@ -142,6 +264,10 @@ private constructor(
      listener: Callback<(TextInputChange) -> Unit>
    ): ListenerSubscription = subscribe(selectionListeners, listener)
  
@@ -1463,17 +1544,19 @@ index 2fce484..92f6d13 100644
    override fun addOnLayoutInvalidatedListener(
      listener: Callback<() -> Unit>
    ): ListenerSubscription = subscribe(layoutListeners, listener)
-@@ -163,7 +286,9 @@ private constructor(
+@@ -163,8 +289,10 @@ private constructor(
      fun create(multiline: Boolean): HybridTextInput {
        val editor = NativeTextInputView(AndroidHost.context)
        editor.setTextColor(Color.BLACK)
 -      editor.setHintTextColor(Color.GRAY)
+-      editor.textSize = 17f
 +      val night =
 +        AndroidHost.context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
 +      if (night != Configuration.UI_MODE_NIGHT_YES) editor.setHintTextColor(0x99000000.toInt())
-       editor.textSize = 17f
++      editor.setTextSize(TypedValue.COMPLEX_UNIT_PX, fontPixels(editor, TypedValue.COMPLEX_UNIT_SP, 17f))
        editor.includeFontPadding = false
        editor.minWidth = 0
+       editor.minHeight = 0
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
 index af9c260..2e5387a 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
@@ -1520,19 +1603,23 @@ index dddd9ca..f5cdfec 100644
  
    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
-index d465380..436e22c 100644
+index d465380..485f849 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
-@@ -3,6 +3,8 @@ package com.margelo.nitro.renderer
+@@ -1,7 +1,12 @@
+ package com.margelo.nitro.renderer
+ 
++import android.graphics.Paint
++import android.util.TypedValue
  import android.view.View
  import android.widget.TextView
- 
-+private const val WIDTH_SLACK_PX = 0.01f
++import kotlin.math.ceil
 +
++private const val WIDTH_SLACK_PX = 0.01f
+ 
  internal fun textMeasure(label: TextView): LayoutNode.Measure =
    LayoutNode.Measure { width, widthMode, height, heightMode ->
-     val density = label.resources.displayMetrics.density
-@@ -15,7 +17,7 @@ internal fun textMeasure(label: TextView): LayoutNode.Measure =
+@@ -15,7 +20,7 @@ internal fun textMeasure(label: TextView): LayoutNode.Measure =
      val bottom = label.paddingBottom
      label.setPadding(0, 0, 0, 0)
      label.measure(widthSpec, heightSpec)
@@ -1541,6 +1628,18 @@ index d465380..436e22c 100644
      val measuredHeight = label.measuredHeight / density
      label.setPadding(left, top, right, bottom)
      val rawWidth = measuredWidth.toRawBits()
+@@ -25,6 +30,11 @@ internal fun textMeasure(label: TextView): LayoutNode.Measure =
+     (widthBits shl 32) or heightBits
+   }
+ 
++internal const val STYLED_TEXT_FLAGS = Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG
++
++internal fun fontPixels(view: View, unit: Int, size: Float): Float =
++  ceil(TypedValue.applyDimension(unit, size, view.resources.displayMetrics))
++
+ private fun measureSpec(value: Float, mode: Int, density: Float): Int {
+   val pixels: Int
+   if (mode == 0) pixels = 0
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
 index 32997ea..ecfde5d 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
@@ -1556,10 +1655,10 @@ index 32997ea..ecfde5d 100644
    fun setBackgroundColor(color: Double?)
  
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-index ba7162b..070ed81 100644
+index ba7162b..3dd7d29 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-@@ -8,7 +8,9 @@ import android.view.View
+@@ -8,9 +8,12 @@ import android.view.View
  import android.view.ViewGroup
  import android.widget.TextView
  import androidx.annotation.Keep
@@ -1568,8 +1667,11 @@ index ba7162b..070ed81 100644
 +import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
  import androidx.core.view.WindowInsetsCompat
  import com.margelo.nitro.core.Callback
++import kotlin.math.floor
  import kotlin.math.roundToInt
-@@ -34,6 +36,10 @@ class ViewState(
+ 
+ class ViewState(
+@@ -34,6 +37,10 @@ class ViewState(
    private var gradientBackground: GradientBackground? = null
    private val textInsets = if (view is TextView) FloatArray(4) else null
    var layoutFrame = Frame(0.0, 0.0, 0.0, 0.0)
@@ -1580,7 +1682,7 @@ index ba7162b..070ed81 100644
    private var gestures: GestureDispatcher? = null
  
    fun bind(owner: HybridViewSpec) {
-@@ -280,6 +286,7 @@ class ViewState(
+@@ -280,6 +287,7 @@ class ViewState(
    override fun setFrame(frame: Frame) {
      HybridAnimator.record(this)
      this.layoutFrame = frame
@@ -1588,7 +1690,22 @@ index ba7162b..070ed81 100644
      val left = (frame.x * density).roundToInt()
      val top = (frame.y * density).roundToInt()
      val pixelWidth = (frame.width * density).roundToInt()
-@@ -366,6 +373,52 @@ class ViewState(
+@@ -298,10 +306,10 @@ class ViewState(
+     view.layout(left, top, left + width, top + height)
+     if (textInsets != null) {
+       layoutNode.readInsets(textInsets)
+-      val insetLeft = (textInsets[3] * density).roundToInt()
+-      val insetTop = (textInsets[0] * density).roundToInt()
+-      val insetRight = (textInsets[1] * density).roundToInt()
+-      val insetBottom = (textInsets[2] * density).roundToInt()
++      val insetLeft = floor(textInsets[3] * density).toInt()
++      val insetTop = floor(textInsets[0] * density).toInt()
++      val insetRight = floor(textInsets[1] * density).toInt()
++      val insetBottom = floor(textInsets[2] * density).toInt()
+       view.setPadding(insetLeft, insetTop, insetRight, insetBottom)
+     }
+     view.requestLayout()
+@@ -366,6 +374,52 @@ class ViewState(
        view.isEnabled = value
      }
  
@@ -6636,56 +6753,3 @@ index 86ebf71..7616727 100644
    setGestureRecognizers(gestureRecognizers?: GestureRecognizer[]): void
    isUserInteractionEnabled: boolean
  
-diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
---- a/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
-+++ b/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
-@@ -1,5 +1,6 @@
- package com.margelo.nitro.renderer
- 
-+import android.content.ComponentCallbacks
- import android.content.Context
- import android.content.res.Configuration
- import androidx.appcompat.app.AppCompatDelegate
-@@ -11,8 +12,16 @@
-   private val listeners = mutableSetOf<Callback<(ColorSchemeName) -> Unit>>()
-   private var lastColorScheme = colorScheme(AndroidHost.context)
- 
-+  private val configurationCallbacks =
-+    object : ComponentCallbacks {
-+      override fun onConfigurationChanged(newConfig: Configuration) = notifyIfChanged(colorScheme(newConfig))
-+
-+      override fun onLowMemory() = Unit
-+    }
-+
-   init {
-     AndroidHost.register(this)
-+    AndroidHost.context.applicationContext.registerComponentCallbacks(configurationCallbacks)
-   }
- 
--  override fun getColorScheme() = colorScheme(AndroidHost.context)
-+  override fun getColorScheme() = lastColorScheme
-@@ -38,9 +47,9 @@
-     AppCompatDelegate.setDefaultNightMode(mode)
-   }
- 
--  // Switching dark mode recreates the Activity, so the new Activity carries the new scheme.
--  override fun onActivityAttached(activity: FragmentActivity) {
--    val colorScheme = colorScheme(activity)
-+  override fun onActivityAttached(activity: FragmentActivity) = notifyIfChanged(colorScheme(activity))
-+
-+  private fun notifyIfChanged(colorScheme: ColorSchemeName) {
-     if (colorScheme == lastColorScheme) return
-     lastColorScheme = colorScheme
-     val current = listeners.toList()
-@@ -54,7 +63,9 @@
-   }
- }
- 
--private fun colorScheme(context: Context): ColorSchemeName {
--  val nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-+private fun colorScheme(context: Context): ColorSchemeName = colorScheme(context.resources.configuration)
-+
-+private fun colorScheme(configuration: Configuration): ColorSchemeName {
-+  val nightMode = configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-   return if (nightMode == Configuration.UI_MODE_NIGHT_YES) ColorSchemeName.DARK else ColorSchemeName.LIGHT
- }

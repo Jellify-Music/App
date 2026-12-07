@@ -5,7 +5,6 @@ import { Text, View, type ViewRef } from 'nitro-ui-renderer'
 import Icon from '../../../Global/components/icon'
 import mdiFont from '../../../../../assets/fonts/MaterialDesignIcons.ttf'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
-import { iconLineBox } from '../../../../theme/icon-line-box'
 import { resolveGlyph } from '../../../../theme/icon-glyph'
 
 const UPSTREAM_BOX_PIXELS: Record<string, Record<number, number>> = {
@@ -54,7 +53,7 @@ describe('Icon', () => {
 		for (const size of [28, 34]) {
 			it(`draws the glyph at upstream's pixel font size at size ${size}`, async () => {
 				const height = await heightOf(
-					<Text font={mdiFont} fontSize={iconLineBox(size, platform, scale).fontSize}>
+					<Text font={mdiFont} fontSize={size}>
 						{resolveGlyph('chevron-right')}
 					</Text>,
 				)

@@ -342,3 +342,23 @@ Not covered: `headerLeft`.
 Remove: once nitro-ui-navigation ships a stack `headerRight` option.
 
 Tracking issue: #476 (upstream:nitro-ui).
+
+## nitro-ui-renderer@0.3.0 (Android whole-pixel font size, #352)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Gap: on Android `Label` and `TextInput` set the text size in sp, so they draw at `fontSize * density`, a fractional pixel size. React Native rounds the font up to whole pixels: `TextAttributeProps.setFontSize` stores `ceil(toPixelFromSP(fontSize))` (`toPixelFromDIP` with `allowFontScaling={false}`) for `Text`, and `TextAttributes.effectiveFontSize` does the same for `TextInput`. At 420 dpi a 12 pt label drew at 31.5 px instead of 32, so glyphs, widths, wrapping and ellipsis points differed.
+
+Fix: `fontPixels` in `TextMeasurement.kt` returns `ceil(TypedValue.applyDimension(unit, size, displayMetrics))`, and `HybridLabel` (unit from `allowFontScaling`) and `HybridTextInput` (sp) set it with `COMPLEX_UNIT_PX`, including NitroUI's 17 pt default. The measure function measures the same `TextView`, so measured and drawn sizes stay equal. `iconLineBox` (#328) no longer adjusts the icon font size; it passes the size through and keeps only the line box.
+
+Also: React Native's `CustomStyleSpan` (applied when a text run has a font family, weight or style) turns on `isSubpixelText` and `isLinearText`, so glyphs are placed at fractional positions with unhinted advances. `ReactEditText.maybeUpdateTypeface()` does the same for `TextInput` when a font family, weight, style or feature setting is set. `HybridLabel` turns on `SUBPIXEL_TEXT_FLAG` and `LINEAR_TEXT_FLAG` when it has a `font` asset or a non-regular weight, and `HybridTextInput` when it has a `font` asset, so runs of Figtree text, typed text and placeholders are drawn like upstream's to the pixel instead of drifting 1 to 3 px over a line.
+
+Also: `ViewState.setFrame` set a text view's padding (border plus padding) with `roundToInt`, where React Native's `FabricMountingManager` (`writeUpdatePaddingMountItem`) floors the content insets. The insets are now floored.
+
+Not covered: the layout engine snaps a 1 pt border to 3 px at 420 dpi where React Native keeps 2.625 px, so a bordered `TextInput` (the app's `Input`) still starts its text 1 px right of upstream's (50 px inset instead of 49).
+
+iOS is unaffected.
+
+Remove: once NitroUI rounds Android font sizes to whole pixels, sets these paint flags and floors text insets.
+
+Tracking issue: pending (upstream:nitro-ui; to be filed by the maintainer — gh issue create was refused for the coder).

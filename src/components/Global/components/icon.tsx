@@ -98,7 +98,7 @@ export function IconGlyph({
 				testID={testID}
 				font={mdiFont}
 				allowFontScaling={false}
-				fontSize={box.fontSize}
+				fontSize={size}
 				layout={{ marginTop: box.baselineShift }}
 				textAlign='center'>
 				{resolveGlyph(name)}
