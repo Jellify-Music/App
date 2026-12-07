@@ -15,9 +15,12 @@ import {
 	FrequentlyPlayedTracksQueryKey,
 } from '../../../api/queries/frequents/keys'
 import { UserPlaylistsQueryKey } from '../../../api/queries/playlist/keys'
+import RecycledList from '../../Global/components/Lists/recycled-list'
+import { radiusTokens } from '../../../theme/tokens'
 import {
 	hasPress,
 	press,
+	propsOfType,
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
@@ -91,6 +94,21 @@ describe('Home', () => {
 			navigationRef.dispatch(CommonActions.goBack())
 			await waitFor(() => expect(currentRouteName()).toBe('HomeScreen'))
 		}
+	})
+
+	it("pads the list by upstream's getToken('2'), which Tamagui resolves to the radius token", async () => {
+		const client = new QueryClient()
+		seed(client)
+		await renderHome(client)
+		const list = () =>
+			propsOfType(RecycledList).findLast(
+				(props) => (props.data as string[] | undefined)?.[0] === 'home-content',
+			)
+		await waitFor(() => expect(list()).toBeDefined())
+		expect(list()!.contentPadding).toEqual({
+			top: radiusTokens['2'],
+			bottom: radiusTokens['2'],
+		})
 	})
 
 	it('keeps the header of a section whose data is an empty array and hides undefined data', async () => {

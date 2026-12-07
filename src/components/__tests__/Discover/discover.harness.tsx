@@ -14,10 +14,13 @@ import { SuggestionQueryKeys } from '../../../api/queries/suggestions/keys'
 import { queryClient } from '../../../api/client'
 import { LibrariesQuery } from '../../../api/queries/libraries/queries'
 import { MusicLibraryQueryKey } from '../../../api/queries/libraries/keys'
+import RecycledList from '../../Global/components/Lists/recycled-list'
+import { radiusTokens } from '../../../theme/tokens'
 import {
 	hasPress,
 	hasTestID,
 	press,
+	propsOfType,
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
@@ -95,6 +98,21 @@ describe('Discover', () => {
 		expect(hasPress('Playlists on Jellyfin')).toBe(true)
 		expect(hasPress('Artists for You')).toBe(true)
 		expect(hasPress('More from the Vault')).toBe(true)
+	})
+
+	it("pads the list by upstream's getToken('4'), which Tamagui resolves to the radius token", async () => {
+		const client = new QueryClient()
+		seed(client)
+		await renderDiscover(client)
+		const list = () =>
+			propsOfType(RecycledList).findLast(
+				(props) => (props.data as string[] | undefined)?.[0] === 'discover-content',
+			)
+		await waitFor(() => expect(list()).toBeDefined())
+		expect(list()!.contentPadding).toEqual({
+			top: radiusTokens['4'],
+			bottom: radiusTokens['4'],
+		})
 	})
 
 	it('hides sections whose data is empty or missing', async () => {

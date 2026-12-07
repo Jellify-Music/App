@@ -7,7 +7,7 @@ import RadioGroup from '../Global/components/radio-group'
 import JText from '../Global/components/text'
 import { RadioGroupItemWithLabel } from '../Global/utils/radio-group-item-with-label'
 import useLibraryStore, { type LibraryTab } from '../../stores/library'
-import { spaceTokens } from '../../theme/tokens'
+import { bodyLineHeights, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
 import { applyHapticFeedback } from '../../utils/haptics'
 
 type SortByLabel =
@@ -53,6 +53,8 @@ export function getSortByOptionsForTab(
 			return TRACK_SORT_OPTIONS
 	}
 }
+
+const headingMetrics = sizableTextMetrics('3', undefined, bodyLineHeights['3'])
 
 const DATE_SORT_BY: ItemSortBy[] = [ItemSortBy.DateCreated, ItemSortBy.PremiereDate]
 const NUMERIC_SORT_BY: ItemSortBy[] = [ItemSortBy.PlayCount, ItemSortBy.Runtime]
@@ -114,7 +116,11 @@ export default function SortOptions({
 				gap: spaceTokens['4'],
 			}}>
 			<View layout={{ gap: spaceTokens['2'] }}>
-				<JText fontWeight='6' fontSize='3' layout={{ marginBottom: spaceTokens['2'] }}>
+				<JText
+					fontWeight='6'
+					fontSize='3'
+					lineHeight={headingMetrics.lineHeight}
+					layout={{ ...headingMetrics.layout, marginBottom: spaceTokens['2'] }}>
 					{t('sort.sortBy')}
 				</JText>
 				<RadioGroup value={effectiveSortBy} onValueChange={handleSortByChange}>
@@ -132,7 +138,11 @@ export default function SortOptions({
 			</View>
 
 			<View layout={{ gap: spaceTokens['2'] }}>
-				<JText fontWeight='6' fontSize='3' layout={{ marginBottom: spaceTokens['2'] }}>
+				<JText
+					fontWeight='6'
+					fontSize='3'
+					lineHeight={headingMetrics.lineHeight}
+					layout={{ ...headingMetrics.layout, marginBottom: spaceTokens['2'] }}>
 					{t('sort.sortOrder')}
 				</JText>
 				<RadioGroup

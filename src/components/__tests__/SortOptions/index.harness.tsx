@@ -6,14 +6,23 @@ import Root from '../../../screens'
 import navigationRef from '../../../screens/navigation'
 import useJellifyStore from '../../../stores/auth'
 import useLibraryStore from '../../../stores/library'
+import { recordPresses, stopRecordingPresses, viewOfText } from '../../../__tests__/support/press'
+import { device, displayScale } from '../../../__tests__/support/row-height'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
+
+/** Upstream's `SizableText size='3'` headings and `Label size='4'` radio labels, in device pixels. */
+const UPSTREAM_PIXELS: Record<string, { heading: number; label: number }> = {
+	'android@2.625': { heading: 53, label: 58 },
+	'ios@3': { heading: 61, label: 67 },
+}
 
 function currentRouteName() {
 	return navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined
 }
 
 afterEach(() => {
+	stopRecordingPresses()
 	useJellifyStore.getState().setUser(undefined)
 	useLibraryStore.setState({
 		sortBy: { tracks: ItemSortBy.Name, albums: ItemSortBy.Name, artists: ItemSortBy.SortName },
@@ -41,6 +50,19 @@ describe('Sort sheet', () => {
 		await waitFor(() =>
 			expect(useLibraryStore.getState().getSortBy('albums')).toBe(ItemSortBy.SortName),
 		)
+	})
+
+	it("sizes the headings and radio labels as upstream's text", async () => {
+		const upstream = UPSTREAM_PIXELS[device]
+		expect(upstream).toBeDefined()
+		recordPresses()
+		await openSheet('Artists')
+		const height = (text: string) =>
+			Math.round(viewOfText(text)!.getFrame().height * displayScale)
+		await waitFor(() => expect(viewOfText('Sort Order')?.getFrame().height).toBeGreaterThan(0))
+		expect(height('Sort By')).toBe(upstream!.heading)
+		expect(height('Sort Order')).toBe(upstream!.heading)
+		expect(height('Artist')).toBe(upstream!.label)
 	})
 
 	it('leaves the stored sort alone for Tracks', async () => {

@@ -1,18 +1,12 @@
 import type { ComponentProps } from 'react'
 import { View } from 'nitro-ui-renderer'
 import { usePressable } from '../../../theme/pressable'
-import {
-	bodyLineHeights,
-	sizableTextMetrics,
-	sizeTokens,
-	spaceTokens,
-	type SizeToken,
-} from '../../../theme/tokens'
+import { bodyLineHeights, sizableTextMetrics, sizeTokens, spaceTokens } from '../../../theme/tokens'
 import { useRadioGroup } from '../components/radio-group'
 import JText from '../components/text'
 
 interface RadioGroupItemWithLabelProps {
-	size: SizeToken
+	size: keyof typeof bodyLineHeights
 	value: string
 	label: string
 	circleRef?: ComponentProps<typeof View>['ref']
@@ -68,7 +62,7 @@ export function RadioGroupItemWithLabel({
 					ref={labelRef}
 					fontSize='2'
 					fontWeight='6'
-					{...sizableTextMetrics('2', undefined, bodyLineHeights['3'])}>
+					{...sizableTextMetrics('2', undefined, bodyLineHeights[size])}>
 					{label}
 				</JText>
 			</View>

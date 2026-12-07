@@ -7,6 +7,7 @@ import {
 	type ViewRef,
 } from 'nitro-ui-renderer'
 import jsxRuntime from 'react/jsx-runtime'
+import JText from '../../components/Global/components/text'
 
 type PressHandler = (event: { state: GestureRecognizerState }, view: unknown) => void
 type Recognizer = { onLongPress: PressHandler }
@@ -23,6 +24,7 @@ const textProps = new Map<string, Record<string, unknown>>()
 const testIDs = new Set<string>()
 const typeProps = new Map<unknown, Record<string, unknown>[]>()
 const views = new Map<string, ViewRef>()
+const textViews = new Map<string, ViewRef>()
 
 const pressView = {
 	animateSpring: (_duration: number, _damping: number, changes: () => void) => {
@@ -74,7 +76,14 @@ function clearRecorded() {
 }
 
 function withViewRef(args: unknown[]) {
-	const props = args[1] as { testID?: string; ref?: unknown } | undefined
+	const props = args[1] as { testID?: string; ref?: unknown; children?: unknown } | undefined
+	if (args[0] === JText && typeof props?.children === 'string' && !props.ref) {
+		const text = props.children
+		const ref = (view: ViewRef | null) => {
+			if (view) textViews.set(text, view)
+		}
+		return [args[0], { ...props, ref }, ...args.slice(2)]
+	}
 	if (args[0] !== View || !props?.testID || props.ref) return args
 	const testID = props.testID
 	const ref = (view: ViewRef | null) => {
@@ -90,6 +99,7 @@ function withViewRef(args: unknown[]) {
 export function recordPresses() {
 	clearRecorded()
 	views.clear()
+	textViews.clear()
 	for (const name of ['jsx', 'jsxs'] as const) {
 		runtime[name] = (...args: unknown[]) => {
 			record(args)
@@ -103,6 +113,7 @@ export function stopRecordingPresses() {
 	runtime.jsxs = originals.jsxs
 	clearRecorded()
 	views.clear()
+	textViews.clear()
 }
 
 /** Forgets recorded elements, so a press can only target elements rendered afterwards. */
@@ -132,6 +143,11 @@ export function propsOfType(type: unknown) {
 /** The mounted `View` with this testID. */
 export function viewOfTestID(testID: string) {
 	return views.get(testID)
+}
+
+/** The mounted `JText` showing this text. */
+export function viewOfText(text: string) {
+	return textViews.get(text)
 }
 
 /** Whether an element with this testID has rendered since the last reset. */

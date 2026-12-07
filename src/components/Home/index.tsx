@@ -11,6 +11,7 @@ import { usePerformanceMonitor } from '../../hooks/use-performance-monitor'
 import { useRecentlyPlayedTracks } from '../../api/queries/recents'
 import RecycledList from '../Global/components/Lists/recycled-list'
 import { useTheme } from '../../theme'
+import { getTokenValue } from '../../theme/helpers'
 import { spaceTokens } from '../../theme/tokens'
 
 const COMPONENT_NAME = 'Home'
@@ -39,7 +40,7 @@ export function Home(): React.JSX.Element {
 			data={CONTENT}
 			keyExtractor={(key) => key}
 			renderItem={() => <HomeContent />}
-			contentPadding={{ top: spaceTokens['2'], bottom: spaceTokens['2'] }}
+			contentPadding={{ top: getTokenValue('2'), bottom: getTokenValue('2') }}
 			showsVerticalScrollIndicator
 			refreshControl={{
 				refreshing: refreshing || loadingInitialData || isRestoring,

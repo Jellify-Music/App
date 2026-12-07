@@ -16,6 +16,7 @@ interface SettingsSectionProps {
 }
 
 const HIT_SLOP = 8
+const SEPARATOR_HEIGHT = 1
 
 export default function SettingsSection({
 	title,
@@ -77,8 +78,18 @@ export default function SettingsSection({
 			</View>
 			{showContent && (
 				<>
-					<View className='bg-borderColor' layout={{ height: 1 }} />
-					<View layout={{ padding: spaceTokens['3'], gap: spaceTokens['3'] }}>
+					<View
+						className='bg-borderColor'
+						layout={{ height: SEPARATOR_HEIGHT }}
+						style={{ translateY: -0.5 }}
+					/>
+					{/* Yoga sizes upstream's Card without the Separator (maxHeight 0), so the content overflows it */}
+					<View
+						layout={{
+							padding: spaceTokens['3'],
+							gap: spaceTokens['3'],
+							marginBottom: -SEPARATOR_HEIGHT,
+						}}>
 						{children}
 					</View>
 				</>
