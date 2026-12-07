@@ -6,10 +6,9 @@ import { useNavigation } from 'nitro-ui-navigation'
 import type { RecycledListRenderItemInfo } from '../../Global/components/Lists/recycled-list'
 import { View } from 'nitro-ui-renderer'
 import Track from '../../Global/components/Track'
-import { IconGlyph } from '../../Global/components/icon'
+import Icon, { ICON_HIT_SLOP, IconGlyph } from '../../Global/components/icon'
 import { ReorderHandle } from '../../Global/components/Lists/reorderable-list'
 import { openContextSheet } from '../../../stores/context'
-import { useTapGesture } from '../../../hooks/gestures'
 import { textColorClass } from '../../../theme/classes'
 import { getFontSize } from '../../../theme/helpers'
 import { spaceTokens } from '../../../theme/tokens'
@@ -41,11 +40,7 @@ export default function PlaylistTrack({
 			playlist,
 		})
 
-	const removePress = useTapGesture({
-		onFinalize: (event) => {
-			if (!event.canceled) onRemoveTrack(track)
-		},
-	})
+	const onRemove = () => onRemoveTrack(track)
 
 	return editing ? (
 		<View
@@ -78,15 +73,13 @@ export default function PlaylistTrack({
 				/>
 			</View>
 
-			<View
-				layout={{ marginLeft: spaceTokens['2'], flexShrink: 1 }}
-				gestureRecognizers={removePress.recognizers}>
-				<IconGlyph
-					name='minus-circle-outline'
-					size={getFontSize('7')}
-					className={textColorClass.warning}
-				/>
-			</View>
+			<Icon
+				size='7'
+				name='minus-circle-outline'
+				color='warning'
+				onPress={onRemove}
+				layout={{ marginLeft: spaceTokens['2'] - ICON_HIT_SLOP, flexShrink: 1 }}
+			/>
 		</View>
 	) : (
 		<Track

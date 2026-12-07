@@ -18,3 +18,8 @@ beforeEach(() => {
 export function textInputByTestID(testID: string): TextInputRef | undefined {
 	return created.findLast((input) => input.testID === testID)
 }
+
+/** The most recently created native TextInput in the current test. */
+export function lastTextInput(): TextInputRef | undefined {
+	return created.at(-1)
+}

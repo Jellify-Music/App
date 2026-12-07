@@ -15,6 +15,34 @@ describe('tap machine', () => {
 		expect(o.onFinalize.mock.calls[0]?.[0].canceled).toBe(false)
 	})
 
+	test('releases the scroll view after a tap activates', () => {
+		const order: string[] = []
+		const o = { onDeactivate: mock(() => order.push('deactivate')) }
+		const m = createTapMachine(
+			() => o,
+			1,
+			() => order.push('release'),
+		)
+		m.handle('began')
+		expect(order).toEqual([])
+		m.handle('ended')
+		expect(order).toEqual(['deactivate', 'release'])
+	})
+
+	test('keeps the scroll view when a tap is cancelled or loses to a long press', () => {
+		const release = mock()
+		const cancelled = createTapMachine(() => ({}), 1, release)
+		cancelled.handle('began')
+		cancelled.handle('cancelled')
+		const t = createTapMachine(() => ({}), 1, release)
+		const l = createLongPressMachine(() => ({}))
+		new GestureGroup('competing', [l.leaf, t.leaf])
+		t.handle('began')
+		l.handle('began')
+		t.handle('ended')
+		expect(release).not.toHaveBeenCalled()
+	})
+
 	test('cancel finalizes as canceled without activating', () => {
 		const o = { onActivate: mock(), onDeactivate: mock(), onFinalize: mock() }
 		const m = createTapMachine(() => o)

@@ -9,7 +9,10 @@ import {
 import jsxRuntime from 'react/jsx-runtime'
 import JText from '../../components/Global/components/text'
 
-type PressHandler = (event: { state: GestureRecognizerState }, view: unknown) => void
+type PressHandler = (
+	event: { state: GestureRecognizerState; numberOfTouches: number },
+	view: unknown,
+) => void
 type Recognizer = { onLongPress: PressHandler }
 type Runtime = Record<'jsx' | 'jsxs', (...args: unknown[]) => unknown>
 
@@ -170,8 +173,8 @@ export function press(text: string, occurrence = 0) {
 	const target = matches[occurrence]
 	if (!target) throw new Error(`No pressable ${occurrence} with text ${text}`)
 	const handler = target[0].onLongPress
-	handler({ state: GestureRecognizerState.Began }, pressView)
-	handler({ state: GestureRecognizerState.Ended }, pressView)
+	handler({ state: GestureRecognizerState.Began, numberOfTouches: 1 }, pressView)
+	handler({ state: GestureRecognizerState.Ended, numberOfTouches: 1 }, pressView)
 }
 
 export function pressTestID(testID: string) {
@@ -182,8 +185,8 @@ export function pressTestID(testID: string) {
 		tap.onTap(tap as TapGestureRecognizer, pressView as unknown as ViewRef)
 		return
 	}
-	recognizer.onLongPress({ state: GestureRecognizerState.Began }, pressView)
-	recognizer.onLongPress({ state: GestureRecognizerState.Ended }, pressView)
+	recognizer.onLongPress({ state: GestureRecognizerState.Began, numberOfTouches: 1 }, pressView)
+	recognizer.onLongPress({ state: GestureRecognizerState.Ended, numberOfTouches: 1 }, pressView)
 }
 
 /** The recognizer last recorded for an element with this testID. */
@@ -205,8 +208,10 @@ export function recognizerOfIcon(name: string) {
  * recognizer sees the touch, outermost first.
  */
 export function pressNested(...recognizers: Recognizer[]) {
-	for (const r of recognizers) r.onLongPress({ state: GestureRecognizerState.Began }, pressView)
-	for (const r of recognizers) r.onLongPress({ state: GestureRecognizerState.Ended }, pressView)
+	for (const r of recognizers)
+		r.onLongPress({ state: GestureRecognizerState.Began, numberOfTouches: 1 }, pressView)
+	for (const r of recognizers)
+		r.onLongPress({ state: GestureRecognizerState.Ended, numberOfTouches: 1 }, pressView)
 }
 
 /** A stand-in for a pressed view that keeps the opacity and scale a press animates it to. */
@@ -227,10 +232,14 @@ export function pressedView() {
  */
 export async function holdNested(holdMs: number, ...recognizers: Recognizer[]) {
 	const views = recognizers.map(pressedView)
-	recognizers.forEach((r, i) => r.onLongPress({ state: GestureRecognizerState.Began }, views[i]))
+	recognizers.forEach((r, i) =>
+		r.onLongPress({ state: GestureRecognizerState.Began, numberOfTouches: 1 }, views[i]),
+	)
 	await new Promise((resolve) => setTimeout(resolve, holdMs))
 	const held = views.map(({ opacity, scale }) => ({ opacity, scale }))
-	recognizers.forEach((r, i) => r.onLongPress({ state: GestureRecognizerState.Ended }, views[i]))
+	recognizers.forEach((r, i) =>
+		r.onLongPress({ state: GestureRecognizerState.Ended, numberOfTouches: 1 }, views[i]),
+	)
 	return held
 }
 
@@ -250,9 +259,9 @@ export function recognizerOf(text: string, occurrence = 0) {
 
 export async function longPress(text: string, occurrence = 0, holdMs = 700) {
 	const handler = recognizerOf(text, occurrence).onLongPress as unknown as PressHandler
-	handler({ state: GestureRecognizerState.Began }, pressView)
+	handler({ state: GestureRecognizerState.Began, numberOfTouches: 1 }, pressView)
 	await new Promise((resolve) => setTimeout(resolve, holdMs))
-	handler({ state: GestureRecognizerState.Ended }, pressView)
+	handler({ state: GestureRecognizerState.Ended, numberOfTouches: 1 }, pressView)
 }
 
 type Native = Partial<LongPressGestureRecognizer & TapGestureRecognizer>
@@ -273,7 +282,7 @@ export async function hold(view: ViewRef, holdMs: number) {
 		Object.defineProperty(r, 'location', { value: () => ({ x: 1, y: 1 }), configurable: true })
 	const begin = (r: Native) => {
 		if (r.gestureRecognizerShouldBegin?.(r as never, view) === false) return false
-		r.onLongPress?.({ state: GestureRecognizerState.Began } as never, view)
+		r.onLongPress?.({ state: GestureRecognizerState.Began, numberOfTouches: 1 } as never, view)
 		return true
 	}
 
@@ -292,7 +301,10 @@ export async function hold(view: ViewRef, holdMs: number) {
 
 	for (const r of group) {
 		if (began.includes(r))
-			r.onLongPress?.({ state: GestureRecognizerState.Ended } as never, view)
+			r.onLongPress?.(
+				{ state: GestureRecognizerState.Ended, numberOfTouches: 1 } as never,
+				view,
+			)
 		else if (r.onTap && (Platform.OS === 'android' || !longPressed)) r.onTap(r as never, view)
 	}
 }

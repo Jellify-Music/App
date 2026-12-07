@@ -7,6 +7,7 @@ import {
 	type Point,
 	type ViewSpec,
 } from 'nitro-ui-renderer'
+import { useScrollViewRelease } from '../../theme/keyboard-taps'
 import { GestureLeaf } from './arbiter'
 import {
 	EXCLUSIVE_TAP_DELAY_MS,
@@ -46,7 +47,12 @@ const ZERO = { translationX: 0, translationY: 0, velocityX: 0, velocityY: 0, x: 
 
 export const DEFAULT_LONG_PRESS_MIN_DURATION = 500
 
-export const createTapMachine = (getOptions: () => TapOptions, numberOfTaps = 1) => {
+/** `onRelease` runs after a tap activates, which a native tap does without taking the touch from the scroll view. */
+export const createTapMachine = (
+	getOptions: () => TapOptions,
+	numberOfTaps = 1,
+	onRelease?: () => void,
+) => {
 	let begun = false
 	let view: ViewSpec | undefined
 	let point: Point = { x: 0, y: 0 }
@@ -73,6 +79,7 @@ export const createTapMachine = (getOptions: () => TapOptions, numberOfTaps = 1)
 		options.onActivate?.(ev())
 		options.onDeactivate?.({ ...ev(), canceled: false })
 		finalize(false)
+		onRelease?.()
 	}
 
 	const leaf = new GestureLeaf(() => finalize(true), {
@@ -163,7 +170,8 @@ const phaseOf = (state: GestureRecognizerState): PressPhase | undefined => {
 }
 
 const useTapRecognizer = (getOptions: () => TapOptions, numberOfTaps: number): Gesture => {
-	const machine = createTapMachine(getOptions, numberOfTaps)
+	const releaseScrollView = useScrollViewRelease()
+	const machine = createTapMachine(getOptions, numberOfTaps, releaseScrollView)
 	const recognizer = new TapGestureRecognizer()
 	recognizer.numberOfTapsRequired = numberOfTaps
 	recognizer.gestureRecognizerShouldBegin = () => machine.shouldBegin()
@@ -223,7 +231,8 @@ export const useLongPressGesture = (options: LongPressOptions): Gesture => {
 }
 
 const useTouchDownPressRecognizer = (getOptions: () => PressOptions): Gesture => {
-	const machine = createTapMachine(getOptions)
+	const releaseScrollView = useScrollViewRelease()
+	const machine = createTapMachine(getOptions, 1, releaseScrollView)
 	const recognizer = new LongPressGestureRecognizer()
 	recognizer.minimumPressDuration = 0
 	recognizer.gestureRecognizerShouldBegin = () => machine.shouldBegin()

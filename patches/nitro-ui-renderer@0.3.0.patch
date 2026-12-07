@@ -1446,10 +1446,18 @@ index 808df1a..cdd08aa 100644
      val spread = shadowPixels(shadow.spreadDistance, density)
      val outset = if (shadow.inset) -spread else spread
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt b/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
-index b730f04..2057fcf 100644
+index b730f04..74ebfb8 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
-@@ -30,6 +30,14 @@ internal fun <G : HybridGestureRecognizerSpec> G.shouldBegin(
+@@ -2,6 +2,7 @@ package com.margelo.nitro.renderer
+ 
+ import android.view.MotionEvent
+ import android.view.View
++import android.widget.ScrollView
+ import com.margelo.nitro.core.Callback
+ import com.margelo.nitro.core.ErrorSource
+ import com.margelo.nitro.core.GlobalErrorHandler
+@@ -30,6 +31,14 @@ internal fun <G : HybridGestureRecognizerSpec> G.shouldBegin(
    return accepted && isEnabled && state == GestureRecognizerState.POSSIBLE
  }
  
@@ -1464,6 +1472,28 @@ index b730f04..2057fcf 100644
  class GestureDispatcher(private val host: ViewState, recognizers: Array<HybridGestureRecognizerSpec>) :
    View.OnTouchListener, View.OnAttachStateChangeListener {
    private val view = host.view
+@@ -42,13 +51,16 @@ class GestureDispatcher(private val host: ViewState, recognizers: Array<HybridGe
+   init {
+     if (view is GestureHost) view.observeTouch = { event -> onTouch(view, event) }
+     else view.setOnTouchListener(this)
++    // A scroll container stays non-clickable for accessibility services, as on iOS.
++    val scrollContainer = view is ScrollView || view is HybridListView.ListViewShell
+     val clickable =
+-      handlers.any {
+-        it is HybridTapGestureRecognizer ||
+-          it is HybridLongPressGestureRecognizer && it.minimumPressDuration == 0.0
+-      }
++      !scrollContainer &&
++        handlers.any {
++          it is HybridTapGestureRecognizer ||
++            it is HybridLongPressGestureRecognizer && it.minimumPressDuration == 0.0
++        }
+     if (clickable) view.setOnClickListener { for (handler in handlers) handler.onClick(host.owner) }
+-    val longClickable = handlers.any { it is HybridLongPressGestureRecognizer }
++    val longClickable = !scrollContainer && handlers.any { it is HybridLongPressGestureRecognizer }
+     if (longClickable)
+       view.setOnLongClickListener {
+         var handled = false
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt b/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt
 index 39956ae..57a1e24 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt
@@ -1643,7 +1673,7 @@ index 2181987..426dd40 100644
        label.ellipsize = TextUtils.TruncateAt.END
        val measure = textMeasure(label)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
-index e0e8bc3..ace3f09 100644
+index e0e8bc3..0a82822 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 @@ -6,6 +6,7 @@ import android.view.ViewGroup
@@ -2045,6 +2075,15 @@ index e0e8bc3..ace3f09 100644
 +      clipChildren = false
        addView(content.view)
      }
+ 
+@@ -432,7 +697,7 @@ class HybridListView private constructor(
+     }
+   }
+ 
+-  private class ListViewShell(context: Context) : NitroViewGroup(context) {
++  internal class ListViewShell(context: Context) : NitroViewGroup(context) {
+     override var hasPendingLayout = false
+     var onLayoutRequested: (() -> Unit)? = null
  
 @@ -449,6 +714,9 @@ class HybridListView private constructor(
    }

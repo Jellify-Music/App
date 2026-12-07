@@ -691,3 +691,17 @@ Fix (Android): `initCast` calls `CastContext.getSharedInstance(context, Dispatch
 Verified with perfetto cold-start traces (player `serviceCreate` on the main thread: median 876 ms on main, 321 ms with the fix; ExoPlayer and the MediaSession still take up to about 0.6 s as in upstream), by `cast.harness.ts`, and on an Android cloud emulator against upstream (Cast button state, route picker).
 
 Remove: once nitro-ui-player sets up Cast off the main thread.
+
+## nitro-ui-renderer@0.3.0 (Android scroll containers made clickable by a tap recognizer, #568)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: on Android, `GestureDispatcher` sets a click listener on any view with a `TapGestureRecognizer` (or a zero-duration `LongPressGestureRecognizer`) and a long-click listener for any long press, so accessibility services can activate it. The keyboard-taps recognizer every `RecycledList` and the Privacy & Developer `ScrollView` carry (React Native's `keyboardShouldPersistTaps`) made those containers report `clickable=true`: TalkBack gave each its own focus stop and read the plain text inside it as one item. Upstream's containers are not clickable; on iOS a recognizer adds no accessibility trait.
+
+Fix: `GestureDispatcher` installs no click or long-click listener when its view is a `ScrollView` or a list's `ListViewShell` (now `internal`). Touches still reach the recognizers through `GestureHost.observeTouch`.
+
+Verified with uiautomator on a cloud emulator (Home and Search lists, Privacy & Developer): `clickable=false`, as upstream.
+
+Remove: once NitroUI keeps scroll containers non-clickable or lets a recognizer opt out of accessibility activation.
+
+Tracking issue: #630 (`upstream:nitro-ui`).

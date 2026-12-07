@@ -7,7 +7,8 @@ import Button from '../../components/Global/utils/button'
 import Icon from '../../components/Global/components/icon'
 import JText from '../../components/Global/components/text'
 import Spinner from '../../components/Global/components/spinner'
-import { usePressable } from '../../theme/pressable'
+import { usePressable, useScrollViewKeyboardTaps } from '../../theme/pressable'
+import { KeyboardTapsContext } from '../../theme/keyboard-taps'
 import { bodyLineHeights, radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
 import useLibraryStore from '../../stores/library'
 import { useLibraryYears } from '../../api/queries/years'
@@ -94,6 +95,7 @@ function PickerSheet({
 	onClose,
 }: PickerSheetProps) {
 	const dismiss = usePressable({ onPress: onClose })
+	const keyboardTaps = useScrollViewKeyboardTaps('handled')
 
 	return (
 		<View layout={{ flex: 1, justifyContent: 'flex-end' }}>
@@ -115,22 +117,25 @@ function PickerSheet({
 					</JText>
 					<ScrollView
 						layout={{ flex: 0, maxHeight: PICKER_MAX_HEIGHT }}
-						showsVerticalScrollIndicator>
-						<ScrollViewContent>
-							<PickerRow
-								label={anyLabel}
-								selected={currentValue === ANY}
-								onPress={() => onSelect(ANY)}
-							/>
-							{options.map((y) => (
+						showsVerticalScrollIndicator
+						gestureRecognizers={keyboardTaps.gestureRecognizers}>
+						<KeyboardTapsContext value={keyboardTaps.keyboardShouldPersistTaps}>
+							<ScrollViewContent>
 								<PickerRow
-									key={y}
-									label={String(y)}
-									selected={currentValue === y}
-									onPress={() => onSelect(y)}
+									label={anyLabel}
+									selected={currentValue === ANY}
+									onPress={() => onSelect(ANY)}
 								/>
-							))}
-						</ScrollViewContent>
+								{options.map((y) => (
+									<PickerRow
+										key={y}
+										label={String(y)}
+										selected={currentValue === y}
+										onPress={() => onSelect(y)}
+									/>
+								))}
+							</ScrollViewContent>
+						</KeyboardTapsContext>
 					</ScrollView>
 				</View>
 			</View>

@@ -20,6 +20,11 @@ import {
 	type ListScrollEvent,
 } from 'nitro-ui-renderer'
 import { createEdgeReachedTracker } from './edge-reached'
+import {
+	KeyboardTapsContext,
+	type KeyboardShouldPersistTaps,
+} from '../../../../theme/keyboard-taps'
+import { useScrollViewKeyboardTaps } from '../../../../theme/pressable'
 
 export type RecycledListRenderItemInfo<T> = { item: T; index: number }
 
@@ -70,6 +75,8 @@ export type RecycledListProps<T> = Pick<
 	/** Row scrolled to when the list first shows data, offset by `initialScrollOffset` points. */
 	initialScrollIndex?: number
 	initialScrollOffset?: number
+	/** Which taps reach the rows while the keyboard is open, as on a React Native ScrollView. Defaults to `never`. */
+	keyboardShouldPersistTaps?: KeyboardShouldPersistTaps
 }
 
 type Row<T> = { item: T; index: number }
@@ -121,6 +128,7 @@ export default function RecycledList<T>({
 	animateChanges,
 	initialScrollIndex,
 	initialScrollOffset,
+	keyboardShouldPersistTaps,
 	drawDistance,
 	...props
 }: RecycledListProps<T>) {
@@ -233,6 +241,8 @@ export default function RecycledList<T>({
 
 	const listensToScroll = !!(onScroll || onStartReached || onEndReached)
 
+	const keyboardTaps = useScrollViewKeyboardTaps(keyboardShouldPersistTaps)
+
 	useImperativeHandle(
 		ref,
 		() => ({
@@ -255,15 +265,18 @@ export default function RecycledList<T>({
 	)
 
 	return (
-		<NativeList
-			{...props}
-			ref={native}
-			drawDistance={drawDistance ?? DEFAULT_DRAW_DISTANCE}
-			drawDistanceStartItem={drawDistanceStartItem}
-			dataSource={dataSource}
-			renderers={renderers}
-			stickyItems={stickyItems}
-			onScroll={listensToScroll ? handleScroll : undefined}
-		/>
+		<KeyboardTapsContext value={keyboardTaps.keyboardShouldPersistTaps}>
+			<NativeList
+				{...props}
+				ref={native}
+				drawDistance={drawDistance ?? DEFAULT_DRAW_DISTANCE}
+				drawDistanceStartItem={drawDistanceStartItem}
+				dataSource={dataSource}
+				renderers={renderers}
+				stickyItems={stickyItems}
+				onScroll={listensToScroll ? handleScroll : undefined}
+				gestureRecognizers={keyboardTaps.gestureRecognizers}
+			/>
+		</KeyboardTapsContext>
 	)
 }

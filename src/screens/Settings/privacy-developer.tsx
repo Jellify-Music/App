@@ -17,6 +17,8 @@ import { downloadPRUpdate } from '../../services/ota/pull-request'
 import { applyHapticFeedback } from '../../utils/haptics'
 import { IS_FOSS_BUILD } from '../../configs/config'
 import { sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { KeyboardTapsContext } from '../../theme/keyboard-taps'
+import { useScrollViewKeyboardTaps } from '../../theme/pressable'
 
 export default function PrivacyDeveloperScreen(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -28,6 +30,8 @@ export default function PrivacyDeveloperScreen(): React.JSX.Element {
 	const [developerOptionsEnabled, setDeveloperOptionsEnabled] = useDeveloperOptionsEnabled()
 	const [prId, setPrId] = usePrId()
 	const [localPrId, setLocalPrId] = useState(prId)
+
+	const keyboardTaps = useScrollViewKeyboardTaps()
 
 	const handleSubmitPr = () => {
 		applyHapticFeedback('info')
@@ -43,52 +47,24 @@ export default function PrivacyDeveloperScreen(): React.JSX.Element {
 
 	return (
 		<View className='bg-background' layout={{ flex: 1 }}>
-			<ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
-				<ScrollViewContent layout={{ paddingBottom: Math.max(bottom, 16) + 16 }}>
-					<View
-						className='bg-background'
-						layout={{ margin: spaceTokens['2'] }}
-						testID='settings-screen-privacy-developer'>
-						<SettingsSection
-							title={t('settings.privacy.title')}
-							icon='shield-account'
-							iconColor='success'
-							defaultExpanded
-							collapsible={false}>
-							<SendMetricsAndCrashDataSetting />
-
-							<View
-								layout={{
-									flexDirection: 'row',
-									alignItems: 'center',
-									justifyContent: 'space-between',
-								}}>
-								<View layout={{ flex: 1 }}>
-									<JText fontSize='3' {...sizableTextMetrics('3')} fontWeight='6'>
-										{t('settings.privacy.reduceHaptics')}
-									</JText>
-									<JText
-										fontSize='2'
-										{...sizableTextMetrics('2')}
-										color='borderColor'>
-										{t('settings.privacy.reduceHapticsDescription')}
-									</JText>
-								</View>
-								<SwitchWithLabel
-									checked={reducedHaptics}
-									onCheckedChange={setReducedHaptics}
-									size='2'
-								/>
-							</View>
-						</SettingsSection>
-
-						{!IS_FOSS_BUILD && (
+			<ScrollView
+				layout={{ flex: 1 }}
+				showsVerticalScrollIndicator={false}
+				gestureRecognizers={keyboardTaps.gestureRecognizers}>
+				<KeyboardTapsContext value={keyboardTaps.keyboardShouldPersistTaps}>
+					<ScrollViewContent layout={{ paddingBottom: Math.max(bottom, 16) + 16 }}>
+						<View
+							className='bg-background'
+							layout={{ margin: spaceTokens['2'] }}
+							testID='settings-screen-privacy-developer'>
 							<SettingsSection
-								title={t('settings.developer.title')}
-								icon='code-braces'
-								iconColor='borderColor'
+								title={t('settings.privacy.title')}
+								icon='shield-account'
+								iconColor='success'
 								defaultExpanded
 								collapsible={false}>
+								<SendMetricsAndCrashDataSetting />
+
 								<View
 									layout={{
 										flexDirection: 'row',
@@ -100,76 +76,112 @@ export default function PrivacyDeveloperScreen(): React.JSX.Element {
 											fontSize='3'
 											{...sizableTextMetrics('3')}
 											fontWeight='6'>
-											{t('settings.developer.options')}
+											{t('settings.privacy.reduceHaptics')}
 										</JText>
 										<JText
 											fontSize='2'
 											{...sizableTextMetrics('2')}
 											color='borderColor'>
-											{t('settings.developer.optionsDescription')}
+											{t('settings.privacy.reduceHapticsDescription')}
 										</JText>
 									</View>
 									<SwitchWithLabel
-										testID='developer-options-switch'
-										checked={developerOptionsEnabled}
-										onCheckedChange={setDeveloperOptionsEnabled}
+										checked={reducedHaptics}
+										onCheckedChange={setReducedHaptics}
 										size='2'
 									/>
 								</View>
+							</SettingsSection>
 
-								{developerOptionsEnabled && (
+							{!IS_FOSS_BUILD && (
+								<SettingsSection
+									title={t('settings.developer.title')}
+									icon='code-braces'
+									iconColor='borderColor'
+									defaultExpanded
+									collapsible={false}>
 									<View
 										layout={{
-											gap: spaceTokens['2'],
-											paddingTop: spaceTokens['1'],
+											flexDirection: 'row',
+											alignItems: 'center',
+											justifyContent: 'space-between',
 										}}>
-										<JText
-											fontSize='2'
-											{...sizableTextMetrics('2')}
-											color='borderColor'>
-											{t('settings.developer.prIdDescription')}
-										</JText>
+										<View layout={{ flex: 1 }}>
+											<JText
+												fontSize='3'
+												{...sizableTextMetrics('3')}
+												fontWeight='6'>
+												{t('settings.developer.options')}
+											</JText>
+											<JText
+												fontSize='2'
+												{...sizableTextMetrics('2')}
+												color='borderColor'>
+												{t('settings.developer.optionsDescription')}
+											</JText>
+										</View>
+										<SwitchWithLabel
+											testID='developer-options-switch'
+											checked={developerOptionsEnabled}
+											onCheckedChange={setDeveloperOptionsEnabled}
+											size='2'
+										/>
+									</View>
+
+									{developerOptionsEnabled && (
 										<View
 											layout={{
-												flexDirection: 'row',
 												gap: spaceTokens['2'],
-												alignItems: 'center',
+												paddingTop: spaceTokens['1'],
 											}}>
-											<Input
-												placeholder={t(
-													'settings.developer.prIdPlaceholder',
-												)}
-												value={localPrId}
-												onChangeText={setLocalPrId}
-												flex={1}
-											/>
-											<Button
-												circular
-												backgroundColor='primary'
-												onPress={handleSubmitPr}
-												icon={
-													<Icon
-														name='check'
-														color='background'
-														size='7'
-													/>
-												}
-											/>
-										</View>
-										{prId !== '' && (
 											<JText
-												color='success'
 												fontSize='2'
-												{...sizableTextMetrics('2')}>
-												{`${t('settings.developer.currentPrId')} ${prId}`}
+												{...sizableTextMetrics('2')}
+												color='borderColor'>
+												{t('settings.developer.prIdDescription')}
 											</JText>
-										)}
-									</View>
-								)}
-							</SettingsSection>
-						)}
-					</View>
-				</ScrollViewContent>
+											<View
+												layout={{
+													flexDirection: 'row',
+													gap: spaceTokens['2'],
+													alignItems: 'center',
+												}}>
+												<Input
+													placeholder={t(
+														'settings.developer.prIdPlaceholder',
+													)}
+													value={localPrId}
+													onChangeText={setLocalPrId}
+													flex={1}
+												/>
+												<Button
+													circular
+													backgroundColor='primary'
+													onPress={handleSubmitPr}
+													icon={
+														<Icon
+															name='check'
+															color='background'
+															size='7'
+														/>
+													}
+												/>
+											</View>
+											{prId !== '' && (
+												<JText
+													color='success'
+													fontSize='2'
+													{...sizableTextMetrics('2')}>
+													{`${t('settings.developer.currentPrId')} ${prId}`}
+												</JText>
+											)}
+										</View>
+									)}
+								</SettingsSection>
+							)}
+						</View>
+					</ScrollViewContent>
+				</KeyboardTapsContext>
 			</ScrollView>
 		</View>
 	)

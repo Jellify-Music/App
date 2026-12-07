@@ -1,12 +1,22 @@
-import { useInsertionEffect, useRef } from 'react'
+import { useContext, useEffect, useInsertionEffect, useRef } from 'react'
 import {
 	GestureRecognizerState,
 	LongPressGestureRecognizer,
+	TapGestureRecognizer,
 	type Animator,
 	type ViewProps,
 	type ViewSpec,
 } from 'nitro-ui-renderer'
 import type { SpringPreset } from '../components/Global/utils/sheet'
+import {
+	KeyboardTapsContext,
+	dismissKeyboard,
+	isOnTextInput,
+	useDismissibleTextInput,
+	useKeyboardShouldPersistTaps,
+	useScrollViewRelease,
+	type KeyboardShouldPersistTaps,
+} from './keyboard-taps'
 
 export interface PressableOptions {
 	onPress?: (() => void) | undefined
@@ -62,6 +72,9 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 	useInsertionEffect(() => {
 		latest.current = options
 	})
+	const keyboardTaps = useContext(KeyboardTapsContext)
+	const dismissibleTextInput = useDismissibleTextInput()
+	const releaseScrollView = useScrollViewRelease()
 	const interactive =
 		options.onPress != null ||
 		options.onPressIn != null ||
@@ -75,6 +88,7 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 	let longPressTimer: ReturnType<typeof setTimeout> | undefined
 	let longPressed = false
 	let pressed = false
+	let capturedByScrollView = false
 	let animator: Animator | undefined
 	press.minimumPressDuration = 0
 
@@ -94,7 +108,21 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 		animator.startAnimation()
 	}
 
-	press.onLongPress = ({ state }, view) => {
+	press.onLongPress = ({ state, numberOfTouches }, view) => {
+		if (state === GestureRecognizerState.Began)
+			capturedByScrollView =
+				keyboardTaps === 'never' &&
+				numberOfTouches > 0 &&
+				dismissibleTextInput() !== undefined
+		if (capturedByScrollView) {
+			if (state === GestureRecognizerState.Ended) releaseScrollView()
+			if (
+				state === GestureRecognizerState.Ended ||
+				state === GestureRecognizerState.Cancelled
+			)
+				capturedByScrollView = false
+			return
+		}
 		const { disabled, onPress, onLongPress } = latest.current
 		if (disabled) return
 		if (state === GestureRecognizerState.Began) {
@@ -131,4 +159,25 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 	}
 
 	return [press]
+}
+
+/** A scroll view's share of the responder: with the keyboard up, a tap no pressable handles and that misses every input blurs it. */
+export function useScrollViewKeyboardTaps(own?: KeyboardShouldPersistTaps) {
+	const keyboardShouldPersistTaps = useKeyboardShouldPersistTaps(own)
+	const dismissibleTextInput = useDismissibleTextInput()
+
+	const tap = new TapGestureRecognizer()
+	tap.gestureRecognizerShouldBegin = (recognizer) => {
+		if (keyboardShouldPersistTaps === 'always' || responder !== undefined) return false
+		const input = dismissibleTextInput()
+		return input !== undefined && !isOnTextInput(input, recognizer.location(input))
+	}
+	tap.onTap = () => {
+		const input = dismissibleTextInput()
+		if (input) dismissKeyboard(input)
+	}
+
+	useEffect(() => () => tap.dispose(), [tap])
+
+	return { keyboardShouldPersistTaps, gestureRecognizers: [tap] }
 }

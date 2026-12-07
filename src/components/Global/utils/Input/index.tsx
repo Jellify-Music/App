@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef } from 'react'
-import { TextInput, View, type TextInputRef } from 'nitro-ui-renderer'
+import { TextInput, View, useRootContext, type TextInputRef } from 'nitro-ui-renderer'
 import { Platform } from 'nitro-ui-core'
 import { useTranslation } from 'react-i18next'
 import { getFigtreeFont } from '../../../../configs/styling/fonts'
 import { usePressable } from '../../../../theme/pressable'
+import { registerTextInput } from '../../../../theme/keyboard-taps'
 import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../../../theme/tokens'
 import { getFontSize } from '../../../../theme/helpers'
 import { useTheme } from '../../../../theme/ThemeProvider'
@@ -51,12 +52,16 @@ export default function Input(props: InputProps): React.JSX.Element {
 
 	const handleTextChanged = useControlledText(value, input, onChangeText)
 
+	const controller = useRootContext()
+
 	useLayoutEffect(() => {
 		const node = input.current
+		const unregister = node ? registerTextInput(node, controller) : undefined
 		return () => {
+			unregister?.()
 			if (node?.isFocused) node.blur()
 		}
-	}, [])
+	}, [controller])
 
 	const showAndroidClearButton =
 		Platform.OS === 'android' &&
