@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'nitro-ui-harness'
+import { Platform } from 'nitro-ui-core'
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models'
 import { JellyfinInfo } from '../../../api/info'
@@ -8,15 +9,16 @@ import useJellifyStore from '../../../stores/auth'
 import { mapDtosToTracks } from '../../mapping/item-to-track'
 import resolveTrackUrls from '../../fetching/track-media-info'
 
-const SERVER = 'https://jellyfin.jellify.app'
+const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
+const SERVER = `http://${ADDRESS}`
 
-describe('resolveTrackUrls against the hosted server', () => {
+describe('resolveTrackUrls against the local fixture server', () => {
 	it('resolves a stream URL the server accepts', async () => {
 		const api = JellyfinInfo.createApi(SERVER, undefined, AXIOS_INSTANCE)
-		const auth = await authenticateUserByName(api, 'jerry', '')
+		const auth = await authenticateUserByName(api, 'demo', '')
 		useJellifyStore.setState({
-			server: { url: SERVER, address: SERVER },
-			user: { id: auth.User!.Id!, name: 'jerry', accessToken: auth.AccessToken! },
+			server: { url: SERVER, address: ADDRESS },
+			user: { id: auth.User!.Id!, name: 'demo', accessToken: auth.AccessToken! },
 		})
 		const authed = JellyfinInfo.createApi(SERVER, auth.AccessToken!, AXIOS_INSTANCE)
 		const { data } = await getLibraryApi(authed).getItems({

@@ -5,10 +5,11 @@ import { configureNitroPlayer } from '../../player'
 import { DEFAULT_PLAYER_LOOKAHEAD } from '../../../configs/player/index.config'
 import { notificationButtons } from '../../player/utils/favorite-button'
 
-const server = 'https://jellyfin.jellify.app'
+const server = `http://${Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'}`
 const authorization =
 	'MediaBrowser Client="Jellify", Device="Harness", DeviceId="harness-76", Version="0"'
 const CANDIDATES = 5
+const MIN_TRACK_TICKS = 400_000_000
 
 interface Auth {
 	AccessToken: string
@@ -22,6 +23,7 @@ interface Items {
 		Artists?: string[]
 		Album?: string
 		RunTimeTicks?: number
+		Container?: string
 	}>
 }
 
@@ -29,22 +31,26 @@ async function loadTracks(): Promise<TrackItem[]> {
 	const auth = (await fetch(`${server}/Users/AuthenticateByName`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json', Authorization: authorization },
-		body: JSON.stringify({ Username: 'jerry', Pw: '' }),
+		body: JSON.stringify({ Username: 'demo', Pw: '' }),
 	}).then((response) => response.json())) as unknown as Auth
 	const items = (await fetch(
-		`${server}/Items?userId=${auth.User.Id}&IncludeItemTypes=Audio&Recursive=true&Limit=${CANDIDATES}`,
+		`${server}/Items?userId=${auth.User.Id}&IncludeItemTypes=Audio&Recursive=true&Limit=60`,
 		{ headers: { Authorization: `${authorization}, Token="${auth.AccessToken}"` } },
 	).then((response) => response.json())) as unknown as Items
-	return items.Items.map((item) => ({
-		id: item.Id,
-		url: `${server}/Audio/${item.Id}/stream?static=true`,
-		extraPayload: { headers: { AUTHORIZATION: auth.AccessToken } },
-		title: item.Name,
-		artist: item.Artists?.[0] ?? 'Unknown',
-		album: item.Album ?? 'Unknown',
-		duration: (item.RunTimeTicks ?? 0) / 10_000_000,
-		artwork: '',
-	}))
+	return items.Items.filter(
+		(item) => item.Container === 'mp3' && (item.RunTimeTicks ?? 0) >= MIN_TRACK_TICKS,
+	)
+		.slice(0, CANDIDATES)
+		.map((item) => ({
+			id: item.Id,
+			url: `${server}/Audio/${item.Id}/stream?static=true`,
+			extraPayload: { headers: { AUTHORIZATION: auth.AccessToken } },
+			title: item.Name,
+			artist: item.Artists?.[0] ?? 'Unknown',
+			album: item.Album ?? 'Unknown',
+			duration: (item.RunTimeTicks ?? 0) / 10_000_000,
+			artwork: '',
+		}))
 }
 
 async function reachesPlaying(playlistId: string, track: TrackItem) {

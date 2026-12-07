@@ -8,6 +8,7 @@ import {
 	render,
 	waitFor,
 } from 'nitro-ui-harness'
+import { Platform } from 'nitro-ui-core'
 import { CommonActions } from '@react-navigation/core'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { View, type ViewRef } from 'nitro-ui-renderer'
@@ -29,8 +30,8 @@ import { PlaylistProvider } from '../../../providers/Playlist'
 import { PlaylistHeaderRight } from '../../Playlist'
 import { press, recordPresses, stopRecordingPresses } from '../../../__tests__/support/press'
 
-const ADDRESS = 'jellyfin.jellify.app'
-const SERVER = `https://${ADDRESS}`
+const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
+const SERVER = `http://${ADDRESS}`
 
 type Runtime = Record<'jsx' | 'jsxs', (...args: unknown[]) => unknown>
 type RowProps = { testID?: string; onPress?: () => Promise<void> }
@@ -58,7 +59,7 @@ function stopRecordingRows() {
 	rows.clear()
 }
 
-describe('Playlist screen against jellyfin.jellify.app', () => {
+describe('Playlist screen against the local fixture server', () => {
 	const previous = storage.getString('jellify-context-storage')
 	const initialQueue = usePlayerQueueStore.getState()
 	let interceptor = -1
@@ -94,13 +95,13 @@ describe('Playlist screen against jellyfin.jellify.app', () => {
 	beforeAll(async () => {
 		const api = JellyfinInfo.createApi(SERVER, undefined, AXIOS_INSTANCE)
 		const { data } = await getAuthenticationApi(api).authenticateUserByName({
-			authenticateUserByName: { Username: 'jerry', Pw: '' },
+			authenticateUserByName: { Username: 'demo', Pw: '' },
 		})
 		accessToken = data.AccessToken!
 		const userId = data.User!.Id!
 		useJellifyStore.setState({
 			server: { url: SERVER, address: ADDRESS },
-			user: { id: userId, name: 'jerry', accessToken },
+			user: { id: userId, name: 'demo', accessToken },
 			library: undefined,
 		})
 		const playlists = await getJson<{ Items: BaseItemDto[] }>(
@@ -198,14 +199,18 @@ describe('Playlist screen against jellyfin.jellify.app', () => {
 			timeout: 15000,
 		})
 		press('Play')
-		await waitFor(() => expect(usePlayerQueueStore.getState().currentIndex).toBe(0))
+		await waitFor(() => expect(usePlayerQueueStore.getState().currentIndex).toBe(0), {
+			timeout: 15000,
+		})
 		await TrackPlayer.pause()
 
 		expect(queuedIds()).toEqual(playlistTracks.map(({ Id }) => Id))
 		expect(usePlayerQueueStore.getState().shuffled).toBe(false)
 
 		press('Shuffle')
-		await waitFor(() => expect(usePlayerQueueStore.getState().shuffled).toBe(true))
+		await waitFor(() => expect(usePlayerQueueStore.getState().shuffled).toBe(true), {
+			timeout: 15000,
+		})
 		await TrackPlayer.pause()
 
 		const shuffled = usePlayerQueueStore.getState()

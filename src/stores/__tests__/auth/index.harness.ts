@@ -2,8 +2,8 @@ import { afterAll, describe, expect, it } from 'nitro-ui-harness'
 import { storage } from '../../../constants/storage'
 import useJellifyStore from '../../auth'
 
-const server = { url: 'https://jellyfin.jellify.app', address: 'jellyfin.jellify.app' }
-const user = { id: 'u1', name: 'jerry', accessToken: 'tok' }
+const server = { url: 'http://127.0.0.1:8096', address: '127.0.0.1:8096' }
+const user = { id: 'u1', name: 'demo', accessToken: 'tok' }
 
 describe('auth store persistence on native MMKV', () => {
 	const previous = storage.getString('jellify-context-storage')

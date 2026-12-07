@@ -41,7 +41,7 @@ function trackWith(item: object, fields: Partial<TrackItem> = {}) {
 		artist: 'Artist',
 		album: 'Album',
 		duration: 200,
-		url: 'https://jellyfin.jellify.app/Audio/t1/stream',
+		url: 'http://127.0.0.1:8096/Audio/t1/stream',
 		artwork: '',
 		extraPayload: {
 			item: JSON.stringify({ Id: 't1', Name: 'Title', ...item }),
@@ -74,8 +74,8 @@ beforeEach(() => {
 		dispatched.push(action)
 	}) as typeof navigationRef.dispatch
 	useJellifyStore.getState().setServer({
-		url: 'https://jellyfin.jellify.app',
-		address: 'jellyfin.jellify.app',
+		url: 'http://127.0.0.1:8096',
+		address: '127.0.0.1:8096',
 		publicSystemInfo: {},
 	})
 	useJellifyStore.getState().setUser({ id: 'user', name: 'demo', accessToken: 'token' })

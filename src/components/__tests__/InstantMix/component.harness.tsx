@@ -8,6 +8,7 @@ import {
 	render,
 	waitFor,
 } from 'nitro-ui-harness'
+import { Platform } from 'nitro-ui-core'
 import { CommonActions } from '@react-navigation/core'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { PlayerQueue, TrackPlayer } from 'nitro-ui-player'
@@ -25,15 +26,17 @@ import { storage } from '../../../constants/storage'
 import useJellifyStore from '../../../stores/auth'
 import { usePlayerQueueStore } from '../../../stores/player/queue'
 import { themes } from '../../../theme'
+import MixTrackListHeader from '../../InstantMix/header'
 
-const ADDRESS = 'jellyfin.jellify.app'
-const SERVER = `https://${ADDRESS}`
+const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
+const SERVER = `http://${ADDRESS}`
 
 type Runtime = Record<'jsx' | 'jsxs', (...args: unknown[]) => unknown>
 type RecordedProps = {
 	id?: string
 	onPress?: () => Promise<void>
 	refreshControl?: { refreshing: boolean; onRefresh: () => void; tintColor: string }
+	ListHeaderComponent?: { type?: unknown }
 }
 
 const runtime = jsxRuntime as unknown as Runtime
@@ -49,7 +52,8 @@ function recordList() {
 		runtime[name] = (...args: unknown[]) => {
 			const props = args[1] as RecordedProps | undefined
 			if (props?.id && props.onPress) rows.set(props.id, props)
-			if (props?.refreshControl) refreshControl = props.refreshControl
+			if (props?.ListHeaderComponent?.type === MixTrackListHeader)
+				refreshControl = props.refreshControl
 			return next(...args)
 		}
 	}
@@ -62,7 +66,7 @@ function stopRecordingList() {
 	refreshControl = undefined
 }
 
-describe('Instant Mix screen against jellyfin.jellify.app', () => {
+describe('Instant Mix screen against the local fixture server', () => {
 	const previous = storage.getString('jellify-context-storage')
 	const initialQueue = usePlayerQueueStore.getState()
 	let interceptor = -1
@@ -92,13 +96,13 @@ describe('Instant Mix screen against jellyfin.jellify.app', () => {
 	beforeAll(async () => {
 		const api = JellyfinInfo.createApi(SERVER, undefined, AXIOS_INSTANCE)
 		const { data } = await getAuthenticationApi(api).authenticateUserByName({
-			authenticateUserByName: { Username: 'jerry', Pw: '' },
+			authenticateUserByName: { Username: 'demo', Pw: '' },
 		})
 		const accessToken = data.AccessToken!
 		userId = data.User!.Id!
 		useJellifyStore.setState({
 			server: { url: SERVER, address: ADDRESS },
-			user: { id: userId, name: 'jerry', accessToken },
+			user: { id: userId, name: 'demo', accessToken },
 			library: undefined,
 		})
 		const albums = (await fetch(

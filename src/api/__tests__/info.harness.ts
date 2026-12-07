@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'nitro-ui-harness'
+import { Platform } from 'nitro-ui-core'
 import { getSystemApi } from '@jellyfin/sdk/lib/utils/api/system-api'
 import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication-api'
 import { AxiosError } from 'axios'
 import AXIOS_INSTANCE from '../../configs/networking/axios.config'
 import { JellyfinInfo } from '../info'
 
-const SERVER = 'https://jellyfin.jellify.app'
+const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
+const SERVER = `http://${ADDRESS}`
 
 describe('Jellyfin client over native fetch', () => {
 	it('reads public system info', async () => {
@@ -18,9 +20,9 @@ describe('Jellyfin client over native fetch', () => {
 	it('authenticates by name with an empty password', async () => {
 		const api = JellyfinInfo.createApi(SERVER, undefined, AXIOS_INSTANCE)
 		const { data } = await getAuthenticationApi(api).authenticateUserByName({
-			authenticateUserByName: { Username: 'jerry', Pw: '' },
+			authenticateUserByName: { Username: 'demo', Pw: '' },
 		})
-		expect(data.User?.Name).toBe('jerry')
+		expect(data.User?.Name).toBe('demo')
 		expect(typeof data.AccessToken).toBe('string')
 	})
 

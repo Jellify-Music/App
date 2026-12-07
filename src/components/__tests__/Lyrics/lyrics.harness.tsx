@@ -13,6 +13,7 @@ import {
 	render,
 	waitFor,
 } from 'nitro-ui-harness'
+import { Platform } from 'nitro-ui-core'
 import { View } from 'nitro-ui-renderer'
 import AXIOS_INSTANCE from '../../../configs/networking/axios.config'
 import { JellyfinInfo } from '../../../api/info'
@@ -33,9 +34,9 @@ import {
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
 
-const ADDRESS = 'jellyfin.jellify.app'
-const SERVER = `https://${ADDRESS}`
-const MIN_TRACK_TICKS = 3_000_000_000
+const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
+const SERVER = `http://${ADDRESS}`
+const MIN_TRACK_TICKS = 200_000_000
 
 const track = {
 	id: 't1',
@@ -43,7 +44,7 @@ const track = {
 	artist: 'Artist',
 	album: 'Album',
 	duration: 200,
-	url: 'https://jellyfin.jellify.app/Audio/t1/stream',
+	url: 'http://127.0.0.1:8096/Audio/t1/stream',
 	artwork: '',
 	extraPayload: { item: JSON.stringify({ Id: 't1' }), sessionId: 's', mediaSourceInfo: '{}' },
 } as unknown as TrackItem
@@ -77,12 +78,12 @@ async function renderLyrics() {
 beforeAll(async () => {
 	const api = JellyfinInfo.createApi(SERVER, undefined, AXIOS_INSTANCE)
 	const { data } = await getAuthenticationApi(api).authenticateUserByName({
-		authenticateUserByName: { Username: 'jerry', Pw: '' },
+		authenticateUserByName: { Username: 'demo', Pw: '' },
 	})
 	const accessToken = data.AccessToken!
 	useJellifyStore.setState({
 		server: { url: SERVER, address: ADDRESS },
-		user: { id: data.User!.Id!, name: 'jerry', accessToken },
+		user: { id: data.User!.Id!, name: 'demo', accessToken },
 		library: undefined,
 	})
 	const response = await fetch(
@@ -90,7 +91,9 @@ beforeAll(async () => {
 		{ headers: { Authorization: `MediaBrowser Token="${accessToken}"` } },
 	)
 	const { Items } = (await response.json()) as { Items: BaseItemDto[] }
-	const engineTrack = Items.find((item) => (item.RunTimeTicks ?? 0) >= MIN_TRACK_TICKS)!
+	const engineTrack = Items.find(
+		(item) => item.Container === 'mp3' && (item.RunTimeTicks ?? 0) >= MIN_TRACK_TICKS,
+	)!
 	await loadNewQueue({
 		track: engineTrack,
 		index: 0,

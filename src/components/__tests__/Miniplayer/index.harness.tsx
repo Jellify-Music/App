@@ -26,7 +26,7 @@ const track = (id: string, title: string | undefined, artist: string | undefined
 		artist,
 		album: 'Album',
 		duration: 200,
-		url: `https://jellyfin.jellify.app/Audio/${id}/stream`,
+		url: `http://127.0.0.1:8096/Audio/${id}/stream`,
 		artwork: '',
 		extraPayload: {
 			item: JSON.stringify({ Id: id, AlbumId: 'album', Name: title }),
@@ -75,11 +75,11 @@ function pressBar(view: ViewRef) {
 
 beforeEach(() => {
 	useJellifyStore.getState().setServer({
-		url: 'https://jellyfin.jellify.app',
-		address: 'jellyfin.jellify.app',
+		url: 'http://127.0.0.1:8096',
+		address: '127.0.0.1:8096',
 		publicSystemInfo: {},
 	})
-	useJellifyStore.getState().setUser({ id: 'u1', name: 'jerry', accessToken: 'tok' })
+	useJellifyStore.getState().setUser({ id: 'u1', name: 'demo', accessToken: 'tok' })
 	usePlayerQueueStore.setState({ queue: [], currentIndex: undefined })
 	usePlayerStore.getState().setPlayerOpen(false)
 	recordPresses()

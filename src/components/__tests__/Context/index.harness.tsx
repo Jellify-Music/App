@@ -26,11 +26,11 @@ async function renderSheet() {
 beforeEach(() => {
 	const { setServer, setUser } = useJellifyStore.getState()
 	setServer({
-		url: 'https://jellyfin.jellify.app',
-		address: 'jellyfin.jellify.app',
+		url: 'http://127.0.0.1:8096',
+		address: '127.0.0.1:8096',
 		publicSystemInfo: {},
 	})
-	setUser({ id: 'u1', name: 'jerry', accessToken: 'tok' })
+	setUser({ id: 'u1', name: 'demo', accessToken: 'tok' })
 	recordPresses()
 })
 

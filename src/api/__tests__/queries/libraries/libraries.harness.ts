@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'nitro-ui-harness'
+import { Platform } from 'nitro-ui-core'
 import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication-api'
 import AXIOS_INSTANCE from '../../../../configs/networking/axios.config'
 import { JellyfinInfo } from '../../../info'
@@ -8,20 +9,20 @@ import { storage } from '../../../../constants/storage'
 import { LibrariesQuery, PlaylistLibraryQuery } from '../../../queries/libraries/queries'
 import { fetchMusicLibraryIds } from '../../../queries/libraries/utils/music-libraries'
 
-const ADDRESS = 'jellyfin.jellify.app'
-const SERVER = `https://${ADDRESS}`
+const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
+const SERVER = `http://${ADDRESS}`
 
-describe('Library queries against jellyfin.jellify.app', () => {
+describe('Library queries against the local fixture server', () => {
 	const previous = storage.getString('jellify-context-storage')
 
 	beforeAll(async () => {
 		const api = JellyfinInfo.createApi(SERVER, undefined, AXIOS_INSTANCE)
 		const { data } = await getAuthenticationApi(api).authenticateUserByName({
-			authenticateUserByName: { Username: 'jerry', Pw: '' },
+			authenticateUserByName: { Username: 'demo', Pw: '' },
 		})
 		useJellifyStore.setState({
 			server: { url: SERVER, address: ADDRESS },
-			user: { id: data.User!.Id!, name: 'jerry', accessToken: data.AccessToken! },
+			user: { id: data.User!.Id!, name: 'demo', accessToken: data.AccessToken! },
 			library: undefined,
 		})
 		queryClient.clear()

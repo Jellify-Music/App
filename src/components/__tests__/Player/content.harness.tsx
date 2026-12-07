@@ -25,7 +25,7 @@ const track = {
 	artist: 'Artist',
 	album: 'Album',
 	duration: 200,
-	url: 'https://jellyfin.jellify.app/Audio/t1/stream',
+	url: 'http://127.0.0.1:8096/Audio/t1/stream',
 	artwork: '',
 	extraPayload: {
 		item: JSON.stringify({
@@ -53,11 +53,11 @@ async function renderContent() {
 
 beforeEach(() => {
 	useJellifyStore.getState().setServer({
-		url: 'https://jellyfin.jellify.app',
-		address: 'jellyfin.jellify.app',
+		url: 'http://127.0.0.1:8096',
+		address: '127.0.0.1:8096',
 		publicSystemInfo: {},
 	})
-	useJellifyStore.getState().setUser({ id: 'u1', name: 'jerry', accessToken: 'tok' })
+	useJellifyStore.getState().setUser({ id: 'u1', name: 'demo', accessToken: 'tok' })
 	usePlayerQueueStore.setState({ queue: [track], currentIndex: 0, queueRef: undefined })
 	usePlayerStore.getState().setDisplayLyrics(false)
 	recordPresses()

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'nitro-ui-harness'
+import { Platform } from 'nitro-ui-core'
 import { PlayerQueue, TrackPlayer, type TrackItem } from 'nitro-ui-player'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication-api'
@@ -13,10 +14,11 @@ import { togglePlayback } from '../../controls/playback'
 import seekTo from '../../controls/seek'
 import { toggleRepeatMode } from '../../controls/repeat-mode'
 
-const ADDRESS = 'jellyfin.jellify.app'
-const SERVER = `https://${ADDRESS}`
+const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
+const SERVER = `http://${ADDRESS}`
 
-const MIN_TRACK_TICKS = 1_800_000_000
+const MIN_TRACK_TICKS = 400_000_000
+const SEEK_SECONDS = 25
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -30,7 +32,7 @@ async function until<T>(read: () => Promise<T>, done: (value: T) => boolean, tim
 	return value
 }
 
-describe('player controls against jellyfin.jellify.app', () => {
+describe('player controls against the local fixture server', () => {
 	const previousContext = storage.getString('jellify-context-storage')
 	const initialQueue = usePlayerQueueStore.getState()
 	let tracks: BaseItemDto[] = []
@@ -57,12 +59,12 @@ describe('player controls against jellyfin.jellify.app', () => {
 	beforeAll(async () => {
 		const api = JellyfinInfo.createApi(SERVER, undefined, AXIOS_INSTANCE)
 		const { data } = await getAuthenticationApi(api).authenticateUserByName({
-			authenticateUserByName: { Username: 'jerry', Pw: '' },
+			authenticateUserByName: { Username: 'demo', Pw: '' },
 		})
 		accessToken = data.AccessToken!
 		useJellifyStore.setState({
 			server: { url: SERVER, address: ADDRESS },
-			user: { id: data.User!.Id!, name: 'jerry', accessToken },
+			user: { id: data.User!.Id!, name: 'demo', accessToken },
 			library: undefined,
 		})
 		const response = await fetch(
@@ -70,7 +72,9 @@ describe('player controls against jellyfin.jellify.app', () => {
 			{ headers: { Authorization: `MediaBrowser Token="${accessToken}"` } },
 		)
 		const { Items } = (await response.json()) as { Items: BaseItemDto[] }
-		tracks = Items.filter((item) => (item.RunTimeTicks ?? 0) >= MIN_TRACK_TICKS).slice(0, 6)
+		tracks = Items.filter(
+			(item) => item.Container === 'mp3' && (item.RunTimeTicks ?? 0) >= MIN_TRACK_TICKS,
+		).slice(0, 6)
 	})
 
 	afterAll(async () => {
@@ -105,7 +109,7 @@ describe('player controls against jellyfin.jellify.app', () => {
 			(s) => s.currentState === 'playing' && s.currentPosition >= 2,
 		)
 		expect(before.currentIndex).toBe(1)
-		await seekTo(60)
+		await seekTo(SEEK_SECONDS)
 		const seen: number[] = [before.currentPosition]
 		const state = await until(
 			async () => {
@@ -113,11 +117,11 @@ describe('player controls against jellyfin.jellify.app', () => {
 				seen.push(Math.round(next.currentPosition))
 				return next
 			},
-			(s) => s.currentPosition >= 59,
+			(s) => s.currentPosition >= SEEK_SECONDS - 1,
 			15000,
 		)
-		expect(state.currentPosition >= 59 ? 'ok' : seen.join(',')).toBe('ok')
-		expect(state.currentPosition).toBeLessThan(70)
+		expect(state.currentPosition >= SEEK_SECONDS - 1 ? 'ok' : seen.join(',')).toBe('ok')
+		expect(state.currentPosition).toBeLessThan(SEEK_SECONDS + 10)
 		await TrackPlayer.pause()
 	}, 60000)
 

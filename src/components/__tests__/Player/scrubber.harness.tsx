@@ -3,6 +3,7 @@ import { PlayerQueue, TrackPlayer, type TrackItem } from 'nitro-ui-player'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication-api'
 import { afterAll, beforeAll, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import { Platform } from 'nitro-ui-core'
 import { GestureRecognizerState, View, type ViewRef } from 'nitro-ui-renderer'
 import Scrubber from '../../Player/components/scrubber'
 import AXIOS_INSTANCE from '../../../configs/networking/axios.config'
@@ -24,10 +25,11 @@ import {
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
 
-const ADDRESS = 'jellyfin.jellify.app'
-const SERVER = `https://${ADDRESS}`
-const MIN_TRACK_TICKS = 3_000_000_000
+const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
+const SERVER = `http://${ADDRESS}`
+const MIN_TRACK_SECONDS = 40
 const WIDTH = 400
+const SEEK_FRACTION = 0.8
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -35,7 +37,7 @@ type Drag = { onLongPress: (recognizer: unknown, view: unknown) => void }
 
 const touch = (state: GestureRecognizerState, x: number) => ({ state, location: () => ({ x }) })
 
-describe('Player scrubber against jellyfin.jellify.app', () => {
+describe('Player scrubber against the local fixture server', () => {
 	let tracks: BaseItemDto[] = []
 	let column: ViewRef | null = null
 	let queryClient = new QueryClient()
@@ -75,12 +77,12 @@ describe('Player scrubber against jellyfin.jellify.app', () => {
 	beforeAll(async () => {
 		const api = JellyfinInfo.createApi(SERVER, undefined, AXIOS_INSTANCE)
 		const { data } = await getAuthenticationApi(api).authenticateUserByName({
-			authenticateUserByName: { Username: 'jerry', Pw: '' },
+			authenticateUserByName: { Username: 'demo', Pw: '' },
 		})
 		const accessToken = data.AccessToken!
 		useJellifyStore.setState({
 			server: { url: SERVER, address: ADDRESS },
-			user: { id: data.User!.Id!, name: 'jerry', accessToken },
+			user: { id: data.User!.Id!, name: 'demo', accessToken },
 			library: undefined,
 		})
 		const response = await fetch(
@@ -88,7 +90,11 @@ describe('Player scrubber against jellyfin.jellify.app', () => {
 			{ headers: { Authorization: `MediaBrowser Token="${accessToken}"` } },
 		)
 		const { Items } = (await response.json()) as { Items: BaseItemDto[] }
-		tracks = Items.filter((item) => (item.RunTimeTicks ?? 0) >= MIN_TRACK_TICKS).slice(0, 3)
+		tracks = Items.filter(
+			(item) =>
+				item.Container === 'mp3' &&
+				(item.RunTimeTicks ?? 0) >= MIN_TRACK_SECONDS * 10_000_000,
+		).slice(0, 3)
 		await loadNewQueue({
 			track: tracks[0],
 			index: 0,
@@ -119,12 +125,12 @@ describe('Player scrubber against jellyfin.jellify.app', () => {
 
 	it('shows elapsed and total time and seeks on release', async () => {
 		expect(tracks.length).toBeGreaterThan(0)
-		for (let i = 0; i < 80 && (await TrackPlayer.getState()).totalDuration <= 60; i++) {
+		for (let i = 0; i < 80 && (await TrackPlayer.getState()).totalDuration <= 0; i++) {
 			await wait(250)
 		}
 		await renderScrubber()
 		const total = usePlayerQueueStore.getState().queue[0]!.duration
-		expect(total).toBeGreaterThan(60)
+		expect(total).toBeGreaterThanOrEqual(MIN_TRACK_SECONDS)
 		await waitFor(() => expect(hasText(calculateRunTimeFromSeconds(total))).toBe(true), {
 			timeout: 15000,
 		})
@@ -132,15 +138,15 @@ describe('Player scrubber against jellyfin.jellify.app', () => {
 		const slider = recognizerOf('') as unknown as Drag
 		resetPresses()
 		slider.onLongPress(touch(GestureRecognizerState.Began, WIDTH * 0.25), column)
-		slider.onLongPress(touch(GestureRecognizerState.Changed, WIDTH * 0.5), column)
-		const dragged = Math.round(total * 0.5)
+		slider.onLongPress(touch(GestureRecognizerState.Changed, WIDTH * SEEK_FRACTION), column)
+		const dragged = Math.round(total * SEEK_FRACTION)
 		await waitFor(() => expect(hasText(calculateRunTimeFromSeconds(dragged))).toBe(true))
-		slider.onLongPress(touch(GestureRecognizerState.Ended, WIDTH * 0.5), column)
+		slider.onLongPress(touch(GestureRecognizerState.Ended, WIDTH * SEEK_FRACTION), column)
 
 		await waitFor(
 			async () => {
 				const position = (await TrackPlayer.getState()).currentPosition
-				expect(Math.abs(position - total * 0.5)).toBeLessThan(5)
+				expect(Math.abs(position - total * SEEK_FRACTION)).toBeLessThan(5)
 			},
 			{ timeout: 15000 },
 		)

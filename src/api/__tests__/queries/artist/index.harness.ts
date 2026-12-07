@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'nitro-ui-harness'
+import { Platform } from 'nitro-ui-core'
 import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication-api'
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
@@ -12,21 +13,22 @@ import {
 	fetchArtists,
 } from '../../../queries/artist/utils/artist'
 
-const SERVER = 'https://jellyfin.jellify.app'
+const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
+const SERVER = `http://${ADDRESS}`
 
-describe('artist queries against the hosted server', () => {
+describe('artist queries against the local fixture server', () => {
 	let userId = ''
 	let artistId = ''
 
 	beforeAll(async () => {
 		const anonymous = JellyfinInfo.createApi(SERVER, undefined, AXIOS_INSTANCE)
 		const { data } = await getAuthenticationApi(anonymous).authenticateUserByName({
-			authenticateUserByName: { Username: 'jerry', Pw: '' },
+			authenticateUserByName: { Username: 'demo', Pw: '' },
 		})
 		userId = data.User!.Id!
 		useJellifyStore.setState({
-			server: { url: SERVER, address: 'jellyfin.jellify.app' } as never,
-			user: { id: userId, name: 'jerry', accessToken: data.AccessToken! },
+			server: { url: SERVER, address: ADDRESS } as never,
+			user: { id: userId, name: 'demo', accessToken: data.AccessToken! },
 			library: undefined,
 		})
 		const api = JellyfinInfo.createApi(SERVER, data.AccessToken!, AXIOS_INSTANCE)

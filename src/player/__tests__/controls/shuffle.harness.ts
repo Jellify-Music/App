@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'nitro-ui-harness'
+import { Platform } from 'nitro-ui-core'
 import { PlayerQueue, type TrackItem, TrackPlayer } from 'nitro-ui-player'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication-api'
@@ -11,8 +12,8 @@ import useLibraryStore from '../../../stores/library'
 import { loadNewQueue } from '../../queuing'
 import { handleLibraryShuffle, toggleShuffle } from '../../controls/shuffle'
 
-const ADDRESS = 'jellyfin.jellify.app'
-const SERVER = `https://${ADDRESS}`
+const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
+const SERVER = `http://${ADDRESS}`
 
 const storeOrder = () => usePlayerQueueStore.getState().queue.map((t) => t.id)
 const playlistOrder = () =>
@@ -50,7 +51,7 @@ const startThenPause = async () => {
 	return reached
 }
 
-describe('shuffle against jellyfin.jellify.app', () => {
+describe('shuffle against the local fixture server', () => {
 	const previous = storage.getString('jellify-context-storage')
 	const initialQueue = usePlayerQueueStore.getState()
 	const initialFilters = useLibraryStore.getState().filters.tracks
@@ -59,12 +60,12 @@ describe('shuffle against jellyfin.jellify.app', () => {
 	beforeAll(async () => {
 		const api = JellyfinInfo.createApi(SERVER, undefined, AXIOS_INSTANCE)
 		const { data } = await getAuthenticationApi(api).authenticateUserByName({
-			authenticateUserByName: { Username: 'jerry', Pw: '' },
+			authenticateUserByName: { Username: 'demo', Pw: '' },
 		})
 		const accessToken = data.AccessToken!
 		useJellifyStore.setState({
 			server: { url: SERVER, address: ADDRESS },
-			user: { id: data.User!.Id!, name: 'jerry', accessToken },
+			user: { id: data.User!.Id!, name: 'demo', accessToken },
 			library: undefined,
 		})
 		useLibraryStore.getState().setTracksFilters({
@@ -76,10 +77,12 @@ describe('shuffle against jellyfin.jellify.app', () => {
 			yearMax: undefined,
 		})
 		const response = await fetch(
-			`${SERVER}/Items?userId=${data.User!.Id}&IncludeItemTypes=Audio&Recursive=true&Limit=8`,
+			`${SERVER}/Items?userId=${data.User!.Id}&IncludeItemTypes=Audio&Recursive=true&Limit=60`,
 			{ headers: { Authorization: `MediaBrowser Token="${accessToken}"` } },
 		)
-		tracks = ((await response.json()) as { Items: BaseItemDto[] }).Items
+		tracks = ((await response.json()) as { Items: BaseItemDto[] }).Items.filter(
+			(item) => item.Container === 'mp3',
+		).slice(0, 8)
 	})
 
 	afterAll(async () => {

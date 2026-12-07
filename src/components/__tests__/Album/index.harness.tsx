@@ -10,6 +10,7 @@ import {
 	render,
 	waitFor,
 } from 'nitro-ui-harness'
+import { Platform } from 'nitro-ui-core'
 import { CommonActions } from '@react-navigation/core'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { View, type ViewRef } from 'nitro-ui-renderer'
@@ -26,12 +27,12 @@ import useJellifyStore from '../../../stores/auth'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
 import { AlbumHeaderRight } from '../../Album'
 
-const ADDRESS = 'jellyfin.jellify.app'
-const SERVER = `https://${ADDRESS}`
+const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
+const SERVER = `http://${ADDRESS}`
 
 type Disc = { title: string; data: BaseItemDto[] }
 
-describe('Album screen against jellyfin.jellify.app', () => {
+describe('Album screen against the local fixture server', () => {
 	const previous = storage.getString('jellify-context-storage')
 	let interceptor = -1
 	let requests: URL[] = []
@@ -61,13 +62,13 @@ describe('Album screen against jellyfin.jellify.app', () => {
 	beforeAll(async () => {
 		const api = JellyfinInfo.createApi(SERVER, undefined, AXIOS_INSTANCE)
 		const { data } = await getAuthenticationApi(api).authenticateUserByName({
-			authenticateUserByName: { Username: 'jerry', Pw: '' },
+			authenticateUserByName: { Username: 'demo', Pw: '' },
 		})
 		accessToken = data.AccessToken!
 		userId = data.User!.Id!
 		useJellifyStore.setState({
 			server: { url: SERVER, address: ADDRESS },
-			user: { id: userId, name: 'jerry', accessToken },
+			user: { id: userId, name: 'demo', accessToken },
 			library: undefined,
 		})
 		const secondDisc = await getJson<{ Items: BaseItemDto[] }>(

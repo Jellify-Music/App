@@ -28,7 +28,7 @@ const makeTrack = (n: number) =>
 		artist: 'Artist',
 		album: 'Album',
 		duration: 200,
-		url: `https://jellyfin.jellify.app/Audio/t${n}/stream`,
+		url: `http://127.0.0.1:8096/Audio/t${n}/stream`,
 		artwork: '',
 		extraPayload: {
 			item: JSON.stringify({ Id: `t${n}`, AlbumId: 'album', Name: `Title ${n}` }),
