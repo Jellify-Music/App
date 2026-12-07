@@ -1,5 +1,6 @@
 import React from 'react'
-import { useSafeAreaInsets, View } from 'nitro-ui-renderer'
+import { View } from 'nitro-ui-renderer'
+import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { Linking } from 'nitro-ui-core'
 import { useTranslation } from 'react-i18next'
 import JText from '../../components/Global/components/text'
@@ -24,7 +25,7 @@ function LinkWord({ word, onPress }: { word: string; onPress: () => void }): Rea
 export default function PrivacyPolicyScreen(_props: PrivacyPolicyProps): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const { bottom } = useSafeAreaInsets()
+	const { bottom } = useWindowSafeAreaInsets()
 
 	const onGlitchTipPress = () => {
 		Linking.openURL(PRIVACY_POLICY_URL)

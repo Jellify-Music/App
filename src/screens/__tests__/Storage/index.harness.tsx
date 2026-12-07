@@ -20,6 +20,8 @@ import { StorageProvider, useStorageContext } from '../../../providers/Storage'
 import { StreamingQuality } from '../../../enums/audio-quality'
 import { formatBytes } from '../../../utils/formatting/bytes'
 import i18n from '../../../i18n'
+import RecycledList from '../../../components/Global/components/Lists/recycled-list'
+import { recordedWindowInsets, WithWindowSafeArea } from '../../../__tests__/support/window-insets'
 import { bodyLineHeights, sizableTextMetrics } from '../../../theme/tokens'
 import {
 	hasPress,
@@ -27,6 +29,7 @@ import {
 	hasText,
 	press,
 	propsOfText,
+	propsOfType,
 	recordPresses,
 	resetPresses,
 	stopRecordingPresses,
@@ -100,10 +103,12 @@ describe('Storage management screen against the local fixture server', () => {
 
 		await render(
 			<QueryClientProvider client={queryClient}>
-				<StorageProvider>
-					<Root />
-					<Probe />
-				</StorageProvider>
+				<WithWindowSafeArea>
+					<StorageProvider>
+						<Root />
+						<Probe />
+					</StorageProvider>
+				</WithWindowSafeArea>
 			</QueryClientProvider>,
 		)
 		await waitFor(() => expect(currentRouteName()).toBe('HomeScreen'), { timeout: 30000 })
@@ -114,6 +119,13 @@ describe('Storage management screen against the local fixture server', () => {
 		)
 		await waitFor(() => expect(currentRouteName()).toBe('StorageManagement'))
 		await waitFor(() => expect(hasTestID('settings-screen-storage')).toBe(true))
+		const { bottom } = recordedWindowInsets()
+		expect(bottom).toBeGreaterThan(0)
+		expect(
+			propsOfType(RecycledList).map(
+				(props) => (props.contentPadding as { bottom?: number } | undefined)?.bottom,
+			),
+		).toContain(bottom + 48)
 		expect(hasText(i18n.t('storage.overview'))).toBe(true)
 		expect(hasText(i18n.t('storage.downloadSettings'))).toBe(true)
 		expect(hasText(i18n.t('storage.autoDownload'))).toBe(true)

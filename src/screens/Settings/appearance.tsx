@@ -1,5 +1,6 @@
 import React from 'react'
-import { ScrollView, ScrollViewContent, useSafeAreaInsets, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import type { EventHandler } from '../../types/Events'
 import type { Appearance, ColorPreset } from '../../types/theme'
 
@@ -126,7 +127,7 @@ function ColorPresetCard({
 export default function AppearanceScreen(): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const { bottom } = useSafeAreaInsets()
+	const { bottom } = useWindowSafeAreaInsets()
 
 	const {
 		theme: themeSetting,

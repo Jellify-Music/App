@@ -29,6 +29,11 @@ import {
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
+import {
+	openSettingsRoute,
+	recordedWindowInsets,
+	scrollContentBottomPaddings,
+} from '../../../__tests__/support/window-insets'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
 
@@ -161,5 +166,14 @@ describe('Gestures settings', () => {
 		expect(hasTestID('quick-action-left-2')).toBe(false)
 		pressTestID('swipe-left-chip-play-next')
 		await waitFor(() => expect(hasTestID('quick-action-left-2')).toBe(true))
+	})
+
+	it('pads the bottom of its content with the window safe area', async () => {
+		await openSettingsRoute('Gestures')
+		const { bottom } = recordedWindowInsets()
+		expect(bottom).toBeGreaterThan(0)
+		await waitFor(() =>
+			expect(scrollContentBottomPaddings()).toContain(Math.max(bottom, 16) + 16),
+		)
 	})
 })

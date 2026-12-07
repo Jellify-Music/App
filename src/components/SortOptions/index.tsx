@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { useSafeAreaInsets, View } from 'nitro-ui-renderer'
+import { View } from 'nitro-ui-renderer'
+import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { useTranslation } from 'react-i18next'
 import { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by'
 import RadioGroup from '../Global/components/radio-group'
@@ -76,7 +77,7 @@ export default function SortOptions({
 }): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const { bottom } = useSafeAreaInsets()
+	const { bottom } = useWindowSafeAreaInsets()
 
 	const tab = toLibraryTab(currentTab)
 	const { getSortBy, getSortDescending, setSortBy, setSortDescending } = useLibraryStore()

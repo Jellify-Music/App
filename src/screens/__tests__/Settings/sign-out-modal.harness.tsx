@@ -1,17 +1,21 @@
 import { afterEach, describe, expect, it, render, spyOn, waitFor } from 'nitro-ui-harness'
 import { CommonActions } from '@react-navigation/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Platform } from 'nitro-ui-core'
 import Root from '../../index'
 import navigationRef from '../../navigation'
 import useJellifyStore from '../../../stores/auth'
 import { queryClient } from '../../../api/client'
 import { storage } from '../../../constants/storage'
+import { spaceTokens } from '../../../theme/tokens'
+import { canUseFormSheet } from '../../../utils/navigating/form-sheet'
 import {
 	hasText,
 	hasTestID,
 	pressTestID,
 	recordPresses,
 	stopRecordingPresses,
+	viewOfTestID,
 } from '../../../__tests__/support/press'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
@@ -71,5 +75,24 @@ describe('Sign out sheet', () => {
 		expect(storage.getString('probe-key')).toBeUndefined()
 		const root = navigationRef.getRootState()
 		expect(root?.routes[root.index]?.name).toBe('Login')
+	})
+
+	it('insets its content from the top of the sheet by its safe area, not the bottom', async () => {
+		await openSignOut()
+		await waitFor(() => expect(viewOfTestID('sign-out-cancel-button')).toBeDefined())
+		const content = viewOfTestID('sign-out-cancel-button')!.parent!.parent!
+		const sheet = content.parent!
+		await waitFor(() => expect(content.getFrame().height).toBeGreaterThan(0))
+		const { top } = sheet.safeAreaInsets
+		expect(content.getFrame().y).toBeCloseTo(top + spaceTokens['4'], 0)
+		expect(sheet.getFrame().height).toBeCloseTo(
+			top + content.getFrame().height + 2 * spaceTokens['4'],
+			0,
+		)
+		if (Platform.OS === 'ios') expect(top).toBe(0)
+		if (Platform.OS === 'android' && !canUseFormSheet) {
+			expect(top).toBeGreaterThan(0)
+			expect(content.getFrameInWindow().y).toBeCloseTo(top + spaceTokens['4'], 0)
+		}
 	})
 })

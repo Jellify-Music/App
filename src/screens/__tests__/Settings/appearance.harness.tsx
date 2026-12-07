@@ -19,6 +19,11 @@ import {
 	resetPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
+import {
+	openSettingsRoute,
+	recordedWindowInsets,
+	scrollContentBottomPaddings,
+} from '../../../__tests__/support/window-insets'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
 
@@ -138,5 +143,14 @@ describe('Appearance settings', () => {
 		await waitFor(() => expect(hasPress('Sunset')).toBe(true))
 		expect(useAppSettingsStore.getState().colorPreset).toBe('sunset')
 		expect(persistedSettings()?.colorPreset).toBe('sunset')
+	})
+
+	it('pads the bottom of its content with the window safe area', async () => {
+		await openSettingsRoute('Appearance')
+		const { bottom } = recordedWindowInsets()
+		expect(bottom).toBeGreaterThan(0)
+		await waitFor(() =>
+			expect(scrollContentBottomPaddings()).toContain(Math.max(bottom, 16) + 16),
+		)
 	})
 })

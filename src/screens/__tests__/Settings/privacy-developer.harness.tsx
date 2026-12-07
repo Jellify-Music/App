@@ -28,6 +28,11 @@ import {
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
+import {
+	openSettingsRoute,
+	recordedWindowInsets,
+	scrollContentBottomPaddings,
+} from '../../../__tests__/support/window-insets'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
 const restores: (() => void)[] = []
@@ -167,5 +172,14 @@ describe('Privacy & Developer settings', () => {
 		expect(useDeveloperSettingsStore.getState().prId).toBe('123')
 		await waitFor(() => expect(alert.mock.calls.length).toBe(1))
 		expect(alert.mock.lastCall?.[0]).toBe('This PR build is not available')
+	})
+
+	it('pads the bottom of its content with the window safe area', async () => {
+		await openSettingsRoute('PrivacyDeveloper')
+		const { bottom } = recordedWindowInsets()
+		expect(bottom).toBeGreaterThan(0)
+		await waitFor(() =>
+			expect(scrollContentBottomPaddings()).toContain(Math.max(bottom, 16) + 16),
+		)
 	})
 })

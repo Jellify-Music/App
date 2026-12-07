@@ -1,6 +1,7 @@
 import { Platform } from 'nitro-ui-core'
 import {
 	GestureRecognizerState,
+	View,
 	type LongPressGestureRecognizer,
 	type TapGestureRecognizer,
 	type ViewRef,
@@ -19,6 +20,8 @@ const recordedIDs = new Map<string, Recognizer>()
 const texts = new Set<string>()
 const textProps = new Map<string, Record<string, unknown>>()
 const testIDs = new Set<string>()
+const typeProps = new Map<unknown, Record<string, unknown>[]>()
+const views = new Map<string, ViewRef>()
 
 const pressView = {
 	animateSpring: (_duration: number, _damping: number, changes: () => void) => {
@@ -44,6 +47,7 @@ function record(args: unknown[]) {
 		textProps.set(props.children, props)
 	}
 	if (props?.testID) testIDs.add(props.testID)
+	if (props) typeProps.set(args[0], [...(typeProps.get(args[0]) ?? []), props])
 	const recognizer = props?.gestureRecognizers?.[0]
 	if (!recognizer) return
 	recorded.set(recognizer, textOf(props?.children))
@@ -58,6 +62,17 @@ function clearRecorded() {
 	texts.clear()
 	textProps.clear()
 	testIDs.clear()
+	typeProps.clear()
+}
+
+function withViewRef(args: unknown[]) {
+	const props = args[1] as { testID?: string; ref?: unknown } | undefined
+	if (args[0] !== View || !props?.testID || props.ref) return args
+	const testID = props.testID
+	const ref = (view: ViewRef | null) => {
+		if (view) views.set(testID, view)
+	}
+	return [args[0], { ...props, ref }, ...args.slice(2)]
 }
 
 /**
@@ -66,10 +81,11 @@ function clearRecorded() {
  */
 export function recordPresses() {
 	clearRecorded()
+	views.clear()
 	for (const name of ['jsx', 'jsxs'] as const) {
 		runtime[name] = (...args: unknown[]) => {
 			record(args)
-			return originals[name](...args)
+			return originals[name](...withViewRef(args))
 		}
 	}
 }
@@ -78,6 +94,7 @@ export function stopRecordingPresses() {
 	runtime.jsx = originals.jsx
 	runtime.jsxs = originals.jsxs
 	clearRecorded()
+	views.clear()
 }
 
 /** Forgets recorded elements, so a press can only target elements rendered afterwards. */
@@ -97,6 +114,16 @@ export function hasText(text: string) {
 /** Props of the last element rendered with this text since the last reset. */
 export function propsOfText(text: string) {
 	return textProps.get(text)
+}
+
+/** Props of every element of this component type rendered since the last reset, in render order. */
+export function propsOfType(type: unknown) {
+	return typeProps.get(type) ?? []
+}
+
+/** The mounted `View` with this testID. */
+export function viewOfTestID(testID: string) {
+	return views.get(testID)
 }
 
 /** Whether an element with this testID has rendered since the last reset. */

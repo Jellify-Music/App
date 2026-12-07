@@ -1,5 +1,6 @@
 import React from 'react'
-import { ScrollView, ScrollViewContent, useSafeAreaInsets, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { useTranslation } from 'react-i18next'
 
 import ActionChip from '../../components/Settings/components/sections/action-chip'
@@ -17,7 +18,7 @@ const CHIP_ROW = { flexDirection: 'row', flexWrap: 'wrap', gap: spaceTokens['2']
 export default function GesturesScreen(): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const { bottom } = useSafeAreaInsets()
+	const { bottom } = useWindowSafeAreaInsets()
 	const left = useSwipeSettingsStore((s) => s.left)
 	const right = useSwipeSettingsStore((s) => s.right)
 	const toggleLeft = useSwipeSettingsStore((s) => s.toggleLeft)

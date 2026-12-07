@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { ScrollView, ScrollViewContent, useSafeAreaInsets, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { Alert } from 'app-alert'
 import { useTranslation } from 'react-i18next'
 
@@ -20,7 +21,7 @@ import { sizableTextMetrics, spaceTokens } from '../../theme/tokens'
 export default function PrivacyDeveloperScreen(): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const { bottom } = useSafeAreaInsets()
+	const { bottom } = useWindowSafeAreaInsets()
 
 	const [reducedHaptics, setReducedHaptics] = useReducedHapticsSetting()
 

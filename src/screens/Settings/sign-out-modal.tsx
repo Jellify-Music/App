@@ -1,5 +1,5 @@
 import React from 'react'
-import { View } from 'nitro-ui-renderer'
+import { useSafeAreaInsets, View } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
 import { CommonActions } from '@react-navigation/core'
 import { DownloadManager, TrackPlayer } from 'nitro-ui-player'
@@ -24,6 +24,8 @@ export default function SignOutModal(): React.JSX.Element {
 		useNavigation<NativeStackNavigationProp<SettingsStackParamList>>()
 
 	const signOut = useSignOut()
+
+	const { top, right, left } = useSafeAreaInsets()
 
 	const clearDownloads = async () => {
 		await DownloadManager.deleteAllDownloads()
@@ -53,7 +55,7 @@ export default function SignOutModal(): React.JSX.Element {
 	}
 
 	return (
-		<View>
+		<View layout={{ paddingTop: top, paddingRight: right, paddingLeft: left }}>
 			<View layout={{ margin: spaceTokens['4'], gap: spaceTokens['4'] }}>
 				<JText fontSize={22} lineHeight={26} fontWeight={600}>
 					{`Sign out of ${server?.ServerName ?? 'Jellyfin'}?`}

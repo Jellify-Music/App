@@ -1,6 +1,7 @@
 import React from 'react'
 import { useNavigation } from '@react-navigation/core'
-import { useSafeAreaInsets, View } from 'nitro-ui-renderer'
+import { View } from 'nitro-ui-renderer'
+import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { useTranslation } from 'react-i18next'
 import useLibraryStore from '../../stores/library'
 import type { FiltersProps } from './types'
@@ -29,7 +30,7 @@ const BUTTON_LAYOUT = {
 export default function Filters({ currentTab }: FiltersProps): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const { bottom } = useSafeAreaInsets()
+	const { bottom } = useWindowSafeAreaInsets()
 
 	const libraryStackNavigation = useNavigation<NativeStackNavigationProp<LibraryStackParamList>>()
 

@@ -1,5 +1,6 @@
 import React, { type ReactNode } from 'react'
-import { useSafeAreaInsets, View, type ViewProps } from 'nitro-ui-renderer'
+import { View, type ViewProps } from 'nitro-ui-renderer'
+import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { Alert } from 'app-alert'
 import { useTranslation } from 'react-i18next'
 import { useDownloadProgress, type DownloadedTrack, type DownloadProgress } from 'nitro-ui-player'
@@ -65,7 +66,7 @@ export default function StorageManagementScreen(): React.JSX.Element {
 	const [autoDownload, setAutoDownload] = useAutoDownload()
 	const [downloadQuality, setDownloadQuality] = useDownloadQuality()
 
-	const insets = useSafeAreaInsets()
+	const insets = useWindowSafeAreaInsets()
 
 	const showDeletionToast = useDeletionToast()
 

@@ -1,4 +1,5 @@
-import { ScrollView, ScrollViewContent, useSafeAreaInsets, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { useTranslation } from 'react-i18next'
 import LookaheadSettings from '../../components/Settings/components/settings/lookahead'
 import RadioGroup from '../../components/Global/components/radio-group'
@@ -12,7 +13,7 @@ import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/token
 export default function PlaybackScreen(): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const { bottom } = useSafeAreaInsets()
+	const { bottom } = useWindowSafeAreaInsets()
 
 	const {
 		streamingQuality,

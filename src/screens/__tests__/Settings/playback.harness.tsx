@@ -20,6 +20,11 @@ import {
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
+import {
+	openSettingsRoute,
+	recordedWindowInsets,
+	scrollContentBottomPaddings,
+} from '../../../__tests__/support/window-insets'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
 
@@ -188,5 +193,14 @@ describe('Playback settings', () => {
 		drag(GestureRecognizerState.Changed, -TRACK_WIDTH)
 		drag(GestureRecognizerState.Ended, -TRACK_WIDTH)
 		await waitFor(() => expect(usePlayerSettingsStore.getState().lookahead).toBe(0))
+	})
+
+	it('pads the bottom of its content with the window safe area', async () => {
+		await openSettingsRoute('Playback')
+		const { bottom } = recordedWindowInsets()
+		expect(bottom).toBeGreaterThan(0)
+		await waitFor(() =>
+			expect(scrollContentBottomPaddings()).toContain(Math.max(bottom, 16) + 16),
+		)
 	})
 })
