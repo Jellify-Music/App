@@ -56,7 +56,7 @@
     "@tanstack/query-async-storage-persister": "5.108.4",
     "@tanstack/react-query": "5.108.4",
     "@tanstack/react-query-persist-client": "5.108.4",
-    "axios": "1.21.1",
+    "axios": "1.22.0",
     "i18next": "27.2.10",
     "lodash": "4.18.1",
     "react": "19.3.0",
