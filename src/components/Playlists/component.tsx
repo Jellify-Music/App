@@ -37,7 +37,7 @@ export default function Playlists({ query }: PlaylistsProps): React.JSX.Element 
 			renderItem={renderItem}
 			onScrollBeginDrag={closeAllSwipeableRows}
 			ListEmptyComponent={
-				<View className='flex-1 justify-center items-center'>
+				<View className='justify-center items-center'>
 					<JText
 						fontSize='4'
 						{...sizableTextMetrics('4')}
