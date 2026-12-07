@@ -13,8 +13,17 @@ import {
 	resetPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
+import { labelWithText } from '../../../__tests__/support/labels'
+import { device, displayScale } from '../../../__tests__/support/row-height'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
+
+const UPSTREAM_HEADER_BUTTONS: Record<
+	string,
+	{ height: number; clearWidth: number; listBelowButtons: number }
+> = {
+	'ios@3': { height: 109, clearWidth: 204, listBelowButtons: 205 },
+}
 
 const genres = [
 	{ Id: 'g-ambient', Name: 'Ambient', SongCount: 3 },
@@ -58,6 +67,35 @@ describe('Genre selection', () => {
 		await waitFor(() => expect(hasPress('Cancel')).toBe(true))
 		press('Cancel')
 		await waitFor(() => expect(currentRouteName()).toBe('Artists'))
+	})
+
+	it("sizes the header buttons like upstream's sm Button and dims a disabled Clear to 0.35", async () => {
+		await openGenreSelection()
+		await waitFor(() => expect(labelWithText('Clear')).toBeTruthy())
+		const cancel = labelWithText('Cancel')!.parent!
+		const clear = labelWithText('Clear')!.parent!
+		const pixels = (points: number) => Math.round(points * displayScale)
+
+		expect(clear.opacity).toBeCloseTo(0.35, 5)
+		expect(pixels(cancel.getFrame().height)).toBe(pixels(clear.getFrame().height))
+		const upstream = UPSTREAM_HEADER_BUTTONS[device]
+		if (upstream) {
+			expect(pixels(clear.getFrame().height)).toBe(upstream.height)
+			expect(pixels(clear.getFrame().width)).toBe(upstream.clearWidth)
+		}
+	})
+
+	it("keeps upstream's 1 pt border under the header, so the list starts where it does", async () => {
+		await openGenreSelection()
+		await waitFor(() => expect(labelWithText('Select all')).toBeTruthy())
+		const cancel = labelWithText('Cancel')!.parent!.getFrameInWindow()
+		const selectAll = labelWithText('Select all')!.getFrameInWindow()
+		const upstream = UPSTREAM_HEADER_BUTTONS[device]
+		if (upstream) {
+			expect(Math.round((selectAll.y - cancel.y) * displayScale)).toBe(
+				upstream.listBelowButtons,
+			)
+		}
 	})
 
 	it('selects a genre and applies it to the tracks filter', async () => {

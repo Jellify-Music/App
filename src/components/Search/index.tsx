@@ -13,7 +13,7 @@ import { closeAllSwipeableRows } from '../Global/components/SwipeableRow/registe
 import { pickRandomItemFromArray } from '../../utils/parsing/random'
 import { SEARCH_PLACEHOLDERS } from '../../configs/messaging/search'
 import useSearchResults from '../../api/queries/search'
-import { lineBoxMetrics, spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics, sizableParagraphMetrics, spaceTokens } from '../../theme/tokens'
 import { SearchHeader } from './header'
 import Suggestions from './suggestions'
 import type { SearchStackNavigation } from './types'
@@ -134,7 +134,7 @@ function SearchEmpty({
 				<JText fontSize={22} {...lineBoxMetrics(22, 26)} fontWeight={600}>
 					{t('search.noResults')}
 				</JText>
-				<JText fontSize='2' textAlign='center'>
+				<JText fontSize='2' textAlign='center' {...sizableParagraphMetrics('2')}>
 					{`No results found for "${searchString}". Try a different search term.`}
 				</JText>
 			</View>

@@ -193,3 +193,25 @@ if (Platform.OS === 'ios') {
 		})
 	})
 }
+
+describe('Text width', () => {
+	const box = 200
+	const columnOf = (text: string) =>
+		frameOf((ref) => (
+			<View layout={{ width: box, alignItems: 'center' }}>
+				<JText ref={ref} fontSize='2' textAlign='center'>
+					{text}
+				</JText>
+			</View>
+		))
+
+	it('gives wrapped text the full width it was offered, like React Native', async () => {
+		const { width } = await columnOf('No results found for "zzz". Try a different search term.')
+		expect(Math.abs(width - Math.round(box * scale))).toBeLessThanOrEqual(1)
+	})
+
+	it('keeps a single line its own width', async () => {
+		const { width } = await columnOf('No Results')
+		expect(width).toBeLessThan(Math.round(box * scale))
+	})
+})

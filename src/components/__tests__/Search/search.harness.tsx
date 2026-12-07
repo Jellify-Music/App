@@ -38,9 +38,20 @@ import {
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
-import { displayScale } from '../../../__tests__/support/row-height'
+import { device, displayScale } from '../../../__tests__/support/row-height'
+import { labelWithText } from '../../../__tests__/support/labels'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
+
+const UPSTREAM_NO_RESULTS: Record<
+	string,
+	Record<string, { x: number; width: number; bottomBelowTitle: number }>
+> = {
+	'ios@3': {
+		zzz: { x: 100, width: 1006, bottomBelowTitle: 185 },
+		Brokenqqzz: { x: 54, width: 1098, bottomBelowTitle: 251 },
+	},
+}
 
 const artist: BaseItemDto = { Id: 'artist-1', Name: 'Bowie Artist', Type: BaseItemKind.MusicArtist }
 const album: BaseItemDto = {
@@ -250,6 +261,27 @@ describe('Search', () => {
 		expect(hasText('No results found for "zzz". Try a different search term.')).toBe(true)
 		expect(hasTestID('artist-search-results')).toBe(false)
 	})
+
+	for (const [query, upstream] of Object.entries(UPSTREAM_NO_RESULTS[device] ?? {})) {
+		it(`lays the no results message for "${query}" out in upstream's pixels`, async () => {
+			const client = new QueryClient()
+			seed(client, query, [])
+			await renderSearch(client)
+			typeText(query)
+
+			const message = `No results found for "${query}". Try a different search term.`
+			await waitFor(() => expect(labelWithText(message)).toBeTruthy(), { timeout: 3000 })
+			await waitFor(() => {
+				const frame = labelWithText(message)!.getFrameInWindow()
+				const title = labelWithText('No Results')!.getFrameInWindow()
+				expect({
+					x: Math.round(frame.x * displayScale),
+					width: Math.round(frame.width * displayScale),
+					bottomBelowTitle: Math.round((frame.y + frame.height - title.y) * displayScale),
+				}).toEqual(upstream)
+			})
+		})
+	}
 
 	it('opens the artist screen when an artist result is pressed', async () => {
 		const client = new QueryClient()

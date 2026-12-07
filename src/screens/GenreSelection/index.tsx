@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useNavigation } from '@react-navigation/core'
-import { View } from 'nitro-ui-renderer'
+import { Platform } from 'nitro-ui-core'
+import { Text, View } from 'nitro-ui-renderer'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { useTranslation } from 'react-i18next'
 import { useGenres } from '../../api/queries/genre'
@@ -10,17 +11,58 @@ import ItemImage from '../../components/Global/components/image'
 import RecycledList from '../../components/Global/components/Lists/recycled-list'
 import Spinner from '../../components/Global/components/spinner'
 import JText from '../../components/Global/components/text'
+import { backgroundColorClass, textColorClass } from '../../theme/classes'
 import { usePressable } from '../../theme/pressable'
-import { bodyLineHeights, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import {
+	bodyLineHeights,
+	fontSizeTokens,
+	sizableTextLineBox,
+	sizableTextMetrics,
+	spaceTokens,
+	textMeasurementRounding,
+} from '../../theme/tokens'
 import useLibraryStore from '../../stores/library'
 import { getItemName } from '../../utils/formatting/item-names'
 import { applyHapticFeedback } from '../../utils/haptics'
 import type LibraryStackParamList from '../Library/types'
 import type { NativeStackNavigationProp } from '../types'
 
+const BORDER_LAYOUT = { height: 1 } as const
+
 const readLibraryFilters = () => useLibraryStore.getState().filters
 
-const BUTTON_LAYOUT = { paddingHorizontal: spaceTokens['3-5'] } as const
+const buttonLayout = (lineBox: number) =>
+	({
+		height:
+			(Platform.OS === 'ios' ? textMeasurementRounding(lineBox) : lineBox) +
+			2 * spaceTokens['2'] +
+			2,
+		paddingHorizontal: spaceTokens['3'],
+	}) as const
+
+const HEADER_BUTTON_LAYOUT = buttonLayout(bodyLineHeights['3'])
+
+const APPLY_BUTTON_LAYOUT = buttonLayout(sizableTextLineBox)
+
+const BUTTON_LABEL_LAYOUT = {
+	paddingBottom:
+		Platform.OS === 'ios'
+			? textMeasurementRounding(bodyLineHeights['3']) - bodyLineHeights['3']
+			: 0,
+} as const
+
+function ButtonLabel({ children }: { children: string }) {
+	return (
+		<Text
+			className={textColorClass.color}
+			fontSize={fontSizeTokens['3']}
+			fontWeight='semibold'
+			lineHeight={bodyLineHeights['3']}
+			layout={BUTTON_LABEL_LAYOUT}>
+			{children}
+		</Text>
+	)
+}
 
 type GenreRowProps = {
 	genre: BaseItemDto
@@ -205,7 +247,6 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 	return (
 		<View className='bg-background' layout={{ flex: 1 }}>
 			<View
-				className='border-b border-borderColor'
 				layout={{
 					flexDirection: 'row',
 					justifyContent: 'space-between',
@@ -215,9 +256,9 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 				<Button
 					variant='outlined'
 					size='sm'
-					layout={BUTTON_LAYOUT}
+					layout={HEADER_BUTTON_LAYOUT}
 					onPress={libraryStackNavigation.goBack}>
-					{t('common.cancel')}
+					<ButtonLabel>{t('common.cancel')}</ButtonLabel>
 				</Button>
 				<JText
 					fontSize='6'
@@ -228,12 +269,14 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 				<Button
 					variant='outlined'
 					size='sm'
-					layout={BUTTON_LAYOUT}
+					layout={HEADER_BUTTON_LAYOUT}
 					onPress={handleClear}
-					disabled={selectedGenreIds.length === 0}>
-					{t('common.clear')}
+					disabled={selectedGenreIds.length === 0}
+					className={selectedGenreIds.length === 0 ? 'opacity-[0.35]' : undefined}>
+					<ButtonLabel>{t('common.clear')}</ButtonLabel>
 				</Button>
 			</View>
+			<View className={backgroundColorClass.borderColor} layout={BORDER_LAYOUT} />
 
 			<RecycledList<BaseItemDto | string>
 				layout={{ flex: 1 }}
@@ -281,31 +324,33 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 			/>
 
 			{selectedGenreIds.length > 0 && (
-				<View
-					className='border-t border-borderColor'
-					layout={{
-						flexDirection: 'row',
-						justifyContent: 'space-evenly',
-						alignItems: 'center',
-						padding: spaceTokens['4'],
-					}}>
-					<JText
-						fontWeight='6'
-						color='primary'
-						{...sizableTextMetrics('3', undefined, bodyLineHeights['3'])}>
-						{`${selectedGenreIds.length} selected`}
-					</JText>
-					<Button
-						variant='outlined'
-						size='sm'
-						layout={BUTTON_LAYOUT}
-						borderColor='primary'
-						onPress={handleSave}>
-						<JText fontSize='3' color='primary' fontWeight='6'>
-							{t('common.apply')}
+				<>
+					<View className={backgroundColorClass.borderColor} layout={BORDER_LAYOUT} />
+					<View
+						layout={{
+							flexDirection: 'row',
+							justifyContent: 'space-evenly',
+							alignItems: 'center',
+							padding: spaceTokens['4'],
+						}}>
+						<JText
+							fontWeight='6'
+							color='primary'
+							{...sizableTextMetrics('3', undefined, bodyLineHeights['3'])}>
+							{`${selectedGenreIds.length} selected`}
 						</JText>
-					</Button>
-				</View>
+						<Button
+							variant='outlined'
+							size='sm'
+							layout={APPLY_BUTTON_LAYOUT}
+							borderColor='primary'
+							onPress={handleSave}>
+							<JText fontSize='3' color='primary' fontWeight='6'>
+								{t('common.apply')}
+							</JText>
+						</Button>
+					</View>
+				</>
 			)}
 		</View>
 	)

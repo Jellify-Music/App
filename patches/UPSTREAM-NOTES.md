@@ -593,6 +593,20 @@ Remove: once NitroUI list cells stop clipping on Android, drop these hunks.
 
 Tracking issue: #565 (`upstream:nitro-ui`).
 
+## nitro-ui-renderer@0.3.0 (iOS wrapped text width, #613)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: on iOS a Text that wraps measured as wide as its longest line (`UILabel.sizeThatFits`), so in a parent with `alignItems: 'center'` or `'flex-start'` it was narrower than the width it was offered and sat inset. React Native gives wrapped text the full offered width (`RCTTextLayoutManager.mm`, `_measureTextStorage`: `if (textDidWrap) size.width = textContainer.size.width`), and NitroUI's Android `TextView` already does. Search's wrapped "No results found…" paragraph was 355.667 pt wide at x 23.333 instead of upstream's 366 pt at x 18.
+
+Fix: `afterUpdate` stores the text's single line height (`lineHeight` or the font's, no extra layout pass) in `LabelView.singleLineHeight`, and in `AtMost` width mode the measure function returns the offered width when the measured height exceeds 1.5 lines. Text that fits on one line keeps its own width.
+
+Verified by `src/components/__tests__/Global/components/text.harness.tsx` ("Text width") and `src/components/__tests__/Search/search.harness.tsx` ("lays the no results message … out in upstream's pixels").
+
+Remove: once NitroUI's iOS label gives wrapped text the full offered width.
+
+Tracking issue: #651 (`upstream:nitro-ui`).
+
 ## nitro-ui-renderer@0.3.0 (Android box shadow lost after its view was hidden, #615)
 
 Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
