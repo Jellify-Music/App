@@ -5,9 +5,11 @@ import { Sheet } from '../../../Global/components/sheet'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 
 let closed = 0
+let setOpenFromTest: ((open: boolean) => void) | undefined
 
 function Harness({ mode, initialOpen = true }: { mode: 'fit' | 'percent'; initialOpen?: boolean }) {
 	const [open, setOpen] = useState(initialOpen)
+	setOpenFromTest = setOpen
 	return (
 		<ThemeProvider>
 			<View layout={{ width: 400, height: 800 }}>
@@ -43,6 +45,24 @@ function Harness({ mode, initialOpen = true }: { mode: 'fit' | 'percent'; initia
 
 let content: ViewRef | null = null
 
+const SCREEN_HEIGHT = 800
+const RESTING_TOP = SCREEN_HEIGHT * 0.15
+
+const sampleTops = async (durationMs: number) => {
+	const tops: number[] = []
+	const started = Date.now()
+	while (Date.now() - started < durationMs) {
+		tops.push(content?.getFrameInWindow().y ?? Number.NaN)
+		await new Promise((resolve) => setTimeout(resolve, 0))
+	}
+	return tops
+}
+
+const midSlide = (tops: number[]) =>
+	new Set(
+		tops.filter((top) => top > RESTING_TOP + 20 && top < SCREEN_HEIGHT - 20).map(Math.round),
+	)
+
 describe('Sheet', () => {
 	it('fit mode sizes the sheet to its content and rests at the bottom', async () => {
 		await render(<Harness mode='fit' />)
@@ -59,6 +79,27 @@ describe('Sheet', () => {
 			const frame = content!.getFrameInWindow()
 			expect(frame.y).toBeCloseTo(800 * 0.15, 0)
 		})
+	})
+
+	it('slides up from the bottom instead of appearing at once', async () => {
+		content = null
+		await render(<Harness mode='percent' />)
+		await waitFor(() => expect(content).not.toBeNull())
+		const tops = await sampleTops(1000)
+		expect(midSlide(tops).size).toBeGreaterThan(1)
+		expect(tops[tops.length - 1]).toBeCloseTo(RESTING_TOP, 0)
+		const onScreen = tops.filter((top) => top <= SCREEN_HEIGHT + 1)
+		expect(onScreen).toEqual([...onScreen].sort((a, b) => b - a))
+	})
+
+	it('slides back down before unmounting when closed', async () => {
+		content = null
+		await render(<Harness mode='percent' />)
+		await waitFor(() => expect(content?.getFrameInWindow().y).toBeCloseTo(RESTING_TOP, 0))
+		setOpenFromTest?.(false)
+		const tops = await sampleTops(1000)
+		expect(midSlide(tops).size).toBeGreaterThan(1)
+		await waitFor(() => expect(content).toBeNull())
 	})
 
 	it('renders nothing while closed', async () => {
