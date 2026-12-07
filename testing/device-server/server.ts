@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer'
 import { PNG } from 'pngjs'
+import { testedApp, type TestedApp } from './devices'
 
 const port = Number(process.env.PORT ?? 9879)
 
@@ -16,43 +17,6 @@ async function adb(...args: string[]) {
 
 function adbSync(...args: string[]) {
 	Bun.spawnSync(['adb', ...args], { stdout: 'ignore', stderr: 'ignore' })
-}
-
-async function connectedApp(serial: string) {
-	const sockets = await adb('-s', serial, 'shell', 'cat', '/proc/net/tcp', '/proc/net/tcp6')
-	const uids = new Set<string>()
-	for (const line of sockets.split('\n')) {
-		const [, , remote, state, , , , uid] = line.trim().split(/\s+/)
-		if (state === '01' && Number.parseInt(remote?.split(':')[1] ?? '', 16) === port)
-			uids.add(uid)
-	}
-	if (uids.size !== 1) return null
-	const [uid] = uids
-	const packages = (
-		await adb('-s', serial, 'shell', 'cmd', 'package', 'list', 'packages', '--uid', uid)
-	)
-		.split('\n')
-		.flatMap((line) => line.match(/^package:(\S+)/)?.[1] ?? [])
-	return packages.length === 1 ? packages[0] : null
-}
-
-async function testedApp() {
-	const serials = (await adb('devices'))
-		.split('\n')
-		.slice(1)
-		.map((line) => line.split('\t'))
-		.filter(([, state]) => state === 'device')
-		.map(([serial]) => serial)
-	const requesting: { serial: string; app: string }[] = []
-	for (const serial of serials) {
-		if (!(await adb('-s', serial, 'reverse', '--list')).includes(`tcp:${port}`)) continue
-		const app = await connectedApp(serial)
-		if (app !== null) requesting.push({ serial, app })
-	}
-	if (requesting.length !== 1) {
-		throw new Error(`Expected one app connected to tcp:${port}, found ${requesting.length}`)
-	}
-	return requesting[0]
 }
 
 async function foregroundActivity(serial: string, app: string) {
@@ -84,8 +48,10 @@ async function restoreSetting(id: string) {
 	await adb('-s', serial, 'shell', 'settings', 'delete', namespace, key)
 }
 
-async function restoreAll() {
-	for (const id of [...originals.keys()]) await restoreSetting(id)
+async function restoreAll(serial?: string) {
+	for (const [id, original] of [...originals]) {
+		if (serial === undefined || original.serial === serial) await restoreSetting(id)
+	}
 }
 
 function restoreAllSync() {
@@ -136,8 +102,7 @@ async function waitForResume(serial: string, app: string, since: string) {
 	}
 }
 
-async function recreate() {
-	const { serial, app } = await testedApp()
+async function recreate({ serial, app }: TestedApp) {
 	await foregroundActivity(serial, app)
 	const current = Number(
 		await adb('-s', serial, 'shell', 'settings', 'get', 'system', 'font_scale'),
@@ -157,8 +122,7 @@ async function recreate() {
 
 const backgrounded = new Map<string, string>()
 
-async function background() {
-	const { serial, app } = await testedApp()
+async function background({ serial, app }: TestedApp) {
 	const component = await foregroundActivity(serial, app)
 	await adb('-s', serial, 'shell', 'input', 'keyevent', 'KEYCODE_HOME')
 	const deadline = Date.now() + 15000
@@ -169,8 +133,7 @@ async function background() {
 	backgrounded.set(serial, component)
 }
 
-async function foreground() {
-	const { serial, app } = await testedApp()
+async function foreground({ serial, app }: TestedApp) {
 	const component = backgrounded.get(serial)
 	if (component === undefined || !component.startsWith(`${app}/`)) {
 		throw new Error(`${app} was not sent to the background`)
@@ -181,8 +144,7 @@ async function foreground() {
 	backgrounded.delete(serial)
 }
 
-async function screenColumn(x: number, top: number, bottom: number) {
-	const { serial, app } = await testedApp()
+async function screenColumn({ serial, app }: TestedApp, x: number, top: number, bottom: number) {
 	await foregroundActivity(serial, app)
 	const child = Bun.spawn(['adb', '-s', serial, 'exec-out', 'screencap', '-p'], {
 		stdout: 'pipe',
@@ -214,29 +176,32 @@ Bun.serve({
 	hostname: '127.0.0.1',
 	idleTimeout: 60,
 	async fetch(request) {
-		const { pathname } = new URL(request.url)
+		const { pathname, searchParams } = new URL(request.url)
+		const harness = searchParams.get('harness')
+		if (harness !== null && !/^\d{1,5}$/.test(harness)) return reply('bad harness port', 400)
+		const device = () => testedApp(adb, port, harness === null ? undefined : Number(harness))
 		try {
 			if (pathname === '/recreate') {
-				await recreate()
+				await recreate(await device())
 				return reply('ok')
 			}
 			if (pathname === '/background') {
-				await background()
+				await background(await device())
 				return reply('ok')
 			}
 			if (pathname === '/foreground') {
-				await foreground()
+				await foreground(await device())
 				return reply('ok')
 			}
 			if (pathname === '/restore') {
-				await restoreAll()
+				await restoreAll(harness === null ? undefined : (await device()).serial)
 				return reply('ok')
 			}
 			if (pathname.startsWith('/animator-scale/')) {
 				const value = pathname.slice('/animator-scale/'.length)
 				if (!/^\d+(\.\d+)?$/.test(value)) return reply('bad scale', 400)
 				await putSetting(
-					(await testedApp()).serial,
+					(await device()).serial,
 					'global',
 					'animator_duration_scale',
 					value,
@@ -248,7 +213,7 @@ Bun.serve({
 			if (column !== null) {
 				const [x, top, bottom] = column.slice(1).map(Number) as [number, number, number]
 				if (top > bottom) return reply('bad rows', 400)
-				return reply(JSON.stringify(await screenColumn(x, top, bottom)))
+				return reply(JSON.stringify(await screenColumn(await device(), x, top, bottom)))
 			}
 		} catch (error) {
 			return reply(String(error), 500)

@@ -2,8 +2,7 @@ import { useEffect } from 'react'
 import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { View } from 'nitro-ui-renderer'
 import { Modal } from '../src'
-
-const server = 'http://127.0.0.1:9879'
+import { deviceServer } from '../../../src/__tests__/support/device-server'
 
 type Counts = { mounts: number; unmounts: number }
 
@@ -20,7 +19,7 @@ function tracked(counts: Counts) {
 }
 
 async function recreateActivity() {
-	expect((await fetch(`${server}/recreate`)).ok).toBe(true)
+	expect((await deviceServer('/recreate')).ok).toBe(true)
 }
 
 describe('Modal on Android', () => {
@@ -53,13 +52,13 @@ describe('Modal on Android', () => {
 		)
 		const view = await render(element(true))
 		await waitFor(() => expect(counts.mounts).toBe(1))
-		expect((await fetch(`${server}/animator-scale/100`)).ok).toBe(true)
+		expect((await deviceServer('/animator-scale/100')).ok).toBe(true)
 		try {
 			await view.rerender(element(false))
 			await recreateActivity()
 			await waitFor(() => expect(counts.unmounts).toBe(1), { timeout: 5000 })
 		} finally {
-			await fetch(`${server}/restore`)
+			await deviceServer('/restore')
 		}
 	}, 60000)
 })

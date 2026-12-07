@@ -6,8 +6,7 @@ import navigationRef from '../../../screens/navigation'
 import useJellifyStore from '../../../stores/auth'
 import { displayScale } from '../../../__tests__/support/row-height'
 import { recordPresses, stopRecordingPresses, viewOfTestID } from '../../../__tests__/support/press'
-
-const server = 'http://127.0.0.1:9879'
+import { deviceServer } from '../../../__tests__/support/device-server'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
 
@@ -26,7 +25,7 @@ async function columnAboveTabs() {
 	const tab = viewOfTestID('library-artists-tab-button')!.getFrameInWindow()
 	const x = Math.round((tab.x + tab.width / 2) * displayScale)
 	const top = Math.round(tab.y * displayScale)
-	const response = await fetch(`${server}/screen-column/${x}/${top - SHADOW_ROWS}/${top - 1}`)
+	const response = await deviceServer(`/screen-column/${x}/${top - SHADOW_ROWS}/${top - 1}`)
 	expect(response.ok).toBe(true)
 	return (await response.json()) as string[]
 }

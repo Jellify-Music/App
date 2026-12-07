@@ -3,5 +3,5 @@
 	"compilerOptions": {
 		"types": ["bun"]
 	},
-	"include": ["src", "tests", "parity"]
+	"include": ["src", "tests", "parity", "testing"]
 }

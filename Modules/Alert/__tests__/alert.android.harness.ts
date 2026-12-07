@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, fn, it, waitFor } from 'nitro-ui-harness'
 import { Alert } from '../src'
-
-const server = 'http://127.0.0.1:9879'
+import { deviceServer } from '../../../src/__tests__/support/device-server'
 
 async function device(path: string) {
-	const response = await fetch(`${server}${path}`)
+	const response = await deviceServer(path)
 	expect(await response.text()).toBe('ok')
 }
 
