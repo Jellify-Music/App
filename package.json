@@ -92,7 +92,8 @@
 		"nitro-ui-navigation@0.3.0": "patches/nitro-ui-navigation@0.3.0.patch",
 		"nitro-ui-player@0.1.0": "patches/nitro-ui-player@0.1.0.patch",
 		"nitro-ui-renderer@0.3.0": "patches/nitro-ui-renderer@0.3.0.patch",
-		"nitro-ui-runtime@0.3.0": "patches/nitro-ui-runtime@0.3.0.patch"
+		"nitro-ui-runtime@0.3.0": "patches/nitro-ui-runtime@0.3.0.patch",
+		"uniwind@vendor/uniwind-1.14.0-nitro-ui-153de6c.tgz": "patches/uniwind@1.14.0.patch"
 	},
 	"lint-staged": {
 		"*.{js,jsx,ts,tsx}": [

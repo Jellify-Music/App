@@ -1214,6 +1214,21 @@ index 2634f98..e40774e 100644
    @objc private func handleLongPress(_ recognizer: UILongPressGestureRecognizer) throws {
      guard let owner else { return }
      try onLongPress?.callSync((self, owner))
+diff --git a/Sources/NitroUIRenderer/HybridWindow.swift b/Sources/NitroUIRenderer/HybridWindow.swift
+index 05f3d37..2c8d612 100644
+--- a/Sources/NitroUIRenderer/HybridWindow.swift
++++ b/Sources/NitroUIRenderer/HybridWindow.swift
+@@ -17,7 +17,9 @@ final class HybridWindow: HybridWindowSpec {
+   
+   convenience init(scene: any HybridWindowSceneSpec, rootViewController: any HybridViewControllerSpec) throws {
+     let window = SplashScreenWindow(windowScene: scene.scene)
+-    window.rootViewController = rootViewController.viewController
++    let root = rootViewController.viewController
++    if root.view.backgroundColor == nil { root.view.backgroundColor = .systemBackground }
++    window.rootViewController = root
+     self.init(window: window)
+   }
+   
 diff --git a/Sources/NitroUIRenderer/LayoutNode.swift b/Sources/NitroUIRenderer/LayoutNode.swift
 index 1c075ed..84878db 100644
 --- a/Sources/NitroUIRenderer/LayoutNode.swift
@@ -7652,6 +7667,18 @@ index a1df5fb..f66c269 100644
  export {
    createListDataSource,
    ListDataSource,
+diff --git a/src/registerApp.ts b/src/registerApp.ts
+index 84166ac..d4272b2 100644
+--- a/src/registerApp.ts
++++ b/src/registerApp.ts
+@@ -14,7 +14,6 @@ import { renderRoot } from './renderRoot'
+ export function registerApp(App: ComponentType): void {
+   Application.registerRoot((scene) => {
+     const controller = new ViewController()
+-    controller.view.setBackgroundColor(0xffffffff)
+     const element = createElement(App)
+     renderRoot(element, controller)
+     return new Window(scene, controller)
 diff --git a/src/specs/Gestures/LongPressGestureRecognizer.nitro.ts b/src/specs/Gestures/LongPressGestureRecognizer.nitro.ts
 index dfc7b5c..4636d74 100644
 --- a/src/specs/Gestures/LongPressGestureRecognizer.nitro.ts

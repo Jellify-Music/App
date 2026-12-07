@@ -660,3 +660,17 @@ Fix: `NitroActivity.onCreate` sets the same cutout mode right after `enableEdgeT
 Remove: once NitroUI's edge-to-edge setup draws into the display cutout.
 
 Tracking issue: #588 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 and uniwind (white root view on a dark cold start, #627)
+
+Patch files: `nitro-ui-renderer@0.3.0.patch` (same file as above) and `uniwind@1.14.0.patch` (applied to the vendored `uniwind` tarball, key `uniwind@vendor/uniwind-1.14.0-nitro-ui-153de6c.tgz` in `patchedDependencies`)
+
+Bug: NitroUI's `registerApp` painted the root view white (`controller.view.setBackgroundColor(0xffffffff)`) in every color scheme, and Uniwind's NitroUI bundler plugin, which resolves the app's `nitro-ui-renderer` imports to `uniwind/src/components/nitro-ui/index.ts`, ships a copy of it (`renderRoot.ts`) that does the same; that copy is the `registerApp` `src/index.tsx` actually calls. Until React's content covers it, the root is what the window shows, so with the system in dark mode a cold start showed a plain white screen between the splash and the dark Home (1-7 s on a loaded cloud emulator). React Native leaves the root to the platform: iOS's `RCTRootViewFactory` gives it `UIColor.systemBackgroundColor`, and Android's root is transparent over the Activity theme's `windowBackground`, so upstream stays dark.
+
+Fix: neither `registerApp` sets a root background. iOS: `HybridWindow(scene:rootViewController:)` gives a root view without a background `.systemBackground`. Android: the root is transparent, and the app theme (`android/app/src/main/res/values/styles.xml`) sets `android:windowBackground` to upstream's `Theme.AppCompat.DayNight` background (`#FAFAFA` light, `#303030` dark), which the Android 12+ splash also uses (it was Material 3's `#141218`).
+
+Verified by `src/__tests__/root-background.test.ts` (neither `registerApp` sets a root background) and cold-start recordings against upstream in `re-jellify-worktrees/evidence/issue-627/`. `Application.registerRoot` is a non-writable native static, so a harness test cannot intercept `registerApp` without replacing the harness's own root.
+
+Remove: once NitroUI's default root follows the system color scheme and Uniwind's `registerApp` copy follows it.
+
+Tracking issue: #634 (`upstream:nitro-ui`).
