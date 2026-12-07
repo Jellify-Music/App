@@ -91,7 +91,12 @@ export function IconGlyph({
 	const box = iconLineBox(size, platform, displayScale)
 
 	return (
-		<View layout={{ height: box.height, alignItems: 'center' }}>
+		<View
+			layout={{
+				width: box.width,
+				height: box.height,
+				alignItems: platform === 'ios' ? 'flex-start' : 'center',
+			}}>
 			<Text
 				className={className}
 				{...(color === undefined ? {} : { color })}

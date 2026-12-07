@@ -4,6 +4,7 @@ const BBOX_DESCENT = 66
 const HHEA_ASCENT = 448
 
 export interface IconLineBox {
+	width?: number
 	height: number
 	baselineShift: number
 }
@@ -13,7 +14,15 @@ export function iconLineBox(
 	platform: 'ios' | 'android',
 	displayScale: number,
 ): IconLineBox {
-	if (platform === 'ios') return { height: size, baselineShift: 0 }
+	if (platform === 'ios') {
+		const side = (Math.floor(size * displayScale) + 1) / displayScale
+		const ascent = (HHEA_ASCENT * size * displayScale) / UNITS_PER_EM
+		return {
+			width: side,
+			height: side,
+			baselineShift: (Math.ceil(ascent) - Math.round(ascent)) / displayScale,
+		}
+	}
 	const pixels = Math.ceil(Math.fround(Math.fround(size) * Math.fround(displayScale)))
 	const above = Math.ceil((BBOX_ASCENT * pixels) / UNITS_PER_EM)
 	const below = Math.ceil((BBOX_DESCENT * pixels) / UNITS_PER_EM)
