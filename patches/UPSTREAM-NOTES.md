@@ -620,3 +620,17 @@ Verified on an Android cloud emulator (Pixel 8, API 34) against upstream; `src/c
 Remove: once NitroUI applies `tintColor` only on iOS.
 
 Tracking issue: #643 (`upstream:nitro-ui`).
+
+## nitro-ui-bundler@0.3.0 (dev font modules, #633)
+
+Patch file: `nitro-ui-bundler@0.3.0.patch` (same file as the app bundler plugins entry above)
+
+Bug: in dev-server and harness bundles, `devFontModule` in `src/nativeAssets.ts` inlines each imported font as `new Uint8Array([b0, b1, ...]).buffer`, one array element per byte. Hermes takes 12 to 31 s to evaluate the module for the 1.3 MB `MaterialDesignIcons.ttf` on an x86_64 Android cloud emulator and allocates about 139 MB of JS heap doing it, so every harness file and debug launch that imports `components/Global/components/icon` stalls before it renders. Release bundles reference the packaged font by name and are not affected.
+
+Fix: the font bytes go into the module as a Latin-1 string literal, and a `charCodeAt` loop fills the `Uint8Array` passed to `Fonts.registerFont`. The registered bytes are unchanged.
+
+Verified by `src/components/__tests__/Global/components/icon-font.test.ts` (the dev module registers the font's exact bytes, no array literal) and `icon-font.harness.ts` (the font module loads in under 3 s on Android; 12 s before).
+
+Remove: once NitroUI sends dev fonts without the per-byte array literal.
+
+Tracking issue: #640 (`upstream:nitro-ui`).

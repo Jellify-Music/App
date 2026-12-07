@@ -1,5 +1,5 @@
 diff --git a/src/buildOptions.ts b/src/buildOptions.ts
-index bf080497053b659939b81575e580ec4c22058cc1..e1c93be3ba3579d3bf65ed71402f8fc788d88e10 100644
+index bf08049..e1c93be 100644
 --- a/src/buildOptions.ts
 +++ b/src/buildOptions.ts
 @@ -3,6 +3,7 @@ import type { BundleOptions } from './bundle'
@@ -32,7 +32,7 @@ index bf080497053b659939b81575e580ec4c22058cc1..e1c93be3ba3579d3bf65ed71402f8fc7
      },
      onLog(level, log, handler) {
 diff --git a/src/bundle.ts b/src/bundle.ts
-index 1851caa8e9948e7a490bc742cfb5b51fbd2a4e7b..04a59710fd0aeeadb313897a1f54610ab28414d8 100644
+index 1851caa..04a5971 100644
 --- a/src/bundle.ts
 +++ b/src/bundle.ts
 @@ -2,6 +2,9 @@ import { resolve } from 'node:path'
@@ -55,7 +55,7 @@ index 1851caa8e9948e7a490bc742cfb5b51fbd2a4e7b..04a59710fd0aeeadb313897a1f54610a
  
  // The dev server sends this before the app bundle.
 diff --git a/src/dev.ts b/src/dev.ts
-index 7628312c03e7dc44cde53bda8f23678b2960ab02..88383f971fdc7daf251a898cf1189d6c0e6143fe 100644
+index 7628312..88383f9 100644
 --- a/src/dev.ts
 +++ b/src/dev.ts
 @@ -6,6 +6,7 @@ import { bundleDevClient } from './bundle'
@@ -116,7 +116,7 @@ index 7628312c03e7dc44cde53bda8f23678b2960ab02..88383f971fdc7daf251a898cf1189d6c
      experimental: {
        devMode: {
 diff --git a/src/internal.ts b/src/internal.ts
-index 0743a49d579801f6b58ae70aa84c13844cf6a971..15608060487235a102a067499a93ffbd2c33ccd0 100644
+index 0743a49..1560806 100644
 --- a/src/internal.ts
 +++ b/src/internal.ts
 @@ -2,5 +2,6 @@
@@ -126,9 +126,32 @@ index 0743a49d579801f6b58ae70aa84c13844cf6a971..15608060487235a102a067499a93ffbd
 +export { appPlugins, type AppPlugins, type PluginEntry } from './plugins'
  export { reactCompiler } from './reactCompiler'
  export { SourceMaps } from './sourceMaps'
+diff --git a/src/nativeAssets.ts b/src/nativeAssets.ts
+index 048ee91..1b0e477 100644
+--- a/src/nativeAssets.ts
++++ b/src/nativeAssets.ts
+@@ -134,12 +134,16 @@ export { default } from ${serializedModuleId};
+ }
+ 
+ // Registers the font when the module runs, so `Text` can use it right away.
++// A Latin-1 string literal, because Hermes takes seconds to evaluate an array literal with one element per byte.
+ function devFontModule(name: string, data: Buffer) {
+   const serializedName = JSON.stringify(name)
+-  const bytes = Array.from(data).join(',')
++  const latin1 = JSON.stringify(data.toString('latin1'))
+   const code = `
+ import { Fonts } from 'nitro-ui-renderer/hybrids';
+-Fonts.registerFont(${serializedName}, new Uint8Array([${bytes}]).buffer);
++const latin1 = ${latin1};
++const bytes = new Uint8Array(latin1.length);
++for (let i = 0; i < latin1.length; i++) bytes[i] = latin1.charCodeAt(i);
++Fonts.registerFont(${serializedName}, bytes.buffer);
+ export default ${serializedName};
+ `.trim()
+   return { code: code }
 diff --git a/src/plugins.ts b/src/plugins.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..0312d8ae6344d6c1f95bf8d96537d24f5208eb88
+index 0000000..0312d8a
 --- /dev/null
 +++ b/src/plugins.ts
 @@ -0,0 +1,52 @@
@@ -185,7 +208,7 @@ index 0000000000000000000000000000000000000000..0312d8ae6344d6c1f95bf8d96537d24f
 +  }))
 +}
 diff --git a/src/release.ts b/src/release.ts
-index 84977aa59d785ffe8e078da681419a5e4f279d1a..a0442974a06aef4029bff0ba8ddb15d5c8283e91 100644
+index 84977aa..a044297 100644
 --- a/src/release.ts
 +++ b/src/release.ts
 @@ -4,19 +4,20 @@ import { basename, dirname, join } from 'node:path'
