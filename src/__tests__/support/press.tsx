@@ -24,6 +24,7 @@ const textProps = new Map<string, Record<string, unknown>>()
 const testIDs = new Set<string>()
 const typeProps = new Map<unknown, Record<string, unknown>[]>()
 const views = new Map<string, ViewRef>()
+const viewsOfProps = new Map<object, ViewRef>()
 const textViews = new Map<string, ViewRef>()
 
 const pressView = {
@@ -84,10 +85,12 @@ function withViewRef(args: unknown[]) {
 		}
 		return [args[0], { ...props, ref }, ...args.slice(2)]
 	}
-	if (args[0] !== View || !props?.testID || props.ref) return args
+	if (args[0] !== View || !props || props.ref) return args
 	const testID = props.testID
 	const ref = (view: ViewRef | null) => {
-		if (view) views.set(testID, view)
+		if (!view) return
+		viewsOfProps.set(props, view)
+		if (testID) views.set(testID, view)
 	}
 	return [args[0], { ...props, ref }, ...args.slice(2)]
 }
@@ -99,6 +102,7 @@ function withViewRef(args: unknown[]) {
 export function recordPresses() {
 	clearRecorded()
 	views.clear()
+	viewsOfProps.clear()
 	textViews.clear()
 	for (const name of ['jsx', 'jsxs'] as const) {
 		runtime[name] = (...args: unknown[]) => {
@@ -113,6 +117,7 @@ export function stopRecordingPresses() {
 	runtime.jsxs = originals.jsxs
 	clearRecorded()
 	views.clear()
+	viewsOfProps.clear()
 	textViews.clear()
 }
 
@@ -143,6 +148,11 @@ export function propsOfType(type: unknown) {
 /** The mounted `View` with this testID. */
 export function viewOfTestID(testID: string) {
 	return views.get(testID)
+}
+
+/** The mounted `View` rendered with these props (from {@linkcode propsOfType}). */
+export function viewOfProps(props: object) {
+	return viewsOfProps.get(props)
 }
 
 /** The mounted `JText` showing this text. */

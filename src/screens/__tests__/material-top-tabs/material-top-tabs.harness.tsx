@@ -1,13 +1,20 @@
 import { useEffect } from 'react'
-import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import { afterEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createNavigationContainerRef, type ParamListBase } from '@react-navigation/core'
+import { Platform } from 'nitro-ui-core'
 import { NavigationContainer } from 'nitro-ui-navigation'
 import { View, type ViewRef } from 'nitro-ui-renderer'
 import { createMaterialTopTabNavigator } from '../../static'
 import type { MaterialTopTabBarProps } from '../../material-top-tabs'
 import { JellifyDarkTheme } from '../../../components/theme'
 import LibraryTabs from '../../../components/Library/component'
+import {
+	hasTestID,
+	recordPresses,
+	stopRecordingPresses,
+	viewOfTestID,
+} from '../../../__tests__/support/press'
 
 const theme = JellifyDarkTheme
 
@@ -119,5 +126,35 @@ describe('Library tabs', () => {
 		const state = ref.getRootState()!
 		expect(state.routeNames).toEqual(['Artists', 'Albums', 'Tracks', 'Playlists'])
 		expect(state.index).toBe(0)
+	})
+})
+
+function Page() {
+	return <View layout={{ flex: 1 }} />
+}
+
+/** React Native Tab View's bar elevation (`elevation: 4`, Android only). */
+const UPSTREAM_TAB_BAR_ELEVATION: Record<string, number> = { ios: 0, android: 4 }
+
+describe('MaterialTopTabBar', () => {
+	afterEach(() => stopRecordingPresses())
+
+	it("raises the bar to upstream's elevation", async () => {
+		const Tabs = createMaterialTopTabNavigator({
+			screens: {
+				First: { screen: Page, options: { tabBarButtonTestID: 'first-tab-button' } },
+				Second: { screen: Page, options: { tabBarButtonTestID: 'second-tab-button' } },
+			},
+		})
+		recordPresses()
+		await render(
+			<NavigationContainer theme={theme}>
+				<Tabs />
+			</NavigationContainer>,
+		)
+		await waitFor(() => expect(hasTestID('first-tab-button')).toBe(true))
+		await waitFor(() => expect(viewOfTestID('first-tab-button')).toBeDefined())
+		const bar = viewOfTestID('first-tab-button')!.parent!.parent!
+		expect(bar.translation.z).toBe(UPSTREAM_TAB_BAR_ELEVATION[Platform.OS])
 	})
 })

@@ -3,7 +3,13 @@ import { getDisplayScaleSync } from 'app-deviceinfo'
 import { CommonActions, type NavigationProp, type ParamListBase } from '@react-navigation/core'
 import { Platform } from 'nitro-ui-core'
 import type { TabBarProps } from 'nitro-ui-navigation'
-import { TapGestureRecognizer, Text, useSafeAreaInsets, View } from 'nitro-ui-renderer'
+import {
+	processColor,
+	TapGestureRecognizer,
+	Text,
+	useSafeAreaInsets,
+	View,
+} from 'nitro-ui-renderer'
 import FigtreeBold from '../../../assets/fonts/Figtree-Bold.otf'
 
 const TABBAR_HEIGHT_UIKIT = 49
@@ -11,7 +17,17 @@ const ICON_SIZE_WIDE = 31
 const ICON_SIZE_TALL = 28
 const ICON_SIZE_ROUND = 25
 const displayScale = getDisplayScaleSync()
-const HAIRLINE_WIDTH = (Math.round(0.4 * displayScale) || 1) / displayScale
+const HAIRLINE_PIXELS = Math.round(0.4 * displayScale) || 1
+const HAIRLINE_WIDTH = HAIRLINE_PIXELS / displayScale
+const ELEVATION = Platform.select({ ios: {}, android: { translateZ: 8 } })
+/** React Native's Android border strokes 1 px centred on the bar's top edge (`width / 2` is 0). */
+const HAIRLINE_STRADDLES_EDGE = Platform.OS === 'android' && HAIRLINE_PIXELS === 1
+
+function halfCovered(color: string) {
+	const rgba = processColor(color)
+	const alpha = rgba % 256
+	return rgba - alpha + Math.ceil(alpha / 2)
+}
 
 export type BottomTabBarProps = TabBarProps & {
 	backgroundColor: string
@@ -34,6 +50,7 @@ export default function BottomTabBar({
 	inactiveTintColor,
 }: BottomTabBarProps) {
 	const insets = useSafeAreaInsets()
+	const hairlineColor = HAIRLINE_STRADDLES_EDGE ? halfCovered(borderColor) : borderColor
 	const firstRoute = state.routes[0]
 
 	useEffect(() => {
@@ -50,12 +67,24 @@ export default function BottomTabBar({
 
 	return (
 		<View
-			style={{ background: backgroundColor }}
+			style={{ background: backgroundColor, ...ELEVATION }}
 			layout={{
 				height: TABBAR_HEIGHT_UIKIT + insets.bottom,
 				paddingBottom: insets.bottom,
 			}}>
-			<View style={{ background: borderColor }} layout={{ height: HAIRLINE_WIDTH }} />
+			{HAIRLINE_STRADDLES_EDGE ? (
+				<View
+					style={{ background: hairlineColor }}
+					layout={{
+						position: 'absolute',
+						top: -HAIRLINE_WIDTH,
+						left: 0,
+						right: 0,
+						height: HAIRLINE_WIDTH,
+					}}
+				/>
+			) : null}
+			<View style={{ background: hairlineColor }} layout={{ height: HAIRLINE_WIDTH }} />
 			<View
 				layout={{
 					flex: 1,

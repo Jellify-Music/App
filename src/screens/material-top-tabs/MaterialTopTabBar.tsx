@@ -34,6 +34,19 @@ const HAIRLINE = 1 / 3
 const SHADOW_OPACITY = 0.1
 const INACTIVE_ALPHA = 0.5
 const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const
+const SHADOW = Platform.select({
+	ios: {
+		boxShadow: supportedShadow([
+			{
+				offsetX: 0,
+				offsetY: HAIRLINE,
+				blurRadius: HAIRLINE,
+				color: `rgba(0, 0, 0, ${SHADOW_OPACITY})`,
+			},
+		]),
+	},
+	android: { translateZ: 4 },
+})
 
 type TabItemProps = {
 	index: number
@@ -175,14 +188,7 @@ export function MaterialTopTabBar({
 		<View
 			style={{
 				background: focusedOptions.tabBarStyle?.backgroundColor ?? colors.card,
-				boxShadow: supportedShadow([
-					{
-						offsetX: 0,
-						offsetY: HAIRLINE,
-						blurRadius: HAIRLINE,
-						color: `rgba(0, 0, 0, ${SHADOW_OPACITY})`,
-					},
-				]),
+				...SHADOW,
 			}}>
 			<View layout={FILL} isUserInteractionEnabled={false}>
 				<View
