@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import {
 	createNavigatorFactory,
 	useNavigationBuilder,
 	type DefaultNavigatorOptions,
+	type NavigationProp,
 	type ParamListBase,
 	type TabNavigationState,
 	type TypedNavigator,
@@ -36,6 +37,15 @@ function MaterialTopTabNavigator({ tabBar, ...rest }: NavigatorProps) {
 		MaterialTopTabNavigationOptions,
 		MaterialTopTabEventMap
 	>(TabRouter, rest)
+	const firstRoute = state.routes[0]
+
+	useEffect(() => {
+		const parent = navigation.getParent<NavigationProp<ParamListBase> | undefined>()
+		if (parent === undefined || firstRoute === undefined) return
+		const onAndroidBackPress =
+			state.index !== 0 ? () => navigation.navigate(firstRoute.name) : undefined
+		parent.setOptions({ onAndroidBackPress })
+	}, [navigation, state.index, firstRoute])
 
 	return render(
 		<MaterialTopTabView

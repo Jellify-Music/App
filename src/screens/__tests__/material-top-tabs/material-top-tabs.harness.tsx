@@ -1,7 +1,16 @@
 import { useEffect } from 'react'
 import { afterEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createNavigationContainerRef, type ParamListBase } from '@react-navigation/core'
+import {
+	createNavigationContainerRef,
+	createNavigatorFactory,
+	StackRouter,
+	useNavigationBuilder,
+	type DefaultNavigatorOptions,
+	type ParamListBase,
+	type StackNavigationState,
+	type StackRouterOptions,
+} from '@react-navigation/core'
 import { Platform } from 'nitro-ui-core'
 import { NavigationContainer } from 'nitro-ui-navigation'
 import { View, type ViewRef } from 'nitro-ui-renderer'
@@ -57,7 +66,54 @@ function setup(options: { lazy: boolean }) {
 			<Tabs />
 		</NavigationContainer>
 	)
-	return { element, mounted, views, ref, bar: () => bar! }
+	return { element, Tabs, mounted, views, ref, bar: () => bar! }
+}
+
+type HostOptions = { onAndroidBackPress?: () => void }
+
+/** A stack that renders its focused screen and reports that screen's options, as the native stack reads them. */
+function createHost(onOptions: (options: HostOptions) => void) {
+	function HostNavigator(
+		props: DefaultNavigatorOptions<
+			ParamListBase,
+			undefined,
+			StackNavigationState<ParamListBase>,
+			HostOptions,
+			Record<string, never>,
+			unknown
+		> &
+			StackRouterOptions,
+	) {
+		const {
+			state,
+			descriptors,
+			render: renderContent,
+		} = useNavigationBuilder(StackRouter, props)
+		const descriptor = descriptors[state.routes[state.index]!.key]!
+		useEffect(() => onOptions(descriptor.options))
+		return renderContent(descriptor.render())
+	}
+	return createNavigatorFactory(HostNavigator)()
+}
+
+function setupInStack(Tabs: () => React.ReactNode) {
+	let options: HostOptions = {}
+	const Host = createHost((next) => {
+		options = next
+	})
+	const ref = createNavigationContainerRef<ParamListBase>()
+	const element = (
+		<QueryClientProvider client={new QueryClient()}>
+			<NavigationContainer ref={ref} theme={theme}>
+				<Host.Navigator>
+					<Host.Screen name='Host' component={Tabs} />
+				</Host.Navigator>
+			</NavigationContainer>
+		</QueryClientProvider>
+	)
+	const tabs = () => ref.getRootState()!.routes[0]!.state!
+	const focusedTab = () => tabs().routes[tabs().index ?? 0]?.name
+	return { element, ref, tabs, focusedTab, options: () => options }
 }
 
 const pageX = (view: ViewRef | null) => view!.parent!.getFrameInWindow().x
@@ -110,6 +166,21 @@ describe('material top tabs', () => {
 		ref.navigate('Third')
 		await waitFor(() => expect(pageX(views.Third)).toBeCloseTo(0, 0))
 	})
+
+	it('handles Android Back on its screen by going to the first route, as the tab router goes back', async () => {
+		const { Tabs } = setup({ lazy: false })
+		const { element, ref, tabs, options } = setupInStack(Tabs)
+		await render(element)
+		await waitFor(() => expect(ref.isReady()).toBe(true))
+		await waitFor(() => expect(tabs().index).toBe(0))
+		expect(options().onAndroidBackPress).toBeUndefined()
+
+		ref.navigate('Host', { screen: 'Third' })
+		await waitFor(() => expect(options().onAndroidBackPress).toBeDefined())
+		options().onAndroidBackPress!()
+		await waitFor(() => expect(tabs().index).toBe(0))
+		await waitFor(() => expect(options().onAndroidBackPress).toBeUndefined())
+	})
 })
 
 describe('Library tabs', () => {
@@ -126,6 +197,18 @@ describe('Library tabs', () => {
 		const state = ref.getRootState()!
 		expect(state.routeNames).toEqual(['Artists', 'Albums', 'Tracks', 'Playlists'])
 		expect(state.index).toBe(0)
+	})
+
+	it('goes back from Tracks to Artists on Android Back before leaving the Library', async () => {
+		const { element, ref, focusedTab, options } = setupInStack(LibraryTabs)
+		await render(element)
+		await waitFor(() => expect(ref.isReady()).toBe(true))
+		ref.navigate('Host', { screen: 'Tracks' })
+		await waitFor(() => expect(focusedTab()).toBe('Tracks'))
+		await waitFor(() => expect(options().onAndroidBackPress).toBeDefined())
+		options().onAndroidBackPress!()
+		await waitFor(() => expect(focusedTab()).toBe('Artists'))
+		await waitFor(() => expect(options().onAndroidBackPress).toBeUndefined())
 	})
 })
 
