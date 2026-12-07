@@ -1,5 +1,5 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
-import React, { isValidElement } from 'react'
+import React, { isValidElement, useState } from 'react'
 import { AnimatedList, type AnimatedListProps } from './Lists/utils'
 import { useDisplayContext } from '../../../providers/Display/display-provider'
 import { itemCardHeight, type ItemCardHeightProps } from './Card/height'
@@ -25,13 +25,21 @@ export default function HorizontalCardList({
 
 	const slicedData = slice ? data?.slice(0, horizontalItems) : data
 
-	const height = Math.max(
-		0,
-		...slicedData.map((item, index) => {
-			const card = renderItem({ item, index })
-			return itemCardHeight(isValidElement<ItemCardHeightProps>(card) ? card.props : {})
-		}),
-	)
+	const measure = () =>
+		Math.max(
+			0,
+			...slicedData.map((item, index) => {
+				const card = renderItem({ item, index })
+				return itemCardHeight(isValidElement<ItemCardHeightProps>(card) ? card.props : {})
+			}),
+		)
+
+	const [measured, setMeasured] = useState(() => ({ data: slicedData, height: measure() }))
+	let { height } = measured
+	if (measured.data !== slicedData) {
+		height = measure()
+		setMeasured({ data: slicedData, height })
+	}
 
 	return (
 		<AnimatedList<BaseItemDto>

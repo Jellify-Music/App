@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { Platform } from 'nitro-ui-core'
 import {
 	createNavigatorFactory,
 	useNavigationBuilder,
@@ -38,14 +39,17 @@ function MaterialTopTabNavigator({ tabBar, ...rest }: NavigatorProps) {
 		MaterialTopTabEventMap
 	>(TabRouter, rest)
 	const firstRoute = state.routes[0]
+	const offFirstRoute = state.index !== 0
 
 	useEffect(() => {
+		if (Platform.OS !== 'android') return
 		const parent = navigation.getParent<NavigationProp<ParamListBase> | undefined>()
 		if (parent === undefined || firstRoute === undefined) return
-		const onAndroidBackPress =
-			state.index !== 0 ? () => navigation.navigate(firstRoute.name) : undefined
+		const onAndroidBackPress = offFirstRoute
+			? () => navigation.navigate(firstRoute.name)
+			: undefined
 		parent.setOptions({ onAndroidBackPress })
-	}, [navigation, state.index, firstRoute])
+	}, [navigation, offFirstRoute, firstRoute])
 
 	return render(
 		<MaterialTopTabView

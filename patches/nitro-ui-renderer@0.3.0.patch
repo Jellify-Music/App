@@ -1,5 +1,5 @@
 diff --git a/Sources/NitroUIRenderer/Components/HybridLabel.swift b/Sources/NitroUIRenderer/Components/HybridLabel.swift
-index 017556a..803ba94 100644
+index 017556a..75e71c0 100644
 --- a/Sources/NitroUIRenderer/Components/HybridLabel.swift
 +++ b/Sources/NitroUIRenderer/Components/HybridLabel.swift
 @@ -1,5 +1,6 @@
@@ -9,15 +9,14 @@ index 017556a..803ba94 100644
  internal import NitroLayout
  
  final class HybridLabel: HybridLabelSpec {
-@@ -22,14 +23,18 @@ final class HybridLabel: HybridLabelSpec {
+@@ -22,14 +23,17 @@ final class HybridLabel: HybridLabelSpec {
          ? CGFloat.greatestFiniteMagnitude
          : CGFloat(height)
        let availableSize = CGSize(width: availableWidth, height: availableHeight)
 -      let measuredSize = label.sizeThatFits(availableSize)
-+      var measuredSize = label.sizeThatFits(availableSize)
-+      if label.text?.isEmpty ?? true {
-+        measuredSize = CGSize(width: 0, height: label.emptyLineHeight)
-+      }
++      let measuredSize = label.text?.isEmpty ?? true
++        ? CGSize(width: 0, height: label.emptyLineHeight)
++        : label.sizeThatFits(availableSize)
        var measuredWidth = Float(measuredSize.width)
        var measuredHeight = Float(measuredSize.height)
  
@@ -30,7 +29,7 @@ index 017556a..803ba94 100644
        }
  
        if heightMode == NLMeasureExactly {
-@@ -68,6 +73,7 @@ final class HybridLabel: HybridLabelSpec {
+@@ -68,6 +72,7 @@ final class HybridLabel: HybridLabelSpec {
    var fontWeight: FontWeight = .regular { didSet { needsTextUpdate = true } }
    var font: String? { didSet { needsTextUpdate = true } }
    var lineHeight: Double? { didSet { needsTextUpdate = true } }
@@ -38,7 +37,7 @@ index 017556a..803ba94 100644
    var textAlign: TextAlignment? {
      get { view.paragraphAlignment }
      set {
-@@ -75,6 +81,8 @@ final class HybridLabel: HybridLabelSpec {
+@@ -75,6 +80,8 @@ final class HybridLabel: HybridLabelSpec {
        needsTextUpdate = true
      }
    }
@@ -47,7 +46,7 @@ index 017556a..803ba94 100644
    var numberOfLines: Double = 0 { didSet { needsTextUpdate = true } }
    var ellipsizeMode: EllipsizeMode = .tail { didSet { needsTextUpdate = true } }
  
-@@ -94,14 +102,26 @@ final class HybridLabel: HybridLabelSpec {
+@@ -94,14 +101,26 @@ final class HybridLabel: HybridLabelSpec {
          throw RuntimeError("lineHeight must be a positive, finite number.")
        }
      }
@@ -75,7 +74,7 @@ index 017556a..803ba94 100644
      let textColor = UIColor(rgba: rgba)
      let paragraph = NSMutableParagraphStyle()
      paragraph.alignment = view.resolvedParagraphAlignment
-@@ -110,18 +130,27 @@ final class HybridLabel: HybridLabelSpec {
+@@ -110,18 +129,38 @@ final class HybridLabel: HybridLabelSpec {
        paragraph.minimumLineHeight = lineHeight
        paragraph.maximumLineHeight = lineHeight
      }
@@ -96,8 +95,19 @@ index 017556a..803ba94 100644
      view.lineBreakMode = paragraph.lineBreakMode
 +    if content.isEmpty {
 +      // React Native measures empty text as one line of a placeholder glyph, zero wide.
-+      view.attributedText = NSAttributedString(string: "I", attributes: attributes)
-+      view.emptyLineHeight = view.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)).height
++      let key = LabelView.EmptyLineKey(
++        fontName: resolvedFont.fontName,
++        pointSize: resolvedFont.pointSize,
++        tabularNumbers: tabularNumbers,
++        lineHeight: lineHeight
++      )
++      if let cached = LabelView.emptyLineHeights[key] {
++        view.emptyLineHeight = cached
++      } else {
++        view.attributedText = NSAttributedString(string: "I", attributes: attributes)
++        view.emptyLineHeight = view.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)).height
++        LabelView.emptyLineHeights[key] = view.emptyLineHeight
++      }
 +    }
      view.attributedText = attributedText
 +    view.singleLineHeight = lines == 1 ? .greatestFiniteMagnitude : (lineHeight.map { CGFloat($0) } ?? resolvedFont.lineHeight)
@@ -105,13 +115,22 @@ index 017556a..803ba94 100644
      needsTextUpdate = false
    }
 diff --git a/Sources/NitroUIRenderer/Components/LabelView.swift b/Sources/NitroUIRenderer/Components/LabelView.swift
-index ffcca12..c2ec9bb 100644
+index ffcca12..098a7d2 100644
 --- a/Sources/NitroUIRenderer/Components/LabelView.swift
 +++ b/Sources/NitroUIRenderer/Components/LabelView.swift
-@@ -1,6 +1,8 @@
+@@ -1,6 +1,17 @@
  internal import UIKit
  
  final class LabelView: UILabel {
++  struct EmptyLineKey: Hashable {
++    let fontName: String
++    let pointSize: CGFloat
++    let tabularNumbers: Bool
++    let lineHeight: Double?
++  }
++
++  static var emptyLineHeights: [EmptyLineKey: CGFloat] = [:]
++
 +  var emptyLineHeight: CGFloat = 0
 +  var singleLineHeight: CGFloat = .greatestFiniteMagnitude
    var paragraphAlignment: TextAlignment?
@@ -1272,10 +1291,10 @@ index 16395f2..78b2eb8 100644
        "NitroUI currently supports one Activity per process."
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/BorderedDrawable.kt b/android/src/main/java/com/margelo/nitro/renderer/BorderedDrawable.kt
 new file mode 100644
-index 0000000..9da7023
+index 0000000..e8f00ea
 --- /dev/null
 +++ b/android/src/main/java/com/margelo/nitro/renderer/BorderedDrawable.kt
-@@ -0,0 +1,128 @@
+@@ -0,0 +1,156 @@
 +package com.margelo.nitro.renderer
 +
 +import android.content.res.ColorStateList
@@ -1283,6 +1302,7 @@ index 0000000..9da7023
 +import android.graphics.Color
 +import android.graphics.Paint
 +import android.graphics.Path
++import android.graphics.Rect
 +import android.graphics.RectF
 +import android.graphics.drawable.GradientDrawable
 +import kotlin.math.roundToInt
@@ -1294,13 +1314,27 @@ index 0000000..9da7023
 +  private val path = Path()
 +  private val rect = RectF()
 +  private var radii = FloatArray(8)
++  private var rounded = false
 +  private var borderWidth = 0f
++  private var geometryValid = false
++  private val outerPath = Path()
++  private val holePath = Path()
++  private val fillPath = Path()
++  private val fillRect = RectF()
++  private var fillRadius = 0f
++  private var fillUniform = false
 +
 +  fun setBorder(width: Float, color: Int) {
 +    if (width == borderWidth && color == paint.color) return
++    if (width != borderWidth) geometryValid = false
 +    borderWidth = width
 +    paint.color = color
 +    invalidateSelf()
++  }
++
++  override fun onBoundsChange(r: Rect) {
++    super.onBoundsChange(r)
++    geometryValid = false
 +  }
 +
 +  override fun setColor(argb: Int) {
@@ -1316,15 +1350,41 @@ index 0000000..9da7023
 +  override fun setCornerRadius(radius: Float) {
 +    super.setCornerRadius(radius)
 +    radii = FloatArray(8) { radius }
++    radiiChanged()
 +  }
 +
 +  override fun setCornerRadii(radii: FloatArray?) {
 +    super.setCornerRadii(radii)
 +    this.radii = radii?.copyOf(8) ?: FloatArray(8)
++    radiiChanged()
++  }
++
++  private fun radiiChanged() {
++    rounded = radii.any { it > 0f }
++    geometryValid = false
++  }
++
++  private fun ensureGeometry() {
++    if (geometryValid) return
++    geometryValid = true
++    rect.set(bounds)
++    val outer = fitRadii(rect.width(), rect.height(), radii)
++    outerPath.rewind()
++    outerPath.fillType = Path.FillType.WINDING
++    outerPath.addRoundRect(rect, outer, Path.Direction.CW)
++    holePath.rewind()
++    rect.inset(borderWidth, borderWidth)
++    holePath.addRoundRect(rect, FloatArray(8) { (outer[it] - borderWidth).coerceAtLeast(0f) }, Path.Direction.CW)
++    fillRect.set(bounds)
++    fillRect.inset(FILL_INSET, FILL_INSET)
++    fillRadius = outer[0]
++    fillUniform = outer.all { it == fillRadius }
++    fillPath.rewind()
++    fillPath.fillType = Path.FillType.WINDING
++    if (!fillUniform) fillPath.addRoundRect(fillRect, outer, Path.Direction.CW)
 +  }
 +
 +  override fun draw(canvas: Canvas) {
-+    val rounded = radii.any { it > 0f }
 +    if (rounded && borderWidth > 0f) drawInsetFill(canvas) else super.draw(canvas)
 +    if (borderWidth <= 0f || Color.alpha(paint.color) == 0) return
 +    if (rounded) drawRounded(canvas) else drawRectangular(canvas)
@@ -1332,32 +1392,19 @@ index 0000000..9da7023
 +
 +  private fun drawInsetFill(canvas: Canvas) {
 +    if (Color.alpha(fill.color) == 0) return
-+    rect.set(bounds)
-+    val outer = fitRadii(rect.width(), rect.height(), radii)
-+    rect.inset(FILL_INSET, FILL_INSET)
-+    val radius = outer[0]
-+    if (outer.all { it == radius }) {
-+      canvas.drawRoundRect(rect, radius, radius, fill)
++    ensureGeometry()
++    if (fillUniform) {
++      canvas.drawRoundRect(fillRect, fillRadius, fillRadius, fill)
 +    } else {
-+      path.rewind()
-+      path.fillType = Path.FillType.WINDING
-+      path.addRoundRect(rect, outer, Path.Direction.CW)
-+      canvas.drawPath(path, fill)
++      canvas.drawPath(fillPath, fill)
 +    }
 +  }
 +
 +  private fun drawRounded(canvas: Canvas) {
-+    rect.set(bounds)
-+    val outer = fitRadii(rect.width(), rect.height(), radii)
++    ensureGeometry()
 +    canvas.save()
-+    path.rewind()
-+    path.fillType = Path.FillType.WINDING
-+    path.addRoundRect(rect, outer, Path.Direction.CW)
-+    canvas.clipPath(path)
-+    rect.inset(borderWidth, borderWidth)
-+    path.rewind()
-+    path.addRoundRect(rect, FloatArray(8) { (outer[it] - borderWidth).coerceAtLeast(0f) }, Path.Direction.CW)
-+    canvas.clipOutPath(path)
++    canvas.clipPath(outerPath)
++    canvas.clipOutPath(holePath)
 +    paint.style = Paint.Style.FILL
 +    canvas.drawRect(bounds, paint)
 +    canvas.restore()

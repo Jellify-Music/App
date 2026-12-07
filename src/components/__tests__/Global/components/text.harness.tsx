@@ -128,6 +128,26 @@ if (Platform.OS === 'ios') {
 			expect((await lineOf('')).height).toBe((await lineOf('I')).height)
 		})
 
+		it('keeps the empty line height of each font size when text is emptied and set again', async () => {
+			const heightOf = async (size: '1' | '2' | '4', text: string) =>
+				(
+					await frameOf((ref) => (
+						<View ref={ref} layout={{ width: 60 }}>
+							<JText fontSize={size}>{text}</JText>
+						</View>
+					))
+				).height
+			const empties = new Set<number>()
+			for (const size of ['1', '2', '4'] as const) {
+				const line = await heightOf(size, 'I')
+				empties.add(line)
+				expect(await heightOf(size, '')).toBe(line)
+				expect(await heightOf(size, 'Word')).toBe(line)
+				expect(await heightOf(size, '')).toBe(line)
+			}
+			expect(empties.size).toBeGreaterThan(1)
+		})
+
 		for (const [label, width] of Object.entries(ios?.chipLabels ?? {})) {
 			it(`sets "${label}" without kerning, ${width} px wide like upstream`, async () => {
 				const measured = await widthOf((ref) => (

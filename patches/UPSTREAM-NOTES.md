@@ -635,6 +635,30 @@ Remove: once NitroUI applies `tintColor` only on iOS.
 
 Tracking issue: #643 (`upstream:nitro-ui`).
 
+## nitro-ui-renderer@0.3.0 (iOS empty text measuring, #603)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: `HybridLabel` calls `sizeThatFits` in its measure function before checking whether the text is empty, and for empty text `afterUpdate` sets `attributedText` to a placeholder glyph, calls `sizeThatFits` and then sets `attributedText` again, on every update.
+
+Fix: the measure function checks `isEmpty` first, `emptyLineHeight` is cached per font name, size, tabular-numbers flag and line height (`LabelView.emptyLineHeights`), and `afterUpdate` sets the placeholder and measures only on a cache miss, so `attributedText` is set once otherwise. Measured heights are unchanged.
+
+Remove: once NitroUI measures empty text without the extra `sizeThatFits` and `attributedText` writes.
+
+Tracking issue: #670 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 (Android BorderedDrawable draw cost, #537)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: `BorderedDrawable.draw` scanned the radii, allocated the fitted radii arrays and rebuilt the outer, hole and inset-fill paths on every draw of a rounded bordered view.
+
+Fix: the fitted radii and the paths are built once and rebuilt only when the bounds, border width or corner radii change. The clips and fills are the same calls, so the output is pixel identical.
+
+Remove: once NitroUI caches the geometry of bordered drawables.
+
+Tracking issue: #671 (`upstream:nitro-ui`).
+
 ## nitro-ui-bundler@0.3.0 (dev font modules, #633)
 
 Patch file: `nitro-ui-bundler@0.3.0.patch` (same file as the app bundler plugins entry above)

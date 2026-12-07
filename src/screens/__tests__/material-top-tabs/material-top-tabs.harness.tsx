@@ -22,6 +22,8 @@ import { recordPresses, stopRecordingPresses, viewOfTestID } from '../../../__te
 
 const theme = JellifyDarkTheme
 const RENDER_TIMEOUT = { timeout: 15000 }
+const settle = () => new Promise((resolve) => setTimeout(resolve, 300))
+const itOnAndroid = Platform.OS === 'android' ? it : it.skip
 
 function setup(options: { lazy: boolean }) {
 	const mounted: string[] = []
@@ -166,19 +168,48 @@ describe('material top tabs', () => {
 		await waitFor(() => expect(pageX(views.Third)).toBeCloseTo(0, 0))
 	})
 
-	it('handles Android Back on its screen by going to the first route, as the tab router goes back', async () => {
+	itOnAndroid(
+		'handles Android Back on its screen by going to the first route, as the tab router goes back',
+		async () => {
+			const { Tabs } = setup({ lazy: false })
+			const { element, ref, tabs, options } = setupInStack(Tabs)
+			await render(element)
+			await waitFor(() => expect(ref.isReady()).toBe(true))
+			await waitFor(() => expect(tabs().index).toBe(0))
+			expect(options().onAndroidBackPress).toBeUndefined()
+
+			ref.navigate('Host', { screen: 'Third' })
+			await waitFor(() => expect(options().onAndroidBackPress).toBeDefined())
+			options().onAndroidBackPress!()
+			await waitFor(() => expect(tabs().index).toBe(0))
+			await waitFor(() => expect(options().onAndroidBackPress).toBeUndefined())
+		},
+	)
+})
+
+describe('material top tabs: parent options', () => {
+	it('sets the parent screen back handler on Android only, once for tabs other than the first', async () => {
 		const { Tabs } = setup({ lazy: false })
 		const { element, ref, tabs, options } = setupInStack(Tabs)
 		await render(element)
 		await waitFor(() => expect(ref.isReady()).toBe(true))
 		await waitFor(() => expect(tabs().index).toBe(0))
-		expect(options().onAndroidBackPress).toBeUndefined()
+
+		ref.navigate('Host', { screen: 'Second' })
+		await waitFor(() => expect(tabs().index).toBe(1))
+		await settle()
+		const handler = options().onAndroidBackPress
+		expect(handler !== undefined).toBe(Platform.OS === 'android')
 
 		ref.navigate('Host', { screen: 'Third' })
-		await waitFor(() => expect(options().onAndroidBackPress).toBeDefined())
-		options().onAndroidBackPress!()
-		await waitFor(() => expect(tabs().index).toBe(0))
-		await waitFor(() => expect(options().onAndroidBackPress).toBeUndefined())
+		await waitFor(() => expect(tabs().index).toBe(2))
+		await settle()
+		expect(options().onAndroidBackPress).toBe(handler)
+
+		ref.navigate('Host', { screen: 'Second' })
+		await waitFor(() => expect(tabs().index).toBe(1))
+		await settle()
+		expect(options().onAndroidBackPress).toBe(handler)
 	})
 })
 
@@ -198,17 +229,20 @@ describe('Library tabs', () => {
 		expect(state.index).toBe(0)
 	})
 
-	it('goes back from Tracks to Artists on Android Back before leaving the Library', async () => {
-		const { element, ref, focusedTab, options } = setupInStack(LibraryTabs)
-		await render(element)
-		await waitFor(() => expect(ref.isReady()).toBe(true))
-		ref.navigate('Host', { screen: 'Tracks' })
-		await waitFor(() => expect(focusedTab()).toBe('Tracks'))
-		await waitFor(() => expect(options().onAndroidBackPress).toBeDefined())
-		options().onAndroidBackPress!()
-		await waitFor(() => expect(focusedTab()).toBe('Artists'))
-		await waitFor(() => expect(options().onAndroidBackPress).toBeUndefined())
-	})
+	itOnAndroid(
+		'goes back from Tracks to Artists on Android Back before leaving the Library',
+		async () => {
+			const { element, ref, focusedTab, options } = setupInStack(LibraryTabs)
+			await render(element)
+			await waitFor(() => expect(ref.isReady()).toBe(true))
+			ref.navigate('Host', { screen: 'Tracks' })
+			await waitFor(() => expect(focusedTab()).toBe('Tracks'))
+			await waitFor(() => expect(options().onAndroidBackPress).toBeDefined())
+			options().onAndroidBackPress!()
+			await waitFor(() => expect(focusedTab()).toBe('Artists'))
+			await waitFor(() => expect(options().onAndroidBackPress).toBeUndefined())
+		},
+	)
 })
 
 function Page() {

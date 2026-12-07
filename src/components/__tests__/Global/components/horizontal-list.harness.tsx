@@ -159,4 +159,34 @@ describe('HorizontalCardList', () => {
 		await waitFor(() => expect(view!.getFrame().width).toBeGreaterThan(0))
 		expect(view!.getFrame().height).toBe(0)
 	})
+
+	it('measures the card height once per data, not on every render', async () => {
+		const tracked = Array.from({ length: 15 }, (_, index) => ({
+			Id: `t${index}`,
+			Type: BaseItemKind.MusicArtist,
+			Name: `Artist ${index}`,
+		}))
+		recordPresses()
+		let calls = 0
+		const row = (data: BaseItemDto[]) => (
+			<ThemeProvider>
+				<View layout={{ width: 360 }}>
+					<HorizontalCardList
+						data={data}
+						slice={false}
+						renderItem={({ item, index }) => {
+							calls++
+							return <ItemCard testID={`row-${index}`} item={item} caption='Name' />
+						}}
+					/>
+				</View>
+			</ThemeProvider>
+		)
+		const result = await render(row(tracked))
+		await waitFor(() => expect(viewOfTestID('row-0')?.getFrame().width ?? 0).toBeGreaterThan(0))
+		const mounted = calls
+		for (let i = 0; i < 5; i++) await result.rerender(row(tracked))
+		const perRerender = (calls - mounted) / 5
+		expect(perRerender).toBeLessThan(tracked.length)
+	})
 })
