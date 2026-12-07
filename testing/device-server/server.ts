@@ -15,23 +15,47 @@ function adbSync(...args: string[]) {
 	Bun.spawnSync(['adb', ...args], { stdout: 'ignore', stderr: 'ignore' })
 }
 
-async function testedDevice() {
+async function connectedApp(serial: string) {
+	const sockets = await adb('-s', serial, 'shell', 'cat', '/proc/net/tcp', '/proc/net/tcp6')
+	const uids = new Set<string>()
+	for (const line of sockets.split('\n')) {
+		const [, , remote, state, , , , uid] = line.trim().split(/\s+/)
+		if (state === '01' && Number.parseInt(remote?.split(':')[1] ?? '', 16) === port)
+			uids.add(uid)
+	}
+	if (uids.size !== 1) return null
+	const [uid] = uids
+	const packages = (
+		await adb('-s', serial, 'shell', 'cmd', 'package', 'list', 'packages', '--uid', uid)
+	)
+		.split('\n')
+		.flatMap((line) => line.match(/^package:(\S+)/)?.[1] ?? [])
+	return packages.length === 1 ? packages[0] : null
+}
+
+async function testedApp() {
 	const serials = (await adb('devices'))
 		.split('\n')
 		.slice(1)
 		.map((line) => line.split('\t'))
 		.filter(([, state]) => state === 'device')
 		.map(([serial]) => serial)
-	const forwarding: string[] = []
+	const requesting: { serial: string; app: string }[] = []
 	for (const serial of serials) {
-		if ((await adb('-s', serial, 'reverse', '--list')).includes(`tcp:${port}`)) {
-			forwarding.push(serial)
-		}
+		if (!(await adb('-s', serial, 'reverse', '--list')).includes(`tcp:${port}`)) continue
+		const app = await connectedApp(serial)
+		if (app !== null) requesting.push({ serial, app })
 	}
-	if (forwarding.length !== 1) {
-		throw new Error(`Expected one device forwarding tcp:${port}, found ${forwarding.length}`)
+	if (requesting.length !== 1) {
+		throw new Error(`Expected one app connected to tcp:${port}, found ${requesting.length}`)
 	}
-	return forwarding[0]
+	return requesting[0]
+}
+
+async function foregroundActivity(serial: string, app: string) {
+	const component = await resumedActivity(serial)
+	if (!component.startsWith(`${app}/`)) throw new Error(`${app} is not in the foreground`)
+	return component
 }
 
 async function putSetting(serial: string, namespace: string, key: string, value: string) {
@@ -81,9 +105,9 @@ async function deviceTime(serial: string) {
 	return `${seconds}.${fraction.padEnd(3, '0').slice(0, 3)}`
 }
 
-async function resumedPackage(serial: string) {
+async function resumedActivity(serial: string) {
 	const activities = await adb('-s', serial, 'shell', 'dumpsys', 'activity', 'activities')
-	const resumed = activities.match(/topResumedActivity=ActivityRecord\{\S+ \S+ ([^/\s]+)\//)
+	const resumed = activities.match(/topResumedActivity=ActivityRecord\{\S+ \S+ (\S+\/\S+)/)
 	if (resumed === null) throw new Error('No resumed Activity')
 	return resumed[1]
 }
@@ -110,8 +134,8 @@ async function waitForResume(serial: string, app: string, since: string) {
 }
 
 async function recreate() {
-	const serial = await testedDevice()
-	const app = await resumedPackage(serial)
+	const { serial, app } = await testedApp()
+	await foregroundActivity(serial, app)
 	const current = Number(
 		await adb('-s', serial, 'shell', 'settings', 'get', 'system', 'font_scale'),
 	)
@@ -128,34 +152,78 @@ async function recreate() {
 	}
 }
 
+const backgrounded = new Map<string, string>()
+
+async function background() {
+	const { serial, app } = await testedApp()
+	const component = await foregroundActivity(serial, app)
+	await adb('-s', serial, 'shell', 'input', 'keyevent', 'KEYCODE_HOME')
+	const deadline = Date.now() + 15000
+	while ((await resumedActivity(serial)) === component) {
+		if (Date.now() > deadline) throw new Error('The Activity did not leave the foreground')
+		await Bun.sleep(100)
+	}
+	backgrounded.set(serial, component)
+}
+
+async function foreground() {
+	const { serial, app } = await testedApp()
+	const component = backgrounded.get(serial)
+	if (component === undefined || !component.startsWith(`${app}/`)) {
+		throw new Error(`${app} was not sent to the background`)
+	}
+	const since = await deviceTime(serial)
+	await adb('-s', serial, 'shell', 'am', 'start', '-n', component)
+	await waitForResume(serial, app, since)
+	backgrounded.delete(serial)
+}
+
 process.on('SIGTERM', () => process.exit(0))
 process.on('SIGINT', () => process.exit(0))
 process.on('exit', restoreAllSync)
 
+function reply(body: string, status = 200) {
+	return new Response(body, { status, headers: { Connection: 'close' } })
+}
+
 Bun.serve({
 	port,
 	hostname: '127.0.0.1',
+	idleTimeout: 60,
 	async fetch(request) {
 		const { pathname } = new URL(request.url)
 		try {
 			if (pathname === '/recreate') {
 				await recreate()
-				return new Response('ok')
+				return reply('ok')
+			}
+			if (pathname === '/background') {
+				await background()
+				return reply('ok')
+			}
+			if (pathname === '/foreground') {
+				await foreground()
+				return reply('ok')
 			}
 			if (pathname === '/restore') {
 				await restoreAll()
-				return new Response('ok')
+				return reply('ok')
 			}
 			if (pathname.startsWith('/animator-scale/')) {
 				const value = pathname.slice('/animator-scale/'.length)
-				if (!/^\d+(\.\d+)?$/.test(value)) return new Response('bad scale', { status: 400 })
-				await putSetting(await testedDevice(), 'global', 'animator_duration_scale', value)
+				if (!/^\d+(\.\d+)?$/.test(value)) return reply('bad scale', 400)
+				await putSetting(
+					(await testedApp()).serial,
+					'global',
+					'animator_duration_scale',
+					value,
+				)
 				await Bun.sleep(500)
-				return new Response('ok')
+				return reply('ok')
 			}
 		} catch (error) {
-			return new Response(String(error), { status: 500 })
+			return reply(String(error), 500)
 		}
-		return new Response('missing', { status: 404 })
+		return reply('missing', 404)
 	},
 })

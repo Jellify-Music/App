@@ -1,3 +1,4 @@
+import { Platform } from 'nitro-ui-core'
 import { AlertDialog, type AlertButtonStyle } from './AlertDialog.nitro'
 
 export type { AlertButtonStyle }
@@ -17,6 +18,24 @@ export interface AlertOptions {
 
 const dialog = new AlertDialog()
 
+function lastIndexOfStyle(buttons: AlertButtons, style: AlertButtonStyle) {
+	return buttons.reduce((last, button, index) => (button.style === style ? index : last), -1)
+}
+
+function promptButtons(buttons: AlertButtons = []): AlertButtons {
+	const cancel = lastIndexOfStyle(buttons, 'cancel')
+	const destructive = lastIndexOfStyle(buttons, 'destructive')
+	const shown = buttons.flatMap((button, index): AlertButtons => {
+		if (!button.text && index === buttons.length - 1) return []
+		const style =
+			index === cancel ? 'cancel' : index === destructive ? 'destructive' : 'default'
+		return [{ text: button.text, style, onPress: button.onPress }]
+	})
+	return shown.length > 0
+		? shown
+		: [{ text: 'OK', style: 'cancel', onPress: buttons[0]?.onPress }]
+}
+
 export const Alert = {
 	alert(
 		title: string | null | undefined,
@@ -24,7 +43,7 @@ export const Alert = {
 		buttons?: AlertButtons,
 		options?: AlertOptions,
 	): void {
-		const shown: AlertButtons = buttons && buttons.length > 0 ? buttons : [{ text: 'OK' }]
+		const shown = Platform.OS === 'ios' ? promptButtons(buttons) : (buttons ?? [{ text: 'OK' }])
 		dialog.show(
 			title ?? '',
 			message ?? '',

@@ -1,23 +1,38 @@
 package com.margelo.nitro.app.alert
 
-import android.content.Context
-import android.text.TextUtils
-import android.util.TypedValue
-import android.view.ContextThemeWrapper
-import android.view.Gravity
-import android.view.LayoutInflater
-import android.view.View
-import android.widget.LinearLayout
-import android.widget.TextView
+import android.content.DialogInterface
+import android.os.Bundle
+import android.util.Log
 import androidx.appcompat.app.AlertDialog
-import androidx.core.view.ViewCompat
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.invoke
+import com.margelo.nitro.renderer.ActivityAttachment
 import com.margelo.nitro.renderer.AndroidHost
 
-class HybridAlertDialog : HybridAlertDialogSpec() {
-  private var dialog: AlertDialog? = null
-  private var actions: List<() -> Unit> = emptyList()
+class HybridAlertDialog : HybridAlertDialogSpec(), ActivityAttachment {
+  private var pending: AlertFragment? = null
+  private val resume =
+    object : LifecycleEventObserver {
+      override fun onStateChanged(source: LifecycleOwner, event: Lifecycle.Event) {
+        if (event != Lifecycle.Event.ON_RESUME) return
+        source.lifecycle.removeObserver(this)
+        showPending(source as FragmentActivity)
+      }
+    }
+
+  init {
+    AndroidHost.register(this)
+  }
+
+  override fun onActivityAttached(activity: FragmentActivity) {
+    if (pending != null) activity.lifecycle.addObserver(resume)
+  }
+
+  override fun onActivityDetached() {}
 
   override fun show(
     title: String,
@@ -27,110 +42,110 @@ class HybridAlertDialog : HybridAlertDialogSpec() {
     onAction: Callback<(index: Double) -> Unit>,
     onDismiss: Callback<() -> Unit>,
   ) {
-    val context = AppCompatAlertContext(AndroidHost.activity)
-    val builder = AlertDialog.Builder(context)
-    builder.setCustomTitle(accessibleTitle(context, title))
-    builder.setMessage(message)
-    builder.setCancelable(cancelable)
-
+    val activity = runCatching { AndroidHost.activity }.getOrNull()
+    if (activity == null) {
+      Log.w("Alert", "Tried to show an alert while not attached to an Activity")
+      return
+    }
+    if (!isInForeground(activity) || activity.supportFragmentManager.isStateSaved) return
     val shown = buttons.take(3)
-    var consumed = false
-    val handlers = shown.mapIndexed { index, _ ->
-      {
-        consumed = true
-        onAction(index.toDouble())
-      }
-    }
-    actions = handlers
+    val arguments = Bundle()
+    arguments.putString(AlertFragment.ARG_TITLE, title)
+    arguments.putString(AlertFragment.ARG_MESSAGE, message)
     val positive = shown.lastIndex
-    val negative = positive - 1
-    val neutral = positive - 2
-    if (neutral >= 0) {
-      builder.setNeutralButton(shown[neutral].text) { _, _ -> handlers[neutral]() }
-    }
-    if (negative >= 0) {
-      builder.setNegativeButton(shown[negative].text) { _, _ -> handlers[negative]() }
-    }
     if (positive >= 0) {
-      val text = shown[positive].text.ifEmpty { "OK" }
-      builder.setPositiveButton(text) { _, _ -> handlers[positive]() }
+      arguments.putString(AlertFragment.ARG_BUTTON_POSITIVE, shown[positive].text.ifEmpty { "OK" })
     }
-    builder.setOnDismissListener {
-      dialog = null
-      if (!consumed) onDismiss()
+    if (positive >= 1) {
+      arguments.putString(AlertFragment.ARG_BUTTON_NEGATIVE, shown[positive - 1].text)
     }
-    dialog = builder.show()
+    if (positive >= 2) {
+      arguments.putString(AlertFragment.ARG_BUTTON_NEUTRAL, shown[positive - 2].text)
+    }
+    val fragment = AlertFragment(AlertFragmentListener(shown.size, onAction, onDismiss), arguments, ::hold)
+    fragment.isCancelable = cancelable
+    dismissExisting(activity)
+    fragment.show(activity.supportFragmentManager, FRAGMENT_TAG)
   }
 
-  override fun isPresented(): Boolean = dialog?.isShowing == true
+  override fun isPresented(): Boolean = current()?.dialog?.isShowing == true
 
   override fun pressButton(index: Double) {
-    val shown = actions.size
+    val fragment = current() ?: return
+    val arguments = fragment.requireArguments()
+    val shown = BUTTON_KEYS.count { arguments.containsKey(it) }
     val position = index.toInt()
     if (position < 0 || position >= shown) return
-    val which = when (shown - 1 - position) {
-      0 -> androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE
-      1 -> androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE
-      else -> androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL
-    }
-    dialog?.getButton(which)?.performClick()
-  }
-
-  private fun accessibleTitle(context: Context, text: String): View {
-    val metrics = context.resources.displayMetrics
-    val padding = TypedValue()
-    context.theme.resolveAttribute(android.R.attr.dialogPreferredPadding, padding, true)
-    val horizontal = TypedValue.complexToDimensionPixelSize(padding.data, metrics)
-    val top = (18 * metrics.density + 0.5f).toInt()
-    val container = LinearLayout(context)
-    container.orientation = LinearLayout.HORIZONTAL
-    container.gravity = Gravity.CENTER_VERTICAL or Gravity.START
-    container.setPaddingRelative(horizontal, top, horizontal, 0)
-    val label = DialogTitle(context)
-    label.ellipsize = TextUtils.TruncateAt.END
-    label.isSingleLine = true
-    label.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-    label.text = text
-    label.isFocusable = true
-    ViewCompat.setAccessibilityHeading(label, true)
-    container.addView(
-      label,
-      LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT,
-        LinearLayout.LayoutParams.WRAP_CONTENT,
-      ),
-    )
-    return container
-  }
-
-  private class AppCompatAlertContext(base: Context) :
-    ContextThemeWrapper(
-      base,
-      base.resources.newTheme().apply {
-        applyStyle(androidx.appcompat.R.style.Theme_AppCompat_DayNight_NoActionBar, true)
-      },
-    ) {
-    private val inflater = LayoutInflater.from(base.applicationContext).cloneInContext(this)
-
-    override fun getSystemService(name: String): Any? =
-      if (name == Context.LAYOUT_INFLATER_SERVICE) inflater else super.getSystemService(name)
-  }
-
-  private class DialogTitle(context: Context) :
-    TextView(context, null, android.R.attr.windowTitleStyle) {
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-      super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-      val layout = layout ?: return
-      val lines = layout.lineCount
-      if (lines > 0 && layout.getEllipsisCount(lines - 1) > 0) {
-        isSingleLine = false
-        maxLines = 2
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    val which =
+      when (shown - 1 - position) {
+        0 -> AlertDialog.BUTTON_POSITIVE
+        1 -> AlertDialog.BUTTON_NEGATIVE
+        else -> AlertDialog.BUTTON_NEUTRAL
       }
+    (fragment.dialog as? AlertDialog)?.getButton(which)?.performClick()
+  }
+
+  private fun current(): AlertFragment? =
+    runCatching { AndroidHost.activity }
+      .getOrNull()
+      ?.supportFragmentManager
+      ?.findFragmentByTag(FRAGMENT_TAG) as? AlertFragment
+
+  private fun hold(fragment: AlertFragment) {
+    if (pending == null) pending = fragment
+  }
+
+  private fun showPending(activity: FragmentActivity) {
+    val fragment = pending ?: return
+    pending = null
+    dismissExisting(activity)
+    fragment.show(activity.supportFragmentManager, FRAGMENT_TAG)
+  }
+
+  private fun dismissExisting(activity: FragmentActivity) {
+    if (!isInForeground(activity)) return
+    val old = activity.supportFragmentManager.findFragmentByTag(FRAGMENT_TAG) as? AlertFragment
+    if (old?.isResumed == true) old.dismiss()
+  }
+
+  private fun isInForeground(activity: FragmentActivity) =
+    activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+
+  internal class AlertFragmentListener(
+    private val buttons: Int,
+    private val action: Callback<(index: Double) -> Unit>,
+    private val dismiss: Callback<() -> Unit>,
+  ) : DialogInterface.OnClickListener, DialogInterface.OnDismissListener {
+    private var callbackConsumed = false
+
+    override fun onClick(dialog: DialogInterface, which: Int) {
+      if (callbackConsumed) return
+      callbackConsumed = true
+      val index =
+        when (which) {
+          DialogInterface.BUTTON_POSITIVE -> buttons - 1
+          DialogInterface.BUTTON_NEGATIVE -> buttons - 2
+          else -> buttons - 3
+        }
+      action(index.toDouble())
+    }
+
+    override fun onDismiss(dialog: DialogInterface?) {
+      if (callbackConsumed) return
+      callbackConsumed = true
+      dismiss()
     }
   }
 
   companion object : HybridAlertDialogSpec.Companion {
+    private const val FRAGMENT_TAG = "com.margelo.nitro.app.alert.AlertDialog"
+    private val BUTTON_KEYS =
+      listOf(
+        AlertFragment.ARG_BUTTON_POSITIVE,
+        AlertFragment.ARG_BUTTON_NEGATIVE,
+        AlertFragment.ARG_BUTTON_NEUTRAL,
+      )
+
     override fun constructor() = HybridAlertDialog()
   }
 }
