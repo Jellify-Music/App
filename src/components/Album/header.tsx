@@ -6,6 +6,7 @@ import type { BaseStackParamList, NativeStackNavigationProp } from '../../screen
 import Icon from '../Global/components/icon'
 import ItemImage from '../Global/components/image'
 import JText from '../Global/components/text'
+import Separator from '../Global/components/separator'
 import { RunTimeTicks } from '../Global/utils/time-codes'
 import Button from '../Global/utils/button'
 import { InstantMixButton } from '../Global/components/instant-mix-button'
@@ -13,7 +14,6 @@ import { useAlbumDiscs } from '../../api/queries/album'
 import { formatArtistName } from '../../utils/formatting/artist-names'
 import { ICON_PRESS_STYLES } from '../../configs/styling/elements'
 import { loadNewQueue } from '../../player/queuing'
-import { useTheme } from '../../theme'
 import { usePressable } from '../../theme/pressable'
 import { lineBoxMetrics, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
 
@@ -24,8 +24,6 @@ import { lineBoxMetrics, sizableTextMetrics, spaceTokens } from '../../theme/tok
  */
 export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }): React.JSX.Element {
 	const { t } = useTranslation()
-
-	const theme = useTheme()
 
 	const { data: discs } = useAlbumDiscs(album)
 
@@ -114,18 +112,7 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 						) : null}
 					</View>
 
-					<View layout={{ width: 0, alignSelf: 'stretch' }}>
-						<View
-							style={{ background: theme.borderColor }}
-							layout={{
-								position: 'absolute',
-								top: 0,
-								bottom: 0,
-								left: -0.5,
-								width: 1,
-							}}
-						/>
-					</View>
+					<Separator vertical borderColor='borderColor' />
 
 					<RunTimeTicks textAlign='start' layout={{ flex: 1 }}>
 						{album.RunTimeTicks}

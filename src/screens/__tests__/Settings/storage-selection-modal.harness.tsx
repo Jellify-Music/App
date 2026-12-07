@@ -1,7 +1,17 @@
-import { afterAll, beforeAll, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import {
+	afterAll,
+	beforeAll,
+	cleanup,
+	describe,
+	expect,
+	it,
+	render,
+	waitFor,
+} from 'nitro-ui-harness'
 import { CommonActions } from '@react-navigation/core'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { DownloadManager } from 'nitro-ui-player'
+import { DownloadManager, type DownloadedTrack } from 'nitro-ui-player'
+import { View } from 'nitro-ui-renderer'
 import { Platform } from 'nitro-ui-core'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication-api'
@@ -16,13 +26,20 @@ import { configureDownloadManager } from '../../../services/storage'
 import { downloadItems } from '../../../hooks/downloads/functions'
 import { StorageProvider, useStorageContext } from '../../../providers/Storage'
 import i18n from '../../../i18n'
+import ALL_DOWNLOADS_KEY from '../../../hooks/downloads/keys'
+import { spaceTokens } from '../../../theme/tokens'
+import { SEPARATOR_HEIGHT } from '../../../components/Global/components/separator'
+import { displayScale } from '../../../__tests__/support/row-height'
 import {
 	hasPress,
 	hasText,
 	press,
+	propsOfType,
 	recordPresses,
 	resetPresses,
 	stopRecordingPresses,
+	viewOfProps,
+	viewOfText,
 } from '../../../__tests__/support/press'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
@@ -39,6 +56,21 @@ describe('Storage selection review sheet against the local fixture server', () =
 	const previous = storage.getString('jellify-context-storage')
 	let track: BaseItemDto
 	let context: StorageContext | undefined
+	const downloads: DownloadedTrack[] = [1, 2].map((n) => ({
+		trackId: `selected-${n}`,
+		originalTrack: {
+			id: `selected-${n}`,
+			title: `Selected ${n}`,
+			artist: 'Artist',
+			album: `Album ${n}`,
+			duration: 60,
+			url: '',
+		},
+		localPath: '',
+		downloadedAt: Date.UTC(2026, 0, n * 10),
+		fileSize: n * 1_000_000,
+		storageLocation: 'private',
+	}))
 
 	function Probe() {
 		context = useStorageContext()
@@ -135,4 +167,47 @@ describe('Storage selection review sheet against the local fixture server', () =
 		expect(context!.selection[FIXTURE_TRACK_ID]).toBeUndefined()
 		expect(context!.isDeleting).toBe(false)
 	}, 180_000)
+
+	it("draws upstream's background-focus Separator between downloads without adding a gap", async () => {
+		await cleanup()
+		recordPresses()
+		queryClient.setQueryData(ALL_DOWNLOADS_KEY, downloads)
+		await render(
+			<QueryClientProvider client={queryClient}>
+				<StorageProvider>
+					<Root />
+					<Probe />
+				</StorageProvider>
+			</QueryClientProvider>,
+		)
+		await waitFor(() => expect(currentRouteName()).toBe('HomeScreen'), { timeout: 30000 })
+		navigationRef.dispatch(
+			CommonActions.navigate('SettingsTab', { screen: 'StorageSelectionReview' }),
+		)
+		await waitFor(() => expect(currentRouteName()).toBe('StorageSelectionReview'))
+		resetPresses()
+		for (const download of downloads) context!.toggleSelection(download.trackId)
+		await waitFor(() => expect(hasText('Selected 2')).toBe(true))
+
+		const savedAt = i18n.t('storage.savedAt', {
+			date: new Date(downloads[0].downloadedAt).toLocaleDateString(undefined, {
+				month: 'short',
+				day: 'numeric',
+			}),
+		})
+		await waitFor(() =>
+			expect(viewOfText('Selected 2')?.getFrameInWindow().y).toBeGreaterThan(0),
+		)
+		const first = viewOfText(savedAt)!.getFrameInWindow()
+		const second = viewOfText('Selected 2')!.getFrameInWindow()
+		const between = second.y - (first.y + first.height)
+		expect(Math.abs(between - 2 * spaceTokens['3']) * displayScale).toBeLessThanOrEqual(1)
+		const lines = propsOfType(View).filter((props) => props.className === 'bg-background-focus')
+		expect(new Set(lines.map((props) => viewOfProps(props))).size).toBe(1)
+		const line = viewOfProps(lines[0])!.getFrameInWindow()
+		const itemBottom = first.y + first.height + spaceTokens['3']
+		expect(lines[0].style).toEqual({ translateY: -0.5 })
+		expect(Math.abs(line.y - itemBottom)).toBeLessThanOrEqual(0.5 + 1 / displayScale)
+		expect(Math.abs(line.height - SEPARATOR_HEIGHT) * displayScale).toBeLessThanOrEqual(1)
+	})
 })

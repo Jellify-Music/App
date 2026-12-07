@@ -26,6 +26,16 @@ import { storage } from '../../../constants/storage'
 import useJellifyStore from '../../../stores/auth'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
 import { AlbumHeaderRight } from '../../Album'
+import { calculateRunTimeFromTicks } from '../../Global/utils/time-codes'
+import { SEPARATOR_HEIGHT } from '../../Global/components/separator'
+import { spaceTokens } from '../../../theme/tokens'
+import { displayScale } from '../../../__tests__/support/row-height'
+import {
+	propsOfType,
+	recordPresses,
+	stopRecordingPresses,
+	viewOfText,
+} from '../../../__tests__/support/press'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
 const SERVER = `http://${ADDRESS}`
@@ -84,6 +94,7 @@ describe('Album screen against the local fixture server', () => {
 	})
 
 	afterEach(() => {
+		stopRecordingPresses()
 		requests = []
 		queryClient.clear()
 	})
@@ -121,6 +132,33 @@ describe('Album screen against the local fixture server', () => {
 			},
 			{ timeout: 15000 },
 		)
+	})
+
+	it("gives the vertical Separator 1 pt between year and runtime, as upstream's", async () => {
+		const { Items } = await getJson<{ Items: BaseItemDto[] }>(
+			`/Items?userId=${userId}&IncludeItemTypes=MusicAlbum&Recursive=true&Limit=50`,
+		)
+		const album = Items.find((item) => item.ProductionYear && item.RunTimeTicks)!
+		recordPresses()
+		await openAlbum(album)
+		const yearText = String(album.ProductionYear)
+		const runtimeText = calculateRunTimeFromTicks(album.RunTimeTicks!)
+		await waitFor(() =>
+			expect(viewOfText(runtimeText)?.getFrameInWindow().x).toBeGreaterThan(0),
+		)
+		const year = viewOfText(yearText)!.getFrameInWindow()
+		const runtime = viewOfText(runtimeText)!.getFrameInWindow()
+		const lines = propsOfType(View).filter(
+			(props) =>
+				props.className === 'bg-borderColor' &&
+				(props.layout as { width?: number } | undefined)?.width === SEPARATOR_HEIGHT,
+		)
+
+		const between = runtime.x - (year.x + year.width)
+		const upstream = 2 * spaceTokens['3'] + SEPARATOR_HEIGHT
+		expect(Math.abs(between - upstream) * displayScale).toBeLessThanOrEqual(1)
+		expect(lines.length).toBeGreaterThan(0)
+		expect(lines[0].style).toEqual({ translateX: -0.5 })
 	})
 
 	it('groups a multi-disc album into disc sections in track order', async () => {

@@ -21,6 +21,10 @@ import { useSwipeSettingsStore } from '../../../stores/settings/gestures'
 import { useNetworkStore } from '../../../stores/network'
 import { storage } from '../../../constants/storage'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
+import { spaceTokens } from '../../../theme/tokens'
+import { SEPARATOR_HEIGHT } from '../../../components/Global/components/separator'
+import { displayScale } from '../../../__tests__/support/row-height'
+import i18n from '../../../i18n'
 import {
 	hasPress,
 	hasTestID,
@@ -28,6 +32,10 @@ import {
 	pressTestID,
 	recordPresses,
 	stopRecordingPresses,
+	viewOfTestID,
+	viewOfText,
+	propsOfType,
+	viewOfProps,
 } from '../../../__tests__/support/press'
 import {
 	openSettingsRoute,
@@ -166,6 +174,26 @@ describe('Gestures settings', () => {
 		expect(hasTestID('quick-action-left-2')).toBe(false)
 		pressTestID('swipe-left-chip-play-next')
 		await waitFor(() => expect(hasTestID('quick-action-left-2')).toBe(true))
+	})
+
+	it("sizes the box as upstream, whose Separator takes its line's space but not the box's", async () => {
+		await renderScreen()
+		const description = viewOfText(i18n.t('settings.gestures.description'))!.getFrameInWindow()
+		const heading = viewOfText(i18n.t('settings.gestures.swipeLeft'))!.getFrameInWindow()
+		const chip = viewOfTestID('swipe-right-chip-play-next')!.getFrameInWindow()
+		const box = propsOfType(View)
+			.filter((props) => props.className === 'border-borderColor')
+			.map((props) => viewOfProps(props)!.getFrameInWindow())
+			.filter((frame) => frame.y < description.y && frame.y + frame.height > chip.y)
+			.sort((a, b) => b.height - a.height)[0]
+
+		const separated = heading.y - (description.y + description.height)
+		expect(
+			Math.abs(separated - (2 * spaceTokens['4'] + SEPARATOR_HEIGHT)) * displayScale,
+		).toBeLessThanOrEqual(1)
+		const below = box.y + box.height - (chip.y + chip.height)
+		const upstream = spaceTokens['4'] + spaceTokens['1'] - SEPARATOR_HEIGHT
+		expect(Math.abs(below - upstream) * displayScale).toBeLessThanOrEqual(1)
 	})
 
 	it('pads the bottom of its content with the window safe area', async () => {

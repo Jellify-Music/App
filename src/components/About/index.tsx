@@ -14,6 +14,7 @@ import SupporterList from './components/supporter-list'
 import Icon, { type MaterialDesignIconsIconName } from '../Global/components/icon'
 import JText, { DecorativeTextContext } from '../Global/components/text'
 import JellifyLogo from '../Branding/logo'
+import Separator, { separatorOverflow } from '../Global/components/separator'
 import { usePressable } from '../../theme/pressable'
 import type { ThemeKey } from '../../theme/resolve'
 import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
@@ -142,11 +143,7 @@ export default function About(): React.JSX.Element {
 							</JText>
 						)}
 
-						<View
-							className='bg-borderColor'
-							layout={{ height: 1 }}
-							style={{ translateY: -0.5 }}
-						/>
+						<Separator borderColor='borderColor' />
 
 						<View layout={linkRowLayout}>
 							<AboutLink
@@ -175,7 +172,7 @@ export default function About(): React.JSX.Element {
 							)}
 						</View>
 
-						<View layout={{ gap: spaceTokens['2'] }}>
+						<View layout={separatorOverflow({ gap: spaceTokens['2'] })}>
 							<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2')}>
 								{t('about.caughtABug')}
 							</JText>

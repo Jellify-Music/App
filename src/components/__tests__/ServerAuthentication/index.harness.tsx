@@ -11,6 +11,16 @@ import useJellifyStore from '../../../stores/auth'
 import AXIOS_INSTANCE from '../../../configs/networking/axios.config'
 import { IS_MAESTRO_BUILD } from '../../../configs/config'
 import { textInputByTestID } from '../../../__tests__/support/text-inputs'
+import {
+	propsOfType,
+	recordPresses,
+	stopRecordingPresses,
+	viewOfProps,
+	viewOfTestID,
+} from '../../../__tests__/support/press'
+import { displayScale } from '../../../__tests__/support/row-height'
+import { spaceTokens } from '../../../theme/tokens'
+import { SEPARATOR_HEIGHT } from '../../Global/components/separator'
 
 const navigate = fn()
 const originalAdapter = AXIOS_INSTANCE.defaults.adapter
@@ -72,6 +82,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+	stopRecordingPresses()
 	AXIOS_INSTANCE.defaults.adapter = originalAdapter
 	useJellifyStore.getState().setUser(undefined)
 	useJellifyStore.getState().setServer(undefined)
@@ -92,6 +103,32 @@ describe('ServerAuthentication', () => {
 			),
 		)
 		await waitFor(() => expect(screen!.getFrame().height).toBeGreaterThan(0))
+	})
+
+	it("gives the Separator its 1 pt in the form, as upstream's in a column of definite height", async () => {
+		recordPresses()
+		await render(
+			wrap(
+				<View layout={{ width: 402, height: 800 }}>
+					<ServerAuthentication />
+				</View>,
+			),
+		)
+		await waitFor(() => expect(viewOfTestID('sign_in_button')).toBeDefined())
+		await settle()
+		const signIn = viewOfTestID('sign_in_button')!.getFrameInWindow()
+		const quickConnect = propsOfType(View)
+			.filter(
+				(props) =>
+					!props.testID &&
+					String(props.className).startsWith('flex-row items-center justify-center'),
+			)
+			.map((props) => viewOfProps(props)!.getFrameInWindow())
+			.find((frame) => frame.y > signIn.y)!
+
+		const between = quickConnect.y - (signIn.y + signIn.height)
+		const upstream = 2 * spaceTokens['4'] + SEPARATOR_HEIGHT
+		expect(Math.abs(between - upstream) * displayScale).toBeLessThanOrEqual(1)
 	})
 
 	it('keeps the form at the bottom of the screen without raising the keyboard', async () => {

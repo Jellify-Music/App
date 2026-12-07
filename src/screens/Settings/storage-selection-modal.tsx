@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import Button from '../../components/Global/utils/button'
 import Icon from '../../components/Global/components/icon'
 import JText from '../../components/Global/components/text'
+import Separator, { separatorOverflow } from '../../components/Global/components/separator'
 import Spinner from '../../components/Global/components/spinner'
 import useDownloads from '../../hooks/downloads'
 import { useStorageContext } from '../../providers/Storage'
@@ -155,9 +156,9 @@ export default function StorageSelectionModal(): React.JSX.Element {
 											</JText>
 										</View>
 										{index < selectedDownloads.length - 1 && (
-											<View
-												className='bg-borderColor'
-												layout={{ height: 1, width: '100%' }}
+											<Separator
+												borderColor='background-focus'
+												layout={separatorOverflow()}
 											/>
 										)}
 									</View>

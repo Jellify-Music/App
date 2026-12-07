@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import ActionChip from '../../components/Settings/components/sections/action-chip'
 import JText from '../../components/Global/components/text'
+import Separator, { separatorOverflow } from '../../components/Global/components/separator'
 import { useSwipeSettingsStore } from '../../stores/settings/gestures'
 import {
 	radiusTokens,
@@ -41,7 +42,7 @@ export default function GesturesScreen(): React.JSX.Element {
 							{t('settings.gestures.description')}
 						</JText>
 
-						<View className='bg-borderColor' layout={{ height: 1 }} />
+						<Separator borderColor='borderColor' />
 
 						<View layout={{ gap: spaceTokens['3'] }}>
 							<JText fontSize='3' {...sizableTextMetrics('3')} fontWeight='6'>
@@ -79,7 +80,7 @@ export default function GesturesScreen(): React.JSX.Element {
 							</View>
 						</View>
 
-						<View layout={{ gap: spaceTokens['3'] }}>
+						<View layout={separatorOverflow({ gap: spaceTokens['3'] })}>
 							<JText fontSize='3' {...sizableTextMetrics('3')} fontWeight='6'>
 								{t('settings.gestures.swipeRight')}
 							</JText>

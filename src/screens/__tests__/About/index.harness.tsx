@@ -3,6 +3,7 @@ import { CommonActions } from '@react-navigation/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Alert } from 'app-alert'
 import { OTAUpdateManager } from 'app-ota'
+import { View } from 'nitro-ui-renderer'
 import jsxRuntime from 'react/jsx-runtime'
 import Root from '../..'
 import navigationRef from '../../navigation'
@@ -16,7 +17,13 @@ import {
 	recordPresses,
 	resetPresses,
 	stopRecordingPresses,
+	viewOfTestID,
+	propsOfType,
+	viewOfProps,
 } from '../../../__tests__/support/press'
+import { spaceTokens } from '../../../theme/tokens'
+import { SEPARATOR_HEIGHT } from '../../../components/Global/components/separator'
+import { displayScale } from '../../../__tests__/support/row-height'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
 
@@ -151,6 +158,20 @@ describe('About screen', () => {
 		])
 			expect(seenTexts).toContain(text)
 		expect(seenTexts.some((text) => text.startsWith('OTA Version'))).toBe(false)
+	})
+
+	it("ends the first box one separator short of its content, as upstream's Separator", async () => {
+		stubPatronsApi(serveLists)
+		await openAbout()
+		const link = viewOfTestID('jellify-join-discord')!.getFrameInWindow()
+		const box = propsOfType(View)
+			.filter((props) => props.className === 'border-borderColor')
+			.map((props) => viewOfProps(props)!.getFrameInWindow())
+			.find((frame) => frame.y < link.y && frame.y + frame.height > link.y)!
+
+		const below = box.y + box.height - (link.y + link.height)
+		const upstream = spaceTokens['4'] + spaceTokens['1'] - SEPARATOR_HEIGHT
+		expect(Math.abs(below - upstream) * displayScale).toBeLessThanOrEqual(1)
 	})
 
 	it('lists patrons sorted by name and swaps the bundled special thanks for the server list', async () => {

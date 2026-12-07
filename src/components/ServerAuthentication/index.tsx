@@ -11,7 +11,7 @@ import { usePublicServerInfo } from '../../api/queries/public-server-info'
 import type { NativeStackNavigationProp, RootStackParamList } from '../../screens/types'
 import type LoginStackParamList from '../../screens/Login/types'
 import { lineBoxMetrics, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
-import { useTheme } from '../../theme/ThemeProvider'
+import Separator from '../Global/components/separator'
 import Icon from '../Global/components/icon'
 import Spinner from '../Global/components/spinner'
 import JText from '../Global/components/text'
@@ -47,7 +47,6 @@ export function useSignIn() {
 
 export default function ServerAuthentication(): React.JSX.Element {
 	const { t } = useTranslation()
-	const theme = useTheme()
 
 	const navigation = useNavigation<NativeStackNavigationProp<LoginStackParamList>>()
 
@@ -151,12 +150,7 @@ export default function ServerAuthentication(): React.JSX.Element {
 					)}
 				</Button>
 
-				<View layout={{ height: 0, flexShrink: 1, alignSelf: 'stretch' }}>
-					<View
-						style={{ background: theme.borderColor }}
-						layout={{ position: 'absolute', top: -0.5, left: 0, right: 0, height: 1 }}
-					/>
-				</View>
+				<Separator borderColor='borderColor' />
 
 				<Button
 					color='primary'
