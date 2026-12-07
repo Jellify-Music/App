@@ -32,11 +32,39 @@ index 290a664..41ff5aa 100644
        path: ".",
        exclude: excludes(in: ".", keeping: swiftSources),
        sources: swiftSources,
+diff --git a/README.md b/README.md
+index 235e116..998f2bd 100644
+--- a/README.md
++++ b/README.md
+@@ -91,7 +91,7 @@ The repository's `nitro-ui/example` is a NitroUI app that plays a playlist with
+ - **`TrackItem.extraPayload`** is `Record<string, AnyJSON>` from `nitro-core`: Nitro 1.0 replaced `AnyMap` with `AnyJSON`. Plain objects of strings, numbers, booleans, arrays and nested objects work as before, and nested values are now kept when the payload is saved with a playlist or a download.
+ - **`CastButton`** is drawn with NitroUI views and takes `layout`, `style` and `onPress` instead of React Native's `Pressable` props.
+ - **Google Cast on iOS** is inactive: the Google Cast SDK ships only as a CocoaPod, and NitroUI builds iOS packages with Swift Package Manager. Without the SDK, `Cast` reports `no_devices_available` and the Cast code compiles to no-ops, as it does in react-native-nitro-player when the pod is missing. Cast works on Android.
+-- **JavaScript runs only with the NitroUI Activity / window.** React Native can start its runtime when a car or a media controller starts the app, and keeps JS timers running in the background with a headless task. NitroUI has no equivalent, so lazy track URLs (`onTracksNeedUpdate`), Android Auto `onLoadChildren`/`onSearch` and CarPlay template loaders are only answered while the app's JS runtime is alive. On iOS, a CarPlay cold start shows the last saved root but cannot run JS until the phone app opens.
++- **Starting JavaScript without the app's UI.** When the car or a media controller starts the app on Android, `startJsRuntimeIfNeeded` runs the bundle through nitro-ui-runtime's `HeadlessRuntime` (Release builds; a Debug build's JavaScript comes from the dev server through the Activity), and the NitroUI Activity later shows its window in that runtime. On iOS, `NitroUIAppDelegate` runs the bundle from `application(_:didFinishLaunchingWithOptions:)`, so a CarPlay cold start has JavaScript before any window scene connects (Release builds; a Debug build waits for the dev launcher in a phone window). `updateJsKeepAlive` stays a no-op: NitroUI has no headless tasks.
+ - **`AndroidAutoMediaLibrary`, `AudioDevices`** (Android) and **`AudioRoutePicker`, `CarPlay`** (iOS) are `null` on the other platform, as before, chosen with `Platform.OS` from `nitro-ui-core`.
+ 
+ The native changes are confined to:
+@@ -99,5 +99,5 @@ The native changes are confined to:
+ - `ios/compat/` and `android/.../compat/`: adapters from Nitro 1.0's `AnyJSON`, `Promise` and `RuntimeError` APIs to the calls the shared code makes.
+ - `Hybrid*.swift` / `Hybrid*.kt`: listener methods receive Nitro 1.0 `Callback`s and wrap them in the closures the shared code expects; Swift initializers throw; Kotlin classes declare their `constructor()` companion; `HybridTrackPlayer.swift` orders calls with `.parallel(core.playerQueue)`.
+ - `android/.../NitroPlayerHost.kt`: the application context and current activity from NitroUI's `AndroidHost` instead of React Native's.
+-- `TrackPlayerCore.kt`: the React Native runtime start and headless keep-alive task are no-ops.
++- `TrackPlayerCore.kt`: the runtime start goes through nitro-ui-runtime's `HeadlessRuntime`; the headless keep-alive task is a no-op.
+ - `PlaylistManager`, `DownloadDatabase`, `DownloadManagerCore`, `TrackItemJson`: `extraPayload` conversion to and from JSON.
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
-index 6d5e885..535c2c5 100644
+index 6d5e885..6989c23 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
-@@ -128,6 +128,10 @@ class TrackPlayerCore private constructor(
+@@ -27,6 +27,7 @@ import com.margelo.nitro.nitroplayer.media.AudioFocusController
+ import com.margelo.nitro.nitroplayer.media.MediaSessionManager
+ import com.margelo.nitro.nitroplayer.media.NitroPlayerPlaybackService
+ import com.margelo.nitro.nitroplayer.playlist.PlaylistManager
++import com.margelo.nitroui.runtime.HeadlessRuntime
+ import kotlinx.coroutines.CompletableDeferred
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.SupervisorJob
+@@ -128,6 +129,10 @@ class TrackPlayerCore private constructor(
      /** True while the active backend is the CastPlayer (audio routed to a remote device). */
      @Volatile internal var isCastingField: Boolean = false
  
@@ -47,6 +75,20 @@ index 6d5e885..535c2c5 100644
      /** Last track announced from a cast "waiting for URL" state — dedups onChangeTrack across updateTracks re-entries. */
      internal var lastCastWaitTrackId: String? = null
  
+@@ -401,11 +406,8 @@ class TrackPlayerCore private constructor(
+         }
+     }
+ 
+-    /**
+-     * Lazy URLs come from JS. React Native can start its runtime for a process the car or a controller
+-     * started; NitroUI starts JS only with its Activity, so there is nothing to start here.
+-     */
+-    internal fun startJsRuntimeIfNeeded() = Unit
++    /** Lazy URLs come from JS: start the app's runtime for a process the car or a controller started. */
++    internal fun startJsRuntimeIfNeeded() = HeadlessRuntime.start(context)
+ 
+     /**
+      * React Native pauses JS timers without a resumed activity and a headless task keeps them running.
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerListener.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerListener.kt
 index f101d06..f276e89 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerListener.kt

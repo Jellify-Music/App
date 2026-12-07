@@ -822,6 +822,22 @@ index 1c075ed..84878db 100644
      let context = MeasureContext(measure: measure)
      measureContext = context
      let unmanaged = Unmanaged.passUnretained(context)
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt b/android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt
+index 16395f2..78b2eb8 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt
+@@ -43,6 +43,11 @@ object AndroidHost {
+     attachments[attachment] = Unit
+   }
+ 
++  /** Gives views and modules the application context until an Activity attaches, for JavaScript a service started. */
++  fun attachApplication(context: Context) {
++    if (viewContext == null) viewContext = MutableContextWrapper(context.applicationContext)
++  }
++
+   fun attach(activity: FragmentActivity, reload: () -> Unit) {
+     check(currentActivity == null || currentActivity === activity) {
+       "NitroUI currently supports one Activity per process."
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt b/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
 index b730f04..2057fcf 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt

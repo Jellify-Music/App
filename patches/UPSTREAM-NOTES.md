@@ -362,3 +362,22 @@ iOS is unaffected.
 Remove: once NitroUI rounds Android font sizes to whole pixels, sets these paint flags and floors text insets.
 
 Tracking issue: pending (upstream:nitro-ui; to be filed by the maintainer — gh issue create was refused for the coder).
+
+## nitro-ui-runtime@0.3.0, nitro-ui-renderer@0.3.0, nitro-ui-player@0.1.0 (JavaScript without the Activity, #130)
+
+Patch files: `nitro-ui-runtime@0.3.0.patch`, `nitro-ui-renderer@0.3.0.patch`, `nitro-ui-player@0.1.0.patch` (same files as above)
+
+Gap: on Android, JavaScript runs only inside `NitroActivity`, so when Android Auto or a media controller binds `NitroPlayerMediaBrowserService` with the app closed, nothing registers the browse tree, search or resumption handlers. React Native starts its runtime from the service (`react-native-nitro-player`'s `startJsRuntimeIfNeeded` calls `ReactHost.start()`), and the Activity later attaches to the same runtime; nitro-ui-player made that call a no-op.
+
+Fix:
+
+- `nitro-ui-runtime` (Android): `HeadlessRuntime.start(context)` creates the Hermes runtime with the application context and runs the bundle when no runtime is running (Release builds; a Debug build's JavaScript comes from the dev server through the Activity). The next `NitroActivity` takes that runtime and only creates its window, so the process keeps one runtime. `NitroApplication` lets the `Application` choose the bundle for both starts; `NitroActivity.bundleFile` defaults to it.
+- `nitro-ui-renderer` (Android): `AndroidHost.attachApplication(context)` gives `AndroidHost.context` the application context until an Activity attaches, so modules that read it work in a runtime a service started.
+- `nitro-ui-player` (Android): `TrackPlayerCore.startJsRuntimeIfNeeded()` calls `HeadlessRuntime.start`, at the call sites react-native-nitro-player 1.11.1 uses (browse and search requests that are not SystemUI's recent-media probe, playback resumption, `playFromMediaId`, lazy URL requests). Playback resumption still starts JavaScript only when the player core exists, where 1.11.1 creates it first (#516). README notes updated.
+- iOS needs no patch: `NitroUIAppDelegate` runs the bundle from `application(_:didFinishLaunchingWithOptions:)` in Release builds, before any scene connects, so a CarPlay-only launch has JavaScript. Debug builds wait for the dev launcher in a phone window.
+
+App side: `MainApplication` implements `NitroApplication` and returns the stored OTA bundle, as upstream's `MainApplication` passes `jsBundleFilePath` to its `ReactHost`; `MainActivity` no longer overrides `bundleFile`. `MainApplication.onCreate` calls `StorageModule.initialize`, because a headless start runs no `NitroActivityInitializer`.
+
+Remove: once NitroUI starts JavaScript for services itself, call its API from nitro-ui-player and drop these hunks.
+
+Tracking issue: #507 (upstream:nitro-ui).
