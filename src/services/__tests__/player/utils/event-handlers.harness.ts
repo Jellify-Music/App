@@ -10,6 +10,8 @@ import useJellifyStore from '../../../../stores/auth'
 import { storage } from '../../../../constants/storage'
 import { usePlayerQueueStore } from '../../../../stores/player/queue'
 import { loadNewQueue } from '../../../../player/queuing'
+import { mapDtoToTrack } from '../../../../utils/mapping/item-to-track'
+import buildAudioApiUrl from '../../../../utils/mapping/item-to-audio-api-url'
 import {
 	onChangeTrack,
 	onPlaybackProgress,
@@ -83,6 +85,20 @@ describe('playback reporting against the local fixture server', () => {
 				`/Items?userId=${userId}&ParentId=${track.AlbumId}&SortBy=ParentIndexNumber,IndexNumber,SortName&Fields=MediaSources`,
 			)
 		).Items
+
+		// iOS: the app's restored queue loads an item before the first play; without one AVPlayer can drop that play's rate (#531)
+		if (Platform.OS === 'ios') {
+			const warmUp = await PlayerQueue.createPlaylist('warm-up', undefined, undefined)
+			await PlayerQueue.addTracksToPlaylist(warmUp, [
+				{ ...mapDtoToTrack(track, new Map()), url: buildAudioApiUrl(track, undefined) },
+			])
+			await PlayerQueue.loadPlaylist(warmUp, 0)
+			await waitFor(
+				async () => expect((await TrackPlayer.getState()).totalDuration).toBeGreaterThan(0),
+				{ timeout: 15000 },
+			)
+			await PlayerQueue.deletePlaylist(warmUp)
+		}
 
 		SessionApi.prototype.reportPlaybackStart = function (this: SessionApi, ...args) {
 			calls.push({ kind: 'Playing', body: args[0]!.playbackStartInfo as never })
