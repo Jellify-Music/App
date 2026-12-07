@@ -122,6 +122,7 @@ describe('Storage management screen against the local fixture server', () => {
 		)
 		await waitFor(() => expect(currentRouteName()).toBe('StorageManagement'))
 		await waitFor(() => expect(hasTestID('settings-screen-storage')).toBe(true))
+		await waitFor(() => expect(hasText(i18n.t('storage.overview'))).toBe(true))
 		const { bottom } = recordedWindowInsets()
 		expect(bottom).toBeGreaterThan(0)
 		expect(
@@ -129,7 +130,6 @@ describe('Storage management screen against the local fixture server', () => {
 				(props) => (props.contentPadding as { bottom?: number } | undefined)?.bottom,
 			),
 		).toContain(bottom + 48)
-		await waitFor(() => expect(hasText(i18n.t('storage.overview'))).toBe(true))
 		expect(hasText(i18n.t('storage.downloadSettings'))).toBe(true)
 		expect(hasText(i18n.t('storage.autoDownload'))).toBe(true)
 		expect(hasText(i18n.t('storage.downloadQuality'))).toBe(true)

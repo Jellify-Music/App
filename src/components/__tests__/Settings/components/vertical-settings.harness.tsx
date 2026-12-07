@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Root from '../../../../screens'
 import navigationRef from '../../../../screens/navigation'
 import useJellifyStore from '../../../../stores/auth'
+import { StorageProvider } from '../../../../providers/Storage'
 import {
 	hasPress,
 	press,
@@ -31,7 +32,9 @@ async function openHub() {
 	useJellifyStore.getState().setUser(user)
 	await render(
 		<QueryClientProvider client={new QueryClient()}>
-			<Root />
+			<StorageProvider>
+				<Root />
+			</StorageProvider>
 		</QueryClientProvider>,
 	)
 	await waitFor(() => expect(currentRouteName()).toBe('HomeScreen'))

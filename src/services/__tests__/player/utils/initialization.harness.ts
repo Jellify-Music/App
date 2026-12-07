@@ -64,6 +64,11 @@ describe('player service start-up against the local fixture server', () => {
 		for (const playlist of PlayerQueue.getAllPlaylists())
 			await PlayerQueue.deletePlaylist(playlist.id)
 	}
+	const unloadEngine = async () => {
+		const empty = await PlayerQueue.createPlaylist('Empty')
+		await PlayerQueue.loadPlaylist(empty)
+		await clearNativePlaylists()
+	}
 
 	beforeAll(async () => {
 		const anonymous = JellyfinInfo.createApi(SERVER, undefined, AXIOS_INSTANCE)
@@ -94,6 +99,7 @@ describe('player service start-up against the local fixture server', () => {
 		usePlayerQueueStore.setState({ queue: restoredQueue, currentIndex: 2, repeatMode: 'track' })
 		usePlayerPlaybackStore.setState({ position: SAVED_POSITION })
 		usePlayerSettingsStore.setState({ streamingQuality: StreamingQuality.Original })
+		await unloadEngine()
 		engineTrackBeforeStartUp = (await TrackPlayer.getState()).currentTrack
 
 		registerNitroPlayer()

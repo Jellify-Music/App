@@ -16,13 +16,25 @@ const HANDLE = 40
 
 const rows = Array.from({ length: 12 }, (_, index) => ({ Id: `row-${index}` }))
 
-const frames = new Map<string, ViewRef>()
+const frames = new Map<string, Set<ViewRef>>()
+
+function viewOf(id: string) {
+	const views = [...(frames.get(id) ?? [])]
+	expect(views).toHaveLength(1)
+	return views[0]!
+}
 
 function Row({ id }: { id: string }) {
 	return (
 		<View
 			ref={(view) => {
-				if (view) frames.set(id, view)
+				if (!view) return
+				const views = frames.get(id) ?? new Set()
+				views.add(view)
+				frames.set(id, views)
+				return () => {
+					views.delete(view)
+				}
 			}}
 			layout={{ height: ROW, flexDirection: 'row', alignItems: 'center' }}>
 			<ReorderHandle layout={{ width: HANDLE, height: ROW }} />
@@ -155,10 +167,10 @@ describe('ReorderableList after a drop', () => {
 		await new Promise((resolve) => setTimeout(resolve, 1500))
 		const order = ['row-0', 'row-4', 'row-1', 'row-2', 'row-3', 'row-5']
 		order.forEach((id, slot) => {
-			const view = frames.get(id)!
+			const view = viewOf(id)
 			expect(view.opacity).toBe(1)
 			expect(view.translation.y).toBe(0)
-			const top = frames.get('row-0')!.getFrameInWindow().y
+			const top = viewOf('row-0').getFrameInWindow().y
 			expect(Math.abs(view.getFrameInWindow().y - (top + slot * ROW))).toBeLessThan(4)
 		})
 		stopRecordingPresses()

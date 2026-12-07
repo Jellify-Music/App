@@ -1,5 +1,7 @@
+import { getDisplayScaleSync } from 'app-deviceinfo'
 import { Component, createRef, type ReactNode } from 'react'
 import { describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
+import { Platform } from 'nitro-ui-core'
 import {
 	LongPressGestureRecognizer,
 	PanGestureRecognizer,
@@ -16,9 +18,16 @@ import SectionList, { type SectionListRef } from '../../../../Global/components/
 import ListStickyHeader from '../../../../Global/components/Lists/list-sticky-header'
 import { ThemeProvider } from '../../../../../theme/ThemeProvider'
 import List from '../../../../Global/components/Lists/utils'
+import { sizableTextLineBox, textMeasurementRounding } from '../../../../../theme/tokens'
 
 const ROW_HEIGHT = 50
 const HEADER_HEIGHT = 30
+
+const scale = getDisplayScaleSync()
+const onPixelGrid = (points: number) => Math.round(points * scale) / scale
+const stickyHeaderHeight = onPixelGrid(
+	16 + (Platform.OS === 'ios' ? textMeasurementRounding(sizableTextLineBox) : sizableTextLineBox),
+)
 
 const rows = Array.from({ length: 200 }, (_, index) => ({ Id: `item-${index}` }))
 
@@ -257,8 +266,8 @@ describe('ListStickyHeader', () => {
 			const hosts = hostViews(probe.current!)
 			const header = hosts[0]!.getFrameInWindow()
 			const underline = hosts[hosts.length - 1]!.getFrameInWindow()
-			expect(header.height).toBeCloseTo(38, 2)
-			expect(underline.height).toBeCloseTo(2, 2)
+			expect(header.height).toBeCloseTo(stickyHeaderHeight, 2)
+			expect(underline.height).toBeCloseTo(onPixelGrid(2), 2)
 			expect(underline.width).toBeCloseTo(header.width, 2)
 			expect(underline.y + underline.height).toBeCloseTo(header.y + header.height, 2)
 		})
@@ -295,7 +304,7 @@ describe('ListStickyHeader', () => {
 		await waitFor(() => {
 			const origin = box.current!.getFrameInWindow().y
 			const header = frames('A').find((frame) => Math.abs(frame.y - origin) < 1)
-			expect(header?.height ?? 0).toBeCloseTo(38, 2)
+			expect(header?.height ?? 0).toBeCloseTo(stickyHeaderHeight, 2)
 			const firstRow = frames('A-0').map((frame) => frame.y - origin)
 			expect(firstRow.some((y) => Math.abs(y - 38) < 1)).toBe(true)
 		})

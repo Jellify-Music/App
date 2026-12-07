@@ -198,5 +198,5 @@ describe('Instant Mix screen against jellyfin.jellify.app', () => {
 
 		refreshControl!.onRefresh()
 		await waitFor(() => expect(mixRequests()).toHaveLength(2), { timeout: 15000 })
-	})
+	}, 30000)
 })

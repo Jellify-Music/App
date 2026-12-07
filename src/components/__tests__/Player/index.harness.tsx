@@ -2,7 +2,16 @@ import { useEffect } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { TrackItem } from 'nitro-ui-player'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models'
-import { afterEach, beforeEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import {
+	afterEach,
+	beforeEach,
+	cleanup,
+	describe,
+	expect,
+	it,
+	render,
+	waitFor,
+} from 'nitro-ui-harness'
 import { Platform } from 'nitro-ui-core'
 import { View, type LongPressGestureRecognizer, type ViewRef } from 'nitro-ui-renderer'
 import PlayerScreen from '../../Player'
@@ -99,16 +108,22 @@ beforeEach(() => {
 	pages[0] = null
 	pages[1] = null
 	context = undefined
+	useJellifyStore.getState().setServer({
+		url: 'https://jellyfin.jellify.app',
+		address: 'jellyfin.jellify.app',
+		publicSystemInfo: {},
+	})
+	useJellifyStore.getState().setUser({ id: 'u1', name: 'jerry', accessToken: 'tok' })
 	usePlayerQueueStore.setState({ queue: [], currentIndex: undefined, queueRef: undefined })
 	usePlayerStore.getState().setPlayerOpen(false)
-	useJellifyStore.getState().setUser({ id: 'user', name: 'demo', accessToken: 'token' })
 	recordPresses()
 })
 
-afterEach(() => {
+afterEach(async () => {
+	await cleanup()
+	useJellifyStore.setState({ server: undefined, user: undefined })
 	usePlayerQueueStore.setState({ queue: [], currentIndex: undefined, queueRef: undefined })
 	usePlayerStore.getState().setPlayerOpen(false)
-	useJellifyStore.getState().setUser(undefined)
 	stopRecordingPresses()
 })
 
@@ -117,9 +132,11 @@ describe('Player sheet', () => {
 		await renderPages()
 		expect(pages[0]).toBe(null)
 		usePlayerStore.getState().setPlayerOpen(true)
-		await waitFor(() => expect(topOf(0)).toBeCloseTo(0, 0))
+		await waitFor(() => {
+			expect(topOf(0)).toBeCloseTo(0, 0)
+			expect(pages[0]!.getFrame().height).toBeCloseTo(SCREEN_HEIGHT, 0)
+		})
 		expect(context?.pageHeight).toBeCloseTo(SCREEN_HEIGHT, 0)
-		expect(pages[0]!.getFrame().height).toBeCloseTo(SCREEN_HEIGHT, 0)
 		usePlayerStore.getState().setPlayerOpen(false)
 		await waitFor(() => expect(pages[0]).toBe(null))
 	})

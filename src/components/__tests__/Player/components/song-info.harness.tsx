@@ -1,6 +1,15 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import type { TrackItem } from 'nitro-ui-player'
-import { afterEach, beforeEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import {
+	afterEach,
+	beforeEach,
+	cleanup,
+	describe,
+	expect,
+	it,
+	render,
+	waitFor,
+} from 'nitro-ui-harness'
 import { View } from 'nitro-ui-renderer'
 import SongInfo from '../../../Player/components/song-info'
 import { queryClient } from '../../../../api/client'
@@ -64,6 +73,11 @@ beforeEach(() => {
 	navigationRef.dispatch = ((action: unknown) => {
 		dispatched.push(action)
 	}) as typeof navigationRef.dispatch
+	useJellifyStore.getState().setServer({
+		url: 'https://jellyfin.jellify.app',
+		address: 'jellyfin.jellify.app',
+		publicSystemInfo: {},
+	})
 	useJellifyStore.getState().setUser({ id: 'user', name: 'demo', accessToken: 'token' })
 	queryClient.setQueryData(AlbumQueryKey(album), album)
 	usePlayerStore.getState().setPlayerOpen(true)
@@ -72,9 +86,10 @@ beforeEach(() => {
 	recordPresses()
 })
 
-afterEach(() => {
+afterEach(async () => {
+	await cleanup()
 	navigationRef.dispatch = originalDispatch
-	useJellifyStore.getState().setUser(undefined)
+	useJellifyStore.setState({ server: undefined, user: undefined })
 	queryClient.clear()
 	usePlayerQueueStore.setState({ queue: [], currentIndex: undefined })
 	usePlayerStore.getState().setPlayerOpen(false)

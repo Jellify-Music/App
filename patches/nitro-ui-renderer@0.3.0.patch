@@ -1865,7 +1865,7 @@ index d465380..485f849 100644
      label.setPadding(0, 0, 0, 0)
      label.measure(widthSpec, heightSpec)
 -    val measuredWidth = label.measuredWidth / density
-+    val measuredWidth = (label.measuredWidth + WIDTH_SLACK_PX) / density
++    val measuredWidth = if (label.measuredWidth == 0) 0f else (label.measuredWidth + WIDTH_SLACK_PX) / density
      val measuredHeight = label.measuredHeight / density
      label.setPadding(left, top, right, bottom)
      val rawWidth = measuredWidth.toRawBits()

@@ -60,7 +60,7 @@ export function ReorderHandle({
 }: ReorderHandleProps & { ref?: never }) {
 	const row = use(RowContext)
 	const register = (view: ViewRef | null) =>
-		row?.controller.registerHandle(row.index, view, hitSlop)
+		view ? row?.controller.registerHandle(row.index, view, hitSlop) : undefined
 	return <View {...props} ref={register} />
 }
 
@@ -73,7 +73,8 @@ function ReorderRow({
 	controller: RowRegistry
 	children: ReactNode
 }) {
-	const register = (view: ViewRef | null) => controller.registerRow(index, view)
+	const register = (view: ViewRef | null) =>
+		view ? controller.registerRow(index, view) : undefined
 	return (
 		<RowContext value={{ controller, index }}>
 			<View ref={register}>{children}</View>

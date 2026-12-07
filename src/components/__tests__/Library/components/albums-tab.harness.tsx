@@ -34,13 +34,14 @@ afterEach(() => {
 	useJellifyStore.setState({ server: undefined, user: undefined, library: undefined })
 	useLibraryStore.getState().setSortBy('albums', ItemSortBy.Name)
 	useLibraryStore.getState().setSortDescending('albums', false)
+	useLibraryStore.getState().setAlbumsFilters({ yearMin: undefined, yearMax: undefined })
 })
 
 async function renderTab() {
 	requests = []
 	AXIOS_INSTANCE.defaults.adapter = async (config) => {
 		const url = new URL(config.url!, config.baseURL ?? SERVER)
-		requests.push(url.searchParams)
+		if (config.method === 'get') requests.push(url.searchParams)
 		return {
 			data: { Items: albums, TotalRecordCount: albums.length },
 			status: 200,
@@ -92,6 +93,5 @@ describe('AlbumsTab', () => {
 		await renderTab()
 		await waitFor(() => expect(requests.length).toBeGreaterThan(0))
 		expect(requests[0].getAll('years').join(',')).toBe('1990,1991,1992')
-		useLibraryStore.getState().setAlbumsFilters({ yearMin: undefined, yearMax: undefined })
 	})
 })

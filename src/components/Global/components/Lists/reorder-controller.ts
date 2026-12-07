@@ -108,13 +108,17 @@ export class ReorderController<T> {
 		this.applyHover()
 	}
 
-	registerRow(index: number, view: ReorderView | null) {
-		if (!view) {
+	registerRow(index: number, view: ReorderView) {
+		this.rows.set(index, view)
+		this.placeRow(index, view)
+		return () => {
+			if (this.rows.get(index) !== view) return
 			this.rows.delete(index)
 			this.shifts.delete(index)
-			return
 		}
-		this.rows.set(index, view)
+	}
+
+	private placeRow(index: number, view: ReorderView) {
 		const session = this.session
 		if (!session) return
 		if (session.phase === 'awaiting') {
@@ -129,9 +133,12 @@ export class ReorderController<T> {
 		this.shifts.set(index, shift)
 	}
 
-	registerHandle(index: number, view: ReorderView | null, hitSlop = 0) {
-		if (view) this.handles.set(index, { view, hitSlop })
-		else this.handles.delete(index)
+	registerHandle(index: number, view: ReorderView, hitSlop = 0) {
+		const handle = { view, hitSlop }
+		this.handles.set(index, handle)
+		return () => {
+			if (this.handles.get(index) === handle) this.handles.delete(index)
+		}
 	}
 
 	/** Row index of the drag handle under a touch location given in the container's coordinates. */

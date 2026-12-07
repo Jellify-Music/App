@@ -1,11 +1,21 @@
 import type { TrackItem } from 'nitro-ui-player'
-import { afterEach, beforeEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import {
+	afterEach,
+	beforeEach,
+	cleanup,
+	describe,
+	expect,
+	it,
+	render,
+	waitFor,
+} from 'nitro-ui-harness'
 import { View } from 'nitro-ui-renderer'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '../../../api/client'
 import PlayerContent from '../../Player/components/content'
 import { usePlayerQueueStore } from '../../../stores/player/queue'
 import usePlayerStore from '../../../stores/player'
+import useJellifyStore from '../../../stores/auth'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
 import { hasTestID, recordPresses, stopRecordingPresses } from '../../../__tests__/support/press'
 
@@ -42,12 +52,20 @@ async function renderContent() {
 }
 
 beforeEach(() => {
+	useJellifyStore.getState().setServer({
+		url: 'https://jellyfin.jellify.app',
+		address: 'jellyfin.jellify.app',
+		publicSystemInfo: {},
+	})
+	useJellifyStore.getState().setUser({ id: 'u1', name: 'jerry', accessToken: 'tok' })
 	usePlayerQueueStore.setState({ queue: [track], currentIndex: 0, queueRef: undefined })
 	usePlayerStore.getState().setDisplayLyrics(false)
 	recordPresses()
 })
 
-afterEach(() => {
+afterEach(async () => {
+	await cleanup()
+	useJellifyStore.setState({ server: undefined, user: undefined })
 	usePlayerQueueStore.setState({ queue: [], currentIndex: undefined, queueRef: undefined })
 	usePlayerStore.getState().setDisplayLyrics(false)
 	stopRecordingPresses()

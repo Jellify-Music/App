@@ -24,6 +24,8 @@ import {
 	hasText,
 	press,
 	pressTestID,
+	recognizerOfTestID,
+	recognizersOf,
 	resetPresses,
 	recordPresses,
 	stopRecordingPresses,
@@ -56,6 +58,15 @@ async function openPrivacyDeveloper() {
 	resetPresses()
 	await waitFor(() => expect(currentRouteName()).toBe('PrivacyDeveloper'))
 	await waitFor(() => expect(hasTestID('settings-screen-privacy-developer')).toBe(true))
+}
+
+function pressSubmitPr() {
+	const unlabelled = recognizersOf('')
+	const clearButton: unknown = hasTestID('input-clear-button')
+		? recognizerOfTestID('input-clear-button')
+		: undefined
+	const submit = unlabelled.filter((recognizer) => recognizer !== clearButton)[3]
+	press('', unlabelled.indexOf(submit!))
 }
 
 beforeEach(() => {
@@ -147,7 +158,7 @@ describe('Privacy & Developer settings', () => {
 			await waitFor(() =>
 				expect(hasText('Enter PR ID to test pull request builds')).toBe(true),
 			)
-			press('', 3)
+			pressSubmitPr()
 			await waitFor(() => expect(alert.mock.calls.length).toBe(1))
 			expect(alert.mock.lastCall?.[0]).toBe('Error')
 			expect(alert.mock.lastCall?.[1]).toBe('Please enter a valid PR ID (a positive integer)')
@@ -167,7 +178,7 @@ describe('Privacy & Developer settings', () => {
 		useDeveloperSettingsStore.setState({ developerOptionsEnabled: true, prId: ' 123 ' })
 		await openPrivacyDeveloper()
 		await waitFor(() => expect(hasText('Enter PR ID to test pull request builds')).toBe(true))
-		press('', 3)
+		pressSubmitPr()
 		await waitFor(() => expect(download.mock.calls.length).toBe(1))
 		expect(useDeveloperSettingsStore.getState().prId).toBe('123')
 		await waitFor(() => expect(alert.mock.calls.length).toBe(1))

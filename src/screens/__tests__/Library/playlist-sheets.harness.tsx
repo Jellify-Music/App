@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { CommonActions } from '@react-navigation/core'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Root from '../..'
-import { queryClient } from '../../../api/client'
 import navigationRef from '../../navigation'
 import useJellifyStore from '../../../stores/auth'
 
@@ -15,7 +14,7 @@ function currentRouteName() {
 async function openLibrary() {
 	useJellifyStore.getState().setUser(user)
 	await render(
-		<QueryClientProvider client={queryClient}>
+		<QueryClientProvider client={new QueryClient()}>
 			<Root />
 		</QueryClientProvider>,
 	)

@@ -101,8 +101,7 @@ function setup(count = items.length, opts: { reducedMotion?: boolean } = {}) {
 	controller.setContainer(container.view)
 	const rows = data.map((_, i) => {
 		const row = fakeView({ x: 0, y: CONTAINER_TOP + i * ROW, width: 300, height: ROW })
-		controller.registerRow(i, row.view)
-		return row
+		return { ...row, unregister: controller.registerRow(i, row.view) }
 	})
 	const hover = fakeView({ x: 0, y: 0, width: 300, height: ROW })
 	return { controller, host, rows, hover, timers, container }
@@ -253,6 +252,30 @@ describe('ReorderController drag', () => {
 		expect(rows[2]?.state.ty).toBe(0)
 	})
 
+	test('settles rows whose cells took their new index before the old cell let go of it, mid-spring', () => {
+		const { controller, rows, hover, timers } = ctx
+		controller.begin(1, middleOf(1))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(1) + 2 * ROW)
+		controller.end(false)
+		timers.advance(350)
+		expect(rows[2]?.state.ty).toBe(-ROW)
+		for (const [from, to] of [
+			[2, 1],
+			[3, 2],
+			[1, 3],
+		] as const) {
+			rows[from]!.unregister()
+			controller.registerRow(to, rows[from]!.view)
+		}
+		rows[2]!.state.ty = -ROW
+		rows[3]!.state.ty = -ROW
+		controller.dataChanged()
+		timers.advance(100)
+		expect(rows[2]?.state.ty).toBe(0)
+		expect(rows[3]?.state.ty).toBe(0)
+	})
+
 	test('keeps the hover until the data changes, then settles', () => {
 		const { controller, host, rows, hover, timers } = ctx
 		controller.begin(1, middleOf(1))
@@ -355,12 +378,22 @@ describe('ReorderController handles', () => {
 	test('finds the row whose handle is under the touch, including hit slop', () => {
 		const { controller } = setup()
 		const handle = fakeView({ x: 10, y: CONTAINER_TOP + 2 * ROW + 10, width: 20, height: 30 })
-		controller.registerHandle(2, handle.view, 5)
+		const unregister = controller.registerHandle(2, handle.view, 5)
 		expect(controller.handleAt(20, 2 * ROW + 20)).toBe(2)
 		expect(controller.handleAt(6, 2 * ROW + 20)).toBe(2)
 		expect(controller.handleAt(4, 2 * ROW + 20)).toBeUndefined()
 		expect(controller.handleAt(20, 3 * ROW + 20)).toBeUndefined()
-		controller.registerHandle(2, null)
+		unregister()
 		expect(controller.handleAt(20, 2 * ROW + 20)).toBeUndefined()
+	})
+
+	test('keeps a handle that another cell registered before the old one let go of the index', () => {
+		const { controller } = setup()
+		const old = fakeView({ x: 10, y: CONTAINER_TOP + 2 * ROW + 10, width: 20, height: 30 })
+		const unregisterOld = controller.registerHandle(2, old.view)
+		const moved = fakeView({ x: 10, y: CONTAINER_TOP + 2 * ROW + 10, width: 20, height: 30 })
+		controller.registerHandle(2, moved.view)
+		unregisterOld()
+		expect(controller.handleAt(20, 2 * ROW + 20)).toBe(2)
 	})
 })

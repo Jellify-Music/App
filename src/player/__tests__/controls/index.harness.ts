@@ -145,7 +145,7 @@ describe('player controls against jellyfin.jellify.app', () => {
 		await until(playingState, (s) => s.currentPosition >= 10)
 
 		await previous()
-		const restarted = await TrackPlayer.getState()
+		const restarted = await until(playingState, (s) => s.currentPosition < 5)
 		expect(restarted.currentIndex).toBe(3)
 		expect(restarted.currentPosition).toBeLessThan(5)
 

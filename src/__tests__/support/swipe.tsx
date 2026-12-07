@@ -10,13 +10,14 @@ import {
 } from 'nitro-ui-harness'
 import { Platform } from 'nitro-ui-core'
 import { PlayerQueue, TrackPlayer } from 'nitro-ui-player'
-import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import type { BaseItemDto, UserItemDataDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication-api'
 import jsxRuntime from 'react/jsx-runtime'
 import { queryClient } from '../../api/client'
 import { JellyfinInfo } from '../../api/info'
 import AXIOS_INSTANCE from '../../configs/networking/axios.config'
 import { storage } from '../../constants/storage'
+import { QueryKeys } from '../../enums/query-keys'
 import i18n from '../../i18n'
 import type { QuickAction, SwipeAction } from '../../hooks/gestures/types'
 import { loadNewQueue } from '../../player/queuing'
@@ -66,6 +67,21 @@ export function stopRecordingSwipeRows() {
 }
 
 export const swipeRowOf = (id: string) => swipeRows.get(id)
+
+/**
+ * Resolves, when the cached favourite of `id` becomes `isFavorite`, with the row as rendered just
+ * before: any row rendered after it reads the new value.
+ */
+const rowBeforeFavoriteCached = (id: string, isFavorite: boolean) =>
+	new Promise<SwipeProps | undefined>((resolve) => {
+		const unsubscribe = queryClient.getQueryCache().subscribe(({ type, query }) => {
+			if (type !== 'updated' || query.queryKey[0] !== QueryKeys.UserData) return
+			if (query.queryKey[2] !== id) return
+			if ((query.state.data as UserItemDataDto | undefined)?.IsFavorite !== isFavorite) return
+			unsubscribe()
+			resolve(swipeRowOf(id))
+		})
+	})
 
 type Get = (path: string) => Promise<Record<string, unknown>>
 
@@ -181,12 +197,15 @@ export function swipeActionsSuite(
 			await open()
 			const track = tracks[0]!
 			const initial = await serverIsFavorite(track.Id!)
+			const toggled = rowBeforeFavoriteCached(track.Id!, !initial)
 
 			;(await rowOf(0)).leftActions![0]!.onPress()
 			await waitFor(async () => expect(await serverIsFavorite(track.Id!)).toBe(!initial), {
 				timeout: 15000,
 			})
 			expect(favoriteRequests(track.Id!)[0]!.method).toBe(initial ? 'delete' : 'post')
+			const stale = await toggled
+			await waitFor(() => expect(swipeRowOf(track.Id!)).not.toBe(stale))
 
 			;(await rowOf(0)).leftActions![0]!.onPress()
 			await waitFor(async () => expect(await serverIsFavorite(track.Id!)).toBe(initial), {

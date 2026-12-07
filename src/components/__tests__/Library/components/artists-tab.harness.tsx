@@ -32,7 +32,7 @@ async function renderTab() {
 	let view: ViewRef | null = null
 	AXIOS_INSTANCE.defaults.adapter = async (config) => {
 		const url = new URL(config.url!, config.baseURL ?? SERVER)
-		requests.push(url.searchParams)
+		if (config.method === 'get') requests.push(url.searchParams)
 		return {
 			data: { Items: artists, TotalRecordCount: artists.length },
 			status: 200,

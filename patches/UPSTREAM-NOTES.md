@@ -225,6 +225,18 @@ Remove: once nitro-ui-player ships these fixes, drop this part of the patch.
 
 Tracking issue: #332 (`upstream:nitro-ui`).
 
+## nitro-ui-player@0.1.0 (iOS queue read after a playlist edit, #508)
+
+Patch file: `nitro-ui-player@0.1.0.patch` (same file as above)
+
+Gap: on iOS an edit to the current playlist syncs the player at the tail of `playerQueue` (`updatePlaylist` queues the sync from a block it queues itself), and the edit's promise resolves before that sync is queued. A `getActualQueue()` right after `addTracksToPlaylist` reads the old queue, so Play Later stored a queue without the tracks it had just added.
+
+Fix: `HybridTrackPlayer.getActualQueue` goes through `TrackPlayerCore.getActualQueue` (`TrackPlayerQueue.swift`), which waits for one empty block on `playerQueue` before reading, so a sync queued by an earlier edit runs first. Android is unaffected.
+
+Remove: once nitro-ui-player applies playlist edits before their promise resolves, or orders queue reads after them.
+
+Tracking issue: #508 (`upstream:nitro-ui`).
+
 ## nitro-ui-player@0.1.0 (Cast URL hooks, #100)
 
 Patch file: `nitro-ui-player@0.1.0.patch` (same file as above)
@@ -318,7 +330,7 @@ Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
 
 Gap: on Android a single-line `Text` can be laid out 1px narrower than the width its measure returned. At a fractional x position the layout engine's pixel-grid rounding takes the 1px off the width, the last glyph no longer fits, and `numberOfLines={1}` ellipsizes it ("Add to Playli..." in the context sheet, "Playlist" in the Library tab).
 
-Fix: `textMeasure` in `TextMeasurement.kt` adds `0.01px` to the measured width, so the rounded frame is never narrower than the text. iOS is unaffected.
+Fix: `textMeasure` in `TextMeasurement.kt` adds `0.01px` to the measured width, so the rounded frame is never narrower than the text. Empty text keeps a width of 0, as in React Native; with the slack the layout engine rounded it up to 1px. iOS is unaffected.
 
 Tracking issue: #277 (`upstream:nitro-ui`).
 

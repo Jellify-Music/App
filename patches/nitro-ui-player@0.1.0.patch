@@ -2026,6 +2026,19 @@ index 94533589ac72432fc3371ff33eb3f0ff8e20e6d1..e998d03dd48f7cdb1953594968586238
 +    castUrlListenerIds.removeAll()
    }
  }
+diff --git a/ios/HybridTrackPlayer.swift b/ios/HybridTrackPlayer.swift
+index 9ac7ba129d8a694eb7e64ffe5a77b70fcc135d83..6bc45854a6d3c454d9cc6da6b900771c9ab35047 100644
+--- a/ios/HybridTrackPlayer.swift
++++ b/ios/HybridTrackPlayer.swift
+@@ -117,7 +117,7 @@ final class HybridTrackPlayer: HybridTrackPlayerSpec {
+   // MARK: - Queue / State reads
+ 
+   func getActualQueue() throws -> any Promise<[TrackItem]> {
+-    .parallel(core.playerQueue) { self.core.getActualQueueInternal() }
++    .async { await self.core.getActualQueue() }
+   }
+ 
+   func getState() throws -> any Promise<PlayerState> {
 diff --git a/ios/core/CastSessionManager.swift b/ios/core/CastSessionManager.swift
 index 0ef728864fbff448d09842bab7a61837ca017ffd..55ef62c6f072a6e241193d3f784465a4fa09e00b 100644
 --- a/ios/core/CastSessionManager.swift
@@ -2351,10 +2364,21 @@ index 288cf2e131c6f2501d3ed61facff0d56b0ea60ec..09602340598389de9d93b1637c71a9ab
        // lock screen's elapsed time resets too; a bare seek left it counting from the old position.
        seekInternal(position: 0)
 diff --git a/ios/core/TrackPlayerQueue.swift b/ios/core/TrackPlayerQueue.swift
-index 34f0e464b25832bdf39e4bc2daf532f34da64948..b0121f4485209190962a1d470d5f53852f144923 100644
+index 34f0e464b25832bdf39e4bc2daf532f34da64948..714c3fe2ced158168a281ca37c7c4f9e74167bc7 100644
 --- a/ios/core/TrackPlayerQueue.swift
 +++ b/ios/core/TrackPlayerQueue.swift
-@@ -223,6 +223,7 @@ extension TrackPlayerCore {
+@@ -15,7 +15,9 @@ extension TrackPlayerCore {
+   }
+ 
+   func getActualQueue() async -> [TrackItem] {
+-    await withPlayerQueueNoThrow { self.getActualQueueInternal() }
++    // A playlist edit applies at the tail of the player queue (updatePlaylist); let it land first
++    await withPlayerQueueNoThrow {}
++    return await withPlayerQueueNoThrow { self.getActualQueueInternal() }
+   }
+ 
+   @discardableResult
+@@ -223,6 +225,7 @@ extension TrackPlayerCore {
        } else {
          rebuildAVQueueFromCurrentPosition()
        }
@@ -2362,7 +2386,7 @@ index 34f0e464b25832bdf39e4bc2daf532f34da64948..b0121f4485209190962a1d470d5f5385
        player?.advanceToNextItem()
        return true
      }
-@@ -240,6 +241,7 @@ extension TrackPlayerCore {
+@@ -240,6 +243,7 @@ extension TrackPlayerCore {
        } else {
          rebuildAVQueueFromCurrentPosition()
        }

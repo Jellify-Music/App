@@ -77,6 +77,9 @@ describe('player engine', () => {
 	const playlistIds: string[] = []
 
 	beforeAll(async () => {
+		const empty = await PlayerQueue.createPlaylist('Empty')
+		await PlayerQueue.loadPlaylist(empty)
+		await PlayerQueue.deletePlaylist(empty)
 		await configureNitroPlayer({
 			lookaheadCount: DEFAULT_PLAYER_LOOKAHEAD,
 			androidAutoEnabled: Platform.OS === 'android',
