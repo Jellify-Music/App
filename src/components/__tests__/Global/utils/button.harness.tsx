@@ -2,6 +2,10 @@ import type { ComponentProps } from 'react'
 import { describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
 import { GestureRecognizerState, View, type ViewRef, type ViewSpec } from 'nitro-ui-renderer'
 import Button from '../../../Global/utils/button'
+import Icon from '../../../Global/components/icon'
+import { getFontSize } from '../../../../theme/helpers'
+import { resolveGlyph } from '../../../../theme/icon-glyph'
+import { labelWithText } from '../../../../__tests__/support/labels'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import { usePressable } from '../../../../theme/pressable'
 import {
@@ -168,6 +172,26 @@ describe('Button', () => {
 			</Button>,
 		)
 		expect(frame.width).toBeCloseTo(106, 0)
+	})
+
+	for (const [size, glyph] of [
+		[undefined, 16],
+		['xs', 12],
+		['xl', 20],
+	] as const) {
+		it(`sizes an Icon without its own size to the ${size ?? 'default'} button's icon size`, async () => {
+			await frameOf(<Button size={size} icon={<Icon name='refresh' />} />)
+			await waitFor(() =>
+				expect(labelWithText(resolveGlyph('refresh'))!.fontSize).toBe(glyph),
+			)
+		})
+	}
+
+	it("keeps an Icon's own size", async () => {
+		await frameOf(<Button icon={<Icon name='refresh' size='7' />} />)
+		await waitFor(() =>
+			expect(labelWithText(resolveGlyph('refresh'))!.fontSize).toBe(getFontSize('7')),
+		)
 	})
 })
 

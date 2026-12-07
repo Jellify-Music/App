@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { cloneElement, isValidElement, type ComponentProps, type ReactNode } from 'react'
 import { View, type ColorValue, type ViewProps } from 'nitro-ui-renderer'
 import { BUTTON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { usePressable } from '../../../theme/pressable'
@@ -15,6 +15,7 @@ import {
 	type RadiusToken,
 	type SpaceToken,
 } from '../../../theme/tokens'
+import Icon from '../components/icon'
 import JText, { themeKeyOf, type JTextProps } from '../components/text'
 import Spinner from '../components/spinner'
 
@@ -101,6 +102,15 @@ export default function Button({
 		opacity,
 	})
 
+	const sizedIcon =
+		isValidElement<ComponentProps<typeof Icon>>(icon) &&
+		icon.type === Icon &&
+		icon.props.size === undefined
+			? cloneElement(icon, {
+					size: defaultSizing.sizes[resolvedSize].px.icon,
+				})
+			: icon
+
 	const labelColor = backgroundColor ? 'background' : (color ?? 'color')
 	const backgroundKey = themeKeyOf(backgroundColor ?? 'background')
 	const borderKey = themeKeyOf(
@@ -136,7 +146,7 @@ export default function Button({
 			accessibilityLabel={accessibilityLabel}
 			style={rawStyle}
 			gestureRecognizers={hitSlop ? undefined : pressable}>
-			{icon}
+			{sizedIcon}
 			{pending ? (
 				<Spinner color='background' />
 			) : typeof children === 'string' || typeof children === 'number' ? (

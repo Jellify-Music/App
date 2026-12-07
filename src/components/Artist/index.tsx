@@ -76,7 +76,7 @@ export default function Artist(): React.JSX.Element {
 	const ListEmptyComponent = (
 		<View layout={{ justifyContent: 'center' }}>
 			{fetchingAlbums ? (
-				<View layout={{ flex: 1, alignItems: 'center' }}>
+				<View layout={{ alignItems: 'center' }}>
 					<Spinner color='primary' />
 				</View>
 			) : (

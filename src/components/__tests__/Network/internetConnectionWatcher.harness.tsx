@@ -31,6 +31,14 @@ describe('InternetConnectionWatcher', () => {
 		await waitFor(() => expect(height()).toBeGreaterThan(0))
 	})
 
+	it("opens the banner to upstream's getTokenValue('8'), the 22 point radius token", async () => {
+		const height = await mount()
+		useNetworkStore.getState().setNetworkStatus(networkStatusTypes.DISCONNECTED)
+		await waitFor(() => expect(height()).toBeGreaterThan(0))
+		await new Promise((resolve) => setTimeout(resolve, 1000))
+		expect(height()).toBeCloseTo(22, 0)
+	})
+
 	it('keeps the banner for ONLINE, then hides it after the timers', async () => {
 		const height = await mount()
 		useNetworkStore.getState().setNetworkStatus(networkStatusTypes.DISCONNECTED)

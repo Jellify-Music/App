@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import NetInfo from 'app-netinfo'
 import { useNetworkStatus } from '../../stores/network'
 import { backgroundColorClass } from '../../theme/classes'
+import { getTokenValue } from '../../theme/helpers'
 import { sizeTokens } from '../../theme/tokens'
 import JText from '../Global/components/text'
 import { applyOpacity, useAnimatedValue } from '../Global/utils/Animated'
@@ -65,7 +66,7 @@ const InternetConnectionWatcher = () => {
 	}
 
 	const animateBannerIn = () => {
-		animateHeight(sizeTokens['8'])
+		animateHeight(getTokenValue('8')!)
 		opacity.timing(1, { duration: BANNER_FADE_IN_MS })
 	}
 
