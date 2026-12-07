@@ -106,7 +106,11 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 					}}>
 					<View layout={{ flex: 1, justifyContent: 'center' }}>
 						{album.ProductionYear ? (
-							<JText fontSize='2' textAlign='end' {...sizableTextMetrics('2')}>
+							<JText
+								fontSize='2'
+								fontVariant={['tabular-nums']}
+								textAlign='end'
+								{...sizableTextMetrics('2')}>
 								{album.ProductionYear?.toString() ?? t('placeholders.unknownYear')}
 							</JText>
 						) : null}

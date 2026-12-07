@@ -99,6 +99,7 @@ export default function TrackRowContent({
 					key={`${track.Id}-number`}
 					color={textColor}
 					textAlign='center'
+					fontVariant={['tabular-nums']}
 					fontSize='3'
 					lineHeight={numberMetrics.lineHeight}
 					layout={{ ...numberMetrics.layout, minWidth: sizeTokens['3'] }}>

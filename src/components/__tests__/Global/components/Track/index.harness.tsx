@@ -13,6 +13,7 @@ import useContextSheetStore, { closeContextSheet } from '../../../../../stores/c
 import { hold, recordPresses, stopRecordingPresses } from '../../../../../__tests__/support/press'
 import { displayScale, upstreamRowPixels } from '../../../../../__tests__/support/row-height'
 import List from '../../../../Global/components/Lists/utils'
+import { labelWithText } from '../../../../../__tests__/support/labels'
 
 const track: BaseItemDto = {
 	Id: 'track-1',
@@ -85,6 +86,11 @@ describe('Track', () => {
 		const frame = await frameOf()
 		expect(frame.width).toBeCloseTo(360, 0)
 		expect(frame.height).toBeGreaterThan(30)
+	})
+
+	it('renders the track number with tabular figures, like upstream', async () => {
+		await rowOf()
+		expect(labelWithText('3')?.tabularNumbers).toBe(true)
 	})
 
 	it('renders the artwork variant at least as tall as the artwork row', async () => {
