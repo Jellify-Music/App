@@ -9,6 +9,9 @@ import { usePlayerContext } from '../../../providers/Player'
 import { useTheme } from '../../../theme/ThemeProvider'
 import { spaceTokens } from '../../../theme/tokens'
 
+// CastButton's touch area reaches this far past the button; its ancestors must contain it (#575)
+const CAST_BUTTON_HIT_SLOP = 8
+
 export default function Footer(): React.JSX.Element {
 	const { scrollViewRef, pageHeight } = usePlayerContext()
 
@@ -31,6 +34,8 @@ export default function Footer(): React.JSX.Element {
 				justifyContent: 'center',
 				alignItems: 'center',
 				gap: spaceTokens['3'],
+				margin: -CAST_BUTTON_HIT_SLOP,
+				padding: CAST_BUTTON_HIT_SLOP,
 			}}>
 			<View
 				layout={{
@@ -69,9 +74,15 @@ export default function Footer(): React.JSX.Element {
 			)}
 
 			{!IS_FOSS_BUILD && (
-				<View layout={{ alignItems: 'center', justifyContent: 'center' }}>
+				<View
+					layout={{
+						alignItems: 'center',
+						justifyContent: 'center',
+						margin: -CAST_BUTTON_HIT_SLOP,
+						padding: CAST_BUTTON_HIT_SLOP,
+					}}>
 					<CastButton
-						layout={{ flex: 1, paddingHorizontal: 4 }}
+						layout={{ paddingHorizontal: 4 }}
 						size={28}
 						color={theme.color}
 						activeColor={theme.primary}

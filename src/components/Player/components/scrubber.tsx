@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { View } from 'nitro-ui-renderer'
+import { Platform } from 'nitro-ui-core'
 import { Presets } from 'app-hapticpresets'
 import { calculateRunTimeFromSeconds, RunTimeSeconds } from '../../Global/utils/time-codes'
 import { useProgress } from '../../../player'
@@ -19,6 +20,12 @@ import { sizableTextMetrics, spaceTokens } from '../../../theme/tokens'
 interface ScrubberProps {
 	onSeekComplete?: (position: number) => void
 }
+
+// Upstream's slider takes touches past the track ends on Android only, so iOS contains just its vertical slop
+const sliderSlopBox =
+	Platform.OS === 'ios'
+		? { marginVertical: -SLIDER_HIT_SLOP, paddingVertical: SLIDER_HIT_SLOP }
+		: { margin: -SLIDER_HIT_SLOP, padding: SLIDER_HIT_SLOP }
 
 export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.JSX.Element {
 	const isAppActive = useAppActive()
@@ -77,8 +84,7 @@ export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.
 			layout={{
 				alignItems: 'stretch',
 				gap: spaceTokens['4'],
-				margin: -SLIDER_HIT_SLOP,
-				padding: SLIDER_HIT_SLOP,
+				...sliderSlopBox,
 			}}>
 			<Slider
 				value={displayPosition}

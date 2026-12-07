@@ -1,6 +1,5 @@
 import React from 'react'
 import { View } from 'nitro-ui-renderer'
-import { Platform } from 'nitro-ui-core'
 import { PlayerProvider, usePlayerContext } from '../../providers/Player'
 import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { spaceTokens } from '../../theme/tokens'
@@ -15,10 +14,11 @@ import Queue from '../Queue'
 import PlayerHeading from './components/heading'
 import BlurredBackground from './components/blurred-background'
 
-const controlsInset =
-	Platform.OS === 'android'
-		? { marginVertical: spaceTokens['4'], paddingHorizontal: spaceTokens['4'] }
-		: { margin: spaceTokens['4'] }
+const controlsInset = {
+	marginTop: spaceTokens['4'],
+	paddingHorizontal: spaceTokens['4'],
+	paddingBottom: spaceTokens['4'],
+}
 
 export default function PlayerScreen(): React.JSX.Element {
 	return (

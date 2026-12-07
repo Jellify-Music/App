@@ -260,3 +260,76 @@ describe('Player scrubber touch area', () => {
 		}
 	})
 })
+
+describe('Player Cast button touch area', () => {
+	const CAST_HIT_SLOP = 8
+
+	beforeEach(() => {
+		usePlayerQueueStore.setState({ queue: [track], currentIndex: 0 })
+		recordTouchTargets()
+	})
+
+	afterEach(() => {
+		stopRecordingTouchTargets()
+	})
+
+	it('takes touches up to its 8 pt hit slop past the button on every side', async () => {
+		await renderPlayer()
+		usePlayerStore.getState().setPlayerOpen(true)
+		let cast: ViewRef | undefined
+		await waitFor(() => {
+			cast = touchTargetRecognizers()
+				.filter(
+					(recognizer) => typeof (recognizer as { onTap?: unknown }).onTap === 'function',
+				)
+				.map((recognizer) => touchTargetOf(recognizer))
+				.filter((view): view is ViewRef => {
+					const frame = view?.getFrameInWindow()
+					return (
+						frame !== undefined &&
+						frame.width < 400 &&
+						frame.y + frame.height <= SCREEN_HEIGHT
+					)
+				})
+				.sort((a, b) => b.getFrameInWindow().y - a.getFrameInWindow().y)[0]
+			expect(cast?.getFrameInWindow().height ?? 0).toBeGreaterThan(CAST_HIT_SLOP * 2)
+		})
+		await new Promise((resolve) => setTimeout(resolve, 1000))
+
+		let root = cast!
+		while (root.parent) root = root.parent as ViewRef
+		const frame = cast!.getFrameInWindow()
+		const button = {
+			left: frame.x + CAST_HIT_SLOP,
+			top: frame.y + CAST_HIT_SLOP,
+			right: frame.x + frame.width - CAST_HIT_SLOP,
+			bottom: frame.y + frame.height - CAST_HIT_SLOP,
+		}
+		const midX = (button.left + button.right) / 2
+		const midY = (button.top + button.bottom) / 2
+		const reaches = (x: number, y: number) =>
+			touchTargetsAt(root, x, y).some((view) => view.layoutNodePtr === cast!.layoutNodePtr)
+
+		expect(button.bottom - button.top).toBeGreaterThan(20)
+		for (const [outside, expected] of [
+			[0, true],
+			[6, true],
+			[14, false],
+		] as const) {
+			const points = [
+				[midX, button.top - outside],
+				[midX, button.bottom + outside - 0.5],
+				[button.left - outside, midY],
+				[button.right + outside - 0.5, midY],
+			]
+			for (const [x, y] of points) {
+				expect({ outside, x, y, reached: reaches(x!, y!) }).toEqual({
+					outside,
+					x,
+					y,
+					reached: expected,
+				})
+			}
+		}
+	})
+})

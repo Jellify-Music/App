@@ -212,7 +212,11 @@ Gap: nitro-ui-player 0.1.0 was ported from an older react-native-nitro-player th
 
 Not ported (react-native-nitro-player 1.11.1 has them, nitro-ui-player 0.1.0 does not):
 
-- Google Cast (left to #100, which owns the Cast files on both platforms): the Cast URL hooks `Cast.onTracksNeedCastUrls` / `Cast.setCastUrls` and the receiver load tracking, deferred hand-off autoplay and edit/skip handling that go with them (Android `TrackPlayerCast` / `QueueBuild` / `UrlLoader` / `Listener` / `TempQueue` / `Playback`, iOS `TrackPlayerCast` / `CastSessionManager` / `UrlLoader`), not carrying a live stream's position across a Cast hand-off, the Android Cast route watcher, `stopReceiverApplicationWhenEndingSession`, the additive `Cast.onCastStateChange` listener, and the Cast/no-Cast Android source sets (#232).
+- Google Cast: the Cast URL hooks and the receiver load tracking that goes with them are ported (see the "Cast URL hooks, #100" entry). Deliberately not ported:
+  - The Android Cast route watcher (`MediaRouter` callback that treats a route gaining the receiver category late as an available device). It only changes when `Cast` leaves `no_devices_available`; Jellify's Cast button is shown in every state (`hideWhenNoDevices={false}`) and the native chooser runs its own discovery, so nothing visible changes. Verifying it needs a real receiver (#305).
+  - The additive `Cast.onCastStateChange`. Jellify never calls it; the hooks and `CastButton` share one registration through `castCallbackManager`, so replacing and adding behave the same.
+  - Not carrying a live stream's position across a hand-off (iOS). It applies only to items with no duration; every Jellify track has one.
+  - The Cast/no-Cast Android source sets, which belong to the FOSS build (#232).
 - API Jellify doesn't use: `androidStopOnTaskRemoved` (with the service's re-add-session listener) and `androidShowRemoteSkipButtons` (Jellify sets neither; the defaults behave like 0.1.0), and the audio output monitor (`AudioDevices.getCurrentOutputs` / `onOutputsChange`, `useAudioOutputs`).
 - Build only: the Room keep rule in `consumer-rules.pro` (only R8 under AGP 9 needs it; the app builds with AGP 8.13).
 - Not applicable on NitroUI: React Native's headless keep-alive task (NitroUI has no headless tasks), `JNIOnLoad.initializeNativeNitro()` before `AnyMap` (0.1.0 stores `extraPayload` as `AnyJSON`, which round-trips nested objects, arrays, nulls and booleans like 1.11.1's `AnyMap.fromJSON`), and `startJsRuntimeIfNeeded` (#130 starts the NitroUI runtime instead).
@@ -220,6 +224,35 @@ Not ported (react-native-nitro-player 1.11.1 has them, nitro-ui-player 0.1.0 doe
 Remove: once nitro-ui-player ships these fixes, drop this part of the patch.
 
 Tracking issue: #332 (`upstream:nitro-ui`).
+
+## nitro-ui-player@0.1.0 (Cast URL hooks, #100)
+
+Patch file: `nitro-ui-player@0.1.0.patch` (same file as above)
+
+Gap: nitro-ui-player 0.1.0 has no `Cast.onTracksNeedCastUrls` / `Cast.setCastUrls`, so the receiver is handed the phone's stream URL (the streaming device profile, no `api_key`, and a file path for downloaded tracks). Upstream's `src/services/cast` answers these with URLs built from the Cast device profile.
+
+Fix (spec changed, nitrogen regenerated with nitrogen `1.0.0-alpha.nightly.137.gd4793c40b8b8`): `Cast.onTracksNeedCastUrls(callback)` and `Cast.setCastUrls(urls)`, copied from react-native-nitro-player 1.11.1 with its doc comments.
+
+- iOS: `CastSessionManager` keeps the supplied URLs per session and loads only tracks that have one once a callback is registered; `TrackPlayerCore` asks for the current and lookahead tracks while casting (each id at most every 5 s, retried while the receiver waits); `setCastUrlsInternal` loads a waiting receiver at the hand-off position, reloads upcoming items whose URL changed, else extends the queue. Same code as 1.11.1 (`TrackPlayerCast.swift`, `TrackPlayerUrlLoader.swift`, `TrackPlayerCore.swift`, `HybridCast.swift`).
+- Android: the same, with 1.11.1's receiver load tracking that goes with it (a queue change sent to the `CastPlayer` stays in flight until the receiver reports it, so URL answers, edits and skips meanwhile wait for that report instead of acting on media3's stale timeline; a 15 s timeout resends once), the connect-time pending queue and play state, and the live-stream hand-off position. `TrackPlayerCast.kt`, `TrackPlayerQueueBuild.kt`, `TrackPlayerUrlLoader.kt`, `TrackPlayerListener.kt` and `TrackPlayerTempQueue.kt` are 1.11.1's files; `TrackPlayerCore.kt`, `TrackPlayerPlayback.kt` and `HybridCast.kt` get the Cast hunks only.
+- Both: `stopReceiverApplicationWhenEndingSession` is on (1.11.1 sets it), so Stop Casting in the Cast dialog also stops the receiver app.
+- `onCastStateChange` keeps nitro-ui-player's replacing behaviour (the hooks register once through `castCallbackManager`).
+- `CastButton` (TS): like 1.11.1's `Pressable` version it has the accessibility label `Cast` / `Casting` and 8 pt of extra touch area on every side (`hitSlop={8}`). The extra area is an outer view with padding and a negative margin, so the layout is unchanged and `layout` and `style` apply to the inner view. NitroUI only hit-tests inside every ancestor's bounds (#575), so the area is reachable only where the button's ancestors contain it. Jellify's player footer does that (see the footer entry below). 1.11.1's `accessibilityState={{ selected: isCasting }}` is left out because NitroUI views have no accessibility state (#196). Jellify draws its own icon through `renderIcon`, so the visible button is unchanged.
+
+Not verified on hardware: no Chromecast is available; physical-device verification is #305.
+
+Remove: once nitro-ui-player ships the Cast URL hooks, drop these hunks.
+
+Tracking issue: #332 (`upstream:nitro-ui`).
+
+## Player footer Cast button (app workaround, #100)
+
+No patch: `src/components/Player/components/footer.tsx` and `src/components/Player/index.tsx`.
+
+- `flex: 1`: upstream gives the `CastButton` `style={{ flex: 1, paddingHorizontal: 4 }}` inside a content-sized column. React Native's Yoga sizes it to its content (36.3×28.3 pt on iOS). NitroUI's layout engine collapses a `flex: 1` child of a parent with no definite height to 0 (#343). The button still draws its icon, but a zero-height view gets no touches, so the Cast button never opened the picker on Android. The footer drops `flex: 1` from the button's `layout`, which gives it its content size as in upstream.
+- Hit slop: the button's 8 pt extra touch area overflows its parents, and NitroUI does not hit-test outside a parent's bounds (#575). Following #574, the footer row and the Cast column take `margin: -8, padding: 8`, and the player's controls column uses `paddingHorizontal` / `paddingBottom` instead of margins. Nothing moves, and every ancestor now contains the touch area.
+
+Remove: when NitroUI sizes `flex: 1` like Yoga (#343) and hit-tests into overflowing children (#575).
 
 ## nitro-ui-renderer@0.3.0 (TextInput setText during IME composition)
 

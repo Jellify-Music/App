@@ -1,5 +1,5 @@
 diff --git a/Package.swift b/Package.swift
-index 290a664..41ff5aa 100644
+index 290a664dcddbdb2f5d6a30a3f659b5f91229e1e7..41ff5aabc4dace154ebca15781fa96e0afefa6e4 100644
 --- a/Package.swift
 +++ b/Package.swift
 @@ -8,6 +8,8 @@ let generated = "nitrogen/generated"
@@ -33,7 +33,7 @@ index 290a664..41ff5aa 100644
        exclude: excludes(in: ".", keeping: swiftSources),
        sources: swiftSources,
 diff --git a/README.md b/README.md
-index 235e116..998f2bd 100644
+index 235e1167c7862b5056a965466c04f887f5177b98..998f2bd47835e2bb1146b51bef7945f44479e0f1 100644
 --- a/README.md
 +++ b/README.md
 @@ -91,7 +91,7 @@ The repository's `nitro-ui/example` is a NitroUI app that plays a playlist with
@@ -53,7 +53,7 @@ index 235e116..998f2bd 100644
 +- `TrackPlayerCore.kt`: the runtime start goes through nitro-ui-runtime's `HeadlessRuntime`; the headless keep-alive task is a no-op.
  - `PlaylistManager`, `DownloadDatabase`, `DownloadManagerCore`, `TrackItemJson`: `extraPayload` conversion to and from JSON.
 diff --git a/android/nitro-ui.gradle b/android/nitro-ui.gradle
-index 48d0085..057238a 100644
+index 48d00854b8320d8e80755283ab494899719fe3d3..057238a573eacf8d187d781837dd301c71a7665c 100644
 --- a/android/nitro-ui.gradle
 +++ b/android/nitro-ui.gradle
 @@ -3,7 +3,7 @@
@@ -66,7 +66,7 @@ index 48d0085..057238a 100644
  android.defaultConfig {
    consumerProguardFiles "${packageDirectory}/consumer-rules.pro"
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridAndroidAutoMediaLibrary.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/HybridAndroidAutoMediaLibrary.kt
-index 81cbf7f..ce3cfef 100644
+index 81cbf7ff2deef05888eadf668faa5e61596639ff..ce3cfef7b4a5308f8fb314009fdc2573f6933873 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridAndroidAutoMediaLibrary.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/HybridAndroidAutoMediaLibrary.kt
 @@ -25,6 +25,8 @@ class HybridAndroidAutoMediaLibrary : HybridAndroidAutoMediaLibrarySpec() {
@@ -88,8 +88,63 @@ index 81cbf7f..ce3cfef 100644
      }
  
      companion object : HybridAndroidAutoMediaLibrarySpec.Companion {
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridCast.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/HybridCast.kt
+index ed76dff55db72371b7d8683b2ed4c0f3ad00bfae..16f2d04f660549dd7132d58765106460e6c8bc4f 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridCast.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/HybridCast.kt
+@@ -9,6 +9,7 @@ import com.facebook.proguard.annotations.DoNotStrip
+ import com.margelo.nitro.core.NullType
+ import com.margelo.nitro.core.Promise
+ import com.margelo.nitro.nitroplayer.core.TrackPlayerCore
++import com.margelo.nitro.nitroplayer.core.setCastUrlsOnQueue
+ import com.margelo.nitro.nitroplayer.core.configureCast
+ import com.margelo.nitro.nitroplayer.core.endCastSession
+ import com.margelo.nitro.nitroplayer.core.getCastDeviceName
+@@ -28,6 +29,7 @@ class HybridCast : HybridCastSpec() {
+     private val core: TrackPlayerCore
+ 
+     private val listenerIds = mutableListOf<Long>()
++    private val castUrlListenerIds = mutableListOf<Long>()
+ 
+     init {
+         val context =
+@@ -73,10 +75,34 @@ class HybridCast : HybridCastSpec() {
+         listenerIds += id
+     }
+ 
++    override fun onTracksNeedCastUrls(jsCallback: Callback<(tracks: Array<TrackItem>) -> Unit>) {
++        val callback: (Array<TrackItem>) -> Unit = { tracks -> jsCallback(tracks) }
++        // Replaces any earlier callback; add the new one first so the app never looks unregistered in between.
++        val previous = castUrlListenerIds.toList()
++        castUrlListenerIds.clear()
++        castUrlListenerIds += core.addOnTracksNeedCastUrlsListener { tracks -> callback(tracks.toTypedArray()) }
++        previous.forEach { core.removeOnTracksNeedCastUrlsListener(it) }
++    }
++
++    // Appended to the player looper now (not from a coroutine), so it lands in JS call order.
++    override fun setCastUrls(urls: Map<String, String>): Promise<Unit> {
++        val promise = Promise<Unit>()
++        core.enqueue {
++            try {
++                promise.resolve(core.setCastUrlsOnQueue(urls))
++            } catch (e: Throwable) {
++                promise.reject(e)
++            }
++        }
++        return promise
++    }
++
+     override fun dispose() {
+         super.dispose()
+         listenerIds.forEach { core.removeOnCastStateChangeListener(it) }
+         listenerIds.clear()
++        castUrlListenerIds.forEach { core.removeOnTracksNeedCastUrlsListener(it) }
++        castUrlListenerIds.clear()
+     }
+ 
+     companion object : HybridCastSpec.Companion {
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridTrackPlayer.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/HybridTrackPlayer.kt
-index f21fdfe..11d671c 100644
+index f21fdfe988d3cb212723fcdbfcb9214458cdaecc..11d671cce12b45b49ea277e9d902d5f3bd742f1e 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridTrackPlayer.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/HybridTrackPlayer.kt
 @@ -181,12 +181,7 @@ class HybridTrackPlayer : HybridTrackPlayerSpec() {
@@ -107,7 +162,7 @@ index f21fdfe..11d671c 100644
          listenerIds += "onAndroidAutoConnectionChange" to id
      }
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerAndroidAuto.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerAndroidAuto.kt
-index 6af7d8a..4f9a3da 100644
+index 6af7d8a03b651d6489fb9bd445fa80e92b5aff6a..4f9a3da17d4aca3cbc697278b5b91006b6378d9f 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerAndroidAuto.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerAndroidAuto.kt
 @@ -2,6 +2,7 @@
@@ -132,8 +187,319 @@ index 6af7d8a..4f9a3da 100644
 +    lastRecentSnapshot = snapshot
 +    NitroPlayerMediaBrowserService.rememberRecentTrack(context, mediaId, track)
 +}
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCast.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCast.kt
+index 92fa5efdafd2e486d859ecebebd28272cfbfeb4e..3b00b84b4d00e3218035a27c24d9ec00cac30f84 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCast.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCast.kt
+@@ -3,7 +3,10 @@
+ package com.margelo.nitro.nitroplayer.core
+ 
+ import android.app.Activity
++import androidx.media3.common.C
++import androidx.media3.common.MediaItem
+ import androidx.media3.common.Player
++import androidx.media3.common.Timeline
+ import com.margelo.nitro.nitroplayer.CastState
+ import com.margelo.nitro.nitroplayer.TrackItem
+ import com.margelo.nitro.nitroplayer.media.NitroCastConfig
+@@ -34,6 +37,9 @@ internal fun TrackPlayerCore.switchToCastPlayer() {
+     val currentTrack = getCurrentTrack() ?: currentTracks.getOrNull(currentTrackIndex)
+     val upcoming = buildUpcomingQueueTracks(currentId)
+     val positionMs = local.currentPosition.coerceAtLeast(0L)
++    // A live stream's position is just time listened, so there is nothing at that offset to resume.
++    // An item that hasn't loaded yet (placeholder window) keeps its position.
++    val canResumePosition = !isLiveStream(local)
+     val wasPlaying = local.playWhenReady
+     val repeat = local.repeatMode
+ 
+@@ -41,6 +47,13 @@ internal fun TrackPlayerCore.switchToCastPlayer() {
+     local.playWhenReady = false // silence local output — audio now comes from the device
+ 
+     isCastingField = true // before building items so makeMediaItem picks remote URLs
++    // Each session asks for fresh Cast URLs; resume where local playback was once the current one arrives.
++    castUrls.clear()
++    castUrlRequestedAt.clear()
++    castResume = null
++    castPendingList = null
++    clearCastLoadInFlight()
++    castLoadRetried = false
+     exo = ExoPlayerCore(controller.castPlayer)
+     playerListener?.let { controller.castPlayer.addListener(it) }
+     setMediaSessionPlayer(controller.castPlayer)
+@@ -54,13 +67,24 @@ internal fun TrackPlayerCore.switchToCastPlayer() {
+         lastCastWaitTrackId = null
+         val items = playable.map { makeMediaItem(it, mediaIdFor(it)) }
+         // Resume mid-track only when the receiver starts on the locally playing track.
+-        val resumeFromCurrent = currentTrack != null && playable.first().id == currentTrack.id
+-        controller.castPlayer.setMediaItems(items, 0, if (resumeFromCurrent) positionMs else 0L)
++        val resumeFromCurrent = canResumePosition && currentTrack != null && playable.first().id == currentTrack.id
++        // Set right before the load: the cast load reads both, and a play sent while the receiver has no
++        // media yet is dropped. Not earlier, so reattaching to a playing receiver with nothing to load leaves it alone.
+         controller.castPlayer.repeatMode = repeat
+         controller.castPlayer.playWhenReady = wasPlaying
++        markCastLoadInFlight(CastQueueChange.LOAD)
++        controller.castPlayer.setMediaItems(items, 0, if (resumeFromCurrent) positionMs else 0L)
+         controller.castPlayer.prepare()
+     } else {
+-        // Nothing castable yet (lazy queue) — request URLs; updateTracks will load.
++        // Nothing castable yet (lazy queue or Cast URLs pending) — request URLs; updateTracks / setCastUrls will load,
++        // playing if the handed-off track was. A receiver that already has media (a reattach) keeps it and loads
++        // nothing, so nothing waits then.
++        pendingCastAutoplay = currentTrack?.takeIf { controller.castPlayer.mediaItemCount == 0 }?.let { it.id to wasPlaying }
++        // Remember what was playing so it resumes there once its Cast URL arrives.
++        if (suppliesCastUrls && castList.isNotEmpty()) {
++            castPendingList = castList
++            castResume = currentTrack?.takeIf { canResumePosition }?.let { it.id to positionMs }
++        }
+         checkUpcomingTracksForUrls(lookaheadCount)
+     }
+ 
+@@ -77,7 +101,9 @@ internal fun TrackPlayerCore.switchToLocalPlayer() {
+     val currentId = cast.currentMediaItem?.mediaId?.let { extractTrackId(it) }
+     val currentTrack = getCurrentTrack() ?: currentTracks.getOrNull(currentTrackIndex)
+     val upcoming = buildUpcomingQueueTracks(currentId)
+-    val positionMs = cast.currentPosition.coerceAtLeast(0L)
++    // A live stream's receiver position is just time listened; start it at its default position (the live edge)
++    // on the phone. The receiver reports live streams as buffered with no duration, so that counts as live here.
++    val positionMs = if (isLiveStream(cast) || hasUnknownDuration(cast)) C.TIME_UNSET else cast.currentPosition.coerceAtLeast(0L)
+     val wasPlaying = cast.playWhenReady
+     val repeat = cast.repeatMode
+ 
+@@ -86,6 +112,13 @@ internal fun TrackPlayerCore.switchToLocalPlayer() {
+ 
+     isCastingField = false // before building items so makeMediaItem restores download paths
+     lastCastWaitTrackId = null
++    pendingCastAutoplay = null
++    castUrls.clear()
++    castUrlRequestedAt.clear()
++    castResume = null
++    castPendingList = null
++    clearCastLoadInFlight()
++    playerHandler.removeCallbacks(castUrlRetryRunnable)
+     exo = ExoPlayerCore(controller.localPlayer)
+     playerListener?.let { controller.localPlayer.addListener(it) }
+     setMediaSessionPlayer(controller.localSessionPlayer)
+@@ -105,6 +138,218 @@ internal fun TrackPlayerCore.switchToLocalPlayer() {
+     notifyCastStateChange(controller.getCastState(), controller.currentDeviceName())
+ }
+ 
++/** The current item's loaded window, or null while there is none or it is still a placeholder. */
++private fun loadedWindow(player: Player): Timeline.Window? {
++    val timeline = player.currentTimeline
++    if (timeline.isEmpty) return null
++    return timeline.getWindow(player.currentMediaItemIndex, Timeline.Window()).takeUnless { it.isPlaceholder }
++}
++
++// A transcode without a length header reads as live (or, on the receiver, reports no duration); the app-supplied duration says it's finite
++private fun hasAppDuration(player: Player): Boolean = (player.currentMediaItem?.mediaMetadata?.durationMs ?: 0L) > 0
++
++/** A live stream: its position is time listened, which can't be carried to another player. */
++private fun isLiveStream(player: Player): Boolean = loadedWindow(player)?.isLive == true && !hasAppDuration(player)
++
++private fun hasUnknownDuration(player: Player): Boolean = loadedWindow(player)?.durationMs == C.TIME_UNSET && !hasAppDuration(player)
++
++/**
++ * Applies the play state of a connect that had nothing castable yet, just before a deferred cast load.
++ * Only a load that starts on the handed-off track carries it; any other load is the user's own.
++ */
++internal fun TrackPlayerCore.applyPendingCastAutoplay(firstTrackId: String) {
++    val (trackId, autoplay) = pendingCastAutoplay ?: return
++    pendingCastAutoplay = null
++    if (trackId == firstTrackId) exo.playWhenReady = autoplay
++}
++
++// ── App-supplied Cast URLs ────────────────────────────────────────────────
++
++/** Apply app-supplied Cast URLs: load the receiver if it was waiting, else resync the items after the current one. */
++internal fun TrackPlayerCore.setCastUrlsOnQueue(urls: Map<String, String>) {
++    // URLs belong to a session; a late answer after disconnecting must not leak into the next one
++    if (!isCastingField || !isExoInitialized) return
++    val supplied = urls.filterValues { it.isNotEmpty() }
++    if (supplied.isEmpty()) return
++    castUrls.putAll(supplied)
++    supplied.keys.forEach { castUrlRequestedAt.remove(it) }
++    // A queue change is on its way to the receiver; its report applies these URLs
++    if (castLoadInFlight) {
++        castRebuildDeferred = true
++        return
++    }
++
++    if (exo.mediaItemCount > 0) {
++        // Upcoming items whose URL changed are replaced; the playing one keeps its URL.
++        rebuildQueueFromCurrentPosition()
++        return
++    }
++
++    // The receiver started empty: load what was playing at connect, temporary tracks included
++    val pending = castPendingList
++    if (pending != null) {
++        val playable = castableUpcoming(pending)
++        if (playable.isEmpty()) return
++        castPendingList = null
++        lastCastWaitTrackId = null
++        playerHandler.removeCallbacks(castUrlRetryRunnable)
++        val resume = castResume?.takeIf { it.first == playable.first().id }?.second ?: 0L
++        castResume = null
++        val controller = castSessionController ?: return
++        // The receiver hasn't reported the queue yet; the first item transition re-checks the URLs it needs
++        val items = playable.map { makeMediaItem(it, mediaIdFor(it)) }
++        // The deferred hand-off load: it carries the play state the phone had at connect
++        applyPendingCastAutoplay(playable.first().id)
++        markCastLoadInFlight(CastQueueChange.LOAD)
++        controller.castPlayer.setMediaItems(items, 0, resume)
++        controller.castPlayer.prepare()
++        return
++    }
++
++    if (currentTracks.getOrNull(currentTrackIndex) == null) return
++    rebuildQueueAndPlayFromIndex(currentTrackIndex)
++}
++
++private const val CAST_LOAD_TIMEOUT_MS = 15_000L
++
++/** A queue change sent to the receiver: a whole new queue, an emptied one, or items inserted or removed after the current one. */
++internal enum class CastQueueChange { LOAD, CLEAR, EDIT }
++
++private fun Timeline.periodUids(): Set<Any> = (0 until periodCount).mapTo(HashSet()) { getUidOfPeriod(it) }
++
++/**
++ * Marks a load or clear about to be sent to the receiver. media3's cast player only sends it: the local timeline
++ * stays as it was until the receiver reports, so until then URL answers, edits and new targets only accumulate.
++ * The receiver gives every item it loads a new id, so a load's report is the first transition onto an unknown id.
++ */
++internal fun TrackPlayerCore.markCastLoadInFlight(change: CastQueueChange) {
++    if (!suppliesCastUrls) return
++    armCastChange(change)
++}
++
++/** Marks an edit about to be sent: reported once [removedUids] are gone and [insertCount] new ids are there. */
++internal fun TrackPlayerCore.markCastEditInFlight(
++    removedUids: Set<Any>,
++    insertCount: Int,
++) {
++    if (!suppliesCastUrls) return
++    castEditRemovedUids = removedUids
++    castEditInsertCount = insertCount
++    armCastChange(CastQueueChange.EDIT)
++}
++
++private fun TrackPlayerCore.armCastChange(change: CastQueueChange) {
++    castLoadInFlight = true
++    castLoadChange = change
++    castLoadStaleUids = exo.player.currentTimeline.periodUids()
++    playerHandler.removeCallbacks(castLoadTimeoutRunnable)
++    playerHandler.postDelayed(castLoadTimeoutRunnable, CAST_LOAD_TIMEOUT_MS)
++}
++
++internal fun TrackPlayerCore.clearCastLoadInFlight() {
++    castLoadInFlight = false
++    castLoadStaleUids = emptySet()
++    castRebuildDeferred = false
++    castReloadDeferred = false
++    castEditRemovedUids = emptySet()
++    castEditInsertCount = 0
++    playerHandler.removeCallbacks(castLoadTimeoutRunnable)
++}
++
++/** While a queue change is in flight, a new target waits for its report instead of going out on a stale timeline. */
++internal fun TrackPlayerCore.deferCastReload(): Boolean {
++    if (!castLoadInFlight) return false
++    castReloadDeferred = true
++    return true
++}
++
++/** The receiver is empty, waiting on a picked track's app-supplied Cast URL. */
++internal fun TrackPlayerCore.isCastWaitingOnUrl(): Boolean =
++    isCastingField && suppliesCastUrls && lastCastWaitTrackId != null && isExoInitialized && exo.mediaItemCount == 0 && currentTracks.isNotEmpty()
++
++/** A load or clear in flight, which replaces the whole receiver queue. */
++internal fun TrackPlayerCore.castQueueReplaceInFlight(): Boolean = isCastingField && castLoadInFlight && castLoadChange != CastQueueChange.EDIT
++
++/** Whether a transition to [mediaItem] is the receiver reporting the load or clear in flight (not a move on the queue it replaces). */
++internal fun TrackPlayerCore.isCastLoadReport(mediaItem: MediaItem?): Boolean {
++    if (castLoadChange == CastQueueChange.CLEAR) return mediaItem == null
++    val timeline = exo.player.currentTimeline
++    if (mediaItem == null || timeline.isEmpty) return false
++    return timeline.getUidOfPeriod(exo.player.currentPeriodIndex) !in castLoadStaleUids
++}
++
++/** The receiver reported an in-flight change: send a target picked meanwhile, else apply what arrived, once. */
++private fun TrackPlayerCore.finishCastChange(receiverEmpty: Boolean) {
++    val change = castLoadChange
++    val reload = castReloadDeferred
++    val rebuild = castRebuildDeferred
++    clearCastLoadInFlight()
++    if (!receiverEmpty) castLoadRetried = false
++    when {
++        reload && currentTracks.isNotEmpty() -> rebuildQueueAndPlayFromIndex(currentTrackIndex.coerceIn(0, currentTracks.size - 1))
++        // A load's report also tops the queue up (the listener skips its own top-up for it)
++        change == CastQueueChange.LOAD -> rebuildQueueFromCurrentPosition()
++        change == CastQueueChange.EDIT -> if (rebuild) rebuildQueueFromCurrentPosition()
++        // Cleared while waiting on a track's URL: load it if the URL arrived meanwhile
++        lastCastWaitTrackId != null && currentTracks.isNotEmpty() ->
++            rebuildQueueAndPlayFromIndex(currentTrackIndex.coerceIn(0, currentTracks.size - 1))
++    }
++}
++
++/** The receiver reported the load or clear in flight (see [isCastLoadReport]). */
++internal fun TrackPlayerCore.finishCastLoad(receiverEmpty: Boolean) = finishCastChange(receiverEmpty)
++
++/** After a batch of player events: an in-flight edit is reported once its removals are gone and its inserts are there. */
++internal fun TrackPlayerCore.onCastTimelineEvents() {
++    if (!isCastingField || !castLoadInFlight || castLoadChange != CastQueueChange.EDIT) return
++    val uids = exo.player.currentTimeline.periodUids()
++    if (uids.any { it in castEditRemovedUids }) return
++    if (uids.count { it !in castLoadStaleUids } < castEditInsertCount) return
++    finishCastChange(receiverEmpty = uids.isEmpty())
++}
++
++/** No report after the timeout (e.g. a rejected LOAD sends none): send the current target once more. */
++internal fun TrackPlayerCore.onCastLoadTimeout() {
++    if (!castLoadInFlight) return
++    val change = castLoadChange
++    val reload = castReloadDeferred
++    val rebuild = castRebuildDeferred
++    clearCastLoadInFlight()
++    if (!isCastingField || !isExoInitialized || currentTracks.isEmpty()) return
++    val target = currentTrackIndex.coerceIn(0, currentTracks.size - 1)
++    when {
++        reload -> rebuildQueueAndPlayFromIndex(target)
++        // Insert or remove only: the next rebuild compares against whatever the receiver holds by then
++        change == CastQueueChange.EDIT -> if (rebuild) rebuildQueueFromCurrentPosition()
++        !castLoadRetried -> {
++            castLoadRetried = true
++            rebuildQueueAndPlayFromIndex(target)
++        }
++    }
++}
++
++/** Keeps the connect-time Cast queue in step with a playlist edit made while its URLs are still pending. */
++internal fun TrackPlayerCore.refreshCastPendingList() {
++    val head = castPendingList?.firstOrNull() ?: return
++    val isTemp = currentTemporaryType != TrackPlayerCore.TemporaryType.NONE
++    val removed =
++        if (isTemp) (playNextStack + upNextQueue).none { it.id == head.id } else currentTracks.none { it.id == head.id }
++    if (removed && !isTemp) {
++        castPendingList = null
++        castResume = null
++        // Like a removed playing track: move on to the one that took its place
++        if (currentTracks.isNotEmpty()) playFromIndexInternal(minOf(currentTrackIndex + 1, currentTracks.size - 1))
++        return
++    }
++    if (removed) {
++        // A removed temporary track: wait on what follows it instead
++        castResume = null
++        castPendingList = buildUpcomingQueueTracks(head.id).takeIf { it.isNotEmpty() }
++        return
++    }
++    castPendingList = listOf(head) + buildUpcomingQueueTracks(head.id)
++}
++
+ private fun TrackPlayerCore.setMediaSessionPlayer(target: Player) {
+     try {
+         castSessionController?.let { it.mediaSession.player = target }
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
-index 6d5e885..b907ca4 100644
+index 6d5e885e1abd6411658c620cc4cf414b9cfaf28b..899910b13db5d17b0e920ea73db4cb67d4d92b90 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
 @@ -27,6 +27,7 @@ import com.margelo.nitro.nitroplayer.media.AudioFocusController
@@ -154,7 +520,16 @@ index 6d5e885..b907ca4 100644
      internal var androidAutoConnectionDetector: AndroidAutoConnectionDetector? = null
      internal var previousMediaItem: androidx.media3.common.MediaItem? = null
  
-@@ -128,6 +132,10 @@ class TrackPlayerCore private constructor(
+@@ -115,6 +119,8 @@ class TrackPlayerCore private constructor(
+         ListenerRegistry<(TimedMetadata) -> Unit>()
+     internal val onCastStateChangeListeners =
+         ListenerRegistry<(com.margelo.nitro.nitroplayer.CastState, String?) -> Unit>()
++    internal val onTracksNeedCastUrlsListeners =
++        ListenerRegistry<(List<TrackItem>) -> Unit>()
+     internal val onNotificationLaunchListeners =
+         ListenerRegistry<(TrackItem) -> Unit>()
+     internal val onNotificationButtonPressListeners =
+@@ -128,9 +134,56 @@ class TrackPlayerCore private constructor(
      /** True while the active backend is the CastPlayer (audio routed to a remote device). */
      @Volatile internal var isCastingField: Boolean = false
  
@@ -165,7 +540,87 @@ index 6d5e885..b907ca4 100644
      /** Last track announced from a cast "waiting for URL" state — dedups onChangeTrack across updateTracks re-entries. */
      internal var lastCastWaitTrackId: String? = null
  
-@@ -401,11 +409,8 @@ class TrackPlayerCore private constructor(
++    /** App-supplied URLs the receiver loads instead of `track.url`, keyed by track id. Cleared each session. */
++    internal val castUrls = HashMap<String, String>()
++
++    /** When each track was last asked for a Cast URL, so repeated queue events ask once. */
++    internal val castUrlRequestedAt = HashMap<String, Long>()
++
++    /** Where local playback was when the session started (track id to ms), applied once that track's Cast URL arrives. */
++    internal var castResume: Pair<String, Long>? = null
++
++    /** The current and upcoming tracks at connect, loaded once their Cast URLs arrive if the receiver started empty. */
++    internal var castPendingList: List<TrackItem>? = null
++
++    /** A queue change was sent to the receiver and it hasn't reported it yet; that report finishes it. */
++    internal var castLoadInFlight = false
++
++    /** What the queue change in flight does to the receiver's queue. */
++    internal var castLoadChange = CastQueueChange.LOAD
++
++    /** The receiver's item ids when that change was sent: its report shows new ones (or, for a clear, none). */
++    internal var castLoadStaleUids: Set<Any> = emptySet()
++
++    /** A rebuild (an edit, a URL answer, a top-up) waited on the report. */
++    internal var castRebuildDeferred = false
++
++    /** A new target (a pick, a new playlist) waited on the report; it supersedes the queue that report brings. */
++    internal var castReloadDeferred = false
++
++    /** For an edit in flight: the receiver item ids it removes and how many items it inserts. */
++    internal var castEditRemovedUids: Set<Any> = emptySet()
++    internal var castEditInsertCount = 0
++
++    /** Whether an unreported receiver load was already retried once since the receiver last reported. */
++    internal var castLoadRetried = false
++
++    /** Ends an in-flight receiver load that never reported (a rejected LOAD sends no status). */
++    internal val castLoadTimeoutRunnable = Runnable { onCastLoadTimeout() }
++
++    /** Asks again while the receiver waits on the current track's Cast URL, in case the app never answers. */
++    internal val castUrlRetryRunnable = Runnable { checkUpcomingTracksForCastUrls(lookaheadCount) }
++
++    /** The handed-off track (id) and whether it was playing, for a connect that had nothing castable yet. */
++    internal var pendingCastAutoplay: Pair<String, Boolean>? = null
++
+     // ── Progress & playlist-update runnables ───────────────────────────────
+ 
+     /**
+@@ -186,12 +239,31 @@ class TrackPlayerCore private constructor(
+         playerHandler.removeCallbacks(updateCurrentPlaylistRunnable)
+         val id = currentPlaylistId ?: return
+         val playlist = playlistManager.getPlaylist(id) ?: return
+-        assignCurrentTracks(playlist.tracks)
+-        if (::exo.isInitialized &&
++        val anchor = assignCurrentTracks(playlist.tracks)
++        if (isCastingField && castLoadInFlight) {
++            // The receiver hasn't reported a queue change yet (its timeline is stale); that report applies this edit
++            castRebuildDeferred = true
++            // The target (loading, waited on, or still to be sent) was removed: the track that took its place becomes
++            // the target, sent on the report, and Next meanwhile steps on from it
++            if (anchor == AnchorOutcome.REMOVED && currentTemporaryType == TemporaryType.NONE && currentTracks.isNotEmpty()) {
++                currentTrackIndex = minOf(currentTrackIndex + 1, currentTracks.size - 1)
++                castReloadDeferred = true
++                // Like the substitute jump (playFromIndexInternal), moving on drops the temporary queues
++                playNextStack.clear()
++                upNextQueue.clear()
++            }
++        } else if (::exo.isInitialized &&
+             exo.currentMediaItem != null &&
+             exo.currentMediaItemIndex >= 0
+         ) {
+             rebuildQueueFromCurrentPosition()
++        } else if (isCastingField && castPendingList != null) {
++            // Still waiting on Cast URLs for the connect-time queue: follow the edit, the check below asks for what's missing
++            refreshCastPendingList()
++        } else if (anchor != AnchorOutcome.NONE && isCastWaitingOnUrl()) {
++            // The receiver sits empty waiting on the picked track's Cast URL: keep waiting, or move on to the track that
++            // took its place if it was removed (not back to the playlist's start)
++            if (anchor == AnchorOutcome.REMOVED) rebuildQueueAndPlayFromIndex(minOf(currentTrackIndex + 1, currentTracks.size - 1))
+         } else {
+             updatePlayerQueue(playlist.tracks)
+         }
+@@ -401,11 +473,8 @@ class TrackPlayerCore private constructor(
          }
      }
  
@@ -179,11 +634,70 @@ index 6d5e885..b907ca4 100644
  
      /**
       * React Native pauses JS timers without a resumed activity and a headless task keeps them running.
+@@ -466,6 +535,18 @@ class TrackPlayerCore private constructor(
+ 
+     fun removeOnCastStateChangeListener(id: Long): Boolean = onCastStateChangeListeners.remove(id)
+ 
++    fun addOnTracksNeedCastUrlsListener(cb: (List<TrackItem>) -> Unit): Long {
++        val id = onTracksNeedCastUrlsListeners.add(cb)
++        // A session may already be waiting on Cast URLs
++        enqueue {
++            castUrlRequestedAt.clear()
++            checkUpcomingTracksForCastUrls(lookaheadCount)
++        }
++        return id
++    }
++
++    fun removeOnTracksNeedCastUrlsListener(id: Long): Boolean = onTracksNeedCastUrlsListeners.remove(id)
++
+     fun addOnNotificationButtonPressListener(cb: (String, TrackItem, com.margelo.nitro.nitroplayer.NotificationButtonEvent) -> Unit): Long = onNotificationButtonPressListeners.add(cb)
+ 
+     fun removeOnNotificationButtonPressListener(id: Long): Boolean = onNotificationButtonPressListeners.remove(id)
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerListener.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerListener.kt
-index f101d06..28f7a78 100644
+index f101d06052c1aa93d13c9cd75ce3b512eee2850e..9099e01386e2e6d44c5369a202f22c8056c6402c 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerListener.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerListener.kt
-@@ -94,6 +94,7 @@ internal class TrackPlayerEventListener(
+@@ -32,6 +32,16 @@ internal class TrackPlayerEventListener(
+             // TRACK repeat: REPEAT_MODE_ONE fires this every loop — not a real track change
+             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
+             exo.holdLazyCurrent()
++            // While a new receiver queue is on its way, a move on the queue it replaces (an auto-advance, or a
++            // skip the receiver applied first) is ignored: the track picked meanwhile stays current
++            val castReport = castQueueReplaceInFlight()
++            if (castReport && !isCastLoadReport(mediaItem)) return
++            if (isCastingField && castLoadInFlight && castReloadDeferred) {
++                // A newer target waits on the change in flight, so whatever plays now is already superseded:
++                // its report sends that target (an edit's report arrives through onEvents)
++                if (castReport) finishCastLoad(receiverEmpty = mediaItem == null)
++                return
++            }
+ 
+             // Remove the track that just finished/was skipped from temp lists
+             if ((
+@@ -73,13 +83,17 @@ internal class TrackPlayerEventListener(
+             val wrappedToStart = currentRepeatMode == RepeatMode.PLAYLIST &&
+                 currentTrackIndex == 0 && previousTrackIndex == currentTracks.size - 1
+ 
+-            // Top up the windowed timeline — the item we just left freed a slot.
+-            // Only when it is actually short: rebuildQueueFromCurrentPosition can fall
+-            // into the substitute-jump path (setMediaItems), which re-enters this very
+-            // callback. The length check makes any such re-entry a no-op and terminate.
+-            if (mediaItem != null &&
++            if (castReport) {
++                // The receiver reported the new queue: apply what arrived meanwhile, once (instead of the
++                // top-up below, which would send the same change again)
++                finishCastLoad(receiverEmpty = mediaItem == null)
++            } else if (mediaItem != null &&
+                 exo.mediaItemCount - exo.currentMediaItemIndex - 1 < QUEUE_WINDOW_SIZE
+             ) {
++                // Top up the windowed timeline — the item we just left freed a slot.
++                // Only when it is actually short: rebuildQueueFromCurrentPosition can fall
++                // into the substitute-jump path (setMediaItems), which re-enters this very
++                // callback. The length check makes any such re-entry a no-op and terminate.
+                 rebuildQueueFromCurrentPosition()
+             }
+ 
+@@ -94,6 +108,7 @@ internal class TrackPlayerEventListener(
                  }
              notifyTrackChange(track, r)
              mediaSessionManager?.onTrackChanged(track)
@@ -191,7 +705,7 @@ index f101d06..28f7a78 100644
              checkUpcomingTracksForUrls(lookaheadCount)
              notifyTemporaryQueueChange()
          }
-@@ -135,6 +136,24 @@ internal class TrackPlayerEventListener(
+@@ -135,6 +150,25 @@ internal class TrackPlayerEventListener(
          }
      }
  
@@ -201,6 +715,7 @@ index f101d06..28f7a78 100644
 +        events: Player.Events,
 +    ) {
 +        core.reconcileStateChange()
++        if (events.contains(Player.EVENT_TIMELINE_CHANGED)) core.onCastTimelineEvents()
 +        // A live stream, a queue edge or a new timeline can change what previous / next / ±N skip can do
 +        if (events.containsAny(
 +                Player.EVENT_TIMELINE_CHANGED,
@@ -216,8 +731,21 @@ index f101d06..28f7a78 100644
      override fun onPlayWhenReadyChanged(
          playWhenReady: Boolean,
          reason: Int,
+@@ -180,7 +214,11 @@ internal class TrackPlayerEventListener(
+         }
+     }
+ 
+-    override fun onPlayerError(error: PlaybackException) = core.handlePlayerError(error)
++    override fun onPlayerError(error: PlaybackException) {
++        // A failed receiver load never reports a transition
++        core.clearCastLoadInFlight()
++        core.handlePlayerError(error)
++    }
+ 
+     override fun onAudioSessionIdChanged(audioSessionId: Int) {
+         if (audioSessionId != 0) {
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerPlayback.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerPlayback.kt
-index 1a1e795..56a3b46 100644
+index 1a1e795d96f4f9fb7f1205b166b1603b375189bc..fdc774484880feebe08ea3af2734854904140c8f 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerPlayback.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerPlayback.kt
 @@ -3,6 +3,7 @@
@@ -228,9 +756,12 @@ index 1a1e795..56a3b46 100644
  import androidx.media3.common.Player
  import androidx.media3.common.util.UnstableApi
  import androidx.media3.exoplayer.ExoPlayer
-@@ -23,6 +24,11 @@ suspend fun TrackPlayerCore.play() = withPlayerContext { playOnQueue() }
+@@ -22,13 +23,21 @@ import com.margelo.nitro.nitroplayer.media.resolveNotificationButtons
+ suspend fun TrackPlayerCore.play() = withPlayerContext { playOnQueue() }
  
  internal fun TrackPlayerCore.playOnQueue() {
++    // While the receiver waits on the handed-off track, remember the user's choice for its load
++    pendingCastAutoplay = pendingCastAutoplay?.copy(second = true)
      audioFocusController?.acquire()
 +    // A media-session stop (e.g. dismissing the notification) leaves ExoPlayer idle with its
 +    // queue intact; prepare it again, as a session play request does.
@@ -240,7 +771,33 @@ index 1a1e795..56a3b46 100644
      exo.play()
  }
  
-@@ -69,10 +75,39 @@ internal fun TrackPlayerCore.skipToNextOnQueue() {
+ suspend fun TrackPlayerCore.pause() = withPlayerContext { pauseOnQueue() }
+ 
+ internal fun TrackPlayerCore.pauseOnQueue() {
++    pendingCastAutoplay = pendingCastAutoplay?.copy(second = false)
+     exo.pause()
+     audioFocusController?.abandon()
+ }
+@@ -43,6 +52,18 @@ internal fun TrackPlayerCore.seekOnQueue(position: Double) {
+ suspend fun TrackPlayerCore.skipToNext() = withPlayerContext { skipToNextOnQueue() }
+ 
+ internal fun TrackPlayerCore.skipToNextOnQueue() {
++    // Until the receiver reports a queue change the timeline is stale (a jump would name an item it no longer
++    // has), so step through the playlist instead: the next track becomes the target sent on that report
++    // (likewise while the receiver sits empty waiting on a Cast URL: there is nothing to jump within)
++    if (isCastingField && (castLoadInFlight || isCastWaitingOnUrl()) && playNextStack.isEmpty() && upNextQueue.isEmpty() && currentTracks.isNotEmpty()) {
++        val next = currentTrackIndex + 1
++        if (next < currentTracks.size) {
++            playFromIndexInternal(next)
++        } else if (currentRepeatMode == RepeatMode.PLAYLIST) {
++            playFromIndexInternal(0)
++        }
++        return
++    }
+     // The timeline is windowed, so hasNextMediaItem() is not the logical answer —
+     // top up first when more tracks remain in currentTracks / the temp queues.
+     if (!exo.hasNextMediaItem()) rebuildQueueFromCurrentPosition()
+@@ -69,10 +90,39 @@ internal fun TrackPlayerCore.skipToNextOnQueue() {
  
  suspend fun TrackPlayerCore.skipToPrevious() = withPlayerContext { skipToPreviousOnQueue() }
  
@@ -281,7 +838,7 @@ index 1a1e795..56a3b46 100644
              exo.seekTo(0)
          }
  
-@@ -111,6 +146,7 @@ internal fun TrackPlayerCore.setRepeatModeOnQueue(mode: RepeatMode) {
+@@ -111,6 +161,7 @@ internal fun TrackPlayerCore.setRepeatModeOnQueue(mode: RepeatMode) {
      ) {
          rebuildQueueFromCurrentPosition()
      }
@@ -289,7 +846,17 @@ index 1a1e795..56a3b46 100644
  }
  
  /** True while the playing item was removed from the playlist and is finishing. */
-@@ -248,21 +284,35 @@ internal fun TrackPlayerCore.playSongInternal(
+@@ -241,28 +292,44 @@ internal fun TrackPlayerCore.playSongInternal(
+     if (currentPlaylistId != targetPlaylistId) {
+         val playlist = playlistManager.getPlaylist(targetPlaylistId) ?: return
+         currentPlaylistId = targetPlaylistId
+-        updatePlayerQueue(playlist.tracks)
++        // While casting, the load below replaces the receiver's queue at once; loading track 0 first would
++        // only send it a queue it drops a moment later
++        if (isCastingField) currentTracks = playlist.tracks else updatePlayerQueue(playlist.tracks)
+     }
+     playFromIndexInternal(songIndex)
+ }
  
  // ── State emission (called from player thread) ─────────────────────────────
  
@@ -334,7 +901,7 @@ index 1a1e795..56a3b46 100644
  
  suspend fun TrackPlayerCore.setPlayBackSpeed(speed: Double) = withPlayerContext { setPlayBackSpeedOnQueue(speed) }
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueue.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueue.kt
-index 4e439eb..3c9f718 100644
+index 4e439ebb7025efdd6af6c6573d8d0c809e6c80c5..3c9f718b6107790b36b98a3b658414b1a49dfad9 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueue.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueue.kt
 @@ -2,7 +2,6 @@
@@ -362,10 +929,99 @@ index 4e439eb..3c9f718 100644
          if (track == null) {
              CurrentPlayingType.NOT_PLAYING
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueueBuild.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueueBuild.kt
-index 97cca13..27ae543 100644
+index 97cca133e5f896e8620450e754c90ab31e499948..f44aba75a1f921719b98ae03a4ab21ba6422e7b1 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueueBuild.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerQueueBuild.kt
-@@ -138,6 +138,8 @@ internal fun TrackPlayerCore.rebuildQueueFromCurrentPosition() {
+@@ -20,19 +20,30 @@ import com.margelo.nitro.nitroplayer.TrackItem
+ 
+ // ── Cast-safety helpers ────────────────────────────────────────────────────
+ 
+-/** A track the Cast receiver can actually load: non-empty remote (non-local) URL. */
++/** Whether the app supplies the receiver's URLs through `Cast.setCastUrls`. */
++internal val TrackPlayerCore.suppliesCastUrls: Boolean
++    get() = !onTracksNeedCastUrlsListeners.isEmpty
++
++/** The URL the receiver loads: the app-supplied Cast URL, or else the track's own URL. */
++internal fun TrackPlayerCore.castUrlFor(track: TrackItem): String = castUrls[track.id] ?: track.url
++
++/** A track the Cast receiver can actually load: an app-supplied Cast URL, or else a non-empty remote (non-local) URL. */
+ internal fun TrackPlayerCore.isTrackCastable(track: TrackItem): Boolean =
+-    track.url.isNotEmpty() &&
+-        !track.url.startsWith("/") &&
+-        !track.url.startsWith("file:")
++    if (suppliesCastUrls) {
++        castUrls.containsKey(track.id)
++    } else {
++        track.url.isNotEmpty() &&
++            !track.url.startsWith("/") &&
++            !track.url.startsWith("file:")
++    }
+ 
+-/** Receiver-safe run: keeps castable tracks, skips local-only ones, stops at the first lazy (empty-URL) track whose resolution is pending — receivers auto-skip failed loads instead of waiting like ExoPlayer. */
++/** Receiver-safe run: keeps castable tracks, skips local-only ones, stops at the first track whose URL is pending — receivers auto-skip failed loads instead of waiting like ExoPlayer. */
+ internal fun TrackPlayerCore.castableUpcoming(tracks: List<TrackItem>): List<TrackItem> {
+     val result = ArrayList<TrackItem>(tracks.size)
+     for (track in tracks) {
+         when {
+             isTrackCastable(track) -> result.add(track)
+-            track.url.isEmpty() -> break
++            suppliesCastUrls || track.url.isEmpty() -> break
+             // local-only → skip and keep scanning
+         }
+     }
+@@ -73,12 +84,21 @@ internal fun TrackPlayerCore.rebuildQueueAndPlayFromIndex(index: Int) {
+     if (index < 0 || index >= currentTracks.size) return
+ 
+     if (isCastingField) {
++        // A new target replaces whatever was pending from the connect
++        castPendingList = null
++        castResume = null
+         currentTrackIndex = index
+         val target = currentTracks[index]
+         val castTracks = castableUpcoming(currentTracks.subList(index, currentTracks.size))
++        // One queue change at a time: until the receiver reports the one in flight, the local timeline is stale
++        // (a clear would miss what that change loads). Its report sends this target.
++        val deferred = deferCastReload()
+         if (castTracks.isEmpty()) {
+             // Lazy target — silence the receiver and wait for updateTracks to reload (dedup so re-entries don't spam JS).
+-            if (exo.mediaItemCount > 0) exo.clearMediaItems()
++            if (!deferred && exo.mediaItemCount > 0) {
++                markCastLoadInFlight(CastQueueChange.CLEAR)
++                exo.clearMediaItems()
++            }
+             if (lastCastWaitTrackId != target.id) {
+                 lastCastWaitTrackId = target.id
+                 notifyTrackChange(target, Reason.SKIP)
+@@ -87,8 +107,15 @@ internal fun TrackPlayerCore.rebuildQueueAndPlayFromIndex(index: Int) {
+             return
+         }
+         lastCastWaitTrackId = null
++        if (deferred) {
++            checkUpcomingTracksForUrls(lookaheadCount)
++            return
++        }
+         // Single atomic queueLoad — no separate clear (each queue op is a receiver RPC).
+-        exo.setMediaItems(castTracks.map { makeMediaItem(it, mediaIdFor(it)) }, true)
++        val castItems = castTracks.map { makeMediaItem(it, mediaIdFor(it)) }
++        applyPendingCastAutoplay(castTracks.first().id)
++        markCastLoadInFlight(CastQueueChange.LOAD)
++        exo.setMediaItems(castItems, true)
+         exo.prepare()
+         checkUpcomingTracksForUrls(lookaheadCount)
+         return
+@@ -110,6 +137,11 @@ internal fun TrackPlayerCore.rebuildQueueAndPlayFromIndex(index: Int) {
+ 
+ internal fun TrackPlayerCore.rebuildQueueFromCurrentPosition() {
+     if (!isExoInitialized) return
++    // Until the receiver reports the queue change in flight the timeline is stale; that report rebuilds
++    if (isCastingField && castLoadInFlight) {
++        castRebuildDeferred = true
++        return
++    }
+     val currentIndex = exo.currentMediaItemIndex
+     if (currentIndex < 0) return
+ 
+@@ -138,6 +170,8 @@ internal fun TrackPlayerCore.rebuildQueueFromCurrentPosition() {
              currentTrackIndex = resolvedIndex
          }
      }
@@ -374,8 +1030,88 @@ index 97cca13..27ae543 100644
  
      val currentId = exo.currentMediaItem?.mediaId?.let { extractTrackId(it) }
      var newQueueTracks: List<TrackItem> = buildUpcomingQueueTracks(currentId)
+@@ -156,8 +190,12 @@ internal fun TrackPlayerCore.rebuildQueueFromCurrentPosition() {
+         if (itemCount - currentIndex - 1 == newQueueTracks.size) {
+             var inSync = true
+             for (i in newQueueTracks.indices) {
+-                val existingId = extractTrackId(exo.getMediaItemAt(currentIndex + 1 + i).mediaId)
+-                if (existingId != newQueueTracks[i].id) {
++                val existing = exo.getMediaItemAt(currentIndex + 1 + i)
++                val track = newQueueTracks[i]
++                // A newly supplied Cast URL counts as a change even when the ids line up
++                if (extractTrackId(existing.mediaId) != track.id ||
++                    (suppliesCastUrls && existing.localConfiguration?.uri?.toString().orEmpty() != castUrlFor(track))
++                ) {
+                     inSync = false
+                     break
+                 }
+@@ -183,12 +221,19 @@ internal fun TrackPlayerCore.rebuildQueueFromCurrentPosition() {
+         val track = newQueueTracks[commonPrefix]
+         if (extractTrackId(existing.mediaId) != track.id) break
+         // URI must match too — items materialized before lazy URL resolution are unplayable
+-        val desiredUrl = if (isCastingField) track.url else downloadManager.getEffectiveUrl(track)
++        val desiredUrl = if (isCastingField) castUrlFor(track) else downloadManager.getEffectiveUrl(track)
+         if (existing.localConfiguration?.uri?.toString().orEmpty() != desiredUrl) break
+         commonPrefix++
+     }
+ 
+-    if (exo.mediaItemCount > currentIndex + 1 + commonPrefix) {
++    val removesItems = exo.mediaItemCount > currentIndex + 1 + commonPrefix
++    // The receiver applies inserts and removals later; until it reports both, another rebuild would repeat them
++    if (isCastingField && (removesItems || commonPrefix < newQueueTracks.size)) {
++        val timeline = exo.player.currentTimeline
++        val removed = (currentIndex + 1 + commonPrefix until exo.mediaItemCount).mapTo(HashSet()) { timeline.getUidOfPeriod(it) }
++        markCastEditInFlight(removed, newQueueTracks.size - commonPrefix)
++    }
++    if (removesItems) {
+         exo.removeMediaItems(currentIndex + 1 + commonPrefix, exo.mediaItemCount)
+     }
+     if (commonPrefix < newQueueTracks.size) {
+@@ -243,11 +288,19 @@ internal fun TrackPlayerCore.updatePlayerQueue(tracks: List<TrackItem>) {
+     currentTracks = tracks
+ 
+     if (isCastingField) {
++        // A new queue replaces whatever was pending from the connect
++        castPendingList = null
++        castResume = null
+         currentTrackIndex = 0
+         val castTracks = castableUpcoming(tracks)
++        // One queue change at a time (see rebuildQueueAndPlayFromIndex)
++        val deferred = deferCastReload()
+         if (castTracks.isEmpty()) {
+             // Lazy first track — silence the receiver and wait for updateTracks to supply URLs.
+-            if (exo.mediaItemCount > 0) exo.clearMediaItems()
++            if (!deferred && exo.mediaItemCount > 0) {
++                markCastLoadInFlight(CastQueueChange.CLEAR)
++                exo.clearMediaItems()
++            }
+             val first = tracks.firstOrNull()
+             if (first != null && lastCastWaitTrackId != first.id) {
+                 lastCastWaitTrackId = first.id
+@@ -257,7 +310,11 @@ internal fun TrackPlayerCore.updatePlayerQueue(tracks: List<TrackItem>) {
+             return
+         }
+         lastCastWaitTrackId = null
+-        exo.setMediaItems(castTracks.map { makeMediaItem(it, mediaIdFor(it)) }, true)
++        if (deferred) return
++        val castItems = castTracks.map { makeMediaItem(it, mediaIdFor(it)) }
++        applyPendingCastAutoplay(castTracks.first().id)
++        markCastLoadInFlight(CastQueueChange.LOAD)
++        exo.setMediaItems(castItems, true)
+         exo.prepare()
+         return
+     }
+@@ -293,7 +350,7 @@ internal fun TrackPlayerCore.makeMediaItem(
+     }
+ 
+     // The receiver fetches media itself, so local download paths are unplayable there — cast uses the remote URL.
+-    val effectiveUrl = if (isCastingField) track.url else downloadManager.getEffectiveUrl(track)
++    val effectiveUrl = if (isCastingField) castUrlFor(track) else downloadManager.getEffectiveUrl(track)
+ 
+     // Register custom HTTP headers (e.g. Authorization) from extraPayload.headers so they are
+     // injected into the request for this URL. Applies to remote streams only — see ExoPlayerBuilder.
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerRecovery.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerRecovery.kt
-index 8f4f147..ea646a3 100644
+index 8f4f1475f754e41787d58ca779cf80284ac4932f..ea646a3fe91c53fc82e9d822b6594556622cd43b 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerRecovery.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerRecovery.kt
 @@ -22,6 +22,7 @@ internal fun TrackPlayerCore.handlePlayerError(error: PlaybackException) {
@@ -386,8 +1122,169 @@ index 8f4f147..ea646a3 100644
      notifyPlaybackStateChange(TrackPlayerState.STOPPED, Reason.ERROR)
      if (error.isConnectivityError() && !isNetworkValidated()) {
          awaitNetworkThenRetry()
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerTempQueue.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerTempQueue.kt
+index f67cd5f5fc70f42854e33d5654d0c2d7345f1ea8..e594a520228c69c3e25120cf3079e3741926a066 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerTempQueue.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerTempQueue.kt
+@@ -67,7 +67,7 @@ internal fun TrackPlayerCore.playNextInternal(trackId: String) {
+         findTrackById(trackId)
+             ?: throw IllegalArgumentException("Track $trackId not found")
+     playNextStack.add(0, track)
+-    if (isExoInitialized && exo.currentMediaItem != null) rebuildQueueFromCurrentPosition()
++    syncQueueAfterTempEdit()
+     notifyTemporaryQueueChange()
+ }
+ 
+@@ -80,7 +80,7 @@ internal fun TrackPlayerCore.addToUpNextInternal(trackId: String) {
+         findTrackById(trackId)
+             ?: throw IllegalArgumentException("Track $trackId not found")
+     upNextQueue.add(track)
+-    if (isExoInitialized && exo.currentMediaItem != null) rebuildQueueFromCurrentPosition()
++    syncQueueAfterTempEdit()
+     notifyTemporaryQueueChange()
+ }
+ 
+@@ -92,7 +92,7 @@ internal fun TrackPlayerCore.removeFromPlayNextOnQueue(trackId: String): Boolean
+     val idx = playNextStack.indexOfFirst { it.id == trackId }
+     if (idx < 0) return false
+     playNextStack.removeAt(idx)
+-    if (isExoInitialized && exo.currentMediaItem != null) rebuildQueueFromCurrentPosition()
++    syncQueueAfterTempEdit()
+     notifyTemporaryQueueChange()
+     return true
+ }
+@@ -103,7 +103,7 @@ internal fun TrackPlayerCore.removeFromUpNextOnQueue(trackId: String): Boolean {
+     val idx = upNextQueue.indexOfFirst { it.id == trackId }
+     if (idx < 0) return false
+     upNextQueue.removeAt(idx)
+-    if (isExoInitialized && exo.currentMediaItem != null) rebuildQueueFromCurrentPosition()
++    syncQueueAfterTempEdit()
+     notifyTemporaryQueueChange()
+     return true
+ }
+@@ -112,7 +112,7 @@ suspend fun TrackPlayerCore.clearPlayNext() = withPlayerContext { clearPlayNextO
+ 
+ internal fun TrackPlayerCore.clearPlayNextOnQueue() {
+     playNextStack.clear()
+-    if (isExoInitialized && exo.currentMediaItem != null) rebuildQueueFromCurrentPosition()
++    syncQueueAfterTempEdit()
+     notifyTemporaryQueueChange()
+ }
+ 
+@@ -120,7 +120,7 @@ suspend fun TrackPlayerCore.clearUpNext() = withPlayerContext { clearUpNextOnQue
+ 
+ internal fun TrackPlayerCore.clearUpNextOnQueue() {
+     upNextQueue.clear()
+-    if (isExoInitialized && exo.currentMediaItem != null) rebuildQueueFromCurrentPosition()
++    syncQueueAfterTempEdit()
+     notifyTemporaryQueueChange()
+ }
+ 
+@@ -153,7 +153,7 @@ internal fun TrackPlayerCore.reorderTemporaryTrackOnQueue(
+     playNextStack.addAll(combined.take(pnSize))
+     upNextQueue.addAll(combined.drop(pnSize))
+ 
+-    if (isExoInitialized && exo.currentMediaItem != null) rebuildQueueFromCurrentPosition()
++    syncQueueAfterTempEdit()
+     notifyTemporaryQueueChange()
+     return true
+ }
+@@ -163,3 +163,14 @@ internal fun TrackPlayerCore.reorderTemporaryTrackOnQueue(
+ suspend fun TrackPlayerCore.getPlayNextQueue(): List<TrackItem> = withPlayerContext { playNextStack.toList() }
+ 
+ suspend fun TrackPlayerCore.getUpNextQueue(): List<TrackItem> = withPlayerContext { upNextQueue.toList() }
++
++/** Applies a temporary-queue edit to the live queue, or to the Cast queue still waiting on its URLs. */
++private fun TrackPlayerCore.syncQueueAfterTempEdit() {
++    if (!isExoInitialized) return
++    when {
++        // The receiver hasn't reported a queue change yet (its timeline is stale); that report applies this edit
++        isCastingField && castLoadInFlight -> castRebuildDeferred = true
++        exo.currentMediaItem != null -> rebuildQueueFromCurrentPosition()
++        isCastingField && castPendingList != null -> refreshCastPendingList()
++    }
++}
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerUrlLoader.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerUrlLoader.kt
+index c9b7df398e24ea03487a6d66f81b6b6e3ba67749..f6271e4117262895debe269db40cf73b2e750565 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerUrlLoader.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerUrlLoader.kt
+@@ -77,11 +77,29 @@ internal fun TrackPlayerCore.updateTracksOnQueue(tracks: List<TrackItem>) {
+                 playlistManager.getPlaylist(currentPlaylistId!!)?.let { assignCurrentTracks(it.tracks) }
+             }
+ 
++            if (isCastingField && suppliesCastUrls) {
++                // The receiver loads Cast URLs, so a new `url` changes nothing there — only resync newly queued tracks.
++                // While a queue change is in flight the timeline is stale; its report rebuilds the queue
++                if (castLoadInFlight) {
++                    castRebuildDeferred = true
++                    checkUpcomingTracksForCastUrls(lookaheadCount)
++                } else if (exo.mediaItemCount > 0) {
++                    // The receiver already plays something: no deferred hand-off load is coming
++                    pendingCastAutoplay = null
++                    rebuildQueueFromCurrentPosition()
++                } else {
++                    checkUpcomingTracksForCastUrls(lookaheadCount)
++                }
++                return@run
++            }
++
+             if (isCastingField) {
+                 // Resolved current track (or empty receiver) → atomic reload from the current index; otherwise resync only the upcoming items.
+                 if (currentTrackResolvedNow || exo.mediaItemCount == 0) {
+                     rebuildQueueAndPlayFromIndex(currentTrackIndex)
+                 } else {
++                    // The receiver already plays something (a reattach): no deferred hand-off load is coming
++                    pendingCastAutoplay = null
+                     rebuildQueueFromCurrentPosition()
+                 }
+                 return@run
+@@ -168,10 +186,41 @@ internal fun TrackPlayerCore.checkUpcomingTracksForUrls(
+     val needUrls = candidates.filter { it.url.isEmpty() }.distinctBy { it.id }
+     val now = SystemClock.elapsedRealtime()
+     val ask = if (force) needUrls else needUrls.filter { track -> urlRequestedAt[track.id]?.let { now - it < URL_REQUEST_COALESCE_MS } != true }
++    if (ask.isNotEmpty()) {
++        if (urlRequestedAt.size > 1000) urlRequestedAt.clear()
++        ask.forEach { urlRequestedAt[it.id] = now }
++        notifyTracksNeedUpdate(ask, lookahead)
++    }
++
++    checkUpcomingTracksForCastUrls(lookahead)
++}
++
++// How long an unanswered Cast URL request waits before the same track is asked for again
++private const val CAST_URL_REQUEST_INTERVAL_MS = 5_000L
++
++/** While casting, asks the app for the receiver URLs of the current and upcoming tracks that have none. */
++internal fun TrackPlayerCore.checkUpcomingTracksForCastUrls(lookahead: Int) {
++    playerHandler.removeCallbacks(castUrlRetryRunnable)
++    if (!isCastingField || !suppliesCastUrls) return
++    // While the receiver waits on a track (or hasn't reported a new queue yet) the player's current item is
++    // stale or empty, so prefer the track it waits on, then what was playing at connect.
++    val waiting = lastCastWaitTrackId?.let { id -> currentTracks.firstOrNull { it.id == id } }
++    val current = waiting ?: getCurrentTrack() ?: castPendingList?.firstOrNull() ?: currentTracks.getOrNull(currentTrackIndex)
++    val candidates = listOfNotNull(current) + getNextTracksInternal(lookahead)
++    // The receiver's queue stops at the first track without a Cast URL; ask again later in case this request goes unanswered
++    if (candidates.any { !castUrls.containsKey(it.id) }) {
++        playerHandler.postDelayed(castUrlRetryRunnable, CAST_URL_REQUEST_INTERVAL_MS + 100)
++    }
++    val now = SystemClock.elapsedRealtime()
++    val ask =
++        candidates
++            .filter { !castUrls.containsKey(it.id) }
++            .filter { track -> castUrlRequestedAt[track.id]?.let { now - it < CAST_URL_REQUEST_INTERVAL_MS } != true }
++            .distinctBy { it.id }
+     if (ask.isEmpty()) return
+-    if (urlRequestedAt.size > 1000) urlRequestedAt.clear()
+-    ask.forEach { urlRequestedAt[it.id] = now }
+-    notifyTracksNeedUpdate(ask, lookahead)
++    ask.forEach { castUrlRequestedAt[it.id] = now }
++    NitroPlayerLogger.log("TrackPlayerCore") { "tracksNeedCastUrls: ${ask.size} track(s)" }
++    onTracksNeedCastUrlsListeners.forEach { it(ask) }
+ }
+ 
+ /** Order-preserving dedupe that keeps the last element per key (the counterpart of [distinctBy]). */
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadFileManager.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadFileManager.kt
-index 888c220..ef35aad 100644
+index 888c22024e545445d9987464382a3d30a9fa554d..ef35aad73be9e3cf024024cef919bf97b8f9f0c2 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadFileManager.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadFileManager.kt
 @@ -6,6 +6,7 @@ import android.os.StatFs
@@ -568,7 +1465,7 @@ index 888c220..ef35aad 100644
      }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadManagerCore.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadManagerCore.kt
-index 8546242..f1dfba5 100644
+index 8546242fbec070fed2a7aa1e0cf0e3cdf4294acc..f1dfba58d8dd500853edc2168defb44a13ca2d55 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadManagerCore.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadManagerCore.kt
 @@ -127,6 +127,7 @@ class DownloadManagerCore private constructor(
@@ -695,7 +1592,7 @@ index 8546242..f1dfba5 100644
          val progress =
              DownloadProgress(
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadWorker.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadWorker.kt
-index b790332..0c48362 100644
+index b790332f2b8250d2d03d34e13bc4fd718f5f5afa..0c48362f19b835211a9161b6f06158bb8116c0a0 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadWorker.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/download/DownloadWorker.kt
 @@ -17,7 +17,6 @@ import kotlinx.coroutines.ensureActive
@@ -776,7 +1673,7 @@ index b790332..0c48362 100644
              } catch (e: CancellationException) {
                  // Keep the partial file — pause resumes from this offset via Range;
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaBrowserService.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaBrowserService.kt
-index 5d99a13..ff86b13 100644
+index 5d99a13222f495af0f249a8522d8bf3b5e083392..ff86b135b2c537d2ce72faff4371d321fff7e4c0 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaBrowserService.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaBrowserService.kt
 @@ -24,11 +24,18 @@ import kotlinx.coroutines.launch
@@ -888,7 +1785,7 @@ index 5d99a13..ff86b13 100644
      private fun MediaItem.hasContent(): Boolean {
          if (mediaType != MediaType.PLAYLIST || playlistId == null) return true
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaLibraryManager.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaLibraryManager.kt
-index d5c57b6..06eb8a6 100644
+index d5c57b6f5f1572e12069ff7e848256288b83c0dd..06eb8a673138b79083f21de633067ec156761c1c 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaLibraryManager.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaLibraryManager.kt
 @@ -46,6 +46,10 @@ class MediaLibraryManager private constructor(
@@ -903,7 +1800,7 @@ index d5c57b6..06eb8a6 100644
      var searchRequester: ((requestId: String, query: String) -> Unit)? = null
  
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionCallbackFactory.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionCallbackFactory.kt
-index aebc7ae..4f26d18 100644
+index aebc7aef5ec5177b8516ffa3d6a9d0e63dd6142f..4f26d1843c890f35c27a21706bb71d12f0860b33 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionCallbackFactory.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionCallbackFactory.kt
 @@ -19,6 +19,7 @@ import com.google.common.util.concurrent.ListenableFuture
@@ -948,7 +1845,7 @@ index aebc7ae..4f26d18 100644
                      }
                  }
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionManager.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionManager.kt
-index 775d5c1..3ad5779 100644
+index 775d5c13c8c4b319e31fe950b4e2645d58703170..3ad57798e9efd1ea2f72fbfaa981c08b502675bc 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionManager.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionManager.kt
 @@ -2,6 +2,7 @@ package com.margelo.nitro.nitroplayer.media
@@ -1038,8 +1935,22 @@ index 775d5c1..3ad5779 100644
      }
  
      private fun previousTrackButton(): CommandButton =
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/media/NitroCastOptionsProvider.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/media/NitroCastOptionsProvider.kt
+index e8b0a919339bde5f86ced9c67d297098f560dab4..0bac4260125b9b9dd20338e639d6a72c0edcd23d 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/media/NitroCastOptionsProvider.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/media/NitroCastOptionsProvider.kt
+@@ -24,6 +24,9 @@ class NitroCastOptionsProvider : OptionsProvider {
+             // playback control survives notification/lock-screen interaction.
+             .setResumeSavedSession(true)
+             .setEnableReconnectionService(true)
++            // Off by default: the Cast dialog's Stop Casting button would then end the session
++            // but leave the receiver app playing.
++            .setStopReceiverApplicationWhenEndingSession(true)
+             .build()
+ 
+     override fun getAdditionalSessionProviders(context: Context): List<SessionProvider>? = null
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/playlist/PlaylistManager.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/playlist/PlaylistManager.kt
-index a33c903..85370a6 100644
+index a33c903e89346363067bb9ac4c5095973be19ac1..85370a61bd530df74bfb0ccd8ec09e13619cd1a1 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/playlist/PlaylistManager.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/playlist/PlaylistManager.kt
 @@ -464,7 +464,8 @@ class PlaylistManager private constructor(
@@ -1080,11 +1991,158 @@ index a33c903..85370a6 100644
 +        value = match.groupValues[2]
 +    }
 +}
+diff --git a/ios/HybridCast.swift b/ios/HybridCast.swift
+index 94533589ac72432fc3371ff33eb3f0ff8e20e6d1..e998d03dd48f7cdb1953594968586238f3d654d5 100644
+--- a/ios/HybridCast.swift
++++ b/ios/HybridCast.swift
+@@ -12,6 +12,7 @@ import NitroModules
+ final class HybridCast: HybridCastSpec {
+   private let core: TrackPlayerCore
+   private var listenerIds: [Int64] = []
++  private var castUrlListenerIds: [Int64] = []
+ 
+   override init() throws {
+     core = TrackPlayerCore.shared
+@@ -57,8 +58,22 @@ final class HybridCast: HybridCastSpec {
+     listenerIds.append(id)
+   }
+ 
++  func onTracksNeedCastUrls(callback jsCallback: any Callback<([TrackItem]), Void>) throws {
++    let callback: ([TrackItem]) -> Void = { jsCallback($0) }
++    // Replaces any earlier callback; add the new one first so the app never looks unregistered in between.
++    let previous = castUrlListenerIds
++    castUrlListenerIds = [core.addOnTracksNeedCastUrlsListener(callback)]
++    for id in previous { core.removeOnTracksNeedCastUrlsListener(id: id) }
++  }
++
++  func setCastUrls(urls: [String: String]) throws -> any Promise<Void> {
++    .parallel(core.playerQueue) { self.core.setCastUrlsInternal(urls) }
++  }
++
+   deinit {
+     for id in listenerIds { core.removeOnCastStateChangeListener(id: id) }
+     listenerIds.removeAll()
++    for id in castUrlListenerIds { core.removeOnTracksNeedCastUrlsListener(id: id) }
++    castUrlListenerIds.removeAll()
+   }
+ }
+diff --git a/ios/core/CastSessionManager.swift b/ios/core/CastSessionManager.swift
+index 0ef728864fbff448d09842bab7a61837ca017ffd..55ef62c6f072a6e241193d3f784465a4fa09e00b 100644
+--- a/ios/core/CastSessionManager.swift
++++ b/ios/core/CastSessionManager.swift
+@@ -35,6 +35,7 @@ final class CastSessionManager: NSObject {
+   private var _lastKnownRemoteDuration: Double = 0
+   private var cachedState: CastState = .noDevicesAvailable
+   private var cachedDeviceName: String?
++  private var _castUrls: [String: String] = [:]
+ 
+   // MARK: - Receiver queue reconciliation (main thread only)
+ 
+@@ -92,6 +93,19 @@ final class CastSessionManager: NSObject {
+     _lastCurrentTrackId = trackId
+   }
+ 
++  /// The app-supplied URL the receiver loads for `trackId`, if any (see `Cast.setCastUrls`).
++  func castUrl(for trackId: String) -> String? {
++    withState { _castUrls[trackId] }
++  }
++
++  func setCastUrls(_ urls: [String: String]) {
++    withState { _castUrls.merge(urls) { _, new in new } }
++  }
++
++  func clearCastUrls() {
++    withState { _castUrls.removeAll() }
++  }
++
+   private func withState<T>(_ body: () -> T) -> T {
+     stateLock.lock(); defer { stateLock.unlock() }
+     return body()
+@@ -109,6 +123,9 @@ final class CastSessionManager: NSObject {
+       let criteria = GCKDiscoveryCriteria(applicationID: appId)
+       let options = GCKCastOptions(discoveryCriteria: criteria)
+       options.suspendSessionsWhenBackgrounded = false
++      // Off by default: the Cast dialog's Stop Casting button would then end the session but
++      // leave the receiver app playing.
++      options.stopReceiverApplicationWhenEndingSession = true
+       // We expose a custom Cast button (not GCKUICastButton), so device discovery
+       // must begin immediately instead of waiting for a tap on a GCKUICastButton —
+       // otherwise no devices are ever found.
+@@ -290,7 +307,8 @@ final class CastSessionManager: NSObject {
+ 
+   private func makeQueueItem(for track: TrackItem, autoplay: Bool) -> GCKMediaQueueItem? {
+     // The receiver fetches media itself — only remote URLs are playable (callers pre-filter with isTrackCastable).
+-    let urlString = track.url
++    // When the app supplies Cast URLs, a track without one is not loadable (never fall back to the phone's URL)
++    let urlString = castUrl(for: track.id) ?? ((core?.suppliesCastUrls ?? false) ? "" : track.url)
+     guard !urlString.isEmpty, let contentURL = URL(string: urlString) else { return nil }
+ 
+     let metadata = GCKMediaMetadata(metadataType: .musicTrack)
 diff --git a/ios/core/TrackPlayerCast.swift b/ios/core/TrackPlayerCast.swift
-index 54c6262..45266e7 100644
+index 54c62623f830f65f4c994f371b73961e3fcc13cd..4b7f9f73d9b64064a5492a68c00ecdf5aa284658 100644
 --- a/ios/core/TrackPlayerCast.swift
 +++ b/ios/core/TrackPlayerCast.swift
-@@ -141,6 +141,8 @@ extension TrackPlayerCore {
+@@ -26,18 +26,22 @@ extension TrackPlayerCore {
+ 
+   // MARK: - Cast-safety helpers
+ 
+-  /// A track the Cast receiver can actually load: non-empty remote (non-local) URL.
++  /// Whether the app supplies the receiver's URLs through `Cast.setCastUrls`.
++  var suppliesCastUrls: Bool { !onTracksNeedCastUrlsListeners.isEmpty }
++
++  /// A track the Cast receiver can actually load: an app-supplied Cast URL, or else a non-empty remote (non-local) URL.
+   func isTrackCastable(_ track: TrackItem) -> Bool {
+-    !track.url.isEmpty && !track.url.hasPrefix("/") && !track.url.hasPrefix("file:")
++    if suppliesCastUrls { return castManager?.castUrl(for: track.id) != nil }
++    return !track.url.isEmpty && !track.url.hasPrefix("/") && !track.url.hasPrefix("file:")
+   }
+ 
+-  /// Receiver-safe run: keeps castable tracks, skips local-only ones, stops at the first lazy (empty-URL) track whose resolution is pending.
++  /// Receiver-safe run: keeps castable tracks, skips local-only ones, stops at the first track whose URL is pending.
+   func castableUpcoming(_ tracks: [TrackItem]) -> [TrackItem] {
+     var result: [TrackItem] = []
+     for track in tracks {
+       if isTrackCastable(track) {
+         result.append(track)
+-      } else if track.url.isEmpty {
++      } else if suppliesCastUrls || track.url.isEmpty {
+         break
+       }
+       // local-only → skip and keep scanning
+@@ -60,9 +64,20 @@ extension TrackPlayerCore {
+       let rawPosition = self.player?.currentTime().seconds ?? 0
+       let position = rawPosition.isFinite ? rawPosition : 0
+ 
++      // A resumed session (network blip, relaunch with a live session) keeps its Cast URLs instead of asking again
++      if self.isCasting, self.suppliesCastUrls {
++        self.syncCastQueueAfterCurrent()
++        return
++      }
++
+       self.isCasting = true
+       self.player?.pause() // silence local output — audio now comes from the device
+ 
++      // Each session asks for fresh Cast URLs; resume where local playback was once the current one arrives.
++      self.castManager?.clearCastUrls()
++      self.castUrlRequestedAt.removeAll()
++      self.castResume = self.getCurrentTrack().map { (trackId: $0.id, position: position) }
++
+       self.loadCastQueue(autoplay: wasPlaying, position: position)
+     }
+   }
+@@ -75,6 +90,11 @@ extension TrackPlayerCore {
+       let resumePosition = snapshot.position
+       let remoteTrackId = snapshot.trackId
+       self.isCasting = false
++      self.castManager?.clearCastUrls()
++      self.castUrlRequestedAt.removeAll()
++      self.castResume = nil
++      self.castUrlRetryWork?.cancel()
++      self.castUrlRetryWork = nil
+ 
+       // A backend transfer is not a track change.
+       self.backendTransferTargetId = remoteTrackId
+@@ -141,6 +161,8 @@ extension TrackPlayerCore {
          self.player?.rate = Float(self.currentPlaybackSpeed)
        }
        if self.player?.currentItem?.trackId == remoteTrackId { self.backendTransferTargetId = nil }
@@ -1093,11 +2151,54 @@ index 54c6262..45266e7 100644
      }
    }
  
+@@ -208,6 +230,33 @@ extension TrackPlayerCore {
+     checkUpcomingTracksForUrls(lookahead: lookaheadCount)
+   }
+ 
++  /// Apply app-supplied Cast URLs: load the receiver if it was waiting, reload items whose URL changed, else extend the queue.
++  func setCastUrlsInternal(_ urls: [String: String]) {
++    // URLs belong to a session; a late answer after disconnecting must not leak into the next one
++    guard isCasting else { return }
++    let urls = urls.filter { !$0.value.isEmpty }
++    guard !urls.isEmpty, let cast = castManager else { return }
++
++    // The playing track keeps its URL (a fresh signed URL on a re-ask must not restart it); only upcoming ones reload
++    let playingId = getCurrentTrack()?.id
++    let changedOnReceiver = cast.loadedTrackIds.contains { id in
++      id != playingId && (urls[id].map { $0 != cast.castUrl(for: id) } ?? false)
++    }
++    cast.setCastUrls(urls)
++    for id in urls.keys { castUrlRequestedAt.removeValue(forKey: id) }
++
++    if !cast.hasLoadedMedia {
++      let current = getCurrentTrack()
++      let resume = castResume.flatMap { $0.trackId == current?.id ? $0.position : nil } ?? 0
++      if let current, isTrackCastable(current) { castResume = nil }
++      loadCastQueue(autoplay: intendedToPlay, position: resume)
++    } else if changedOnReceiver {
++      loadCastQueue(autoplay: intendedToPlay, position: cast.lastKnownRemotePosition)
++    } else {
++      syncCastQueueAfterCurrent()
++    }
++  }
++
+   /// Current-preserving operations; the reconciler reloads only when receiver state is untrusted.
+   func syncCastQueueAfterCurrent() {
+     guard let cast = castManager else { return }
 diff --git a/ios/core/TrackPlayerCore.swift b/ios/core/TrackPlayerCore.swift
-index 91f163a..b9bdd3a 100644
+index 91f163a7ea6e30acb9561ec61466dc5f583687ea..6f03f10ccadb2066856bc084cacb0659928f7915 100644
 --- a/ios/core/TrackPlayerCore.swift
 +++ b/ios/core/TrackPlayerCore.swift
-@@ -96,7 +96,14 @@ class TrackPlayerCore: NSObject {
+@@ -36,6 +36,8 @@ class TrackPlayerCore: NSObject {
+     /// How long a waiting item may go without receiving any media before it is recreated.
+     /// Each window in which media arrives re-arms it, so a slow download is never cut off.
+     static let stallWatchdogDelay: TimeInterval = 20.0
++    /// How long an unanswered Cast URL request waits before the same track is asked for again.
++    static let castUrlRequestInterval: TimeInterval = 5.0
+   }
+ 
+   // MARK: - Thread infrastructure
+@@ -96,7 +98,14 @@ class TrackPlayerCore: NSObject {
    // track, not a real track change — so it must not emit onChangeTrack or reset
    // per-track state. Consumed (cleared) by the next `currentItemDidChange`.
    internal var suppressTrackChangeEmit = false
@@ -1112,8 +2213,50 @@ index 91f163a..b9bdd3a 100644
    // Last observed playback position, used to resume after recreating a failed item.
    internal var lastKnownPosition: Double = 0
    // Per-track retry budget for recreating AVPlayerItems that hit status == .failed.
+@@ -135,6 +144,7 @@ class TrackPlayerCore: NSObject {
+   internal let onTemporaryQueueChangeListeners = ListenerRegistry<([TrackItem], [TrackItem]) -> Void>()
+   internal let onTimedMetadataListeners       = ListenerRegistry<(TimedMetadata) -> Void>()
+   internal let onCastStateChangeListeners     = ListenerRegistry<(CastState, String?) -> Void>()
++  internal let onTracksNeedCastUrlsListeners  = ListenerRegistry<([TrackItem]) -> Void>()
+   internal let onNotificationButtonPressListeners = ListenerRegistry<(String, TrackItem, NotificationButtonEvent) -> Void>()
+ 
+   // MARK: - Google Cast
+@@ -143,6 +153,12 @@ class TrackPlayerCore: NSObject {
+   internal var castManager: CastSessionManager?
+   /// True while playback is routed to a Cast device (audio plays only on the device).
+   internal var isCasting = false
++  /// When each track was last asked for a Cast URL, so repeated queue events ask once.
++  internal var castUrlRequestedAt: [String: TimeInterval] = [:]
++  /// Where local playback was when the session started, applied once the track's Cast URL arrives.
++  internal var castResume: (trackId: String, position: Double)?
++  /// Asks again while the receiver waits on the current track's Cast URL, in case the app never answers.
++  internal var castUrlRetryWork: DispatchWorkItem?
+ 
+   // MARK: - Singleton
+   static let shared = TrackPlayerCore()
+@@ -273,6 +289,20 @@ class TrackPlayerCore: NSObject {
+     onCastStateChangeListeners.remove(id: id)
+   }
+ 
++  @discardableResult func addOnTracksNeedCastUrlsListener(_ cb: @escaping ([TrackItem]) -> Void) -> Int64 {
++    let id = onTracksNeedCastUrlsListeners.add(cb)
++    // A session may already be waiting on Cast URLs
++    playerQueue.async { [weak self] in
++      guard let self else { return }
++      self.castUrlRequestedAt.removeAll()
++      self.checkUpcomingTracksForCastUrls(lookahead: self.lookaheadCount)
++    }
++    return id
++  }
++  @discardableResult func removeOnTracksNeedCastUrlsListener(id: Int64) -> Bool {
++    onTracksNeedCastUrlsListeners.remove(id: id)
++  }
++
+   @discardableResult func addOnNotificationButtonPressListener(_ cb: @escaping (String, TrackItem, NotificationButtonEvent) -> Void) -> Int64 {
+     onNotificationButtonPressListeners.add(cb)
+   }
 diff --git a/ios/core/TrackPlayerListener.swift b/ios/core/TrackPlayerListener.swift
-index d112479..142fe1a 100644
+index d11247955226963b4533a3447a750cd8534306a8..142fe1afef154dbd3db480d80b1724ca56dff5f5 100644
 --- a/ios/core/TrackPlayerListener.swift
 +++ b/ios/core/TrackPlayerListener.swift
 @@ -404,6 +404,8 @@ extension TrackPlayerCore {
@@ -1169,7 +2312,7 @@ index d112479..142fe1a 100644
              NitroPlayerLogger.log("TrackPlayerCore", "   ⏭️ Skipping onChangeTrack emission (index unchanged)")
            }
 diff --git a/ios/core/TrackPlayerPlayback.swift b/ios/core/TrackPlayerPlayback.swift
-index 288cf2e..0960234 100644
+index 288cf2e131c6f2501d3ed61facff0d56b0ea60ec..09602340598389de9d93b1637c71a9abdef2e980 100644
 --- a/ios/core/TrackPlayerPlayback.swift
 +++ b/ios/core/TrackPlayerPlayback.swift
 @@ -300,6 +300,7 @@ extension TrackPlayerCore {
@@ -1208,7 +2351,7 @@ index 288cf2e..0960234 100644
        // lock screen's elapsed time resets too; a bare seek left it counting from the old position.
        seekInternal(position: 0)
 diff --git a/ios/core/TrackPlayerQueue.swift b/ios/core/TrackPlayerQueue.swift
-index 34f0e46..b0121f4 100644
+index 34f0e464b25832bdf39e4bc2daf532f34da64948..b0121f4485209190962a1d470d5f53852f144923 100644
 --- a/ios/core/TrackPlayerQueue.swift
 +++ b/ios/core/TrackPlayerQueue.swift
 @@ -223,6 +223,7 @@ extension TrackPlayerCore {
@@ -1227,8 +2370,64 @@ index 34f0e46..b0121f4 100644
        player?.advanceToNextItem()
        return true
      }
+diff --git a/ios/core/TrackPlayerUrlLoader.swift b/ios/core/TrackPlayerUrlLoader.swift
+index ec788f49992616c153d18c86afaf9f910d6fe482..354a730dfe0aed3a0fbf2f1cd7029487aa79a4a7 100644
+--- a/ios/core/TrackPlayerUrlLoader.swift
++++ b/ios/core/TrackPlayerUrlLoader.swift
+@@ -134,6 +134,12 @@ extension TrackPlayerCore {
+           "📥 Synced currentTracks from PlaylistManager (\(self.currentTracks.count) tracks)")
+       }
+ 
++      if self.isCasting, self.suppliesCastUrls {
++        // The receiver loads Cast URLs, so a new `url` changes nothing there — only extend for newly queued tracks.
++        self.syncCastQueueAfterCurrent()
++        return
++      }
++
+       if self.isCasting {
+         // Resolved URLs are applied by (re)loading/extending the remote queue — never by touching the silent local player.
+         let currentResolvedNow = currentTrackIsEmpty
+@@ -260,6 +266,38 @@ extension TrackPlayerCore {
+       NitroPlayerLogger.log("TrackPlayerCore", "⚠️ \(tracksNeedingUrls.count) upcoming tracks need URLs")
+       notifyTracksNeedUpdate(tracks: tracksNeedingUrls, lookahead: lookahead)
+     }
++
++    checkUpcomingTracksForCastUrls(lookahead: lookahead)
++  }
++
++  /// While casting, asks the app for the receiver URLs of the current and upcoming tracks that have none.
++  func checkUpcomingTracksForCastUrls(lookahead: Int) {
++    castUrlRetryWork?.cancel()
++    castUrlRetryWork = nil
++    guard isCasting, suppliesCastUrls, let cast = castManager else { return }
++
++    let current = getCurrentTrack()
++    let candidates = (current.map { [$0] } ?? []) + getNextTracksInternal(count: lookahead)
++    // The receiver's queue stops at the first track without a Cast URL; ask again later in case this request goes unanswered
++    if candidates.contains(where: { cast.castUrl(for: $0.id) == nil }) {
++      let work = DispatchWorkItem { [weak self] in
++        guard let self else { return }
++        self.checkUpcomingTracksForCastUrls(lookahead: self.lookaheadCount)
++      }
++      castUrlRetryWork = work
++      playerQueue.asyncAfter(deadline: .now() + Constants.castUrlRequestInterval + 0.1, execute: work)
++    }
++
++    let now = ProcessInfo.processInfo.systemUptime
++    let ask = candidates
++      .filter { cast.castUrl(for: $0.id) == nil }
++      .filter { castUrlRequestedAt[$0.id].map { now - $0 >= Constants.castUrlRequestInterval } ?? true }
++      .distinctKeepingFirst(by: \.id)
++    guard !ask.isEmpty else { return }
++
++    for track in ask { castUrlRequestedAt[track.id] = now }
++    NitroPlayerLogger.log("TrackPlayerCore", "📡 \(ask.count) tracks need Cast URLs")
++    onTracksNeedCastUrlsListeners.forEach { $0(ask) }
+   }
+ }
+ 
 diff --git a/ios/download/DownloadManagerCore.swift b/ios/download/DownloadManagerCore.swift
-index f54d51f..db2f802 100644
+index f54d51f6d062deeb83a9f9cd95287e1b197c5403..db2f80296dc6bb7702c1131eb3ad6ca7cfce6020 100644
 --- a/ios/download/DownloadManagerCore.swift
 +++ b/ios/download/DownloadManagerCore.swift
 @@ -7,6 +7,7 @@
@@ -1667,7 +2866,7 @@ index f54d51f..db2f802 100644
        } else {
          self.notifyStateChange(
 diff --git a/ios/media/MediaSessionManager.swift b/ios/media/MediaSessionManager.swift
-index e224d7d..b5334d6 100644
+index e224d7dd14cfef47e1d47f4524f0847084d9bc0e..b5334d6a597d5f0ea44c332c3aca670fa7d411f6 100644
 --- a/ios/media/MediaSessionManager.swift
 +++ b/ios/media/MediaSessionManager.swift
 @@ -425,19 +425,29 @@ class MediaSessionManager {
@@ -1761,7 +2960,7 @@ index e224d7d..b5334d6 100644
      commandCenter.changePlaybackPositionCommand.isEnabled = hasCurrentTrack && hasDuration
  
 diff --git a/ios/playlist/PlaylistManager.swift b/ios/playlist/PlaylistManager.swift
-index cea8bfd..5d8e1cd 100644
+index cea8bfd259c1cbf86e748c82ffc32e2b6bdecc44..5d8e1cdf7c5d9a55953eed24cf75651ab4d8c4ef 100644
 --- a/ios/playlist/PlaylistManager.swift
 +++ b/ios/playlist/PlaylistManager.swift
 @@ -177,8 +177,10 @@ class PlaylistManager {
@@ -1777,3 +2976,821 @@ index cea8bfd..5d8e1cd 100644
      }
  
      return true
+diff --git a/nitrogen/generated/android/NitroPlayer+autolinking.cmake b/nitrogen/generated/android/NitroPlayer+autolinking.cmake
+index 454cfc3c84f1d4949bb373f4ecbc3bd18fe9f2c1..c683725763cf3cf8b5bebb0772d4711f4c0c081f 100644
+--- a/nitrogen/generated/android/NitroPlayer+autolinking.cmake
++++ b/nitrogen/generated/android/NitroPlayer+autolinking.cmake
+@@ -34,6 +34,7 @@ target_sources(NitroPlayer PRIVATE
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__variant_nitro__NullType__std__string_.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__vector_EqualizerBand_.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__vector_Playlist__std__optional_QueueOperation_.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__vector_TrackItem_.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__vector_TrackItem__double.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__vector_TrackItem__std__vector_TrackItem_.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCarPlayButton.cpp"
+diff --git a/nitrogen/generated/android/NitroPlayerOnLoad.cpp b/nitrogen/generated/android/NitroPlayerOnLoad.cpp
+index 9a947526fbe6dedf584c584563cd44b8b05c7b19..f9a7e468c942a4341c1c8f62201964a5f3edda0e 100644
+--- a/nitrogen/generated/android/NitroPlayerOnLoad.cpp
++++ b/nitrogen/generated/android/NitroPlayerOnLoad.cpp
+@@ -14,6 +14,7 @@
+ #include <NitroPlayer/private/JHybridAudioDevicesSpec.hpp>
+ #include <NitroPlayer/private/JHybridCastSpec.hpp>
+ #include <NitroPlayer/private/JCallback_void_CastState_std__variant_nitro__NullType__std__string_.hpp>
++#include <NitroPlayer/private/JCallback_void_std__vector_TrackItem_.hpp>
+ #include <NitroPlayer/private/JHybridDownloadManagerSpec.hpp>
+ #include <NitroPlayer/private/JCallback_void_DownloadProgress.hpp>
+ #include <NitroPlayer/private/JCallback_void_std__string_std__string_DownloadState_std__optional_DownloadError_.hpp>
+@@ -45,6 +46,7 @@ namespace margelo::nitro::nitroplayer {
+     margelo::nitro::nitroplayer::JHybridAudioDevicesSpec::CxxPart::registerNatives();
+     margelo::nitro::nitroplayer::JHybridCastSpec::CxxPart::registerNatives();
+     margelo::nitro::nitroplayer::JCallback_void_CastState_std__variant_nitro__NullType__std__string_::registerNatives();
++    margelo::nitro::nitroplayer::JCallback_void_std__vector_TrackItem_::registerNatives();
+     margelo::nitro::nitroplayer::JHybridDownloadManagerSpec::CxxPart::registerNatives();
+     margelo::nitro::nitroplayer::JCallback_void_DownloadProgress::registerNatives();
+     margelo::nitro::nitroplayer::JCallback_void_std__string_std__string_DownloadState_std__optional_DownloadError_::registerNatives();
+diff --git a/nitrogen/generated/android/c++/JCallback_void_std__vector_TrackItem_.cpp b/nitrogen/generated/android/c++/JCallback_void_std__vector_TrackItem_.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..b88f0311bb85760e60c9e447c2004d79a2682216
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JCallback_void_std__vector_TrackItem_.cpp
+@@ -0,0 +1,57 @@
++///
++/// JCallback_void_std__vector_TrackItem_.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroPlayer/private/JCallback_void_std__vector_TrackItem_.hpp>
++#include <NitroModules/JNIConverter+Promise.hpp>
++#include <NitroModules/JSIConverter+JTypedPromise.hpp>
++#include <NitroPlayer/private/JTrackItem.hpp>
++#include <NitroModules/JNIConverter+Array.hpp>
++#include <NitroModules/JSIConverter+JArrayClass.hpp>
++
++namespace margelo::nitro::nitroplayer {
++
++  jni::local_ref<JCallback_void_std__vector_TrackItem_::JFunction_cxx> JCallback_void_std__vector_TrackItem_::JFunction_cxx::create(jni::alias_ref<JCallback<JavaPart>> callback) {
++    return newInstance(callback);
++  }
++
++  JNIRetainedValue<void>::Type JCallback_void_std__vector_TrackItem_::JFunction_cxx::invoke(JNIRetainedValue<jni::local_ref<jni::JArrayClass<margelo::nitro::nitroplayer::JTrackItem>>>::Type tracks) const {
++    static const auto __method = javaClassStatic()->getMethod<void(jni::alias_ref<jni::JArrayClass<JTrackItem>>)>("call");
++    __method(self(), JNIRetainedValue<jni::local_ref<jni::JArrayClass<margelo::nitro::nitroplayer::JTrackItem>>>::borrow(tracks));
++  }
++
++  jni::local_ref<JCallback_void_std__vector_TrackItem_::JavaPart> JCallback_void_std__vector_TrackItem_::create(CallbackType callback) {
++    return newObjectCxxArgs(std::move(callback));
++  }
++
++  void JCallback_void_std__vector_TrackItem_::callSync_cxx(jni::alias_ref<jni::JArrayClass<JTrackItem>> tracks) {
++    return callSync(tracks);
++  }
++
++  jni::local_ref<JTypedPromise<void>> JCallback_void_std__vector_TrackItem_::callAsync_cxx(jni::alias_ref<jni::JArrayClass<JTrackItem>> tracks) {
++    return callAsync<JTypedPromise<void>>(tracks);
++  }
++
++  void JCallback_void_std__vector_TrackItem_::callAndForget_cxx(jni::alias_ref<jni::JArrayClass<JTrackItem>> tracks) {
++    callAndForget(tracks);
++  }
++
++  JCallback_void_std__vector_TrackItem_::CallbackType JCallback_void_std__vector_TrackItem_::fromKotlin(jni::alias_ref<JCallback<JavaPart>> callback) {
++    auto function = JFunction_cxx::create(callback);
++    return CallbackType::make(JNICallable<JFunction_cxx, NativeSignature>(jni::make_global(function)));
++  }
++
++  void JCallback_void_std__vector_TrackItem_::registerNatives() {
++    registerHybrid({
++      makeNativeMethod("callSync_cxx", JCallback_void_std__vector_TrackItem_::callSync_cxx),
++      makeNativeMethod("callAsync_cxx", JCallback_void_std__vector_TrackItem_::callAsync_cxx),
++      makeNativeMethod("callAndForget_cxx", JCallback_void_std__vector_TrackItem_::callAndForget_cxx),
++    });
++  }
++
++  JCallback_void_std__vector_TrackItem_::JCallback_void_std__vector_TrackItem_(CallbackType callback) : HybridBase(std::move(callback)) {}
++
++} // namespace margelo::nitro::nitroplayer
+diff --git a/nitrogen/generated/android/c++/JHybridCastSpec.cpp b/nitrogen/generated/android/c++/JHybridCastSpec.cpp
+index 4f9591df6eeadc3fb9917aa7a9dcbc78de91c7b2..448af7665105901eaff463863495ebe5268044ad 100644
+--- a/nitrogen/generated/android/c++/JHybridCastSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridCastSpec.cpp
+@@ -21,6 +21,12 @@
+ #include <NitroModules/JSIConverter+JOptional.hpp>
+ #include <NitroPlayer/private/JCallback_void_CastState_std__variant_nitro__NullType__std__string_.hpp>
+ #include <NitroModules/JNIConverter+Callback.hpp>
++#include <NitroPlayer/private/JCallback_void_std__vector_TrackItem_.hpp>
++#include <NitroPlayer/private/JTrackItem.hpp>
++#include <NitroModules/JNIConverter+Array.hpp>
++#include <NitroModules/JSIConverter+JArrayClass.hpp>
++#include <NitroModules/JNIConverter+Map.hpp>
++#include <NitroModules/JSIConverter+JMap.hpp>
+ #include <memory>
+ #include <NitroModules/JNIConverter+HybridObject.hpp>
+ 
+@@ -43,6 +49,8 @@ namespace margelo::nitro::nitroplayer {
+       clazz.registerHybridMethod("showCastPicker", &JHybridCastSpec::showCastPicker);
+       clazz.registerHybridMethod("endCastSession", &JHybridCastSpec::endCastSession);
+       clazz.registerHybridMethod("onCastStateChange", &JHybridCastSpec::onCastStateChange);
++      clazz.registerHybridMethod("onTracksNeedCastUrls", &JHybridCastSpec::onTracksNeedCastUrls);
++      clazz.registerHybridMethod("setCastUrls", &JHybridCastSpec::setCastUrls);
+       clazz.registerHybridConstructor(&JHybridCastSpec::constructor);
+     });
+     return hybridClass;
+@@ -118,5 +126,14 @@ namespace margelo::nitro::nitroplayer {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JCallback<margelo::nitro::nitroplayer::JCallback_void_CastState_std__variant_nitro__NullType__std__string_::JavaPart>> /* callback */)>("onCastStateChange");
+     __method(_javaPart, CxxPart::getClass(), callback);
+   }
++  void JHybridCastSpec::onTracksNeedCastUrls(const jni::local_ref<JCallback<margelo::nitro::nitroplayer::JCallback_void_std__vector_TrackItem_::JavaPart>>& callback) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JCallback<margelo::nitro::nitroplayer::JCallback_void_std__vector_TrackItem_::JavaPart>> /* callback */)>("onTracksNeedCastUrls");
++    __method(_javaPart, CxxPart::getClass(), callback);
++  }
++  jni::local_ref<JTypedPromise<void>> JHybridCastSpec::setCastUrls(const jni::local_ref<jni::JMap<jni::JString, jni::JString>>& urls) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<jni::JMap<jni::JString, jni::JString>> /* urls */)>("setCastUrls");
++    auto __result = __method(_javaPart, CxxPart::getClass(), urls);
++    return __result;
++  }
+ 
+ } // namespace margelo::nitro::nitroplayer
+diff --git a/nitrogen/generated/android/c++/include/NitroPlayer/private/JCallback_void_std__vector_TrackItem_.hpp b/nitrogen/generated/android/c++/include/NitroPlayer/private/JCallback_void_std__vector_TrackItem_.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..1fe4a5bce6f26fe5ec57ce3ed07455e8eaa235bd
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroPlayer/private/JCallback_void_std__vector_TrackItem_.hpp
+@@ -0,0 +1,56 @@
++///
++/// JCallback_void_std__vector_TrackItem_.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JCallback.hpp>
++#include <NitroModules/JNICallable.hpp>
++#include <NitroModules/JNICallback.hpp>
++#include <NitroModules/JSIConverter+JCallback.hpp>
++#include <NitroModules/JNIConverter+Promise.hpp>
++#include <NitroModules/JSIConverter+JTypedPromise.hpp>
++#include <NitroPlayer/private/JTrackItem.hpp>
++#include <NitroModules/JNIConverter+Array.hpp>
++#include <NitroModules/JSIConverter+JArrayClass.hpp>
++
++namespace margelo::nitro::nitroplayer {
++
++  namespace jni = facebook::jni;
++
++  /**
++   * The C++ part of the Kotlin `Callback_void_std__vector_TrackItem_`, which holds a `Callback<...>` in `JNICallback`.
++   */
++  class JCallback_void_std__vector_TrackItem_ final : public jni::HybridClass<JCallback_void_std__vector_TrackItem_, JNICallback<void(jni::local_ref<jni::JArrayClass<margelo::nitro::nitroplayer::JTrackItem>>)>> {
++  public:
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/nitroplayer/Callback_void_std__vector_TrackItem_;";
++
++    /**
++     * The Kotlin `Callback_void_std__vector_TrackItem_.Function_cxx`, which calls a Kotlin callback.
++     */
++    struct JFunction_cxx : jni::JavaClass<JFunction_cxx> {
++      static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/nitroplayer/Callback_void_std__vector_TrackItem_$Function_cxx;";
++      static jni::local_ref<JFunction_cxx> create(jni::alias_ref<JCallback<JavaPart>> callback);
++      JNIRetainedValue<void>::Type invoke(JNIRetainedValue<jni::local_ref<jni::JArrayClass<margelo::nitro::nitroplayer::JTrackItem>>>::Type tracks) const;
++    };
++
++  public:
++    static jni::local_ref<JavaPart> create(CallbackType callback);
++    /** Wraps a callback implemented in Kotlin in a C++ `Callback<...>`. */
++    static CallbackType fromKotlin(jni::alias_ref<JCallback<JavaPart>> callback);
++    static void registerNatives();
++
++  private:
++    void callSync_cxx(jni::alias_ref<jni::JArrayClass<JTrackItem>> tracks);
++    jni::local_ref<JTypedPromise<void>> callAsync_cxx(jni::alias_ref<jni::JArrayClass<JTrackItem>> tracks);
++    void callAndForget_cxx(jni::alias_ref<jni::JArrayClass<JTrackItem>> tracks);
++
++  private:
++    friend HybridBase;
++    explicit JCallback_void_std__vector_TrackItem_(CallbackType callback);
++  };
++
++} // namespace margelo::nitro::nitroplayer
+diff --git a/nitrogen/generated/android/c++/include/NitroPlayer/private/JHybridCastSpec.hpp b/nitrogen/generated/android/c++/include/NitroPlayer/private/JHybridCastSpec.hpp
+index c8ca292fdec74dce19e2a60962620c155440b791..05c798777d7167275e1c2d216b4d9610e4f373ee 100644
+--- a/nitrogen/generated/android/c++/include/NitroPlayer/private/JHybridCastSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroPlayer/private/JHybridCastSpec.hpp
+@@ -27,6 +27,12 @@
+ #include <NitroModules/JSIConverter+JOptional.hpp>
+ #include <NitroPlayer/private/JCallback_void_CastState_std__variant_nitro__NullType__std__string_.hpp>
+ #include <NitroModules/JNIConverter+Callback.hpp>
++#include <NitroPlayer/private/JCallback_void_std__vector_TrackItem_.hpp>
++#include <NitroPlayer/private/JTrackItem.hpp>
++#include <NitroModules/JNIConverter+Array.hpp>
++#include <NitroModules/JSIConverter+JArrayClass.hpp>
++#include <NitroModules/JNIConverter+Map.hpp>
++#include <NitroModules/JSIConverter+JMap.hpp>
+ #include <NitroPlayer/private/JHybridCastSpec.hpp>
+ #include <memory>
+ #include <NitroModules/JNIConverter+HybridObject.hpp>
+@@ -88,6 +94,8 @@ namespace margelo::nitro::nitroplayer {
+     void showCastPicker();
+     jni::local_ref<JTypedPromise<void>> endCastSession();
+     void onCastStateChange(const jni::local_ref<JCallback<margelo::nitro::nitroplayer::JCallback_void_CastState_std__variant_nitro__NullType__std__string_::JavaPart>>& callback);
++    void onTracksNeedCastUrls(const jni::local_ref<JCallback<margelo::nitro::nitroplayer::JCallback_void_std__vector_TrackItem_::JavaPart>>& callback);
++    jni::local_ref<JTypedPromise<void>> setCastUrls(const jni::local_ref<jni::JMap<jni::JString, jni::JString>>& urls);
+ 
+   public:
+     // Constructor and static members
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/nitroplayer/Callback_void_std__vector_TrackItem_.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/nitroplayer/Callback_void_std__vector_TrackItem_.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..ced7f56e58c7b07f453fe23f2ba0e780b7089364
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/nitroplayer/Callback_void_std__vector_TrackItem_.kt
+@@ -0,0 +1,69 @@
++///
++/// Callback_void_std__vector_TrackItem_.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.nitroplayer
++
++import androidx.annotation.Keep
++import com.facebook.jni.HybridData
++import com.facebook.proguard.annotations.DoNotStrip
++import com.margelo.nitro.core.Callback
++import com.margelo.nitro.core.Promise
++import com.margelo.nitro.core.CxxCallback
++import com.margelo.nitro.core.callSync
++
++/**
++ * The JNI representation of `Callback<(tracks: Array<TrackItem>) -> Unit>`, for the JavaScript callback `(tracks: array) => void`.
++ * It holds a C++ `Callback<...>`, which calls either a JS function or a native function.
++ * Use `Callback<(tracks: Array<TrackItem>) -> Unit>` instead of this class in your code.
++ */
++@DoNotStrip
++@Keep
++@Suppress(
++  "KotlinJniMissingFunction", "unused",
++  "RedundantSuppression", "RedundantUnitReturnType", "FunctionName",
++  "ConvertSecondaryConstructorToPrimary", "ClassName", "LocalVariableName",
++  "PARAMETER_NAME_CHANGED_ON_OVERRIDE",
++)
++class Callback_void_std__vector_TrackItem_ @DoNotStrip @Keep private constructor(hybridData: HybridData): CxxCallback(hybridData), Callback.Arity1<Array<TrackItem>, Unit> {
++  override fun callSync(tracks: Array<TrackItem>): Unit {
++    callSync_cxx(tracks)
++  }
++
++  override fun callAsync(tracks: Array<TrackItem>): Promise<Unit> {
++    return callAsync_cxx(tracks)
++  }
++
++  override fun callAndForget(tracks: Array<TrackItem>): Unit {
++    callAndForget_cxx(tracks)
++  }
++
++  /**
++   * Lets C++ call a callback implemented in Kotlin through a JNI entry point.
++   * C++ creates it when such a callback crosses JNI.
++   */
++  @DoNotStrip
++  @Keep
++  private class Function_cxx(private val callback: Callback<(tracks: Array<TrackItem>) -> Unit>) {
++    @DoNotStrip
++    @Keep
++    fun call(tracks: Array<TrackItem>): Unit {
++      this.callback.callSync(tracks)
++    }
++  }
++
++  @DoNotStrip
++  @Keep
++  private external fun callSync_cxx(tracks: Array<TrackItem>): Unit
++
++  @DoNotStrip
++  @Keep
++  private external fun callAsync_cxx(tracks: Array<TrackItem>): Promise<Unit>
++
++  @DoNotStrip
++  @Keep
++  private external fun callAndForget_cxx(tracks: Array<TrackItem>): Unit
++}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/nitroplayer/HybridCastSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/nitroplayer/HybridCastSpec.kt
+index 1eeb89c5a63f7c86f3dbcca4bf458d2c8efb4696..ec233b7d794d36d2a55402dbaba7a2cf90592a31 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/nitroplayer/HybridCastSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/nitroplayer/HybridCastSpec.kt
+@@ -61,6 +61,14 @@ abstract class HybridCastSpec: HybridObject() {
+   @Keep
+   abstract fun onCastStateChange(callback: Callback<(state: CastState, deviceName: Variant_NullType_String) -> Unit>): Unit
+ 
++  @DoNotStrip
++  @Keep
++  abstract fun onTracksNeedCastUrls(callback: Callback<(tracks: Array<TrackItem>) -> Unit>): Unit
++
++  @DoNotStrip
++  @Keep
++  abstract fun setCastUrls(urls: Map<String, String>): Promise<Unit>
++
+   // Default implementation of `HybridObject.toString()`
+   override fun toString(): String {
+     return "[HybridObject Cast]"
+diff --git a/nitrogen/generated/apple/NitroPlayer-Swift-Cxx-Bridge.cpp b/nitrogen/generated/apple/NitroPlayer-Swift-Cxx-Bridge.cpp
+index 6eb6606bbc3bfaf69859b8c501566e035c28c6fe..928542ab1241cd31a0b11cc015310513a23e97d3 100644
+--- a/nitrogen/generated/apple/NitroPlayer-Swift-Cxx-Bridge.cpp
++++ b/nitrogen/generated/apple/NitroPlayer-Swift-Cxx-Bridge.cpp
+@@ -20,9 +20,10 @@
+ #include <NitroPlayer/private/TrackItem-Swift.hpp>
+ #include <NitroPlayer/private/HybridCastSpecSwift.hpp>
+ #include <NitroPlayer/private/CastState-Swift.hpp>
++#include <NitroModules/JSIConverter+SwiftArray.hpp>
++#include <NitroPlayer/private/SwiftContainer_swift__Array___NitroPlayer__TrackItem_-Swift.hpp>
+ #include <NitroPlayer/private/HybridDownloadManagerSpecSwift.hpp>
+ #include <NitroModules/Promise.hpp>
+-#include <NitroModules/JSIConverter+SwiftArray.hpp>
+ #include <NitroPlayer/private/StorageLocation-Swift.hpp>
+ #include <NitroPlayer/private/DownloadedTrack-Swift.hpp>
+ #include <NitroPlayer/private/Variant_NullType_DownloadedTrack-Swift.hpp>
+@@ -46,7 +47,6 @@
+ #include <NitroPlayer/private/QueueOperation-Swift.hpp>
+ #include <NitroPlayer/private/SwiftContainer_swift__Optional___NitroPlayer__QueueOperation_-Swift.hpp>
+ #include <NitroPlayer/private/HybridTrackPlayerSpecSwift.hpp>
+-#include <NitroPlayer/private/SwiftContainer_swift__Array___NitroPlayer__TrackItem_-Swift.hpp>
+ #include <NitroPlayer/private/Variant_NullType_TrackItem-Swift.hpp>
+ #include <NitroPlayer/private/TrackPlayerState-Swift.hpp>
+ #include <NitroPlayer/private/CurrentPlayingType-Swift.hpp>
+@@ -194,6 +194,34 @@ namespace margelo::nitro::nitroplayer::swift_bridge {
+     });
+   }
+ 
++  Result<void, margelo::nitro::nitroplayer::swift_bridge::ResultTag> callSync_Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_(const Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_& callback, const void* NON_NULL param0) noexcept {
++    try {
++      callback.callSync(NitroModules::copySwiftValue<::NitroPlayer::SwiftContainer_swift__Array___NitroPlayer__TrackItem_>(param0));
++      return Result<void, margelo::nitro::nitroplayer::swift_bridge::ResultTag>::withValue();
++    } catch (...) {
++      return Result<void, margelo::nitro::nitroplayer::swift_bridge::ResultTag>::withError(std::current_exception());
++    }
++  }
++
++  Promise<void> callAsync_Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_(const Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_& callback, const void* NON_NULL param0) {
++    return callback.callAsync(NitroModules::copySwiftValue<::NitroPlayer::SwiftContainer_swift__Array___NitroPlayer__TrackItem_>(param0));
++  }
++
++  void callAndForget_Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_(const Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_& callback, const void* NON_NULL param0) {
++    callback.callAndForget(NitroModules::copySwiftValue<::NitroPlayer::SwiftContainer_swift__Array___NitroPlayer__TrackItem_>(param0));
++  }
++
++  Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_ create_Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_(std::function<Result<void, margelo::nitro::nitroplayer::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
++    return Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_::make([closure = std::move(closure)](const ::NitroPlayer::SwiftContainer_swift__Array___NitroPlayer__TrackItem_& param0) -> void {
++      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
++        return closure(param0);
++      });
++      if (__result.hasError()) [[unlikely]] {
++        std::rethrow_exception(__result.error());
++      }
++    });
++  }
++
+   std__shared_ptr_margelo__nitro__nitroplayer__HybridDownloadManagerSpec_ create_std__shared_ptr_margelo__nitro__nitroplayer__HybridDownloadManagerSpec_(void* NON_NULL pointer) {
+     return std::make_shared<margelo::nitro::nitroplayer::HybridDownloadManagerSpecSwift>(::NitroPlayer::HybridDownloadManagerSpec_cxx::fromUnsafe(pointer));
+   }
+diff --git a/nitrogen/generated/apple/NitroPlayerAppleCxx/include/NitroPlayerAppleCxx/NitroPlayerAppleCxx.h b/nitrogen/generated/apple/NitroPlayerAppleCxx/include/NitroPlayerAppleCxx/NitroPlayerAppleCxx.h
+index fd60b6c226c4539cab571e81d8a344968b9eef92..12be5774617028c9947b8aece07be5e95093e049 100644
+--- a/nitrogen/generated/apple/NitroPlayerAppleCxx/include/NitroPlayerAppleCxx/NitroPlayerAppleCxx.h
++++ b/nitrogen/generated/apple/NitroPlayerAppleCxx/include/NitroPlayerAppleCxx/NitroPlayerAppleCxx.h
+@@ -30,15 +30,19 @@ namespace NitroPlayer { class HybridCastSpec_cxx; }
+ #include <NitroModules/Promise.hpp>
+ // Forward declaration of `CastState` to properly resolve imports.
+ namespace NitroPlayer { class CastState; }
++// Forward declaration of `SwiftContainer_swift__Array___NitroPlayer__TrackItem_` to properly resolve imports.
++namespace NitroPlayer { class SwiftContainer_swift__Array___NitroPlayer__TrackItem_; }
++#ifndef SWIFT_SWIFT_H
++namespace swift { template <class T> class Array; }
++#endif
++// Forward declaration of `Record_swift__String_swift__String` to properly resolve imports.
++namespace NitroPlayer { class Record_swift__String_swift__String; }
+ // Forward declaration of `HybridDownloadManagerSpec_cxx` to properly resolve imports.
+ namespace NitroPlayer { class HybridDownloadManagerSpec_cxx; }
+ // Forward declaration of `StorageLocation` to properly resolve imports.
+ namespace NitroPlayer { class StorageLocation; }
+ // Forward declaration of `DownloadConfig` to properly resolve imports.
+ namespace NitroPlayer { class DownloadConfig; }
+-#ifndef SWIFT_SWIFT_H
+-namespace swift { template <class T> class Array; }
+-#endif
+ // Forward declaration of `DownloadState` to properly resolve imports.
+ namespace NitroPlayer { class DownloadState; }
+ // Forward declaration of `DownloadProgress` to properly resolve imports.
+@@ -105,8 +109,6 @@ namespace NitroPlayer { class SwiftContainer_swift__Optional___NitroPlayer__Queu
+ namespace NitroPlayer { class QueueOperation; }
+ // Forward declaration of `HybridTrackPlayerSpec_cxx` to properly resolve imports.
+ namespace NitroPlayer { class HybridTrackPlayerSpec_cxx; }
+-// Forward declaration of `SwiftContainer_swift__Array___NitroPlayer__TrackItem_` to properly resolve imports.
+-namespace NitroPlayer { class SwiftContainer_swift__Array___NitroPlayer__TrackItem_; }
+ // Forward declaration of `Variant_NullType_TrackItem_cxx` to properly resolve imports.
+ namespace NitroPlayer { class Variant_NullType_TrackItem_cxx; }
+ // Forward declaration of `TrackPlayerState` to properly resolve imports.
+@@ -208,6 +210,11 @@ namespace margelo::nitro::nitroplayer::swift_bridge {
+   Promise<void> callAsync_Callback_void___NitroPlayer__CastState___NitroPlayer__Variant_NullType_String_cxx(const Callback_void___NitroPlayer__CastState___NitroPlayer__Variant_NullType_String_cxx& callback, const void* NON_NULL param0, const void* NON_NULL param1);
+   void callAndForget_Callback_void___NitroPlayer__CastState___NitroPlayer__Variant_NullType_String_cxx(const Callback_void___NitroPlayer__CastState___NitroPlayer__Variant_NullType_String_cxx& callback, const void* NON_NULL param0, const void* NON_NULL param1);
+   Callback_void___NitroPlayer__CastState___NitroPlayer__Variant_NullType_String_cxx create_Callback_void___NitroPlayer__CastState___NitroPlayer__Variant_NullType_String_cxx(std::function<Result<void, margelo::nitro::nitroplayer::swift_bridge::ResultTag>(const void* NON_NULL param0, const void* NON_NULL param1)> closure);
++  using Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_ = Callback<void(const ::NitroPlayer::SwiftContainer_swift__Array___NitroPlayer__TrackItem_&)>;
++  Result<void, margelo::nitro::nitroplayer::swift_bridge::ResultTag> callSync_Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_(const Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_& callback, const void* NON_NULL param0) noexcept;
++  Promise<void> callAsync_Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_(const Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_& callback, const void* NON_NULL param0);
++  void callAndForget_Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_(const Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_& callback, const void* NON_NULL param0);
++  Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_ create_Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_(std::function<Result<void, margelo::nitro::nitroplayer::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
+   using std__shared_ptr_margelo__nitro__nitroplayer__HybridDownloadManagerSpec_ = std::shared_ptr<margelo::nitro::nitroplayer::HybridDownloadManagerSpecSwift>;
+   using std__weak_ptr_margelo__nitro__nitroplayer__HybridDownloadManagerSpec_ = std::weak_ptr<margelo::nitro::nitroplayer::HybridDownloadManagerSpecSwift>;
+   inline std__weak_ptr_margelo__nitro__nitroplayer__HybridDownloadManagerSpec_ weakify_std__shared_ptr_margelo__nitro__nitroplayer__HybridDownloadManagerSpec_(const std__shared_ptr_margelo__nitro__nitroplayer__HybridDownloadManagerSpec_& value) {
+diff --git a/nitrogen/generated/apple/c++/HybridCastSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridCastSpecSwift.cpp
+index 9479727e1e61e90fd7684e5dbc409249e4e36811..803f7092bf702acce9c83f8e2a20e0a22fce287f 100644
+--- a/nitrogen/generated/apple/c++/HybridCastSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridCastSpecSwift.cpp
+@@ -84,6 +84,25 @@ namespace margelo::nitro::nitroplayer {
+     }
+   }
+ 
++  void HybridCastSpecSwift::onTracksNeedCastUrls(const Callback<void(const ::NitroPlayer::SwiftContainer_swift__Array___NitroPlayer__TrackItem_&)>& callback) {
++    auto __result = ([&](const void* callback) {
++      return _swiftPart.onTracksNeedCastUrls(callback);
++    })(std::addressof(callback));
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++  }
++
++  Promise<void> HybridCastSpecSwift::setCastUrls(const ::NitroPlayer::Record_swift__String_swift__String& urls) {
++    auto __result = withCxxResult<Promise<void>>([&](void* __outResult) {
++      return _swiftPart.setCastUrls(urls, __outResult);
++    });
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++    return std::move(__result.value());
++  }
++
+   // Constructor
+ 
+   ::NitroPlayer::HybridCastSpec_cxx HybridCastSpecSwift::constructor() {
+@@ -103,6 +122,8 @@ namespace margelo::nitro::nitroplayer {
+       clazz.registerHybridMethod("showCastPicker", &HybridCastSpecSwift::showCastPicker);
+       clazz.registerHybridMethod("endCastSession", &HybridCastSpecSwift::endCastSession);
+       clazz.registerHybridMethod("onCastStateChange", &HybridCastSpecSwift::onCastStateChange);
++      clazz.registerHybridMethod("onTracksNeedCastUrls", &HybridCastSpecSwift::onTracksNeedCastUrls);
++      clazz.registerHybridMethod("setCastUrls", &HybridCastSpecSwift::setCastUrls);
+       clazz.registerHybridConstructor(&HybridCastSpecSwift::constructor);
+     });
+     return hybridClass;
+diff --git a/nitrogen/generated/apple/c++/Record_swift__String_swift__String-Swift.cpp b/nitrogen/generated/apple/c++/Record_swift__String_swift__String-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..48e46e105112b01fb1a9b612187bafc0a635b009
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/Record_swift__String_swift__String-Swift.cpp
+@@ -0,0 +1,26 @@
++///
++/// Record_swift__String_swift__String-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroPlayer/private/Record_swift__String_swift__String-Swift.hpp>
++#include <NitroPlayer/private/NitroPlayer-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/JSIConverter+SwiftDictionary.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroPlayer::Record_swift__String_swift__String JSIConverter<::NitroPlayer::Record_swift__String_swift__String>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return SwiftDictionaryJSIConverter<::NitroPlayer::Record_swift__String_swift__String, swift::String, swift::String>::fromJSI(runtime, value);
++  }
++
++  jsi::Value JSIConverter<::NitroPlayer::Record_swift__String_swift__String>::toJSI(jsi::Runtime& runtime, const ::NitroPlayer::Record_swift__String_swift__String& value) {
++    return SwiftDictionaryJSIConverter<::NitroPlayer::Record_swift__String_swift__String, swift::String, swift::String>::toJSI(runtime, value);
++  }
++
++  bool JSIConverter<::NitroPlayer::Record_swift__String_swift__String>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    return SwiftDictionaryJSIConverter<::NitroPlayer::Record_swift__String_swift__String, swift::String, swift::String>::canConvert(runtime, value);
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroPlayer/private/HybridCastSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroPlayer/private/HybridCastSpecSwift.hpp
+index 92949a0718376a1341ffbf3bf6639018510b0dc4..f32ed44c6f397bbba6a620d09ac6f2f8a143e160 100644
+--- a/nitrogen/generated/apple/c++/include/NitroPlayer/private/HybridCastSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroPlayer/private/HybridCastSpecSwift.hpp
+@@ -64,6 +64,8 @@ namespace margelo::nitro::nitroplayer {
+     void showCastPicker();
+     Promise<void> endCastSession();
+     void onCastStateChange(const Callback<void(::NitroPlayer::CastState, const ::NitroPlayer::Variant_NullType_String_cxx&)>& callback);
++    void onTracksNeedCastUrls(const Callback<void(const ::NitroPlayer::SwiftContainer_swift__Array___NitroPlayer__TrackItem_&)>& callback);
++    Promise<void> setCastUrls(const ::NitroPlayer::Record_swift__String_swift__String& urls);
+     // Constructor
+     static ::NitroPlayer::HybridCastSpec_cxx constructor();
+ 
+diff --git a/nitrogen/generated/apple/c++/include/NitroPlayer/private/NitroPlayer-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroPlayer/private/NitroPlayer-Swift-Cxx-Umbrella.hpp
+index 35e3ee4630b31b7de37b169e559a23fbb534b468..25f54690c2bc353f28e64e5148dd7d977227956f 100644
+--- a/nitrogen/generated/apple/c++/include/NitroPlayer/private/NitroPlayer-Swift-Cxx-Umbrella.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroPlayer/private/NitroPlayer-Swift-Cxx-Umbrella.hpp
+@@ -42,10 +42,12 @@
+ #include <NitroPlayer/private/HybridCastSpec_cxx-Swift.hpp>
+ #include <NitroModules/Promise.hpp>
+ #include <NitroPlayer/private/CastState-Swift.hpp>
++#include <NitroModules/JSIConverter+SwiftArray.hpp>
++#include <NitroPlayer/private/SwiftContainer_swift__Array___NitroPlayer__TrackItem_-Swift.hpp>
++#include <NitroPlayer/private/Record_swift__String_swift__String-Swift.hpp>
+ #include <NitroPlayer/private/HybridDownloadManagerSpec_cxx-Swift.hpp>
+ #include <NitroPlayer/private/StorageLocation-Swift.hpp>
+ #include <NitroPlayer/private/DownloadConfig-Swift.hpp>
+-#include <NitroModules/JSIConverter+SwiftArray.hpp>
+ #include <NitroPlayer/private/DownloadState-Swift.hpp>
+ #include <NitroPlayer/private/DownloadProgress-Swift.hpp>
+ #include <NitroPlayer/private/Variant_NullType_Double-Swift.hpp>
+@@ -79,7 +81,6 @@
+ #include <NitroPlayer/private/QueueOperation-Swift.hpp>
+ #include <NitroPlayer/private/SwiftContainer_swift__Optional___NitroPlayer__QueueOperation_-Swift.hpp>
+ #include <NitroPlayer/private/HybridTrackPlayerSpec_cxx-Swift.hpp>
+-#include <NitroPlayer/private/SwiftContainer_swift__Array___NitroPlayer__TrackItem_-Swift.hpp>
+ #include <NitroPlayer/private/Variant_NullType_TrackItem-Swift.hpp>
+ #include <NitroPlayer/private/TrackPlayerState-Swift.hpp>
+ #include <NitroPlayer/private/CurrentPlayingType-Swift.hpp>
+diff --git a/nitrogen/generated/apple/c++/include/NitroPlayer/private/Record_swift__String_swift__String-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroPlayer/private/Record_swift__String_swift__String-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..2b43fa58ca3dfc19192a67dea9cf03cdd7ebd723
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroPlayer/private/Record_swift__String_swift__String-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// Record_swift__String_swift__String-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `Record_swift__String_swift__String` to properly resolve imports.
++namespace NitroPlayer { class Record_swift__String_swift__String; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroPlayer::Record_swift__String_swift__String> {
++    static ::NitroPlayer::Record_swift__String_swift__String fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroPlayer::Record_swift__String_swift__String& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/swift/Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_.swift b/nitrogen/generated/apple/swift/Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..b009ff427671a73596eac5f96fa026eeaf6fffeb
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_.swift
+@@ -0,0 +1,66 @@
++///
++/// Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++public import NitroModules
++internal import CxxStdlib
++internal import NitroPlayerAppleCxx
++
++public typealias Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_ = margelo.nitro.nitroplayer.swift_bridge.Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_
++
++extension Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_ {
++  public typealias Arguments = ([TrackItem])
++  public typealias Return = Void
++  public typealias AsyncResult = margelo.nitro.nitroplayer.swift_bridge.Promise_void
++  private typealias bridge = margelo.nitro.nitroplayer.swift_bridge
++
++  public func __nitroCallSync(_ arguments: Arguments) throws -> Return {
++    return try withUnsafePointer(to: SwiftContainer_swift__Array___NitroPlayer__TrackItem_(arguments)) { (param0: UnsafePointer<SwiftContainer_swift__Array___NitroPlayer__TrackItem_>) -> Return in
++      let __result = bridge.callSync_Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_(self, param0)
++      if __result.hasError() {
++        throw RuntimeError.from(cppError: __result.error())
++      }
++    }
++  }
++  public func __nitroCallAsync(_ arguments: Arguments) -> AsyncResult {
++    return withUnsafePointer(to: SwiftContainer_swift__Array___NitroPlayer__TrackItem_(arguments)) { (param0: UnsafePointer<SwiftContainer_swift__Array___NitroPlayer__TrackItem_>) -> AsyncResult in
++      return bridge.callAsync_Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_(self, param0)
++    }
++  }
++  public func __nitroCallAndForget(_ arguments: Arguments) {
++    return withUnsafePointer(to: SwiftContainer_swift__Array___NitroPlayer__TrackItem_(arguments)) { (param0: UnsafePointer<SwiftContainer_swift__Array___NitroPlayer__TrackItem_>) -> Void in
++      bridge.callAndForget_Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_(self, param0)
++    }
++  }
++  public init(_ closure: @escaping @Sendable ([TrackItem]) throws -> Return) {
++    self = bridge.create_Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_(.init { (param0: UnsafeRawPointer!) -> bridge.Result_void in
++      do {
++        try closure(param0.load(as: SwiftContainer_swift__Array___NitroPlayer__TrackItem_.self).value)
++        return bridge.Result_void.withValue()
++      } catch {
++        return bridge.Result_void.withError(error.toCpp())
++      }
++    })
++  }
++}
++
++extension Callback<([TrackItem]), Void> where Self == Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_ {
++  /// Creates a native callback from an escaping Swift closure.
++  public static func native(_ closure: @escaping @Sendable ([TrackItem]) throws -> Void) -> Self {
++    return Self(closure)
++  }
++}
++
++extension Callback<([TrackItem]), Void> {
++  func toCpp() -> Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_ {
++    if let value = self as? Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_ {
++      return value
++    }
++    return Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_ { (param0: [TrackItem]) -> Void in
++      try self.callSync((param0))
++    }
++  }
++}
+diff --git a/nitrogen/generated/apple/swift/HybridCastSpec.swift b/nitrogen/generated/apple/swift/HybridCastSpec.swift
+index 54363309306036aeee6f2d55c33f9c2273033b57..43a9d60fbc0a433edddf9c484fabcdef64df0f94 100644
+--- a/nitrogen/generated/apple/swift/HybridCastSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridCastSpec.swift
+@@ -23,6 +23,8 @@ public protocol HybridCastSpec_protocol: HybridCastSpec_base, HybridObject {
+   func showCastPicker() throws -> Void
+   func endCastSession() throws -> any Promise<Void>
+   func onCastStateChange(callback: any Callback<(/* state */ CastState, /* deviceName */ Variant_NullType_String), Void>) throws -> Void
++  func onTracksNeedCastUrls(callback: any Callback<(/* tracks */ [TrackItem]), Void>) throws -> Void
++  func setCastUrls(urls: Dictionary<String, String>) throws -> any Promise<Void>
+ 
+   // Static Properties
+ 
+diff --git a/nitrogen/generated/apple/swift/HybridCastSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridCastSpec_cxx.swift
+index b99a2f068d7906044bc53cdb5edafc6cc1eb5269..808f4f9efbfdcef833db8a7ac7449571ceaa521c 100644
+--- a/nitrogen/generated/apple/swift/HybridCastSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridCastSpec_cxx.swift
+@@ -201,6 +201,25 @@ public final class HybridCastSpec_cxx {
+     }
+   }
+ 
++  public final func onTracksNeedCastUrls(callback: UnsafeRawPointer) -> bridge.Result_void {
++    do {
++      try __implementation.onTracksNeedCastUrls(callback: callback.load(as: margelo.nitro.nitroplayer.swift_bridge.Callback_void___NitroPlayer__SwiftContainer_swift__Array___NitroPlayer__TrackItem_.self))
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
++  public final func setCastUrls(urls: Record_swift__String_swift__String, __outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
++    do {
++      let value = try __implementation.setCastUrls(urls: urls.dictionary)
++      __outResult.initializeMemory(as: margelo.nitro.nitroplayer.swift_bridge.Promise_void.self, repeating: value.toCpp(), count: 1)
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
+   // Constructor
+ 
+   public class func constructor() -> bridge.Result_void_ {
+diff --git a/nitrogen/generated/apple/swift/Record_swift__String_swift__String.swift b/nitrogen/generated/apple/swift/Record_swift__String_swift__String.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..85c34bce3a80caea04f0452b24ce95ec8b2d7e5c
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/Record_swift__String_swift__String.swift
+@@ -0,0 +1,48 @@
++///
++/// Record_swift__String_swift__String.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++internal import NitroModules
++internal import CxxStdlib
++
++@_expose(Cxx)
++public struct Record_swift__String_swift__String: Equatable, Hashable, Sendable {
++  private var storage: Dictionary<String, String>
++  public var dictionary: Dictionary<String, String> { storage }
++
++  public init(_ dictionary: Dictionary<String, String>) {
++    self.storage = dictionary
++  }
++  public init(minimumCapacity: Int) {
++    self.storage = .init(minimumCapacity: minimumCapacity)
++  }
++
++  public mutating func set(key: String, value: String) {
++    storage.updateValue(value, forKey: key)
++  }
++
++  public borrowing func makeCursor() -> Cursor {
++    return Cursor(storage)
++  }
++
++  public struct Cursor {
++    private var iterator: Dictionary<String, String>.Iterator
++
++    fileprivate init(_ dictionary: Dictionary<String, String>) {
++      self.iterator = dictionary.makeIterator()
++    }
++
++    // Optional output slots also support values without a default initializer.
++    public mutating func next(key: inout String?, value: inout String?) -> Bool {
++      guard let entry = iterator.next() else {
++        return false
++      }
++      key = entry.key
++      value = .some(entry.value)
++      return true
++    }
++  }
++}
+diff --git a/src/components/CastButton.tsx b/src/components/CastButton.tsx
+index be7a51f14c3a2f188ebe59b1438d8d1dae1aa55e..72a16e4b96401070961257a36037cbd337b46948 100644
+--- a/src/components/CastButton.tsx
++++ b/src/components/CastButton.tsx
+@@ -39,6 +39,9 @@ export interface CastButtonProps {
+   onPress?: () => void
+ }
+ 
++/** Extra touch area around the button on every side, like react-native-nitro-player's `hitSlop={8}`. */
++const HIT_SLOP = 8
++
+ /**
+  * A ready-to-use Google Cast button.
+  *
+@@ -94,12 +97,18 @@ export function CastButton({
+   const glyphColor = active ? activeColor : color
+ 
+   return (
+-    <View layout={layout} style={style} gestureRecognizers={[tap]}>
+-      {renderIcon ? (
+-        renderIcon({ state, isCasting, size, color: glyphColor })
+-      ) : (
+-        <CastGlyph size={size} color={glyphColor} />
+-      )}
++    <View
++      layout={{ padding: HIT_SLOP, margin: -HIT_SLOP }}
++      gestureRecognizers={[tap]}
++      accessibilityLabel={isCasting ? 'Casting' : 'Cast'}
++    >
++      <View layout={layout} style={style}>
++        {renderIcon ? (
++          renderIcon({ state, isCasting, size, color: glyphColor })
++        ) : (
++          <CastGlyph size={size} color={glyphColor} />
++        )}
++      </View>
+     </View>
+   )
+ }
+diff --git a/src/specs/Cast.nitro.ts b/src/specs/Cast.nitro.ts
+index e27eb291fe4f1993933817657a18d8c73c7bf0d3..20202cc26574501d5a2bcc0c3554fdc176f44961 100644
+--- a/src/specs/Cast.nitro.ts
++++ b/src/specs/Cast.nitro.ts
+@@ -1,5 +1,6 @@
+ import { Android, iOS, type HybridObject } from 'nitro-core'
+ import type { CastState } from '../types/CastState'
++import type { TrackItem } from '../types/PlayerQueue'
+ 
+ export * from '#nitro/Cast'
+ 
+@@ -61,4 +62,34 @@ export declare class Cast extends HybridObject {
+   onCastStateChange(
+     callback: (state: CastState, deviceName: string | null) => void
+   ): void
++
++  /**
++   * Register a callback fired while casting when the current or upcoming
++   * tracks have no Cast URL yet. Answer it with {@link setCastUrls}.
++   *
++   * Use this when the receiver needs a different URL from the one the phone
++   * plays, such as a format the receiver can decode or a stream for a
++   * downloaded track. Once a callback is registered, the receiver only loads
++   * tracks that have a Cast URL, and waits on the first one that doesn't.
++   * Without one, the receiver loads each track's `url`.
++   *
++   * Answer every id; to cast a track as it is, return its own `url`. While the
++   * receiver waits on the playing track, it is asked for again every 5 seconds
++   * until answered. Registering a callback replaces the previous one.
++   *
++   * @param callback Called with the tracks that need a Cast URL, one per id
++   */
++  onTracksNeedCastUrls(callback: (tracks: TrackItem[]) => void): void
++
++  /**
++   * Supply the URLs the Cast receiver loads, keyed by track id. Merged into
++   * the URLs already supplied; empty strings are ignored, and so is a call
++   * made while not casting.
++   *
++   * Cast URLs are cleared whenever a Cast session starts or ends, so each
++   * session asks for fresh ones through {@link onTracksNeedCastUrls}.
++   *
++   * @param urls Cast URL per track id
++   */
++  setCastUrls(urls: Record<string, string>): Promise<void>
+ }
