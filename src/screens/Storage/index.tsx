@@ -4,7 +4,7 @@ import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { Alert } from 'app-alert'
 import { useTranslation } from 'react-i18next'
 import { useDownloadProgress, type DownloadedTrack, type DownloadProgress } from 'nitro-ui-player'
-import Icon from '../../components/Global/components/icon'
+import Icon, { iconGlyphSize } from '../../components/Global/components/icon'
 import RecycledList from '../../components/Global/components/Lists/recycled-list'
 import RadioGroup from '../../components/Global/components/radio-group'
 import Spinner from '../../components/Global/components/spinner'
@@ -19,7 +19,13 @@ import { useDeleteDownloads } from '../../hooks/downloads/mutations'
 import { useStorageContext } from '../../providers/Storage'
 import { useAutoDownload, useDownloadQuality } from '../../stores/settings/usage'
 import { usePressable } from '../../theme/pressable'
-import { bodyLineHeights, radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import {
+	bodyLineHeights,
+	fontSizeTokens,
+	radiusTokens,
+	sizableTextMetrics,
+	spaceTokens,
+} from '../../theme/tokens'
 import type { DownloadQuality } from '../../enums/audio-quality'
 import { formatBytes } from '../../utils/formatting/bytes'
 import { useDeletionToast } from '../../utils/toasts/deletion-toast'
@@ -32,6 +38,26 @@ const toArtworkUrl = (path: string) => (path.includes('://') ? path : `file://${
 const BORDERED = { borderWidth: 1 } as const
 
 const radiusStyle = (token: keyof typeof radiusTokens) => ({ cornerRadius: radiusTokens[token] })
+
+const CLEAR_ICON = iconGlyphSize(fontSizeTokens['8'])
+const CLEAR_BUTTON_CONTENT = 34 - 2 * (1 + spaceTokens['1'])
+const CLEAR_ICON_OVERFLOW = (CLEAR_ICON.width - CLEAR_BUTTON_CONTENT) / 2
+
+function ClearDownloadIcon(): React.JSX.Element {
+	return (
+		<View
+			layout={{
+				width: CLEAR_BUTTON_CONTENT,
+				height: CLEAR_BUTTON_CONTENT,
+				marginLeft: -CLEAR_ICON_OVERFLOW,
+				marginRight: CLEAR_ICON_OVERFLOW,
+				alignItems: 'flex-start',
+				overflow: 'hidden',
+			}}>
+			<Icon name='broom' color='warning' layout={CLEAR_ICON} />
+		</View>
+	)
+}
 
 function Card({
 	children,
@@ -393,7 +419,8 @@ const DownloadRow = ({
 				size='sm'
 				circular
 				backgroundColor='transparent'
-				icon={<Icon name='broom' color='warning' />}
+				hitSlop={10}
+				icon={<ClearDownloadIcon />}
 				onPress={onDelete}
 				accessibilityLabel={t('storage.clearDownload')}
 			/>

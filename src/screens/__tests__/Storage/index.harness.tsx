@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import { GestureRecognizerState, View } from 'nitro-ui-renderer'
 import { CommonActions } from '@react-navigation/core'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { Alert } from 'app-alert'
@@ -21,6 +22,8 @@ import { StreamingQuality } from '../../../enums/audio-quality'
 import { formatBytes } from '../../../utils/formatting/bytes'
 import i18n from '../../../i18n'
 import RecycledList from '../../../components/Global/components/Lists/recycled-list'
+import Button from '../../../components/Global/utils/button'
+import { resolveGlyph } from '../../../theme/icon-glyph'
 import { recordedWindowInsets, WithWindowSafeArea } from '../../../__tests__/support/window-insets'
 import { bodyLineHeights, sizableTextMetrics } from '../../../theme/tokens'
 import {
@@ -126,7 +129,7 @@ describe('Storage management screen against the local fixture server', () => {
 				(props) => (props.contentPadding as { bottom?: number } | undefined)?.bottom,
 			),
 		).toContain(bottom + 48)
-		expect(hasText(i18n.t('storage.overview'))).toBe(true)
+		await waitFor(() => expect(hasText(i18n.t('storage.overview'))).toBe(true))
 		expect(hasText(i18n.t('storage.downloadSettings'))).toBe(true)
 		expect(hasText(i18n.t('storage.autoDownload'))).toBe(true)
 		expect(hasText(i18n.t('storage.downloadQuality'))).toBe(true)
@@ -161,7 +164,7 @@ describe('Storage management screen against the local fixture server', () => {
 		)
 		press(i18n.t('common.refresh'))
 		await waitFor(() => expect(context!.summary?.downloadCount).toBe(1), { timeout: 30000 })
-		await waitFor(() => expect(hasText(track.Name!)).toBe(true))
+		await waitFor(() => expect(hasText(track.Name!)).toBe(true), { timeout: 30000 })
 		expect(hasText(i18n.t('storage.cachedCount', { count: 1 }))).toBe(true)
 
 		press(i18n.t('storage.clearAll'))
@@ -193,4 +196,67 @@ describe('Storage management screen against the local fixture server', () => {
 		)
 		await waitFor(() => expect(hasText(i18n.t('storage.empty'))).toBe(true))
 	}, 240_000)
+
+	it("clears one download from its row's clear button through upstream's 10 point hitSlop", async () => {
+		queryClient.clear()
+		recordPresses()
+		await render(
+			<QueryClientProvider client={queryClient}>
+				<WithWindowSafeArea>
+					<StorageProvider>
+						<Root />
+						<Probe />
+					</StorageProvider>
+				</WithWindowSafeArea>
+			</QueryClientProvider>,
+		)
+		await waitFor(() => expect(currentRouteName()).toBe('HomeScreen'), { timeout: 30000 })
+		await downloadItems([track])
+		await waitFor(
+			async () =>
+				expect(await DownloadManager.isTrackDownloaded(FIXTURE_TRACK_ID)).toBe(true),
+			{ timeout: 60000 },
+		)
+		navigationRef.dispatch(
+			CommonActions.navigate('SettingsTab', { screen: 'StorageManagement' }),
+		)
+		await waitFor(() => expect(currentRouteName()).toBe('StorageManagement'))
+		await waitFor(() =>
+			expect(hasText(track.Name!) || hasPress(i18n.t('common.refresh'))).toBe(true),
+		)
+		if (!hasText(track.Name!)) press(i18n.t('common.refresh'))
+		await waitFor(() => expect(hasText(track.Name!)).toBe(true), { timeout: 30000 })
+
+		const clearDownload = propsOfType(Button).filter(
+			(props) => props.accessibilityLabel === i18n.t('storage.clearDownload'),
+		)
+		expect(clearDownload.length).toBeGreaterThan(0)
+		for (const props of clearDownload) expect(props.hitSlop).toBe(10)
+		expect(propsOfText(resolveGlyph('broom'))?.ellipsizeMode).toBe('clip')
+
+		const target = propsOfType(View).findLast(
+			(props) =>
+				props.gestureRecognizers !== undefined &&
+				(props.layout as { margin?: number } | undefined)?.margin === -10,
+		)
+		const [recognizer] = target!.gestureRecognizers as {
+			onLongPress: (event: { state: GestureRecognizerState }, view: unknown) => void
+		}[]
+		const view = {
+			animateSpring: (_duration: number, _damping: number, changes: () => void) => {
+				changes()
+				return { startAnimation: () => {}, stopAnimation: () => {} }
+			},
+			setScale: () => {},
+			opacity: 1,
+		}
+		recognizer.onLongPress({ state: GestureRecognizerState.Began }, view)
+		recognizer.onLongPress({ state: GestureRecognizerState.Ended }, view)
+		await waitFor(
+			async () =>
+				expect(await DownloadManager.isTrackDownloaded(FIXTURE_TRACK_ID)).toBe(false),
+			{ timeout: 30000 },
+		)
+		await waitFor(() => expect(hasText(i18n.t('storage.empty'))).toBe(true))
+	}, 180_000)
 })

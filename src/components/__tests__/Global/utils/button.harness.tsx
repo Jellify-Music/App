@@ -4,6 +4,11 @@ import { GestureRecognizerState, View, type ViewRef, type ViewSpec } from 'nitro
 import Button from '../../../Global/utils/button'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import { usePressable } from '../../../../theme/pressable'
+import {
+	propsOfType,
+	recordPresses,
+	stopRecordingPresses,
+} from '../../../../__tests__/support/press'
 
 async function frameOf(element: React.ReactNode) {
 	let view: ViewRef | null = null
@@ -107,6 +112,53 @@ describe('Button', () => {
 		const thin = await frameOf(<Button>Submit</Button>)
 		const wide = await frameOf(<Button borderWidth='1'>Submit</Button>)
 		expect(wide.height).toBeCloseTo(thin.height, 0)
+	})
+
+	it('widens the touch target by hitSlop on every side without moving or resizing the button', async () => {
+		const plain = await renderButton({ circular: true, size: 'sm', onPress: () => {} })
+		const plainFrame = plain.getFrameInWindow()
+		const button = await renderButton({
+			circular: true,
+			size: 'sm',
+			hitSlop: 10,
+			onPress: () => {},
+		})
+		const frame = button.getFrameInWindow()
+		const target = button.parent!.getFrameInWindow()
+
+		expect(frame.width).toBeCloseTo(34, 0)
+		expect(frame.height).toBeCloseTo(34, 0)
+		expect(frame.x).toBeCloseTo(plainFrame.x, 0)
+		expect(frame.y).toBeCloseTo(plainFrame.y, 0)
+		expect(target.width).toBeCloseTo(54, 0)
+		expect(target.height).toBeCloseTo(54, 0)
+		expect(target.x).toBeCloseTo(frame.x - 10, 0)
+		expect(target.y).toBeCloseTo(frame.y - 10, 0)
+	})
+
+	it('presses through the hitSlop target', async () => {
+		const onPress = fn()
+		recordPresses()
+		await renderButton({ circular: true, size: 'sm', hitSlop: 10, onPress })
+		const pressables = propsOfType(View).filter((props) => props.gestureRecognizers)
+		stopRecordingPresses()
+
+		expect(pressables).toHaveLength(1)
+		expect(pressables[0].layout).toEqual({ margin: -10, padding: 10 })
+		const [recognizer] = pressables[0].gestureRecognizers as {
+			onLongPress: (r: { state: GestureRecognizerState }, view: unknown) => void
+		}[]
+		const view = {
+			animateSpring: (_d: number, _r: number, changes: () => void) => {
+				changes()
+				return { startAnimation: () => {}, stopAnimation: () => {} }
+			},
+			setScale: () => {},
+			opacity: 1,
+		}
+		recognizer.onLongPress({ state: GestureRecognizerState.Began }, view)
+		recognizer.onLongPress({ state: GestureRecognizerState.Ended }, view)
+		expect(onPress).toHaveBeenCalledTimes(1)
 	})
 
 	it('renders element children without wrapping them in text', async () => {

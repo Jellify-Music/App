@@ -75,6 +75,14 @@ export default function Icon({
 	)
 }
 
+export function iconGlyphSize(size: number): { width: number; height: number } {
+	const box = iconLineBox(size, platform, displayScale)
+	return {
+		width: box.width ?? Math.ceil(Math.fround(size) * Math.fround(displayScale)) / displayScale,
+		height: box.height,
+	}
+}
+
 export function IconGlyph({
 	name,
 	size,
@@ -103,6 +111,7 @@ export function IconGlyph({
 				testID={testID}
 				font={mdiFont}
 				allowFontScaling={false}
+				ellipsizeMode='clip'
 				fontSize={size}
 				layout={{ marginTop: box.baselineShift }}
 				textAlign='center'>

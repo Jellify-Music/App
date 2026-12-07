@@ -62,6 +62,7 @@ interface ButtonProps {
 	padding?: SpaceToken | undefined
 	opacity?: number | undefined
 	scale?: number | undefined
+	hitSlop?: number | undefined
 	className?: string
 	layout?: ViewProps['layout']
 	testID?: string | undefined
@@ -85,6 +86,7 @@ export default function Button({
 	padding,
 	opacity,
 	scale,
+	hitSlop,
 	className,
 	layout,
 	testID,
@@ -113,7 +115,7 @@ export default function Button({
 			: {}),
 	}
 
-	return (
+	const button = (
 		<View
 			className={[
 				'flex-row items-center justify-center',
@@ -133,7 +135,7 @@ export default function Button({
 			testID={testID}
 			accessibilityLabel={accessibilityLabel}
 			style={rawStyle}
-			gestureRecognizers={pressable}>
+			gestureRecognizers={hitSlop ? undefined : pressable}>
 			{icon}
 			{pending ? (
 				<Spinner color='background' />
@@ -144,6 +146,14 @@ export default function Button({
 			) : (
 				children
 			)}
+		</View>
+	)
+
+	if (!hitSlop) return button
+
+	return (
+		<View layout={{ margin: -hitSlop, padding: hitSlop }} gestureRecognizers={pressable}>
+			{button}
 		</View>
 	)
 }
