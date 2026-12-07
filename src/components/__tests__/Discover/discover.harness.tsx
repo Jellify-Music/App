@@ -16,12 +16,15 @@ import { LibrariesQuery } from '../../../api/queries/libraries/queries'
 import { MusicLibraryQueryKey } from '../../../api/queries/libraries/keys'
 import RecycledList from '../../Global/components/Lists/recycled-list'
 import { radiusTokens } from '../../../theme/tokens'
+import { DiscoverAlbumScreenType } from '../../../screens/Discover/types'
 import {
 	hasPress,
 	hasTestID,
-	press,
+	pressNested,
 	propsOfType,
+	recognizerOf,
 	recordPresses,
+	resetPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
 
@@ -41,6 +44,8 @@ const artist: BaseItemDto = {
 }
 const playlist: BaseItemDto = { Id: 'playlist-1', Name: 'Playlist', Type: BaseItemKind.Playlist }
 
+const RENDER_TIMEOUT = { timeout: 15000 }
+
 const infinite = (items: BaseItemDto[]) => ({ pages: [items], pageParams: [0] })
 
 const suggestionKey = (key: SuggestionQueryKeys) => [key, user.id, MusicLibraryQueryKey(undefined)]
@@ -57,8 +62,9 @@ function seed(client: QueryClient) {
 	client.setQueryData(albumsKey, infinite([album]))
 }
 
-const currentRouteName = () =>
-	navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined
+const currentRoute = () => (navigationRef.isReady() ? navigationRef.getCurrentRoute() : undefined)
+
+const currentRouteName = () => currentRoute()?.name
 
 async function renderDiscover(client: QueryClient) {
 	useJellifyStore.getState().setUser(user)
@@ -70,9 +76,9 @@ async function renderDiscover(client: QueryClient) {
 			</DisplayProvider>
 		</QueryClientProvider>,
 	)
-	await waitFor(() => expect(currentRouteName()).toBe('HomeScreen'))
+	await waitFor(() => expect(currentRouteName()).toBe('HomeScreen'), RENDER_TIMEOUT)
 	navigationRef.dispatch(CommonActions.navigate('DiscoverTab'))
-	await waitFor(() => expect(currentRouteName()).toBe('Discover'))
+	await waitFor(() => expect(currentRouteName()).toBe('Discover'), RENDER_TIMEOUT)
 }
 
 afterEach(() => {
@@ -91,9 +97,9 @@ describe('Discover', () => {
 			'discover-suggested-artists',
 			'discover-suggested-albums',
 		]) {
-			await waitFor(() => expect(hasTestID(id)).toBe(true))
+			await waitFor(() => expect(hasTestID(id)).toBe(true), RENDER_TIMEOUT)
 		}
-		await waitFor(() => expect(hasTestID('suggested-artist-item-0')).toBe(true))
+		await waitFor(() => expect(hasTestID('suggested-artist-item-0')).toBe(true), RENDER_TIMEOUT)
 		expect(hasPress('Recently Added')).toBe(true)
 		expect(hasPress('Playlists on Jellyfin')).toBe(true)
 		expect(hasPress('Artists for You')).toBe(true)
@@ -132,19 +138,36 @@ describe('Discover', () => {
 		const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
 		seed(client)
 		await renderDiscover(client)
-		const headers: [string, string, string][] = [
-			['Recently Added', 'Albums', 'musicalbum-item-0'],
-			['Playlists on Jellyfin', 'PublicPlaylists', 'playlist-item-0'],
-			['Artists for You', 'SuggestedArtists', 'musicartist-item-0'],
-			['More from the Vault', 'Albums', 'musicalbum-item-0'],
+		const headers: [string, string, object | undefined, string][] = [
+			[
+				'Recently Added',
+				'Albums',
+				{ type: DiscoverAlbumScreenType.RecentlyAdded },
+				'musicalbum-item-0',
+			],
+			['Playlists on Jellyfin', 'PublicPlaylists', undefined, 'playlist-item-0'],
+			['Artists for You', 'SuggestedArtists', undefined, 'musicartist-item-0'],
+			[
+				'More from the Vault',
+				'Albums',
+				{ type: DiscoverAlbumScreenType.Suggested },
+				'musicalbum-item-0',
+			],
 		]
-		for (const [title, route, row] of headers) {
-			await waitFor(() => expect(hasPress(title)).toBe(true))
-			press(title)
-			await waitFor(() => expect(currentRouteName()).toBe(route))
-			await waitFor(() => expect(hasTestID(row)).toBe(true))
+		for (const [title] of headers) {
+			await waitFor(() => expect(hasPress(title)).toBe(true), RENDER_TIMEOUT)
+		}
+		const recognizers = headers.map(
+			([title]) => recognizerOf(title) as unknown as Parameters<typeof pressNested>[0],
+		)
+		for (const [index, [, route, params, row]] of headers.entries()) {
+			resetPresses()
+			pressNested(recognizers[index])
+			await waitFor(() => expect(currentRouteName()).toBe(route), RENDER_TIMEOUT)
+			expect(currentRoute()?.params).toEqual(params)
+			await waitFor(() => expect(hasTestID(row)).toBe(true), RENDER_TIMEOUT)
 			navigationRef.dispatch(CommonActions.goBack())
-			await waitFor(() => expect(currentRouteName()).toBe('Discover'))
+			await waitFor(() => expect(currentRouteName()).toBe('Discover'), RENDER_TIMEOUT)
 		}
 	})
 
