@@ -578,14 +578,22 @@ index a48e0c6..7032b62 100644
        renderableIds.removeAll()
 diff --git a/Sources/NitroUIRenderer/Components/List/NativeListFlowLayout.swift b/Sources/NitroUIRenderer/Components/List/NativeListFlowLayout.swift
 new file mode 100644
-index 0000000..bdf980b
+index 0000000..6fbf43f
 --- /dev/null
 +++ b/Sources/NitroUIRenderer/Components/List/NativeListFlowLayout.swift
-@@ -0,0 +1,28 @@
+@@ -0,0 +1,36 @@
 +internal import UIKit
 +
 +final class NativeListFlowLayout: UICollectionViewFlowLayout {
 +  var stickyIndices: [Int] = []
++
++  /// Makes UIKit re-measure the visible cells after a size change, so rows laid out at a stale estimate get corrected.
++  override func shouldInvalidateLayout(
++    forPreferredLayoutAttributes preferredAttributes: UICollectionViewLayoutAttributes,
++    withOriginalAttributes originalAttributes: UICollectionViewLayoutAttributes
++  ) -> Bool {
++    return true
++  }
 +
 +  func unpinnedAttributes(at indexPath: IndexPath) -> UICollectionViewLayoutAttributes? {
 +    return layoutAttributesForItem(at: indexPath)

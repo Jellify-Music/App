@@ -1,5 +1,5 @@
 import { getDisplayScaleSync } from 'app-deviceinfo'
-import { Component, createRef, useState, type ReactNode } from 'react'
+import { Component, createRef, useEffect, useState, type ReactNode } from 'react'
 import { describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
 import { Platform } from 'nitro-ui-core'
 import {
@@ -39,9 +39,11 @@ const sections = 'ABCDEFGHIJ'.split('').map((title) => ({
 }))
 
 const views = new Map<string, Set<ViewRef>>()
+const shownLabels = new WeakMap<ViewRef, string>()
 
 const track = (label: string) => (view: ViewRef | null) => {
 	if (!view) return
+	shownLabels.set(view, label)
 	const known = views.get(label) ?? new Set<ViewRef>()
 	known.add(view)
 	views.set(label, known)
@@ -52,6 +54,15 @@ function Row({ label, height = ROW_HEIGHT }: { label: string; height?: number })
 		<View ref={track(label)} layout={{ height }}>
 			<Text>{label}</Text>
 		</View>
+	)
+}
+
+const rowTops = (box: React.RefObject<ViewRef | null>) => {
+	const origin = box.current!.getFrameInWindow().y
+	return [0, 1, 2, 3].map((index) =>
+		[...(views.get(`item-${index}`) ?? [])]
+			.filter((view) => shownLabels.get(view) === `item-${index}`)
+			.map((view) => Math.round(view.getFrameInWindow().y - origin)),
 	)
 }
 
@@ -172,6 +183,53 @@ describe('RecycledList', () => {
 		)
 		await waitFor(() => expect(views.get('item-19')).toBeTruthy())
 		expect(views.get('item-20')).toBeUndefined()
+	})
+
+	for (const drawDistance of [undefined, 0]) {
+		it(`keeps rows their own height after a taller header (drawDistance ${drawDistance})`, async () => {
+			const box = createRef<ViewRef>()
+			views.clear()
+			await render(
+				<View ref={box} layout={{ width: 300, height: 400 }}>
+					<RecycledList
+						data={rows}
+						keyExtractor={(item) => item.Id}
+						renderItem={({ item }) => <Row label={item.Id} />}
+						estimatedItemSize={ROW_HEIGHT}
+						drawDistance={drawDistance}
+						ListHeaderComponent={<View layout={{ height: 2 * ROW_HEIGHT }} />}
+					/>
+				</View>,
+			)
+			await waitFor(() => expect(rowTops(box)).toEqual([[100], [150], [200], [250]]))
+		})
+	}
+
+	it('moves rows after a header that grows in place', async () => {
+		const box = createRef<ViewRef>()
+		const grow = { current: () => {} }
+		function Header() {
+			const [height, setHeight] = useState(ROW_HEIGHT)
+			useEffect(() => {
+				grow.current = () => setHeight(2 * ROW_HEIGHT)
+			})
+			return <View layout={{ height }} />
+		}
+		views.clear()
+		await render(
+			<View ref={box} layout={{ width: 300, height: 400 }}>
+				<RecycledList
+					data={rows}
+					keyExtractor={(item) => item.Id}
+					renderItem={({ item }) => <Row label={item.Id} />}
+					estimatedItemSize={ROW_HEIGHT}
+					ListHeaderComponent={Header}
+				/>
+			</View>,
+		)
+		await waitFor(() => expect(rowTops(box)).toEqual([[50], [100], [150], [200]]))
+		grow.current()
+		await waitFor(() => expect(rowTops(box)).toEqual([[100], [150], [200], [250]]))
 	})
 
 	it("uses LegendList's 100 pt estimated item size near the start when none is set", async () => {

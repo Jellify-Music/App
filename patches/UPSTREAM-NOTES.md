@@ -564,3 +564,19 @@ Verified by `src/components/__tests__/Global/components/Lists/refresh-control.ha
 Remove: once NitroUI's `refreshControl` follows the `refreshing` prop after `onRefresh`.
 
 Tracking issue: #595 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 (iOS rows after a taller header, #586, #455)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: rows after a header taller than `estimatedItemSize` took the header's height (100 pt header, 50 pt rows: rows at 100, 200, 300 and 400 pt instead of 100, 150, 200 and 250). Android was not affected.
+
+Mechanism (traced with logging in the flow layout and cell): UIKit asks a self-sizing cell for its preferred attributes after binding it, and acts on the answer only when it differs from the cell's current frame. The header and the first rows are bound in one pass while every item sits at the 50 pt estimate. The header measures 100 pt: UIKit calls `shouldInvalidateLayout(forPreferredLayoutAttributes:withOriginalAttributes:)`, whose default returns false, and records the size anyway in a later, coalesced invalidation. The rows measure 50 pt in 50 pt frames, so UIKit neither records them nor calls that method. The flow layout then lays out every unrecorded item at an estimate taken from the average of the recorded sizes (100 pt, later 66.67 and 58.33 pt as more rows are recorded), which moves those rows into 100 pt frames, and UIKit doesn't ask their cells again. A header that grows in place (#455) leaves the rows after it at the old estimate the same way.
+
+Fix: `NativeListFlowLayout.shouldInvalidateLayout(forPreferredLayoutAttributes:withOriginalAttributes:)` returns true. UIKit still calls it only for a measured size that differs from the frame. Each true adds an immediate invalidation, whose context lists nearly every item, and UIKit then asks the visible cells for their preferred attributes again: the stretched rows now measure 50 pt in 100 pt frames, differ, and are recorded. In the trace the rows are corrected about 12 ms after the header is measured, in the same layout pass. Cost: one extra invalidation per changed size; Time Profiler runs while flinging Library › Tracks (634 rows), a 324-row playlist and the Artist, Album and Playlist screens showed no difference beyond run-to-run noise.
+
+Verified by `src/components/__tests__/Global/components/Lists/lists.harness.tsx` ("keeps rows their own height after a taller header", with the default and a zero draw distance, and "moves rows after a header that grows in place").
+
+Remove: once NitroUI's iOS `List` re-measures rows whose frame changed after their cell reported its size, or keeps their measured size when the estimate changes.
+
+Tracking issue: #586 (`upstream:nitro-ui`).
