@@ -52,6 +52,19 @@ index 235e116..998f2bd 100644
 -- `TrackPlayerCore.kt`: the React Native runtime start and headless keep-alive task are no-ops.
 +- `TrackPlayerCore.kt`: the runtime start goes through nitro-ui-runtime's `HeadlessRuntime`; the headless keep-alive task is a no-op.
  - `PlaylistManager`, `DownloadDatabase`, `DownloadManagerCore`, `TrackItemJson`: `extraPayload` conversion to and from JSON.
+diff --git a/android/nitro-ui.gradle b/android/nitro-ui.gradle
+index 48d0085..057238a 100644
+--- a/android/nitro-ui.gradle
++++ b/android/nitro-ui.gradle
+@@ -3,7 +3,7 @@
+ // AndroidManifest.xml go into the app's manifest instead: see README.md.
+ 
+ def packageDirectory = buildscript.sourceFile.parent
+-def media3Version = "1.9.0"
++def media3Version = "1.9.3"
+ 
+ android.defaultConfig {
+   consumerProguardFiles "${packageDirectory}/consumer-rules.pro"
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridAndroidAutoMediaLibrary.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/HybridAndroidAutoMediaLibrary.kt
 index 81cbf7f..ce3cfef 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridAndroidAutoMediaLibrary.kt
@@ -75,6 +88,24 @@ index 81cbf7f..ce3cfef 100644
      }
  
      companion object : HybridAndroidAutoMediaLibrarySpec.Companion {
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridTrackPlayer.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/HybridTrackPlayer.kt
+index f21fdfe..11d671c 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridTrackPlayer.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/HybridTrackPlayer.kt
+@@ -181,12 +181,7 @@ class HybridTrackPlayer : HybridTrackPlayerSpec() {
+ 
+     override fun onAndroidAutoConnectionChange(jsCallback: Callback<(connected: Boolean) -> Unit>) {
+         val callback: (Boolean) -> Unit = { connected -> jsCallback(connected) }
+-        // Replace any prior listener registered through this HybridObject so JS
+-        // reloads (Fast Refresh, hot reload) don't accumulate handlers.
+-        val existing = listenerIds.filter { it.first == "onAndroidAutoConnectionChange" }
+-        existing.forEach { (_, oldId) -> core.removeOnAndroidAutoConnectionListener(oldId) }
+-        listenerIds.removeAll { it.first == "onAndroidAutoConnectionChange" }
+-
++        // Additive like the other callbacks: replacing would drop the hooks' shared listener.
+         val id = core.addOnAndroidAutoConnectionListener(callback)
+         listenerIds += "onAndroidAutoConnectionChange" to id
+     }
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerAndroidAuto.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerAndroidAuto.kt
 index 6af7d8a..4f9a3da 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerAndroidAuto.kt
