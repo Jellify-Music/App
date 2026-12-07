@@ -208,7 +208,7 @@ Gap: nitro-ui-player 0.1.0 was ported from an older react-native-nitro-player th
 - Playback resumption (Android): when a resumption request (car auto-play, a headset button) gives up because nothing was loaded, the pending request is dropped, so a handler that registers later doesn't load a queue nobody asked to play.
 - Playlist edits (iOS): the URL check after editing the current playlist runs on the player queue.
 
-Not ported (react-native-nitro-player 1.11.1 has them, nitro-ui-player 0.1.0 does not): Cast URL hooks `Cast.onTracksNeedCastUrls` / `Cast.setCastUrls` and the receiver load tracking and hand-off fixes that go with them, not carrying a live stream's position across a Cast hand-off, the Android Cast route watcher, `stopReceiverApplicationWhenEndingSession`, additive (instead of replacing) `Cast.onCastStateChange` and Android `onAndroidAutoConnectionChange` listeners, the phone's media resume card (needs JS to start without an Activity, #130), `androidStopOnTaskRemoved` and `androidShowRemoteSkipButtons` (Jellify sets neither), the audio output monitor (`getCurrentOutputs`, `useAudioOutputs`, unused by Jellify) the Cast/no-Cast Android source sets (#232), media3 1.9.3 (0.1.0 builds against 1.9.0) and the Room keep rule in `consumer-rules.pro` (only AGP 9 needs it). See the #332 pull request.
+Not ported (react-native-nitro-player 1.11.1 has them, nitro-ui-player 0.1.0 does not): Cast URL hooks `Cast.onTracksNeedCastUrls` / `Cast.setCastUrls` and the receiver load tracking and hand-off fixes that go with them, not carrying a live stream's position across a Cast hand-off, the Android Cast route watcher, `stopReceiverApplicationWhenEndingSession`, additive (instead of replacing) `Cast.onCastStateChange` and Android `onAndroidAutoConnectionChange` listeners, `androidStopOnTaskRemoved` and `androidShowRemoteSkipButtons` (Jellify sets neither), the audio output monitor (`getCurrentOutputs`, `useAudioOutputs`, unused by Jellify) the Cast/no-Cast Android source sets (#232), media3 1.9.3 (0.1.0 builds against 1.9.0) and the Room keep rule in `consumer-rules.pro` (only AGP 9 needs it). See the #332 pull request.
 
 Remove: once nitro-ui-player ships these fixes, drop this part of the patch.
 
@@ -373,7 +373,7 @@ Fix:
 
 - `nitro-ui-runtime` (Android): `HeadlessRuntime.start(context)` creates the Hermes runtime with the application context and runs the bundle when no runtime is running (Release builds; a Debug build's JavaScript comes from the dev server through the Activity). The next `NitroActivity` takes that runtime and only creates its window, so the process keeps one runtime. `NitroApplication` lets the `Application` choose the bundle for both starts; `NitroActivity.bundleFile` defaults to it.
 - `nitro-ui-renderer` (Android): `AndroidHost.attachApplication(context)` gives `AndroidHost.context` the application context until an Activity attaches, so modules that read it work in a runtime a service started.
-- `nitro-ui-player` (Android): `TrackPlayerCore.startJsRuntimeIfNeeded()` calls `HeadlessRuntime.start`, at the call sites react-native-nitro-player 1.11.1 uses (browse and search requests that are not SystemUI's recent-media probe, playback resumption, `playFromMediaId`, lazy URL requests). Playback resumption still starts JavaScript only when the player core exists, where 1.11.1 creates it first (#516). README notes updated.
+- `nitro-ui-player` (Android): `TrackPlayerCore.startJsRuntimeIfNeeded()` calls `HeadlessRuntime.start`, at the call sites react-native-nitro-player 1.11.1 uses (browse and search requests that are not SystemUI's recent-media probe, playback resumption, `playFromMediaId`, lazy URL requests). README notes updated.
 - iOS needs no patch: `NitroUIAppDelegate` runs the bundle from `application(_:didFinishLaunchingWithOptions:)` in Release builds, before any scene connects, so a CarPlay-only launch has JavaScript. Debug builds wait for the dev launcher in a phone window.
 
 App side: `MainApplication` implements `NitroApplication` and returns the stored OTA bundle, as upstream's `MainApplication` passes `jsBundleFilePath` to its `ReactHost`; `MainActivity` no longer overrides `bundleFile`. `MainApplication.onCreate` calls `StorageModule.initialize`, because a headless start runs no `NitroActivityInitializer`.
@@ -381,3 +381,21 @@ App side: `MainApplication` implements `NitroApplication` and returns the stored
 Remove: once NitroUI starts JavaScript for services itself, call its API from nitro-ui-player and drop these hunks.
 
 Tracking issue: #507 (upstream:nitro-ui).
+
+## nitro-ui-player@0.1.0 (playback resumption after the process was killed, #516)
+
+Patch file: `nitro-ui-player@0.1.0.patch` (same file as above)
+
+Gap: on Android, a headset or Bluetooth Play (`KEYCODE_MEDIA_PLAY`) or the phone's media resume card can start the app's process for the media session alone. Media3 then calls `onPlaybackResumption`, which in nitro-ui-player 0.1.0 only called `service.trackPlayerCore?.startJsRuntimeIfNeeded()`. A process the system started has no player core, so no JavaScript ran, nothing registered the resumption handler and nothing played. react-native-nitro-player 1.11.1 creates the core there first, and also gives SystemUI a resume card for the last played track.
+
+Fix (Android), copied from 1.11.1:
+
+- `MediaSessionCallbackFactory.onPlaybackResumption` creates the player core with `TrackPlayerCore.getInstance` when none exists and the app handles resumption, then starts JavaScript through #130's `HeadlessRuntime` (Release builds). The app's handler restores the saved queue and the session plays it.
+- `NitroPlayerMediaBrowserService` persists whether the app handles resumption: `HybridAndroidAutoMediaLibrary` clears it when JavaScript starts and sets it in `onPlaybackResumption`, so the gate also works before JavaScript runs.
+- Resume card: the browser service answers SystemUI's recent-media probe (`BrowserRoot.EXTRA_RECENT`) with a reserved root whose one child is the last played track (title, artist, artwork), saved on each track change by `rememberRecentTrack`. Its play button reaches `onPlaybackResumption` like a headset Play.
+
+iOS is unaffected.
+
+Remove: once nitro-ui-player ships 1.11.1's playback resumption, drop these hunks.
+
+Tracking issue: #332 (`upstream:nitro-ui`).

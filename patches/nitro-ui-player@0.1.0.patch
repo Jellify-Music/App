@@ -52,8 +52,57 @@ index 235e116..998f2bd 100644
 -- `TrackPlayerCore.kt`: the React Native runtime start and headless keep-alive task are no-ops.
 +- `TrackPlayerCore.kt`: the runtime start goes through nitro-ui-runtime's `HeadlessRuntime`; the headless keep-alive task is a no-op.
  - `PlaylistManager`, `DownloadDatabase`, `DownloadManagerCore`, `TrackItemJson`: `extraPayload` conversion to and from JSON.
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridAndroidAutoMediaLibrary.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/HybridAndroidAutoMediaLibrary.kt
+index 81cbf7f..ce3cfef 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridAndroidAutoMediaLibrary.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/HybridAndroidAutoMediaLibrary.kt
+@@ -25,6 +25,8 @@ class HybridAndroidAutoMediaLibrary : HybridAndroidAutoMediaLibrarySpec() {
+             NitroPlayerHost.applicationContext
+                 ?: throw IllegalStateException("The NitroUI Activity is not attached")
+         core = TrackPlayerCore.getInstance(context)
++        // Created when JS starts, before the app registers its handlers: resumption is offered again only if it does
++        NitroPlayerMediaBrowserService.setResumptionSupported(core.context, false)
+     }
+ 
+     override fun setMediaLibrary(libraryJson: String): Promise<Unit> = Promise.async { core.setAndroidAutoMediaLibrary(libraryJson) }
+@@ -65,7 +67,8 @@ class HybridAndroidAutoMediaLibrary : HybridAndroidAutoMediaLibrarySpec() {
+ 
+     override fun onPlaybackResumption(jsCallback: Callback<() -> Unit>): Unit {
+         val callback: () -> Unit = { jsCallback() }
+-        return core.mediaLibraryManager.setResumptionRequester(callback)
++        core.mediaLibraryManager.setResumptionRequester(callback)
++        NitroPlayerMediaBrowserService.setResumptionSupported(core.context, true)
+     }
+ 
+     companion object : HybridAndroidAutoMediaLibrarySpec.Companion {
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerAndroidAuto.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerAndroidAuto.kt
+index 6af7d8a..4f9a3da 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerAndroidAuto.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerAndroidAuto.kt
+@@ -2,6 +2,7 @@
+ 
+ package com.margelo.nitro.nitroplayer.core
+ 
++import com.margelo.nitro.nitroplayer.TrackItem
+ import com.margelo.nitro.nitroplayer.connection.AndroidAutoConnectionDetector
+ import com.margelo.nitro.nitroplayer.media.MediaItem
+ import com.margelo.nitro.nitroplayer.media.MediaLibraryParser
+@@ -76,3 +77,13 @@ suspend fun TrackPlayerCore.clearAndroidAutoMediaLibrary() =
+         mediaLibraryManager.clear()
+         NitroPlayerMediaBrowserService.getInstance()?.onLibraryUpdated(previous + mediaLibraryManager.loadedFolderIds)
+     }
++
++/** Keeps the track that just started for the phone's resume card (see NitroPlayerMediaBrowserService). */
++internal fun TrackPlayerCore.rememberRecentTrack(track: TrackItem) {
++    val mediaId = currentPlaylistId?.let { "$it:${track.id}" } ?: track.id
++    // A metadata update keeps the media id, so the title and artwork are compared too
++    val snapshot = "$mediaId|${track.title}|${track.artist}|${track.artwork?.asSecondOrNull()}"
++    if (snapshot == lastRecentSnapshot) return
++    lastRecentSnapshot = snapshot
++    NitroPlayerMediaBrowserService.rememberRecentTrack(context, mediaId, track)
++}
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
-index 6d5e885..6989c23 100644
+index 6d5e885..b907ca4 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
 @@ -27,6 +27,7 @@ import com.margelo.nitro.nitroplayer.media.AudioFocusController
@@ -64,7 +113,17 @@ index 6d5e885..6989c23 100644
  import kotlinx.coroutines.CompletableDeferred
  import kotlinx.coroutines.CoroutineScope
  import kotlinx.coroutines.SupervisorJob
-@@ -128,6 +129,10 @@ class TrackPlayerCore private constructor(
+@@ -67,6 +68,9 @@ class TrackPlayerCore private constructor(
+     internal var isManuallySeeked = false
+ 
+     @Volatile internal var isAndroidAutoConnectedField: Boolean = false
++
++    /** What was last saved for the phone's resume card, so an unchanged track isn't written again. */
++    internal var lastRecentSnapshot: String? = null
+     internal var androidAutoConnectionDetector: AndroidAutoConnectionDetector? = null
+     internal var previousMediaItem: androidx.media3.common.MediaItem? = null
+ 
+@@ -128,6 +132,10 @@ class TrackPlayerCore private constructor(
      /** True while the active backend is the CastPlayer (audio routed to a remote device). */
      @Volatile internal var isCastingField: Boolean = false
  
@@ -75,7 +134,7 @@ index 6d5e885..6989c23 100644
      /** Last track announced from a cast "waiting for URL" state — dedups onChangeTrack across updateTracks re-entries. */
      internal var lastCastWaitTrackId: String? = null
  
-@@ -401,11 +406,8 @@ class TrackPlayerCore private constructor(
+@@ -401,11 +409,8 @@ class TrackPlayerCore private constructor(
          }
      }
  
@@ -90,10 +149,18 @@ index 6d5e885..6989c23 100644
      /**
       * React Native pauses JS timers without a resumed activity and a headless task keeps them running.
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerListener.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerListener.kt
-index f101d06..f276e89 100644
+index f101d06..28f7a78 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerListener.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerListener.kt
-@@ -135,6 +135,24 @@ internal class TrackPlayerEventListener(
+@@ -94,6 +94,7 @@ internal class TrackPlayerEventListener(
+                 }
+             notifyTrackChange(track, r)
+             mediaSessionManager?.onTrackChanged(track)
++            rememberRecentTrack(track)
+             checkUpcomingTracksForUrls(lookaheadCount)
+             notifyTemporaryQueueChange()
+         }
+@@ -135,6 +136,24 @@ internal class TrackPlayerEventListener(
          }
      }
  
@@ -677,6 +744,118 @@ index b790332..0c48362 100644
                  destinationFile.absolutePath
              } catch (e: CancellationException) {
                  // Keep the partial file — pause resumes from this offset via Range;
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaBrowserService.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaBrowserService.kt
+index 5d99a13..ff86b13 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaBrowserService.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaBrowserService.kt
+@@ -24,11 +24,18 @@ import kotlinx.coroutines.launch
+ class NitroPlayerMediaBrowserService : MediaBrowserServiceCompat() {
+     companion object {
+         private const val ROOT_ID = "root"
++        // Reserved: an app's own browse folder can't take this id
++        private const val RECENT_ROOT_ID = "__nitro_recent__"
+         private const val PLAYLIST_PREFIX = "playlist_"
+         private const val ANDROID_AUTO_PACKAGE = "com.google.android.projection.gearhead"
+         private const val PREFS_NAME = "NitroPlayerAndroidAuto"
+         private const val KEY_ENABLED = "enabled"
+         private const val KEY_SEARCH = "search"
++        private const val KEY_RESUMPTION = "resumption"
++        private const val KEY_RECENT_MEDIA_ID = "recentMediaId"
++        private const val KEY_RECENT_TITLE = "recentTitle"
++        private const val KEY_RECENT_ARTIST = "recentArtist"
++        private const val KEY_RECENT_ARTWORK = "recentArtwork"
+ 
+         var isAndroidAutoConnected: Boolean = false
+ 
+@@ -54,6 +61,32 @@ class NitroPlayerMediaBrowserService : MediaBrowserServiceCompat() {
+             prefs(context).edit().putBoolean(KEY_SEARCH, supported).apply()
+         }
+ 
++        // Persisted: SystemUI asks for a resumable item at boot, long before JS registers its handler. Reset each
++        // time JS starts (before the app registers), so an app that stops handling resumption stops offering it.
++        fun setResumptionSupported(
++            context: Context,
++            supported: Boolean,
++        ) {
++            prefs(context).edit().putBoolean(KEY_RESUMPTION, supported).apply()
++        }
++
++        // What played last, for the resume card: SystemUI asks without JS, possibly at boot before any playlist loads
++        fun rememberRecentTrack(
++            context: Context,
++            mediaId: String,
++            track: TrackItem,
++        ) {
++            prefs(context)
++                .edit()
++                .putString(KEY_RECENT_MEDIA_ID, mediaId)
++                .putString(KEY_RECENT_TITLE, track.title)
++                .putString(KEY_RECENT_ARTIST, track.artist)
++                .putString(KEY_RECENT_ARTWORK, track.artwork?.asSecondOrNull())
++                .apply()
++        }
++
++        fun isResumptionSupported(context: Context): Boolean = prefs(context).getBoolean(KEY_RESUMPTION, false)
++
+         private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+     }
+ 
+@@ -99,6 +132,14 @@ class NitroPlayerMediaBrowserService : MediaBrowserServiceCompat() {
+ 
+         if (clientPackageName == ANDROID_AUTO_PACKAGE) core.onAndroidAutoBrowserConnected()
+ 
++        // SystemUI's media resumption asks for one playable recent item, without JS running, and only shows
++        // its resume card when it gets one. Its play button then sends play() to the session, which media3
++        // turns into onPlaybackResumption. So only offer an item when the app handles that (see onLoadChildren).
++        // Never null: that refuses the whole connection, and some clients (Android Auto) send this hint too.
++        if (rootHints?.getBoolean(BrowserRoot.EXTRA_RECENT) == true) {
++            return BrowserRoot(RECENT_ROOT_ID, Bundle().apply { putBoolean(BrowserRoot.EXTRA_RECENT, true) })
++        }
++
+         // Always the real root: enabling later only has to refresh it, not reconnect the car
+         val extras =
+             Bundle().apply {
+@@ -123,6 +164,13 @@ class NitroPlayerMediaBrowserService : MediaBrowserServiceCompat() {
+         result: Result<MutableList<MediaBrowserCompat.MediaItem>>,
+     ) {
+         NitroPlayerLogger.log("MediaBrowserService", "📂 NitroPlayerMediaBrowserService: onLoadChildren called for parentId: $parentId")
++
++        if (parentId == RECENT_ROOT_ID) {
++            // The item only fills the resume card; resuming goes through onPlaybackResumption, not this id
++            result.sendResult(recentMediaItem()?.let { mutableListOf(it) } ?: mutableListOf())
++            return
++        }
++
+         startJsOnDemand()
+ 
+         if (!isAndroidAutoEnabled) {
+@@ -299,6 +347,26 @@ class NitroPlayerMediaBrowserService : MediaBrowserServiceCompat() {
+         }
+     }
+ 
++    /** The last played track as a playable item, when the app can resume it (see onLoadChildren). */
++    private fun recentMediaItem(): MediaBrowserCompat.MediaItem? {
++        val prefs = prefs(this)
++        if (!prefs.getBoolean(KEY_RESUMPTION, false)) return null
++        // MediaItem refuses an empty id, and throwing here would crash the app on every boot
++        val mediaId = prefs.getString(KEY_RECENT_MEDIA_ID, null)?.takeIf { it.isNotEmpty() } ?: return null
++        // SystemUI drops a card without a title
++        val title = prefs.getString(KEY_RECENT_TITLE, null)?.takeIf { it.isNotBlank() } ?: applicationInfo.loadLabel(packageManager)
++        val description =
++            MediaDescriptionCompat
++                .Builder()
++                .setMediaId(mediaId)
++                .setTitle(title)
++                .setSubtitle(prefs.getString(KEY_RECENT_ARTIST, null))
++                // SystemUI only shows content://, android.resource:// and file:// artwork on a resume card
++                .setIconUri(prefs.getString(KEY_RECENT_ARTWORK, null)?.takeIf { it.isNotEmpty() }?.let { Uri.parse(it) })
++                .build()
++        return MediaBrowserCompat.MediaItem(description, MediaBrowserCompat.MediaItem.FLAG_PLAYABLE)
++    }
++
+     // Apps may delete the playlists a published library points at; hide those, but keep empty ones so the user still finds them
+     private fun MediaItem.hasContent(): Boolean {
+         if (mediaType != MediaType.PLAYLIST || playlistId == null) return true
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaLibraryManager.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaLibraryManager.kt
 index d5c57b6..06eb8a6 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaLibraryManager.kt
@@ -693,10 +872,42 @@ index d5c57b6..06eb8a6 100644
      var searchRequester: ((requestId: String, query: String) -> Unit)? = null
  
 diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionCallbackFactory.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionCallbackFactory.kt
-index aebc7ae..ddfde98 100644
+index aebc7ae..4f26d18 100644
 --- a/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionCallbackFactory.kt
 +++ b/android/src/main/java/com/margelo/nitro/nitroplayer/media/MediaSessionCallbackFactory.kt
-@@ -181,6 +181,8 @@ object MediaSessionCallbackFactory {
+@@ -19,6 +19,7 @@ import com.google.common.util.concurrent.ListenableFuture
+ import com.google.common.util.concurrent.SettableFuture
+ import com.margelo.nitro.nitroplayer.TrackItem
+ import com.margelo.nitro.nitroplayer.core.NitroPlayerLogger
++import com.margelo.nitro.nitroplayer.core.TrackPlayerCore
+ import com.margelo.nitro.nitroplayer.playlist.Playlist
+ import com.margelo.nitro.nitroplayer.playlist.PlaylistManager
+ import kotlinx.coroutines.CoroutineScope
+@@ -161,13 +162,21 @@ object MediaSessionCallbackFactory {
+                 )
+             }
+ 
+-            // Car "start music automatically" on a cold start: play what the app restores once its JS is up
++            // Play with nothing loaded (car "start music automatically", the phone's resume card, a headset button):
++            // play what the app restores once its JS is up
+             override fun onPlaybackResumption(
+                 mediaSession: MediaSession,
+                 controller: MediaSession.ControllerInfo,
+                 isForPlayback: Boolean,
+             ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+-                service.trackPlayerCore?.startJsRuntimeIfNeeded()
++                // A process the system started just for this session (a service restarted after the app was
++                // killed, a headset button) has no player core yet. Create it, which also starts the runtime, only
++                // for an app that handles resumption; otherwise a stray play would just leave JS running.
++                val core =
++                    service.trackPlayerCore
++                        ?: TrackPlayerCore.getInstance(service.applicationContext)
++                            .takeIf { NitroPlayerMediaBrowserService.isResumptionSupported(service) }
++                core?.startJsRuntimeIfNeeded()
+                 MediaLibraryManager.getInstance(service).requestResumption()
+                 val future = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
+                 val player = mediaSession.player
+@@ -181,6 +190,8 @@ object MediaSessionCallbackFactory {
                      if (item != null) {
                          future.set(MediaSession.MediaItemsWithStartPosition(listOf(item), 0, player.currentPosition))
                      } else {
