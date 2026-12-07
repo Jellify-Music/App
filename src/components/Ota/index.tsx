@@ -5,7 +5,7 @@ import { reloadApp } from 'app-ota'
 import Button from '../Global/utils/button'
 import Icon from '../Global/components/icon'
 import JText from '../Global/components/text'
-import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
+import { useSheetBottomInset } from '../../providers/WindowSafeArea'
 import { bodyLineHeights, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
 
 interface OtaProps {
@@ -17,7 +17,7 @@ export default function Ota({ pullRequest }: OtaProps): React.JSX.Element {
 
 	const navigation = useNavigation()
 
-	const { bottom } = useWindowSafeAreaInsets()
+	const bottom = useSheetBottomInset()
 
 	return (
 		<View

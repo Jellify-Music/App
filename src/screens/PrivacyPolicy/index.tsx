@@ -1,6 +1,6 @@
 import React from 'react'
 import { View } from 'nitro-ui-renderer'
-import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
+import { useSheetBottomInset, useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { Linking } from 'nitro-ui-core'
 import { useTranslation } from 'react-i18next'
 import JText from '../../components/Global/components/text'
@@ -26,6 +26,7 @@ export default function PrivacyPolicyScreen(_props: PrivacyPolicyProps): React.J
 	const { t } = useTranslation()
 
 	const { bottom } = useWindowSafeAreaInsets()
+	const sheetBottom = useSheetBottomInset()
 
 	const onGlitchTipPress = () => {
 		Linking.openURL(PRIVACY_POLICY_URL)
@@ -52,7 +53,8 @@ export default function PrivacyPolicyScreen(_props: PrivacyPolicyProps): React.J
 				alignItems: 'center',
 				justifyContent: 'center',
 				marginHorizontal: spaceTokens['2'],
-				marginVertical: bottom,
+				marginTop: bottom,
+				marginBottom: sheetBottom,
 				gap: spaceTokens['4'],
 			}}>
 			<JText fontSize='3' {...sizableTextMetrics('3')} textAlign='center' fontWeight='6'>

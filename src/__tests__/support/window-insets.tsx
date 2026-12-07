@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { expect, render, waitFor } from 'nitro-ui-harness'
 import { CommonActions } from '@react-navigation/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ScrollViewContent } from 'nitro-ui-renderer'
+import { ScrollViewContent, useRootContext } from 'nitro-ui-renderer'
 import { WindowSafeAreaProvider, useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import Root from '../../screens'
 import navigationRef from '../../screens/navigation'
@@ -12,9 +12,11 @@ import { propsOfType, recordPresses, resetPresses } from './press'
 type Insets = ReturnType<typeof useWindowSafeAreaInsets>
 
 let windowInsets: Insets | undefined
+let windowView: ReturnType<typeof useRootContext>['view'] | undefined
 
 function Probe() {
 	windowInsets = useWindowSafeAreaInsets()
+	windowView = useRootContext().view
 	return null
 }
 
@@ -31,6 +33,12 @@ export function WithWindowSafeArea({ children }: { children: ReactNode }) {
 export function recordedWindowInsets(): Insets {
 	if (!windowInsets) throw new Error('WithWindowSafeArea has not rendered')
 	return windowInsets
+}
+
+/** The height of the app's root view, which fills the window. */
+export function recordedWindowHeight(): number {
+	if (!windowView) throw new Error('WithWindowSafeArea has not rendered')
+	return windowView.getFrame().height
 }
 
 function currentRouteName() {

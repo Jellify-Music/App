@@ -27,6 +27,9 @@ mock.module('nitro-ui-navigation', () => ({ useNavigation: () => ({ goBack }) })
 mock.module('../../navigation', () => ({
 	default: { dispatch: (action: unknown) => dispatch(action) },
 }))
+mock.module('../../../providers/WindowSafeArea', () => ({
+	useSheetSafeAreaViewInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}))
 mock.module('../../../api/queries/public-server-info', () => ({
 	usePublicServerInfo: () => ({ data: { ServerName: 'Fixture' } }),
 }))

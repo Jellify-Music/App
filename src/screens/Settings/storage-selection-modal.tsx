@@ -7,7 +7,7 @@ import JText from '../../components/Global/components/text'
 import Spinner from '../../components/Global/components/spinner'
 import useDownloads from '../../hooks/downloads'
 import { useStorageContext } from '../../providers/Storage'
-import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
+import { useSheetBottomInset } from '../../providers/WindowSafeArea'
 import { formatBytes } from '../../utils/formatting/bytes'
 import { useDeletionToast } from '../../utils/toasts/deletion-toast'
 import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
@@ -60,7 +60,7 @@ export default function StorageSelectionModal(): React.JSX.Element {
 
 	const { selection, deleteSelection, clearSelection, isDeleting } = useStorageContext()
 	const showDeletionToast = useDeletionToast()
-	const { bottom } = useWindowSafeAreaInsets()
+	const bottom = useSheetBottomInset()
 
 	const selectedDownloads = downloads?.filter((download) => selection[download.trackId]) ?? []
 

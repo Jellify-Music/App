@@ -48,7 +48,11 @@ function record(args: unknown[]) {
 		textProps.set(props.children, props)
 	}
 	if (props?.testID) testIDs.add(props.testID)
-	if (props) typeProps.set(args[0], [...(typeProps.get(args[0]) ?? []), props])
+	if (props) {
+		const rendered = typeProps.get(args[0])
+		if (rendered) rendered.push(props)
+		else typeProps.set(args[0], [props])
+	}
 	const recognizer = props?.gestureRecognizers?.[0]
 	if (!recognizer) return
 	recorded.set(recognizer, textOf(props?.children))

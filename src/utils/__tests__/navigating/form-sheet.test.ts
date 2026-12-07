@@ -33,10 +33,16 @@ describe('form sheet presentation', () => {
 		expect(sheet.modalOptions).toEqual({ presentation: 'modal' })
 	})
 
-	it('uses a form sheet on Android 15 and later', async () => {
+	it('uses a form sheet without a grabber, header or corners on Android 15 and later', async () => {
 		const sheet = await load('android', 35)
 		expect(sheet.bottomSheetPresentation).toBe('formSheet')
-		expect(sheet.bottomSheetOptions.presentation).toBe('modal')
+		expect(sheet.bottomSheetOptions).toEqual({
+			presentation: 'modal',
+			sheetAllowedDetents: 'fitToContents',
+			sheetGrabberVisible: false,
+			sheetCornerRadius: 0,
+			headerShown: false,
+		})
 		expect(sheet.modalOptions).toEqual({ presentation: 'card' })
 	})
 

@@ -6,7 +6,7 @@ import Icon from '../../components/Global/components/icon'
 import JText from '../../components/Global/components/text'
 import Spinner from '../../components/Global/components/spinner'
 import { useDeletePlaylist } from '../../api/mutations/playlist'
-import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
+import { useSheetBottomInset } from '../../providers/WindowSafeArea'
 import { sizableTextMetrics, spaceTokens } from '../../theme/tokens'
 import type LibraryStackParamList from './types'
 import type { LibraryDeletePlaylistProps } from './types'
@@ -19,7 +19,7 @@ export default function DeletePlaylist({ route }: LibraryDeletePlaylistProps): R
 
 	const deletePlaylist = useDeletePlaylist()
 
-	const { bottom } = useWindowSafeAreaInsets()
+	const bottom = useSheetBottomInset()
 
 	return (
 		<View

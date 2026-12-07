@@ -1,5 +1,5 @@
 import React from 'react'
-import { useSafeAreaInsets, View } from 'nitro-ui-renderer'
+import { View } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
 import { CommonActions } from '@react-navigation/core'
 import { DownloadManager, TrackPlayer } from 'nitro-ui-player'
@@ -13,6 +13,7 @@ import { usePublicServerInfo } from '../../api/queries/public-server-info'
 import navigationRef from '../navigation'
 import resetQueue from '../../player/queuing/reset'
 import { useSignOut } from '../../stores/auth'
+import { useSheetSafeAreaViewInsets } from '../../providers/WindowSafeArea'
 import { spaceTokens } from '../../theme/tokens'
 
 export default function SignOutModal(): React.JSX.Element {
@@ -25,7 +26,7 @@ export default function SignOutModal(): React.JSX.Element {
 
 	const signOut = useSignOut()
 
-	const { top, right, left } = useSafeAreaInsets()
+	const { top, right, bottom, left } = useSheetSafeAreaViewInsets()
 
 	const clearDownloads = async () => {
 		await DownloadManager.deleteAllDownloads()
@@ -55,7 +56,13 @@ export default function SignOutModal(): React.JSX.Element {
 	}
 
 	return (
-		<View layout={{ paddingTop: top, paddingRight: right, paddingLeft: left }}>
+		<View
+			layout={{
+				paddingTop: top,
+				paddingRight: right,
+				paddingBottom: bottom,
+				paddingLeft: left,
+			}}>
 			<View layout={{ margin: spaceTokens['4'], gap: spaceTokens['4'] }}>
 				<JText fontSize={22} lineHeight={26} fontWeight={600}>
 					{`Sign out of ${server?.ServerName ?? 'Jellyfin'}?`}

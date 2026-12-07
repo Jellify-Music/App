@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, render, spyOn, waitFor } from 'nitro-u
 import { CommonActions } from '@react-navigation/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Platform } from 'nitro-ui-core'
+import { View } from 'nitro-ui-renderer'
 import Root from '../../index'
 import navigationRef from '../../navigation'
 import useJellifyStore from '../../../stores/auth'
@@ -13,12 +14,19 @@ import {
 	hasText,
 	hasTestID,
 	pressTestID,
+	propsOfType,
 	recordPresses,
 	stopRecordingPresses,
 	viewOfTestID,
 } from '../../../__tests__/support/press'
+import {
+	recordedWindowHeight,
+	recordedWindowInsets,
+	WithWindowSafeArea,
+} from '../../../__tests__/support/window-insets'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
+const TITLE_LINE_HEIGHT = 26
 
 function currentRouteName() {
 	return navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined
@@ -31,7 +39,9 @@ async function openSignOut() {
 	useJellifyStore.getState().setLibrary({ musicLibraryId: 'music-a', musicLibraryName: 'Music' })
 	await render(
 		<QueryClientProvider client={new QueryClient()}>
-			<Root />
+			<WithWindowSafeArea>
+				<Root />
+			</WithWindowSafeArea>
 		</QueryClientProvider>,
 	)
 	await waitFor(() => expect(currentRouteName()).toBe('HomeScreen'))
@@ -77,22 +87,39 @@ describe('Sign out sheet', () => {
 		expect(root?.routes[root.index]?.name).toBe('Login')
 	})
 
-	it('insets its content from the top of the sheet by its safe area, not the bottom', async () => {
+	it("pads its content like upstream's SafeAreaView: by the window insets on Android, by its top and sides on iOS", async () => {
 		await openSignOut()
 		await waitFor(() => expect(viewOfTestID('sign-out-cancel-button')).toBeDefined())
-		const content = viewOfTestID('sign-out-cancel-button')!.parent!.parent!
-		const sheet = content.parent!
-		await waitFor(() => expect(content.getFrame().height).toBeGreaterThan(0))
-		const { top } = sheet.safeAreaInsets
-		expect(content.getFrame().y).toBeCloseTo(top + spaceTokens['4'], 0)
-		expect(sheet.getFrame().height).toBeCloseTo(
-			top + content.getFrame().height + 2 * spaceTokens['4'],
-			0,
-		)
-		if (Platform.OS === 'ios') expect(top).toBe(0)
-		if (Platform.OS === 'android' && !canUseFormSheet) {
-			expect(top).toBeGreaterThan(0)
-			expect(content.getFrameInWindow().y).toBeCloseTo(top + spaceTokens['4'], 0)
+		const cancel = viewOfTestID('sign-out-cancel-button')!
+		await waitFor(() => expect(cancel.getFrame().height).toBeGreaterThan(0))
+		const window = recordedWindowInsets()
+		const formSheet = Platform.OS === 'android' && canUseFormSheet
+		const padding =
+			Platform.OS === 'ios'
+				? { top: 0, right: 0, bottom: 0, left: 0 }
+				: { ...window, bottom: formSheet ? 0 : window.bottom }
+		expect(propsOfType(View).map((props) => props.layout)).toContainEqual({
+			paddingTop: padding.top,
+			paddingRight: padding.right,
+			paddingBottom: padding.bottom,
+			paddingLeft: padding.left,
+		})
+		if (formSheet) {
+			const spaceBelow = () => {
+				const frame = cancel.getFrameInWindow()
+				return recordedWindowHeight() - frame.y - frame.height
+			}
+			await waitFor(() =>
+				expect(spaceBelow()).toBeCloseTo(spaceTokens['4'] + window.bottom, 0),
+			)
+		} else if (Platform.OS === 'android') {
+			expect(window.top).toBeGreaterThan(0)
+			await waitFor(() =>
+				expect(cancel.getFrameInWindow().y).toBeCloseTo(
+					window.top + spaceTokens['4'] + TITLE_LINE_HEIGHT + spaceTokens['4'],
+					0,
+				),
+			)
 		}
 	})
 })

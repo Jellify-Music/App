@@ -4,5 +4,11 @@
     <item name="android:windowLightNavigationBar">false</item>
     <item name="colorControlActivated">@color/accent_material</item>
     <item name="android:textColorHighlight">@color/highlighted_text_material</item>
+    <item name="bottomSheetDialogTheme">@style/FormSheetDialog</item>
+  </style>
+
+  <!-- react-native-screens dims behind an Android form sheet by 0.3; Material's default is 0.32. -->
+  <style name="FormSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+    <item name="android:backgroundDimAmount">0.3</item>
   </style>
 </resources>
