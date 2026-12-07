@@ -108,7 +108,7 @@
     "@react-native/metro-config": "0.88.1",
     "@react-native/typescript-config": "0.88.1",
     "@tamagui/cli": "3.3.3",
-    "@testing-library/react-native": "14.1.0",
+    "@testing-library/react-native": "14.1.1",
     "@types/jest": "30.0.0",
     "@types/lodash": "4.17.28",
     "@types/node": "26.6.11",
