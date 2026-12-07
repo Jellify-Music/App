@@ -40,6 +40,7 @@ export type RecycledListProps<T> = Pick<
 	NativeListProps<Rows<T>>,
 	| 'horizontal'
 	| 'estimatedItemSize'
+	| 'drawDistance'
 	| 'contentPadding'
 	| 'refreshControl'
 	| 'showsVerticalScrollIndicator'
@@ -82,6 +83,9 @@ const FOOTER = 'list-footer'
 const EMPTY = 'list-empty'
 const ROW = 'row'
 
+/** LegendList's default `drawDistance`. */
+const DEFAULT_DRAW_DISTANCE = 250
+
 const renderSlot = (slot: Slot): ReactNode =>
 	slot == null ? null : isValidElement(slot) ? slot : createElement(slot)
 
@@ -117,6 +121,7 @@ export default function RecycledList<T>({
 	animateChanges,
 	initialScrollIndex,
 	initialScrollOffset,
+	drawDistance,
 	...props
 }: RecycledListProps<T>) {
 	const [dataSource] = useState(() =>
@@ -157,6 +162,9 @@ export default function RecycledList<T>({
 	})()
 
 	const firstRow = hasHeader ? 1 : 0
+
+	const afterHeader = hasHeader ? rows[1] : undefined
+	const drawDistanceStartItem = afterHeader && { type: afterHeader.type, key: afterHeader.key }
 
 	const stickyItems = stickyHeaderIndices
 		?.map((index) => rows[index + firstRow])
@@ -250,6 +258,8 @@ export default function RecycledList<T>({
 		<NativeList
 			{...props}
 			ref={native}
+			drawDistance={drawDistance ?? DEFAULT_DRAW_DISTANCE}
+			drawDistanceStartItem={drawDistanceStartItem}
 			dataSource={dataSource}
 			renderers={renderers}
 			stickyItems={stickyItems}

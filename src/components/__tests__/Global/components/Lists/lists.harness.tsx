@@ -1,8 +1,9 @@
 import { getDisplayScaleSync } from 'app-deviceinfo'
-import { Component, createRef, type ReactNode } from 'react'
+import { Component, createRef, useState, type ReactNode } from 'react'
 import { describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
 import { Platform } from 'nitro-ui-core'
 import {
+	Image,
 	LongPressGestureRecognizer,
 	PanGestureRecognizer,
 	TapGestureRecognizer,
@@ -11,6 +12,7 @@ import {
 	type ListScrollEvent,
 	type ViewRef,
 } from 'nitro-ui-renderer'
+import { ImageLoader } from 'nitro-ui-renderer/hybrids'
 import RecycledList, {
 	type RecycledListRef,
 } from '../../../../Global/components/Lists/recycled-list'
@@ -45,12 +47,40 @@ const track = (label: string) => (view: ViewRef | null) => {
 	views.set(label, known)
 }
 
-function Row({ label }: { label: string }) {
+function Row({ label, height = ROW_HEIGHT }: { label: string; height?: number }) {
 	return (
-		<View ref={track(label)} layout={{ height: ROW_HEIGHT }}>
+		<View ref={track(label)} layout={{ height }}>
 			<Text>{label}</Text>
 		</View>
 	)
+}
+
+function Column({ label }: { label: string }) {
+	return (
+		<View ref={track(label)} layout={{ width: ROW_HEIGHT }}>
+			<Text>{label}</Text>
+		</View>
+	)
+}
+
+const PIXEL = new Uint8Array([
+	137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0,
+	0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 240, 31, 0, 5,
+	0, 1, 255, 137, 153, 61, 29, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+])
+
+function Artwork({ label, loaded }: { label: string; loaded: Set<string> }) {
+	const [image] = useState(
+		() =>
+			new ImageLoader(
+				async () => {
+					loaded.add(label)
+					return PIXEL.slice().buffer
+				},
+				{ allowCaching: false },
+			),
+	)
+	return <Image image={image} layout={{ width: ROW_HEIGHT, height: ROW_HEIGHT }} />
 }
 
 function Box({ children }: { children: React.ReactNode }) {
@@ -109,6 +139,114 @@ describe('RecycledList', () => {
 			const frames = [...row!].map((view) => view.getFrameInWindow().y - origin)
 			expect(frames.some((y) => Math.abs(y - 0.1 * (400 - ROW_HEIGHT)) < 1)).toBe(true)
 		})
+	})
+
+	it('mounts rows up to 2x the draw distance plus the estimated row height below the start', async () => {
+		views.clear()
+		await render(
+			<View layout={{ width: 300, height: 420 }}>
+				<RecycledList
+					data={rows}
+					keyExtractor={(item) => item.Id}
+					renderItem={({ item }) => <Row label={item.Id} />}
+					estimatedItemSize={ROW_HEIGHT}
+				/>
+			</View>,
+		)
+		await waitFor(() => expect(views.get('item-19')).toBeTruthy())
+		expect(views.get('item-20')).toBeUndefined()
+	})
+
+	it('measures the start of the list from the first row after the header', async () => {
+		views.clear()
+		await render(
+			<View layout={{ width: 300, height: 420 }}>
+				<RecycledList
+					data={rows}
+					keyExtractor={(item) => item.Id}
+					renderItem={({ item }) => <Row label={item.Id} />}
+					ListHeaderComponent={<View layout={{ height: ROW_HEIGHT }} />}
+					estimatedItemSize={ROW_HEIGHT}
+				/>
+			</View>,
+		)
+		await waitFor(() => expect(views.get('item-19')).toBeTruthy())
+		expect(views.get('item-20')).toBeUndefined()
+	})
+
+	it("uses LegendList's 100 pt estimated item size near the start when none is set", async () => {
+		views.clear()
+		await render(
+			<Box>
+				<RecycledList
+					data={rows}
+					keyExtractor={(item) => item.Id}
+					renderItem={({ item }) => <Row label={item.Id} height={44} />}
+				/>
+			</Box>,
+		)
+		await waitFor(() => expect(views.get('item-22')).toBeTruthy())
+		expect(views.get('item-23')).toBeUndefined()
+	})
+
+	it('mounts rows up to 1.5x the draw distance below the viewport once scrolled', async () => {
+		const list = createRef<RecycledListRef>()
+		const onScroll = fn((_: ListScrollEvent) => {})
+		await render(
+			<View layout={{ width: 300, height: 420 }}>
+				<RecycledList
+					ref={list}
+					data={rows}
+					keyExtractor={(item) => item.Id}
+					renderItem={({ item }) => <Row label={item.Id} />}
+					estimatedItemSize={ROW_HEIGHT}
+					onScroll={onScroll}
+				/>
+			</View>,
+		)
+		await waitFor(() => expect(onScroll).toHaveBeenCalled())
+		views.clear()
+		list.current?.scrollToOffset({ offset: 1000, animated: false })
+		await waitFor(() => expect(views.get('item-35')).toBeTruthy(), { timeout: 3000 })
+		expect(views.get('item-36')).toBeUndefined()
+	})
+
+	it('mounts columns up to a custom draw distance right of the viewport', async () => {
+		views.clear()
+		await render(
+			<Box>
+				<RecycledList
+					horizontal
+					drawDistance={120}
+					data={rows}
+					keyExtractor={(item) => item.Id}
+					renderItem={({ item }) => <Column label={item.Id} />}
+					estimatedItemSize={ROW_HEIGHT}
+				/>
+			</Box>,
+		)
+		await waitFor(() => expect(views.get('item-11')).toBeTruthy())
+		expect(views.get('item-12')).toBeUndefined()
+	})
+
+	it('loads the images of columns rendered ahead of the viewport', async () => {
+		const loaded = new Set<string>()
+		await render(
+			<Box>
+				<RecycledList
+					horizontal
+					drawDistance={120}
+					data={rows}
+					keyExtractor={(item) => item.Id}
+					renderItem={({ item }) => (
+						<Artwork key={item.Id} label={item.Id} loaded={loaded} />
+					)}
+					estimatedItemSize={ROW_HEIGHT}
+				/>
+			</Box>,
+		)
+		await waitFor(() => expect(loaded.has('item-11')).toBe(true), { timeout: 3000 })
+		expect(loaded.has('item-12')).toBe(false)
 	})
 
 	it('renders the empty component without rows', async () => {

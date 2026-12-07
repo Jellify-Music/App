@@ -1,4 +1,5 @@
 import React from 'react'
+import { Platform } from 'nitro-ui-core'
 import { View } from 'nitro-ui-renderer'
 import type { TrackItem } from 'nitro-ui-player'
 import { useCurrentIndex, usePlayQueue } from '../../stores/player/queue'
@@ -22,6 +23,8 @@ export default function Queue(): React.JSX.Element {
 
 	const currentIndex = useCurrentIndex()
 
+	const drawDistance = Platform.OS === 'android' ? undefined : pageHeight
+
 	const onReorder = async ({ fromIndex, toIndex }: ReorderEvent<TrackItem>) => {
 		await reorderQueue({
 			fromIndex,
@@ -42,6 +45,7 @@ export default function Queue(): React.JSX.Element {
 				onReorder={onReorder}
 				initialScrollIndex={currentIndex}
 				initialScrollOffset={ITEM_ROW_HEIGHT}
+				drawDistance={drawDistance}
 				contentPadding={{ bottom }}
 				testID='queue-list'
 			/>

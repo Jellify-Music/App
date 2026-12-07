@@ -504,16 +504,35 @@ Remove: once NitroUI hides the keyboard with a focused screen and blurs a focuse
 
 Tracking issue: #553 (`upstream:nitro-ui`).
 
-## nitro-ui-renderer@0.3.0 (Android images moved on screen by a translation, #558)
+## nitro-ui-renderer@0.3.0 (Android images moved on screen by a translation or rendered ahead of a list, #558, #307)
 
 Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
 
 Bug: `VisibleImageView` asked its loader for an image only while `getGlobalVisibleRect` was true, re-checked on attach, visibility, `OnScrollChanged` and `OnGlobalLayout`, and so missed views brought on screen by an ancestor's `translationY`. The player's queue page is the second page of the translate-based `Sheet.PagingScrollView`: its rows mount clipped below the first page, and after paging to the queue their artwork stayed on the blurhash until something else laid out or the list scrolled. iOS `CustomImageView` loads on `didMoveToWindow`; upstream's TurboImage (Coil) loads on mount.
 
-Fix: `updateVisibility` requires an attached, shown view in a visible window with a non-zero size, without `getGlobalVisibleRect`. Nothing it checks changes on scroll, so the `OnScrollChangedListener` is gone. Rows RecyclerView detaches still drop their images. The hunk is byte for byte the one in #567 (#307), which needs it for list rows rendered ahead of the viewport.
+Fix: `updateVisibility` requires an attached, shown view in a visible window with a non-zero size, without `getGlobalVisibleRect`. Nothing it checks changes on scroll, so the `OnScrollChangedListener` is gone. Rows RecyclerView detaches still drop their images. The same change makes list rows rendered ahead of the viewport (#307, entry below) load their artwork.
 
 Verified by `src/components/__tests__/Queue/index.harness.tsx` ("loads the artwork of every row once the queue page is shown").
 
 Remove: once NitroUI loads images of views that a translation moves on screen.
 
 Tracking issue: #577 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.3.0 (List draw distance, #307)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Gap: `List` only lays out the rows inside its viewport, so rows mount (and their images load) as they scroll in. Upstream's LegendList (3.9.2) renders `drawDistance` points around the viewport, default 250: 0.5x behind and 1.5x ahead in the scroll direction (ahead when nothing has scrolled yet). While the leading buffer would reach past the start of the list, it renders up to `viewport + 2 x drawDistance + estimatedItemSize` (default 100), measured in item space, from the first item after the header and padding (`getItemSpaceOffset`, `calculateItemsInView`, after its first 50 pt pass widens to the full distance). On a first visit to Home upstream requested 45 images on iOS (10 cards per row), Re-Jellify 19.
+
+Fix (spec changed, nitrogen regenerated): `ListView.setDrawDistance(distance, startItemId)`, set by the `List` props `drawDistance` (default 0, so `List` keeps NitroUI's behaviour; `RecycledList` passes LegendList's 250) and `drawDistanceStartItem` (the item the start-of-list rule measures from, the first item when unset; `RecycledList` passes the first row after its header). The start-of-list rule uses `estimatedItemSize`, or LegendList's 100 when it is unset.
+
+- iOS: `UICollectionView` only creates cells inside its bounds; returning attributes for a larger rect from the flow layout does not create more. The collection view is made longer than the list along the scroll axis (below, or right) by 1.5x `drawDistance`, or `2 x drawDistance + estimatedItemSize - offset` while the offset past the start item is under half the distance, with the same `contentInset` and scroll indicator inset on that edge (the other axis's are reset); `NativeListView` clips it. Scroll range, `onScroll`'s viewport length, `scrollToOffset`, `scrollToItem` and the anchor use the visible size (`viewport`). UIKit sizes indicator knobs by the bounds, so while the collection view is longer than the list its indicators are hidden and `NativeListScrollIndicators` draws list-sized knobs like UIKit's (3 pt, 3 pt from the edge, at least 36 pt long, black or white at 35 %, shrinking when overscrolled), inset by `NativeListView`'s safe area. They show while the list is dragged or decelerating and fade out half a second after it stops. `automaticallyAdjustsScrollIndicatorInsets` is off, since the longer collection view's own safe area includes the part past the window. Cells outside the visible size are hidden from VoiceOver, and `accessibilityScroll` pages by the visible size.
+- Android: the `LinearLayoutManager` overrides `calculateExtraLayoutSpace` with 0.5x behind and 1.5x ahead (swapped after scrolling back, the direction taken from the last `scrollHorizontallyBy` / `scrollVerticallyBy`), and the same start-of-list rule, with the offset read from the start item's view and the scroll in progress. Horizontal RTL lists put the extra space on the left. `setEstimatedItemSize` is stored for it.
+
+Also (Android): artwork of rows rendered ahead loads through the `VisibleImageView` change in the #558 entry above.
+
+Not covered: iOS renders nothing behind the viewport (UIKit drops cells as they leave it) and always renders ahead below or right, also after scrolling back and in right-to-left layouts (the app has no right-to-left localization on iOS); LegendList keeps 0.5x behind and swaps sides after scrolling back. Neither platform reproduces LegendList's backward buffer for a list first shown scrolled past `drawDistance` (Queue's `initialScrollIndex`), or its 50 pt first pass before widening to the full distance.
+
+Remove: once NitroUI's `List` has a draw distance of its own.
+
+Tracking issue: #475 (upstream:nitro-ui).
