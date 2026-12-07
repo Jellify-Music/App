@@ -362,7 +362,7 @@ Also: React Native's `CustomStyleSpan` (applied when a text run has a font famil
 
 Also: `ViewState.setFrame` set a text view's padding (border plus padding) with `roundToInt`, where React Native's `FabricMountingManager` (`writeUpdatePaddingMountItem`) floors the content insets. The insets are now floored.
 
-Not covered: the layout engine snaps a 1 pt border to 3 px at 420 dpi where React Native keeps 2.625 px, so a bordered `TextInput` (the app's `Input`) still starts its text 1 px right of upstream's (50 px inset instead of 49).
+Not covered here: a bordered `TextInput` (the app's `Input`) still started its text 1 px right of upstream's (50 px inset instead of 49). Fixed by the #502 entry below.
 
 iOS is unaffected.
 
@@ -406,3 +406,29 @@ iOS is unaffected.
 Remove: once nitro-ui-player ships 1.11.1's playback resumption, drop these hunks.
 
 Tracking issue: #332 (`upstream:nitro-ui`).
+
+## nitro-ui-layout-starlight@0.3.0, nitro-ui-renderer@0.3.0 (Android border width and text insets, #502)
+
+Patch files: `nitro-ui-layout-starlight@0.3.0.patch`, `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: at 420 dpi (density 2.625) a bordered `TextInput` started its text 1 px right of upstream's, and a 1 pt border was drawn 3 px wide where React Native draws 2.625 px.
+
+- Text inset: Starlight's `NLGetInsets` returned the border and padding of the pixel-rounded layout result, `round(x + inset) - round(x)` in pixels, which is 50 px for the `Input`'s 1 pt border plus 18 pt padding. React Native's `layoutMetricsFromYogaNode` (`react/renderer/components/view/conversions.h`) sets `contentInsets` to Yoga's unrounded `YGNodeLayoutGetBorder + YGNodeLayoutGetPadding`, and on Android `FabricMountingManager::writeUpdatePaddingMountItem` floors `contentInsets * pointScaleFactor` into the text view's padding: `floor(19 * 2.625) = 49`. iOS (`RCTTextInputComponentView updateLayoutMetrics`) applies the unrounded insets. Yoga's `roundLayoutResultsToPixelGrid` rounds frames only, never border or padding.
+- Drawn border: `ViewState` gave `GradientDrawable.setStroke` `roundToInt(width * density)`. React Native's `BorderDrawable` keeps the float width for rounded borders. Upstream styles through Tamagui, whose `expandStyle` turns `borderWidth`, `borderColor` and `borderRadius` into per-edge and per-corner props, so `getFullBorderWidth()` (the `Spacing.ALL` width) is 0 and `drawRoundedBorders` takes its per-edge branch: it clips to the outer rounded rect, clips out the inner one (bounds inset by the width, radii minus the width) and fills the ring. A square border uses `roundToInt` widths: opaque colours as four antialiased lines centred at `width / 2` (integer division), translucent ones as non-antialiased bands. Under a rounded border `BackgroundDrawable` fills the rounded bounds inset by 0.8 px (`pathAdjustment`) with the outer radii; without a border or radius it fills the whole bounds. `InsetBoxShadowDrawable` insets by the float border width.
+
+Fix: on Android (`#ifdef __ANDROID__`) `NLGetInsets` returns `GetLayoutBorder*Width() + GetLayoutPadding*()`, the unrounded values Starlight lays out with, as NitroUI's own Yoga provider (`nitro-ui-layout-yoga`) already does. `ViewState` already floors them into Android text view padding (#352), so the `Input` text starts at 49 px like upstream's. A new `BorderedDrawable` (a `GradientDrawable` that keeps the fill) draws the border as upstream's does above. It also fills a rounded bordered view inset by 0.8 px like `BackgroundDrawable`. `ViewState` and `GradientBackground` use it with the unrounded pixel width, and `borderPixels` (inset box shadows) is that float width.
+
+iOS keeps Starlight's pixel-grid insets. `LabelView` applies them to text whose `sizableTextMetrics` padding is fractional (#281); unrounded insets would make its text rect up to about 1 px shorter or taller, moving single-line text by up to 0.5 px and clipping the last line of wrapped text, where React Native's Yoga ceils text frames instead.
+
+Not covered:
+
+- Upstream fills a rounded border as four overlapping quadrilaterals, so about five pixels on the inner diagonal of each corner are up to 24/255 darker than this ring fill.
+- A `cornerRadius` of 0 draws a square border (whole-pixel width). React Native takes the rounded path whenever a radius is set, even 0; NitroUI cannot tell 0 from unset.
+- Starlight re-applies a frame only when its rounded layout changes, so an unrounded inset that changes on a node that is not dirty (percent padding after a sub-pixel parent resize) is applied at the next layout change. Padding and border changes on text views mark them dirty and apply at once.
+- Starlight rounds a child's position as `round(absolute) - round(parent absolute)`, Yoga rounds the relative position on its own (`roundLayoutResultsToPixelGrid`), so a child at a fractional pixel position can still sit 1 px off upstream when the two disagree (layout engine, not borders).
+
+Verified by `src/components/__tests__/Global/utils/input-insets.harness.tsx`, which reads the applied text insets through the test-only `Modules/ViewInsets`.
+
+Remove: once Starlight returns unrounded insets and NitroUI draws borders at fractional widths.
+
+Tracking issue: #536 (upstream:nitro-ui).

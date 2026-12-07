@@ -55,6 +55,7 @@
         "@typescript-eslint/eslint-plugin": "8.71.2",
         "@typescript-eslint/parser": "8.71.2",
         "@typescript/typescript6": "6.0.2",
+        "app-viewinsets": "workspace:*",
         "eslint": "9.39.4",
         "eslint-plugin-react": "7.37.5",
         "eslint-plugin-unused-imports": "4.4.1",
@@ -176,6 +177,13 @@
         "nitro-ui-renderer": "0.3.0",
       },
     },
+    "Modules/ViewInsets": {
+      "name": "app-viewinsets",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
   },
   "patchedDependencies": {
     "nitro-ui-renderer@0.3.0": "patches/nitro-ui-renderer@0.3.0.patch",
@@ -185,6 +193,7 @@
     "nitro-ui-runtime@0.3.0": "patches/nitro-ui-runtime@0.3.0.patch",
     "nitro-ui-cli@0.3.0": "patches/nitro-ui-cli@0.3.0.patch",
     "nitro-ui-navigation@0.3.0": "patches/nitro-ui-navigation@0.3.0.patch",
+    "nitro-ui-layout-starlight@0.3.0": "patches/nitro-ui-layout-starlight@0.3.0.patch",
   },
   "packages": {
     "@eslint-community/eslint-utils": ["@eslint-community/eslint-utils@4.10.1", "", { "dependencies": { "eslint-visitor-keys": "^3.4.3" }, "peerDependencies": { "eslint": "^6.0.0 || ^7.0.0 || >=8.0.0" } }, "sha512-cuadcxVFE8sDK6iWJbs8Sn0av2Nrh2QSGQhVlBW9AaAHqHwjWsZHT8LJ4hFGPh7ASBV2deFdM7H/DPjulmh8rg=="],
@@ -500,6 +509,8 @@
     "app-statusbar": ["app-statusbar@workspace:Modules/StatusBar"],
 
     "app-vectorgraphics": ["app-vectorgraphics@workspace:Modules/VectorGraphics"],
+
+    "app-viewinsets": ["app-viewinsets@workspace:Modules/ViewInsets"],
 
     "argparse": ["argparse@2.0.1", "", {}, "sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q=="],
 

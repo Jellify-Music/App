@@ -1,0 +1,27 @@
+diff --git a/Sources/Node.cpp b/Sources/Node.cpp
+index 2546595..daa8877 100644
+--- a/Sources/Node.cpp
++++ b/Sources/Node.cpp
+@@ -123,6 +123,14 @@ NLFrame NLGetFrame(NLNodeRef node) {
+ }
+ 
+ NLInsets NLGetInsets(NLNodeRef node) {
++#ifdef __ANDROID__
++  return {
++      node->GetLayoutBorderTopWidth() + node->GetLayoutPaddingTop(),
++      node->GetLayoutBorderRightWidth() + node->GetLayoutPaddingRight(),
++      node->GetLayoutBorderBottomWidth() + node->GetLayoutPaddingBottom(),
++      node->GetLayoutBorderLeftWidth() + node->GetLayoutPaddingLeft(),
++  };
++#else
+   const auto& frame = node->GetLayoutResult();
+   return {
+       frame.padding_[sl::kTop] + frame.border_[sl::kTop],
+@@ -130,6 +138,7 @@ NLInsets NLGetInsets(NLNodeRef node) {
+       frame.padding_[sl::kBottom] + frame.border_[sl::kBottom],
+       frame.padding_[sl::kLeft] + frame.border_[sl::kLeft],
+   };
++#endif
+ }
+ 
+ NLNodeRef NLParent(NLNodeRef node) {

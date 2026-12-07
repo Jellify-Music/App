@@ -838,6 +838,162 @@ index 16395f2..78b2eb8 100644
    fun attach(activity: FragmentActivity, reload: () -> Unit) {
      check(currentActivity == null || currentActivity === activity) {
        "NitroUI currently supports one Activity per process."
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/BorderedDrawable.kt b/android/src/main/java/com/margelo/nitro/renderer/BorderedDrawable.kt
+new file mode 100644
+index 0000000..9da7023
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitro/renderer/BorderedDrawable.kt
+@@ -0,0 +1,128 @@
++package com.margelo.nitro.renderer
++
++import android.content.res.ColorStateList
++import android.graphics.Canvas
++import android.graphics.Color
++import android.graphics.Paint
++import android.graphics.Path
++import android.graphics.RectF
++import android.graphics.drawable.GradientDrawable
++import kotlin.math.roundToInt
++
++/** Fills like GradientDrawable and strokes its uniform border like React Native's BorderDrawable. */
++internal class BorderedDrawable : GradientDrawable() {
++  private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
++  private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.TRANSPARENT }
++  private val path = Path()
++  private val rect = RectF()
++  private var radii = FloatArray(8)
++  private var borderWidth = 0f
++
++  fun setBorder(width: Float, color: Int) {
++    if (width == borderWidth && color == paint.color) return
++    borderWidth = width
++    paint.color = color
++    invalidateSelf()
++  }
++
++  override fun setColor(argb: Int) {
++    super.setColor(argb)
++    fill.color = argb
++  }
++
++  override fun setColor(colors: ColorStateList?) {
++    super.setColor(colors)
++    fill.color = colors?.defaultColor ?: Color.TRANSPARENT
++  }
++
++  override fun setCornerRadius(radius: Float) {
++    super.setCornerRadius(radius)
++    radii = FloatArray(8) { radius }
++  }
++
++  override fun setCornerRadii(radii: FloatArray?) {
++    super.setCornerRadii(radii)
++    this.radii = radii?.copyOf(8) ?: FloatArray(8)
++  }
++
++  override fun draw(canvas: Canvas) {
++    val rounded = radii.any { it > 0f }
++    if (rounded && borderWidth > 0f) drawInsetFill(canvas) else super.draw(canvas)
++    if (borderWidth <= 0f || Color.alpha(paint.color) == 0) return
++    if (rounded) drawRounded(canvas) else drawRectangular(canvas)
++  }
++
++  private fun drawInsetFill(canvas: Canvas) {
++    if (Color.alpha(fill.color) == 0) return
++    rect.set(bounds)
++    val outer = fitRadii(rect.width(), rect.height(), radii)
++    rect.inset(FILL_INSET, FILL_INSET)
++    val radius = outer[0]
++    if (outer.all { it == radius }) {
++      canvas.drawRoundRect(rect, radius, radius, fill)
++    } else {
++      path.rewind()
++      path.fillType = Path.FillType.WINDING
++      path.addRoundRect(rect, outer, Path.Direction.CW)
++      canvas.drawPath(path, fill)
++    }
++  }
++
++  private fun drawRounded(canvas: Canvas) {
++    rect.set(bounds)
++    val outer = fitRadii(rect.width(), rect.height(), radii)
++    canvas.save()
++    path.rewind()
++    path.fillType = Path.FillType.WINDING
++    path.addRoundRect(rect, outer, Path.Direction.CW)
++    canvas.clipPath(path)
++    rect.inset(borderWidth, borderWidth)
++    path.rewind()
++    path.addRoundRect(rect, FloatArray(8) { (outer[it] - borderWidth).coerceAtLeast(0f) }, Path.Direction.CW)
++    canvas.clipOutPath(path)
++    paint.style = Paint.Style.FILL
++    canvas.drawRect(bounds, paint)
++    canvas.restore()
++  }
++
++  private fun drawRectangular(canvas: Canvas) {
++    val width = borderWidth.roundToInt()
++    if (width <= 0) return
++    val bounds = bounds
++    if (Color.alpha(paint.color) == 255) {
++      paint.style = Paint.Style.STROKE
++      paint.strokeWidth = width.toFloat()
++      val center = width / 2
++      val left = (bounds.left + center).toFloat()
++      val top = (bounds.top + center).toFloat()
++      val right = (bounds.right - center).toFloat()
++      val bottom = (bounds.bottom - center).toFloat()
++      line(canvas, left, bounds.top.toFloat(), left, bounds.bottom.toFloat())
++      line(canvas, bounds.left.toFloat(), top, bounds.right.toFloat(), top)
++      line(canvas, right, bounds.top.toFloat(), right, bounds.bottom.toFloat())
++      line(canvas, bounds.left.toFloat(), bottom, bounds.right.toFloat(), bottom)
++      return
++    }
++    paint.style = Paint.Style.FILL
++    paint.isAntiAlias = false
++    path.rewind()
++    path.fillType = Path.FillType.EVEN_ODD
++    rect.set(bounds)
++    path.addRect(rect, Path.Direction.CW)
++    rect.inset(width.toFloat(), width.toFloat())
++    if (!rect.isEmpty) path.addRect(rect, Path.Direction.CW)
++    canvas.drawPath(path, paint)
++    paint.isAntiAlias = true
++  }
++
++  private fun line(canvas: Canvas, startX: Float, startY: Float, endX: Float, endY: Float) {
++    path.rewind()
++    path.moveTo(startX, startY)
++    path.lineTo(endX, endY)
++    canvas.drawPath(path, paint)
++  }
++
++  private companion object {
++    const val FILL_INSET = 0.8f
++  }
++}
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt b/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt
+index 808df1a..a79992d 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt
+@@ -22,7 +22,7 @@ internal class BoxShadowRenderer(private val options: Array<BoxShadowOptions>) {
+   private val insets = ArrayList<RenderNode>()
+   private var width = -1
+   private var height = -1
+-  private var border = -1
++  private var border = -1f
+   private var corners: FloatArray? = null
+   private var density = 0f
+   private var borderPath = Path()
+@@ -59,7 +59,7 @@ internal class BoxShadowRenderer(private val options: Array<BoxShadowOptions>) {
+     val outerRadii = fitRadii(bounds.width(), bounds.height(), radii)
+     borderPath = roundedPath(bounds, outerRadii)
+     val padding = RectF(bounds)
+-    padding.inset(edge.toFloat(), edge.toFloat())
++    padding.inset(edge, edge)
+     val innerRadii = FloatArray(8) { (outerRadii[it] - edge).coerceAtLeast(0f) }
+     paddingPath = roundedPath(padding, innerRadii)
+ 
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt b/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
 index b730f04..2057fcf 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
@@ -857,6 +1013,25 @@ index b730f04..2057fcf 100644
  class GestureDispatcher(private val host: ViewState, recognizers: Array<HybridGestureRecognizerSpec>) :
    View.OnTouchListener, View.OnAttachStateChangeListener {
    private val view = host.view
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt b/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt
+index 39956ae..57a1e24 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt
+@@ -4,13 +4,12 @@ import android.graphics.Color
+ import android.graphics.LinearGradient
+ import android.graphics.Rect
+ import android.graphics.Shader
+-import android.graphics.drawable.GradientDrawable
+ import android.graphics.drawable.ShapeDrawable
+ import android.graphics.drawable.shapes.RectShape
+ import android.graphics.drawable.shapes.RoundRectShape
+ 
+ internal class GradientBackground : ShapeDrawable() {
+-  val border = GradientDrawable()
++  val border = BorderedDrawable()
+   private var colors: IntArray? = null
+   private var locations: FloatArray? = null
+   private var startX = 0.5f
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
 index f202573..cbbc1fc 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
@@ -1671,10 +1846,16 @@ index 32997ea..ecfde5d 100644
    fun setBackgroundColor(color: Double?)
  
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-index ba7162b..3dd7d29 100644
+index ba7162b..2c649a1 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-@@ -8,9 +8,12 @@ import android.view.View
+@@ -2,15 +2,17 @@ package com.margelo.nitro.renderer
+ 
+ import android.graphics.Matrix
+ import android.graphics.RectF
+-import android.graphics.drawable.GradientDrawable
+ import android.graphics.drawable.LayerDrawable
+ import android.view.View
  import android.view.ViewGroup
  import android.widget.TextView
  import androidx.annotation.Keep
@@ -1687,7 +1868,16 @@ index ba7162b..3dd7d29 100644
  import kotlin.math.roundToInt
  
  class ViewState(
-@@ -34,6 +37,10 @@ class ViewState(
+@@ -27,13 +29,17 @@ class ViewState(
+ 
+   internal var cornerPixels = squareCorners
+     private set
+-  internal var borderPixels = 0
++  internal var borderPixels = 0f
+     private set
+   internal val clipsContent: Boolean get() = clipsToBounds
+-  private val background = GradientDrawable()
++  private val background = BorderedDrawable()
    private var gradientBackground: GradientBackground? = null
    private val textInsets = if (view is TextView) FloatArray(4) else null
    var layoutFrame = Frame(0.0, 0.0, 0.0, 0.0)
@@ -1698,7 +1888,7 @@ index ba7162b..3dd7d29 100644
    private var gestures: GestureDispatcher? = null
  
    fun bind(owner: HybridViewSpec) {
-@@ -280,6 +287,7 @@ class ViewState(
+@@ -280,6 +286,7 @@ class ViewState(
    override fun setFrame(frame: Frame) {
      HybridAnimator.record(this)
      this.layoutFrame = frame
@@ -1706,7 +1896,7 @@ index ba7162b..3dd7d29 100644
      val left = (frame.x * density).roundToInt()
      val top = (frame.y * density).roundToInt()
      val pixelWidth = (frame.width * density).roundToInt()
-@@ -298,10 +306,10 @@ class ViewState(
+@@ -298,10 +305,10 @@ class ViewState(
      view.layout(left, top, left + width, top + height)
      if (textInsets != null) {
        layoutNode.readInsets(textInsets)
@@ -1721,7 +1911,7 @@ index ba7162b..3dd7d29 100644
        view.setPadding(insetLeft, insetTop, insetRight, insetBottom)
      }
      view.requestLayout()
-@@ -366,6 +374,52 @@ class ViewState(
+@@ -366,6 +373,52 @@ class ViewState(
        view.isEnabled = value
      }
  
@@ -1774,6 +1964,20 @@ index ba7162b..3dd7d29 100644
    override fun setGestureRecognizers(gestureRecognizers: Array<HybridGestureRecognizerSpec>?) {
      gestures?.detach()
      gestures = gestureRecognizers?.let { GestureDispatcher(this, it) }
+@@ -390,10 +443,10 @@ class ViewState(
+   }
+ 
+   internal fun applyAnimatedBorder(color: Int, width: Double) {
+-    val pixels = (width * density).roundToInt()
+-    borderPixels = pixels.coerceAtLeast(0)
++    val pixels = (width * density).toFloat()
++    borderPixels = pixels.coerceAtLeast(0f)
+     val border = gradientBackground?.border ?: background
+-    border.setStroke(pixels, color)
++    border.setBorder(pixels, color)
+   }
+ 
+   internal fun applyAnimatedRadius(radius: Double) {
 diff --git a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake b/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
 index d6b660f..c524161 100644
 --- a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
