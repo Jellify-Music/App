@@ -1,6 +1,7 @@
 import { Platform } from 'nitro-ui-core'
 import {
 	GestureRecognizerState,
+	Text,
 	View,
 	type LongPressGestureRecognizer,
 	type TapGestureRecognizer,
@@ -88,7 +89,7 @@ function withViewRef(args: unknown[]) {
 		}
 		return [args[0], { ...props, ref }, ...args.slice(2)]
 	}
-	if (args[0] !== View || !props || props.ref) return args
+	if ((args[0] !== View && args[0] !== Text) || !props || props.ref) return args
 	const testID = props.testID
 	const ref = (view: ViewRef | null) => {
 		if (!view) return

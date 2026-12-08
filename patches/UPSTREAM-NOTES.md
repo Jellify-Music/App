@@ -817,3 +817,13 @@ Verified by `src/__tests__/first-frame-gate.test.ts` and interleaved cold-start 
 Remove: once NitroUI draws a content-free first frame itself, or holds the splash until the first frame has been presented.
 
 Tracking issue: #682 (`upstream:nitro-ui`).
+
+## nitro-ui-navigation@0.3.0 (Android stack screen cutout padding, #604)
+
+Patch file: `nitro-ui-navigation@0.3.0.patch` (same file as above)
+
+Bug: `NavigationStackScreenView.updatePadding()` pads the whole screen view, header and content, by the left and right system bar and display cutout insets when the header is shown. In landscape the content starts about 44 dp from the edge, where `@react-navigation/native-stack` insets only the header and lets the content run under the cutout.
+
+Fix: the top inset stays a padding of the screen view, and the left and right insets are the toolbar's padding only.
+
+Remove: once NitroUI's stack screen insets only the header horizontally.

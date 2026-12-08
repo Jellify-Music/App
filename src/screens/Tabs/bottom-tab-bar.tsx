@@ -10,12 +10,15 @@ import {
 	useSafeAreaInsets,
 	View,
 } from 'nitro-ui-renderer'
+import { useFrameSize } from '../../hooks/use-frame-size'
 import FigtreeBold from '../../../assets/fonts/Figtree-Bold.otf'
 
 const TABBAR_HEIGHT_UIKIT = 49
 const ICON_SIZE_WIDE = 31
 const ICON_SIZE_TALL = 28
 const ICON_SIZE_ROUND = 25
+const DEFAULT_MAX_TAB_ITEM_WIDTH = 125
+const TABLET_WIDTH = 768
 const displayScale = getDisplayScaleSync()
 const HAIRLINE_PIXELS = Math.round(0.4 * displayScale) || 1
 const HAIRLINE_WIDTH = HAIRLINE_PIXELS / displayScale
@@ -27,6 +30,12 @@ function halfCovered(color: string) {
 	const rgba = processColor(color)
 	const alpha = rgba % 256
 	return rgba - alpha + Math.ceil(alpha / 2)
+}
+
+/** `shouldUseHorizontalLabels` of React Navigation's bottom tab bar, without a `tabBarLabelPosition`. */
+export function usesHorizontalLabels(width: number, height: number, tabCount: number) {
+	if (width >= TABLET_WIDTH) return tabCount * DEFAULT_MAX_TAB_ITEM_WIDTH <= width
+	return width > height
 }
 
 export type BottomTabBarProps = TabBarProps & {
@@ -52,6 +61,8 @@ export default function BottomTabBar({
 	inactiveTintColor,
 }: BottomTabBarProps) {
 	const insets = useSafeAreaInsets()
+	const { width, height } = useFrameSize()
+	const horizontal = usesHorizontalLabels(width, height, state.routes.length)
 	const hairlineColor = HAIRLINE_STRADDLES_EDGE ? halfCovered(borderColor) : borderColor
 	const firstRoute = state.routes[0]
 
@@ -108,6 +119,7 @@ export default function BottomTabBar({
 							icon={descriptor.options.tabBarIcon}
 							testID={descriptor.options.tabBarButtonTestID}
 							focused={index === state.index}
+							horizontal={horizontal}
 							color={index === state.index ? activeTintColor : inactiveTintColor}
 							onPress={() => {
 								const focused = index === state.index
@@ -137,6 +149,7 @@ function BottomTabItem({
 	icon,
 	testID,
 	focused,
+	horizontal,
 	color,
 	onPress,
 }: {
@@ -145,6 +158,7 @@ function BottomTabItem({
 	icon: TabBarProps['descriptors'][string]['options']['tabBarIcon']
 	testID: string | undefined
 	focused: boolean
+	horizontal: boolean
 	color: string
 	onPress: () => void
 }) {
@@ -157,7 +171,13 @@ function BottomTabItem({
 			testID={testID}
 			accessibilityLabel={accessibilityLabel}
 			gestureRecognizers={gestures}
-			layout={{ flex: 1, alignItems: 'center', justifyContent: 'flex-start', padding: 5 }}>
+			layout={{
+				flex: 1,
+				flexDirection: horizontal ? 'row' : 'column',
+				alignItems: 'center',
+				justifyContent: horizontal ? 'center' : 'flex-start',
+				padding: 5,
+			}}>
 			<View
 				layout={{
 					width: ICON_SIZE_WIDE,
@@ -171,7 +191,9 @@ function BottomTabItem({
 			</View>
 			<Text
 				font={FigtreeBold}
-				fontSize={10}
+				fontSize={horizontal ? 13 : 10}
+				lineHeight={horizontal ? 24 : undefined}
+				layout={horizontal ? { marginLeft: 5, marginRight: 12 } : undefined}
 				color={color}
 				textAlign='center'
 				numberOfLines={1}>
