@@ -74,21 +74,22 @@ index 0000000000000000000000000000000000000000..44ca519c2d7575d04b7ad2438c945111
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
-index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..10bffce1f79eb1d33e95d14e7473cbaf2f798cce 100644
+index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..43cbb155226268795aaa226ae245c70a06b782e8 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
-@@ -1,8 +1,10 @@
+@@ -1,8 +1,11 @@
  package com.margelo.nitroui.runtime
  
  import android.content.ComponentCallbacks2
 +import android.os.Build
  import android.os.Bundle
  import android.view.View
++import android.view.ViewTreeObserver
 +import android.view.WindowManager
  import androidx.activity.enableEdgeToEdge
  import androidx.appcompat.app.AppCompatActivity
  import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-@@ -13,11 +15,13 @@ import androidx.lifecycle.LifecycleEventObserver
+@@ -13,11 +16,13 @@ import androidx.lifecycle.LifecycleEventObserver
  import androidx.lifecycle.ViewModelProvider
  import com.margelo.nitro.renderer.AndroidHost
  import com.margelo.nitro.renderer.HybridApplication
@@ -102,7 +103,7 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..10bffce1f79eb1d33e95d14e7473cbaf
    private val reloadOnStart = LifecycleEventObserver { _, event ->
      if (event == Lifecycle.Event.ON_START) reload()
    }
-@@ -28,6 +32,11 @@ open class NitroActivity : AppCompatActivity() {
+@@ -28,6 +33,11 @@ open class NitroActivity : AppCompatActivity() {
      // After process death there is no runtime, so JS reconstructs the application.
      super.onCreate(null)
      enableEdgeToEdge()
@@ -114,7 +115,12 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..10bffce1f79eb1d33e95d14e7473cbaf
      for (initializer in activityInitializers) initializer.onCreate(this)
      // Library loads are serialized, so this starts after the initializers have loaded theirs.
      RuntimeLibrary.preload()
-@@ -44,7 +53,9 @@ open class NitroActivity : AppCompatActivity() {
+@@ -40,11 +50,14 @@ open class NitroActivity : AppCompatActivity() {
+     }
+     val container = FragmentContainerView(this)
+     container.id = View.generateViewId()
++    if (session.window == null) showContentAfterFirstFrame(container)
+     setContentView(container)
      container.doOnLayout {
        AndroidHost.attach(this, ::reload)
        val window = session.window
@@ -125,7 +131,29 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..10bffce1f79eb1d33e95d14e7473cbaf
        else {
          window.makeKeyAndVisible()
          session.runtime?.setActive(true)
-@@ -58,13 +69,15 @@ open class NitroActivity : AppCompatActivity() {
+@@ -52,19 +65,37 @@ open class NitroActivity : AppCompatActivity() {
+     }
+   }
+ 
++  // A first frame without content gives the system a buffer to remove the splash onto; a frame with the whole tree can take seconds.
++  private fun showContentAfterFirstFrame(container: View) {
++    container.visibility = View.INVISIBLE
++    val decor = window.decorView
++    decor.viewTreeObserver.addOnDrawListener(
++      object : ViewTreeObserver.OnDrawListener {
++        override fun onDraw() {
++          decor.post {
++            decor.viewTreeObserver.removeOnDrawListener(this)
++            container.visibility = View.VISIBLE
++          }
++        }
++      }
++    )
++  }
++
+   private fun start() {
+     if (BuildConfig.DEBUG) DevServerStart.start(this) else startBundled()
+   }
  
    private fun startBundled() {
      session.close()

@@ -791,3 +791,17 @@ Verified by `src/components/__tests__/Global/components/Lists/reorderable-list.a
 Remove: once NitroUI lets a recognizer that begins keep the touch on Android.
 
 Tracking issue: #638 (`upstream:nitro-ui`).
+
+## nitro-ui-runtime@0.3.0 (black frame after the Android splash, #663)
+
+Patch file: `nitro-ui-runtime@0.3.0.patch` (same file as above)
+
+Bug: on a cold start the system removes the Android 12+ splash as soon as the Activity reports its first frame drawn, not when that frame's buffer exists. `NitroActivity` holds the splash until the tree is laid out and only then lets the first draw happen, so that first frame holds the whole tree. Its RenderThread work (offscreen layers, shader compilation) takes up to seconds on a loaded cloud emulator, and until it finishes the window has no buffer: SurfaceFlinger shows the window layer with `buffer=0x0`, which is pure black. Measured on a Pixel 8 x86_64 API 34 emulator, signed in, Release: black for 1.0 to 1.8 s in 5 of 8 cold starts. Upstream's first frame is a bare window, so it has a buffer at once and shows the window background instead.
+
+Fix: on a cold start the Activity's content container is `INVISIBLE` until the first draw has happened, then `VISIBLE` again from a `post`. The first frame is the window background only, so the system removes the splash onto it, as it does in upstream, and the tree's frame renders over a visible buffer. Setting the container's alpha to 0 instead does not work: the layers of an alpha 0 subtree are still rendered. Time to content is unchanged (median 7.1 s against 7.35 s from the start of the launch in 8 interleaved cold starts each; `am start -W` 4.0 s against 4.9 s).
+
+Verified by `src/__tests__/first-frame-gate.test.ts` and interleaved cold-start recordings in `re-jellify-worktrees/evidence/issue-663/`.
+
+Remove: once NitroUI draws a content-free first frame itself, or holds the splash until the first frame has been presented.
+
+Tracking issue: #682 (`upstream:nitro-ui`).
