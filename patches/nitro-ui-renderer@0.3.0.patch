@@ -1,5 +1,5 @@
 diff --git a/Sources/NitroUIRenderer/Components/HybridLabel.swift b/Sources/NitroUIRenderer/Components/HybridLabel.swift
-index 017556a..75e71c0 100644
+index 017556a..85183d7 100644
 --- a/Sources/NitroUIRenderer/Components/HybridLabel.swift
 +++ b/Sources/NitroUIRenderer/Components/HybridLabel.swift
 @@ -1,5 +1,6 @@
@@ -46,7 +46,7 @@ index 017556a..75e71c0 100644
    var numberOfLines: Double = 0 { didSet { needsTextUpdate = true } }
    var ellipsizeMode: EllipsizeMode = .tail { didSet { needsTextUpdate = true } }
  
-@@ -94,14 +101,26 @@ final class HybridLabel: HybridLabelSpec {
+@@ -94,14 +101,32 @@ final class HybridLabel: HybridLabelSpec {
          throw RuntimeError("lineHeight must be a positive, finite number.")
        }
      }
@@ -63,18 +63,24 @@ index 017556a..75e71c0 100644
        resolvedFont = UIFont.systemFont(ofSize: fontSize, weight: weight)
      }
 +    if tabularNumbers {
-+      let descriptor = resolvedFont.fontDescriptor.addingAttributes([
-+        .featureSettings: [[
-+          UIFontDescriptor.FeatureKey.type: kNumberSpacingType,
-+          UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector,
-+        ]],
-+      ])
-+      resolvedFont = UIFont(descriptor: descriptor, size: fontSize)
++      let key = LabelView.TabularFontKey(fontName: resolvedFont.fontName, pointSize: resolvedFont.pointSize)
++      if let cached = LabelView.tabularFonts[key] {
++        resolvedFont = cached
++      } else {
++        let descriptor = resolvedFont.fontDescriptor.addingAttributes([
++          .featureSettings: [[
++            UIFontDescriptor.FeatureKey.type: kNumberSpacingType,
++            UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector,
++          ]],
++        ])
++        resolvedFont = UIFont(descriptor: descriptor, size: fontSize)
++        LabelView.tabularFonts[key] = resolvedFont
++      }
 +    }
      let textColor = UIColor(rgba: rgba)
      let paragraph = NSMutableParagraphStyle()
      paragraph.alignment = view.resolvedParagraphAlignment
-@@ -110,18 +129,38 @@ final class HybridLabel: HybridLabelSpec {
+@@ -110,18 +135,38 @@ final class HybridLabel: HybridLabelSpec {
        paragraph.minimumLineHeight = lineHeight
        paragraph.maximumLineHeight = lineHeight
      }
@@ -115,10 +121,10 @@ index 017556a..75e71c0 100644
      needsTextUpdate = false
    }
 diff --git a/Sources/NitroUIRenderer/Components/LabelView.swift b/Sources/NitroUIRenderer/Components/LabelView.swift
-index ffcca12..098a7d2 100644
+index ffcca12..5f4b8de 100644
 --- a/Sources/NitroUIRenderer/Components/LabelView.swift
 +++ b/Sources/NitroUIRenderer/Components/LabelView.swift
-@@ -1,6 +1,17 @@
+@@ -1,6 +1,23 @@
  internal import UIKit
  
  final class LabelView: UILabel {
@@ -129,6 +135,12 @@ index ffcca12..098a7d2 100644
 +    let lineHeight: Double?
 +  }
 +
++  struct TabularFontKey: Hashable {
++    let fontName: String
++    let pointSize: CGFloat
++  }
++
++  static var tabularFonts: [TabularFontKey: UIFont] = [:]
 +  static var emptyLineHeights: [EmptyLineKey: CGFloat] = [:]
 +
 +  var emptyLineHeight: CGFloat = 0

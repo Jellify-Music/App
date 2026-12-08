@@ -647,6 +647,18 @@ Remove: once NitroUI measures empty text without the extra `sizeThatFits` and `a
 
 Tracking issue: #670 (`upstream:nitro-ui`).
 
+## nitro-ui-renderer@0.3.0 (iOS tabular figures font cache, #680)
+
+Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
+
+Bug: with `fontVariant: ['tabular-nums']`, `HybridLabel.afterUpdate` calls `fontDescriptor.addingAttributes` and `UIFont(descriptor:)` on every text update of each numbered row (album year, track numbers), although the result only depends on the base font.
+
+Fix: the tabular font is cached per base font name and point size (`LabelView.tabularFonts`; the system font weight is part of the font name), so later updates reuse the same `UIFont`. The font, and so the rendering, is identical.
+
+Remove: once NitroUI caches the tabular figures font.
+
+Tracking issue: #680 (`upstream:nitro-ui`).
+
 ## nitro-ui-renderer@0.3.0 (Android BorderedDrawable draw cost, #537)
 
 Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
