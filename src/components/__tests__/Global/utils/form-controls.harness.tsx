@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
-import { View, type ViewRef } from 'nitro-ui-renderer'
+import { Platform } from 'nitro-ui-core'
+import { Application, View, type ViewRef } from 'nitro-ui-renderer'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import RadioGroup, { useRadioGroup } from '../../../Global/components/radio-group'
 import Slider from '../../../Global/components/slider'
@@ -141,6 +142,34 @@ describe('Slider', () => {
 		const frame = await frameOf(<Harness value={3} />, 240)
 		expect(frame.height).toBeCloseTo(14, 0)
 		expect(frame.width).toBeCloseTo(240, 0)
+	})
+
+	it('gives the thumb the shadow of a React Native shadowRadius of half its width on iOS', async () => {
+		const shadows: unknown[] = []
+		const thumbs = recordViewRefs((props) => {
+			const layout = props.layout as { width?: unknown; height?: unknown } | undefined
+			const isThumb = layout?.width === 8 && layout.height === 8
+			if (isThumb) shadows.push((props.style as { boxShadow?: unknown }).boxShadow)
+			return isThumb
+		})
+		try {
+			await render(
+				<ThemeProvider>
+					<Harness value={5} />
+				</ThemeProvider>,
+			)
+			await waitFor(() => expect(shadows.length).toBeGreaterThan(0))
+			const shadow = shadows[shadows.length - 1] as
+				{ offsetX: number; offsetY: number; blurRadius: number }[] | undefined
+			if (Platform.OS === 'ios' && Application.supportsShadows) {
+				expect(shadow?.[0]?.offsetY).toBe(4)
+				expect(shadow?.[0]?.blurRadius).toBe(8)
+			} else {
+				expect(shadow).toBeUndefined()
+			}
+		} finally {
+			thumbs.stop()
+		}
 	})
 
 	it('keeps the thumb at its value when the window resizes', async () => {

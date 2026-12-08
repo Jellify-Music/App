@@ -192,7 +192,7 @@ export default function Slider({
 						color: withOpacity(thumbShadowColor, THUMB_SHADOW_OPACITY),
 						offsetX: 0,
 						offsetY: thumbWidth / 2,
-						blurRadius: thumbWidth / 2,
+						blurRadius: thumbWidth,
 					},
 				]
 			: undefined
