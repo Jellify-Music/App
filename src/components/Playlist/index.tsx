@@ -154,7 +154,7 @@ export default function Playlist(): React.JSX.Element {
 				renderItem={renderItem}
 				onReorder={onReorder}
 				estimatedItemSize={ITEM_ROW_HEIGHT}
-				refreshControl={{ refreshing: isPending, onRefresh }}
+				refreshControl={{ refreshing: isPending, onRefresh, pullBelowContent: false }}
 			/>
 		</View>
 	)

@@ -12,12 +12,13 @@ function isLight(colour: string) {
 const ROW_HEIGHT = 50
 
 let box: ViewRef | null = null
+let refreshes = 0
 
 function settle() {
 	return new Promise((resolve) => setTimeout(resolve, 1000))
 }
 
-function Pullable({ rows }: { rows: number }) {
+function Pullable({ rows, pullBelowContent }: { rows: number; pullBelowContent?: boolean }) {
 	return (
 		<View
 			ref={(view) => {
@@ -30,16 +31,23 @@ function Pullable({ rows }: { rows: number }) {
 				renderItem={() => (
 					<View layout={{ height: ROW_HEIGHT }} style={{ background: 0x303030ff }} />
 				)}
-				refreshControl={{ refreshing: false, onRefresh: () => {} }}
+				refreshControl={{
+					refreshing: false,
+					onRefresh: () => {
+						refreshes += 1
+					},
+					pullBelowContent,
+				}}
 			/>
 		</View>
 	)
 }
 
-/** Holds a pull from `from` to `to` points below the list's top; returns the disc's top in points below the list's top. */
-async function pulledDiscTop(rows: number, from: number, to: number) {
+/** Holds a pull from `from` to `to` points below the list's top; returns the disc's top in points below the list's top, or -1 when no indicator shows. */
+async function pulledDiscTop(rows: number, from: number, to: number, pullBelowContent?: boolean) {
 	box = null
-	await render(<Pullable rows={rows} />)
+	refreshes = 0
+	await render(<Pullable rows={rows} pullBelowContent={pullBelowContent} />)
 	await waitFor(() => expect(box).toBeTruthy())
 	await settle()
 	const frame = box!.getFrameInWindow()
@@ -53,8 +61,7 @@ async function pulledDiscTop(rows: number, from: number, to: number) {
 		const response = await deviceServer(`/screen-column/${x}/${top}/${bottom}`)
 		expect(response.ok).toBe(true)
 		const disc = ((await response.json()) as string[]).findIndex(isLight)
-		expect(disc).toBeGreaterThanOrEqual(0)
-		return disc / displayScale
+		return disc < 0 ? -1 : disc / displayScale
 	} finally {
 		await deviceServer(`/release/${x}/${below(to)}`)
 		await settle()
@@ -68,9 +75,25 @@ describe('List pull-to-refresh drag on Android', () => {
 		expect(scrollable - fitting).toBeGreaterThan(24)
 	}, 90000)
 
-	it('follows a pull below rows that fit at full rate, like React Native', async () => {
+	it('shows no indicator and starts no refresh for a pull below rows that fit when pullBelowContent is false, like a React Native ScrollView as tall as its content', async () => {
+		expect(await pulledDiscTop(3, 200, 320, false)).toBe(-1)
+		expect(refreshes).toBe(0)
+	}, 90000)
+
+	it('follows a pull below rows that fit at full rate and refreshes by default, like a React Native list that fills its parent', async () => {
 		const onRows = await pulledDiscTop(3, 40, 160)
 		const belowRows = await pulledDiscTop(3, 200, 320)
 		expect(belowRows - onRows).toBeGreaterThan(24)
+		expect(refreshes).toBe(1)
+	}, 90000)
+
+	it('refreshes for a pull on rows that fit', async () => {
+		expect(await pulledDiscTop(3, 40, 300, false)).toBeGreaterThanOrEqual(0)
+		expect(refreshes).toBe(1)
+	}, 90000)
+
+	it('refreshes for a pull on a list that scrolls', async () => {
+		expect(await pulledDiscTop(40, 40, 160)).toBeGreaterThanOrEqual(0)
+		expect(refreshes).toBe(1)
 	}, 90000)
 })

@@ -659,15 +659,15 @@ Remove: once NitroUI caches the geometry of bordered drawables.
 
 Tracking issue: #671 (`upstream:nitro-ui`).
 
-## nitro-ui-renderer@0.3.0 (Android pull-to-refresh follows a pull on a list that fits at full speed, #649)
+## nitro-ui-renderer@0.3.0 (Android pull-to-refresh on a list that fits, #649 and #679)
 
 Patch file: `nitro-ui-renderer@0.3.0.patch` (same file as above)
 
-Gap: `SwipeRefreshLayout` moves its indicator two ways. When its child starts a nested scroll, the indicator follows every unconsumed pixel of the drag; otherwise `SwipeRefreshLayout` intercepts the touch itself and moves the indicator at half the drag (`DRAG_RATE`). `RecyclerView` always starts a nested scroll, so every NitroUI list took the first path. React Native's `ScrollView` doesn't intercept a touch while its content fits and isn't scrolled, and the content view under the finger takes it, so no nested scroll starts and `SwipeRefreshLayout` takes the second path. A touch below the content still reaches the `ScrollView` and starts a nested scroll. On Library › Playlists (seven rows, which fit) the port's indicator sat about 70 px lower than upstream's for the same drag; Artists and Albums, which scroll, matched.
+Gap: `SwipeRefreshLayout` moves its indicator two ways. When its child starts a nested scroll, the indicator follows every unconsumed pixel of the drag; otherwise `SwipeRefreshLayout` intercepts the touch itself and moves the indicator at half the drag (`DRAG_RATE`). `RecyclerView` always starts a nested scroll, so every NitroUI list took the first path. React Native's `ScrollView` doesn't intercept a touch while its content fits and isn't scrolled, and the content view under the finger takes it, so no nested scroll starts and `SwipeRefreshLayout` takes the second path. A `ScrollView` is only as tall as its content, so a touch below the rows doesn't reach it and pulls nothing. On Library › Playlists (seven rows, which fit) the port's indicator sat about 70 px lower than upstream's for the same drag; Artists and Albums, which scroll, matched.
 
-Fix (Android): the list's `SwipeRefreshLayout` refuses a nested scroll for a touch that went down on the content of a list that can't scroll either way (above the last row's bottom plus the bottom content padding). Horizontal lists, lists that scroll and touches below the content are unchanged. iOS is unaffected.
+Fix (Android): on each touch-down the list's `SwipeRefreshLayout` checks whether the list can scroll either way. If it can't, a touch above the last row's bottom plus the bottom content padding gets no nested scroll (the half-speed drag), and, when the list sets `refreshControl.pullBelowContent: false` (Playlist, whose upstream DraxList is only as tall as its content), a touch below it gets neither a nested scroll nor the layout's own intercept, so no indicator shows and no refresh starts. Lists that scroll are unchanged. iOS is unaffected.
 
-Verified on an Android cloud emulator (Pixel 8, API 34) against upstream; `src/components/__tests__/Global/components/Lists/refresh-control.android.harness.tsx` holds a pull on a list that fits and on one that scrolls and reads the indicator's position from the screen.
+Verified on an Android cloud emulator (Pixel 8, API 34) against upstream; `src/components/__tests__/Global/components/Lists/refresh-control.android.harness.tsx` holds a pull on a list that fits, on one that scrolls and below rows that fit, reads the indicator's position from the screen and counts refreshes.
 
 Remove: once NitroUI's Android list moves the refresh indicator like React Native's `ScrollView`.
 

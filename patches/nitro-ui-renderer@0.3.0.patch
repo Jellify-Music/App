@@ -137,7 +137,7 @@ index ffcca12..098a7d2 100644
    var resolvedParagraphAlignment: NSTextAlignment {
      switch paragraphAlignment {
 diff --git a/Sources/NitroUIRenderer/Components/List/HybridListView.swift b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
-index 3122a9f..f9324fc 100644
+index 3122a9f..f97c38e 100644
 --- a/Sources/NitroUIRenderer/Components/List/HybridListView.swift
 +++ b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
 @@ -10,6 +10,8 @@ final class HybridListView: HybridListViewSpec {
@@ -219,7 +219,16 @@ index 3122a9f..f9324fc 100644
    }
  
    func setHorizontal(horizontal: Bool) throws {
-@@ -96,12 +142,23 @@ final class HybridListView: HybridListViewSpec {
+@@ -86,6 +132,8 @@ final class HybridListView: HybridListViewSpec {
+     }
+   }
+ 
++  func setRefreshBelowContent(enabled: Bool) throws {}
++
+   func clearRefreshControl() throws {
+     onRefresh = nil
+     let list = view.collectionView
+@@ -96,12 +144,23 @@ final class HybridListView: HybridListViewSpec {
    }
  
    func setEstimatedItemSize(size: Double?) throws {
@@ -1797,7 +1806,7 @@ index 2181987..426dd40 100644
        label.ellipsize = TextUtils.TruncateAt.END
        val measure = textMeasure(label)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
-index e0e8bc3..cb6aa8e 100644
+index e0e8bc3..727b767 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 @@ -1,11 +1,13 @@
@@ -1822,7 +1831,7 @@ index e0e8bc3..cb6aa8e 100644
  import kotlin.math.roundToInt
  
  class HybridListView private constructor(
-@@ -20,7 +23,81 @@ class HybridListView private constructor(
+@@ -20,10 +23,85 @@ class HybridListView private constructor(
    override val nativeState: ViewState,
  ) : HybridListViewSpec(), NativeView, ViewOperations by nativeState, AutoCloseable {
    private val recyclerView = RecyclerView(shell.context)
@@ -1905,7 +1914,11 @@ index e0e8bc3..cb6aa8e 100644
    private val horizontal: Boolean get() = layoutManager.orientation == RecyclerView.HORIZONTAL
    private var refreshLayout: SwipeRefreshLayout? = null
    private var refreshOffset: Int? = null
-@@ -46,7 +123,16 @@ class HybridListView private constructor(
++  private var refreshBelowContent = true
+   private val adapter = CellAdapter()
+   private val itemAnimator = DefaultItemAnimator()
+   private val handler = createMainHandler()
+@@ -46,7 +124,16 @@ class HybridListView private constructor(
    private var nextCellId = 0
    private var nextItemId = 0L
    private val viewTypes = mutableMapOf<String, Int>()
@@ -1923,7 +1936,7 @@ index e0e8bc3..cb6aa8e 100644
  
    init {
      nativeState.bind(this)
-@@ -54,12 +140,25 @@ class HybridListView private constructor(
+@@ -54,12 +141,25 @@ class HybridListView private constructor(
      recyclerView.layoutManager = layoutManager
      recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
        override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
@@ -1950,7 +1963,7 @@ index e0e8bc3..cb6aa8e 100644
      recyclerView.isVerticalScrollBarEnabled = true
      recyclerView.isHorizontalScrollBarEnabled = true
      itemAnimator.supportsChangeAnimations = false
-@@ -89,7 +188,7 @@ class HybridListView private constructor(
+@@ -89,7 +189,7 @@ class HybridListView private constructor(
      if (horizontal) return
      require(offset.isFinite()) { "List refresh indicator offset must be finite." }
      val control = refreshLayout ?: attachRefreshLayout()
@@ -1959,7 +1972,7 @@ index e0e8bc3..cb6aa8e 100644
      val density = nativeState.density
      val top = (offset * density).roundToInt()
      if (refreshOffset != top) {
-@@ -98,21 +197,41 @@ class HybridListView private constructor(
+@@ -98,21 +198,53 @@ class HybridListView private constructor(
        control.setProgressViewOffset(false, top - diameter, top + target - diameter)
        refreshOffset = top
      }
@@ -1972,14 +1985,22 @@ index e0e8bc3..cb6aa8e 100644
 -    val control = SwipeRefreshLayout(shell.context)
 +    val control = object : SwipeRefreshLayout(shell.context) {
 +      private var touchesFittingContent = false
++      private var touchesBelowFittingContent = false
 +
 +      override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) touchesFittingContent = isOnFittingContent(ev.y)
++        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
++          val bottom = fittingContentBottom()
++          touchesFittingContent = bottom != null && ev.y < bottom
++          touchesBelowFittingContent = !refreshBelowContent && bottom != null && !touchesFittingContent
++        }
 +        return super.dispatchTouchEvent(ev)
 +      }
 +
++      override fun onInterceptTouchEvent(ev: MotionEvent): Boolean =
++        !touchesBelowFittingContent && super.onInterceptTouchEvent(ev)
++
 +      override fun onStartNestedScroll(child: View, target: View, nestedScrollAxes: Int): Boolean =
-+        !touchesFittingContent && super.onStartNestedScroll(child, target, nestedScrollAxes)
++        !touchesFittingContent && !touchesBelowFittingContent && super.onStartNestedScroll(child, target, nestedScrollAxes)
 +    }
      shell.removeView(recyclerView)
      control.addView(recyclerView)
@@ -1993,18 +2014,22 @@ index e0e8bc3..cb6aa8e 100644
      return control
    }
  
-+  /** React Native's ScrollView starts no nested scroll for a touch on content that fits, so its refresh indicator follows such a drag at half speed. */
-+  private fun isOnFittingContent(y: Float): Boolean {
-+    if (recyclerView.canScrollVertically(-1) || recyclerView.canScrollVertically(1)) return false
++  /** React Native's ScrollView starts no nested scroll for a touch on content that fits, so its refresh indicator follows such a drag at half speed, and a touch below that content never reaches the ScrollView, so it pulls nothing. */
++  private fun fittingContentBottom(): Float? {
++    if (recyclerView.canScrollVertically(-1) || recyclerView.canScrollVertically(1)) return null
 +    val bottom = (0 until recyclerView.childCount).maxOfOrNull { layoutManager.getDecoratedBottom(recyclerView.getChildAt(it)) }
 +      ?: recyclerView.paddingTop
-+    return y - recyclerView.top < bottom + recyclerView.paddingBottom
++    return (recyclerView.top + bottom + recyclerView.paddingBottom).toFloat()
++  }
++
++  override fun setRefreshBelowContent(enabled: Boolean) {
++    refreshBelowContent = enabled
 +  }
 +
    override fun clearRefreshControl() {
      val control = refreshLayout ?: return
      control.setOnRefreshListener(null)
-@@ -120,12 +239,37 @@ class HybridListView private constructor(
+@@ -120,12 +252,37 @@ class HybridListView private constructor(
      control.removeView(recyclerView)
      shell.removeView(control)
      shell.addView(recyclerView)
@@ -2043,7 +2068,7 @@ index e0e8bc3..cb6aa8e 100644
  
    override fun setAnchorItemId(id: String?, alignment: Double?) {
      anchorAlignment = alignment ?: 0.0
-@@ -161,6 +305,132 @@ class HybridListView private constructor(
+@@ -161,6 +318,132 @@ class HybridListView private constructor(
      }
    }
  
@@ -2176,7 +2201,7 @@ index e0e8bc3..cb6aa8e 100644
    override fun setContentPadding(padding: EdgeInsets) {
      val validTop = padding.top.isFinite() && padding.top >= 0
      val validRight = padding.right.isFinite() && padding.right >= 0
-@@ -194,6 +464,7 @@ class HybridListView private constructor(
+@@ -194,6 +477,7 @@ class HybridListView private constructor(
      cellRenderer = null
      anchorId = null
      anchorPosition = RecyclerView.NO_POSITION
@@ -2184,7 +2209,7 @@ index e0e8bc3..cb6aa8e 100644
      needsClearDataSource = true
      scheduleApply()
    }
-@@ -248,8 +519,15 @@ class HybridListView private constructor(
+@@ -248,8 +532,15 @@ class HybridListView private constructor(
        pendingSnapshot = null
        if (snapshot != null) applySnapshotUpdate(snapshot)
        val generation = snapshotGeneration
@@ -2201,7 +2226,7 @@ index e0e8bc3..cb6aa8e 100644
        // An offscreen self-sizing cell must be attached before its alignment is known.
        if (hasAnchor && layoutManager.findViewByPosition(anchorPosition) == null) {
          layoutManager.scrollToPositionWithOffset(anchorPosition, 0)
-@@ -260,6 +538,9 @@ class HybridListView private constructor(
+@@ -260,6 +551,9 @@ class HybridListView private constructor(
        content.measure(widthSpec, heightSpec)
        content.layout(0, 0, width, height)
        if (hasAnchor) positionMeasuredAnchor()
@@ -2211,7 +2236,7 @@ index e0e8bc3..cb6aa8e 100644
        if (snapshot != null) {
          val animator = recyclerView.itemAnimator
          if (animator == null) {
-@@ -280,6 +561,9 @@ class HybridListView private constructor(
+@@ -280,6 +574,9 @@ class HybridListView private constructor(
      recyclerView.itemAnimator?.endAnimations()
      val previousCount = items.size
      items = emptyList()
@@ -2221,7 +2246,7 @@ index e0e8bc3..cb6aa8e 100644
      if (isClosed) {
        recyclerView.adapter = null
      } else {
-@@ -319,12 +603,18 @@ class HybridListView private constructor(
+@@ -319,12 +616,18 @@ class HybridListView private constructor(
      }
      items = next
      updateAnchorPosition()
@@ -2240,7 +2265,7 @@ index e0e8bc3..cb6aa8e 100644
      if (snapshotGeneration != generation) return
      val completion = snapshotCompletion
      snapshotCompletion = null
-@@ -388,6 +678,14 @@ class HybridListView private constructor(
+@@ -388,6 +691,14 @@ class HybridListView private constructor(
      }
    }
  
@@ -2255,7 +2280,7 @@ index e0e8bc3..cb6aa8e 100644
    private data class CellItem(
      val descriptor: ListItemDescriptor,
      val stableId: Long,
-@@ -409,6 +707,7 @@ class HybridListView private constructor(
+@@ -409,6 +720,7 @@ class HybridListView private constructor(
  
    private class CellView(context: Context, private val content: ViewState) : ViewGroup(context) {
      init {
@@ -2263,7 +2288,7 @@ index e0e8bc3..cb6aa8e 100644
        addView(content.view)
      }
  
-@@ -432,7 +731,7 @@ class HybridListView private constructor(
+@@ -432,7 +744,7 @@ class HybridListView private constructor(
      }
    }
  
@@ -2272,7 +2297,7 @@ index e0e8bc3..cb6aa8e 100644
      override var hasPendingLayout = false
      var onLayoutRequested: (() -> Unit)? = null
  
-@@ -449,6 +748,9 @@ class HybridListView private constructor(
+@@ -449,6 +761,9 @@ class HybridListView private constructor(
    }
  
    companion object : HybridListViewSpec.Companion {
@@ -3295,7 +3320,7 @@ index bae2975..000be8f 100644
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getNumberOfLines");
      auto __result = __method(_javaPart, CxxPart::getClass());
 diff --git a/nitrogen/generated/android/c++/JHybridListViewSpec.cpp b/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
-index b30b2e9..b0ebba7 100644
+index b30b2e9..deadf24 100644
 --- a/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
 @@ -8,10 +8,11 @@
@@ -3311,7 +3336,7 @@ index b30b2e9..b0ebba7 100644
  #include <NitroModules/JNIConverter+String.hpp>
  #include <NitroModules/JSIConverter+JString.hpp>
  #include <NitroUIRenderer/private/JEdgeInsets.hpp>
-@@ -39,13 +40,19 @@ namespace margelo::nitro::renderer {
+@@ -39,13 +40,20 @@ namespace margelo::nitro::renderer {
      static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
        clazz.registerHybridProperty("showsVerticalScrollIndicator", &JHybridListViewSpec::getShowsVerticalScrollIndicator, &JHybridListViewSpec::setShowsVerticalScrollIndicator);
        clazz.registerHybridProperty("showsHorizontalScrollIndicator", &JHybridListViewSpec::getShowsHorizontalScrollIndicator, &JHybridListViewSpec::setShowsHorizontalScrollIndicator);
@@ -3320,6 +3345,7 @@ index b30b2e9..b0ebba7 100644
        clazz.registerHybridMethod("setHorizontal", &JHybridListViewSpec::setHorizontal);
        clazz.registerHybridMethod("setRefreshControl", &JHybridListViewSpec::setRefreshControl);
        clazz.registerHybridMethod("clearRefreshControl", &JHybridListViewSpec::clearRefreshControl);
++      clazz.registerHybridMethod("setRefreshBelowContent", &JHybridListViewSpec::setRefreshBelowContent);
        clazz.registerHybridMethod("setEstimatedItemSize", &JHybridListViewSpec::setEstimatedItemSize);
 +      clazz.registerHybridMethod("setDrawDistance", &JHybridListViewSpec::setDrawDistance);
        clazz.registerHybridMethod("setAnchorItemId", &JHybridListViewSpec::setAnchorItemId);
@@ -3331,7 +3357,7 @@ index b30b2e9..b0ebba7 100644
        clazz.registerHybridMethod("clearDataSource", &JHybridListViewSpec::clearDataSource);
        clazz.registerHybridConstructor(&JHybridListViewSpec::constructor);
      });
-@@ -104,6 +111,24 @@ namespace margelo::nitro::renderer {
+@@ -104,6 +112,24 @@ namespace margelo::nitro::renderer {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* showsHorizontalScrollIndicator */)>("setShowsHorizontalScrollIndicator");
      __method(_javaPart, CxxPart::getClass(), showsHorizontalScrollIndicator);
    }
@@ -3356,7 +3382,15 @@ index b30b2e9..b0ebba7 100644
  
    // Methods
    void JHybridListViewSpec::setHorizontal(jboolean horizontal) {
-@@ -122,6 +147,10 @@ namespace margelo::nitro::renderer {
+@@ -118,10 +144,18 @@ namespace margelo::nitro::renderer {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("clearRefreshControl");
+     __method(_javaPart, CxxPart::getClass());
+   }
++  void JHybridListViewSpec::setRefreshBelowContent(jboolean enabled) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* enabled */)>("setRefreshBelowContent");
++    __method(_javaPart, CxxPart::getClass(), enabled);
++  }
+   void JHybridListViewSpec::setEstimatedItemSize(const jni::local_ref<JOptional<jni::JDouble>>& size) {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* size */)>("setEstimatedItemSize");
      __method(_javaPart, CxxPart::getClass(), size);
    }
@@ -3367,7 +3401,7 @@ index b30b2e9..b0ebba7 100644
    void JHybridListViewSpec::setAnchorItemId(const jni::local_ref<JOptional<jni::JString>>& id, const jni::local_ref<JOptional<jni::JDouble>>& alignment) {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* id */, jni::alias_ref<JOptional<jni::JDouble>> /* alignment */)>("setAnchorItemId");
      __method(_javaPart, CxxPart::getClass(), id, alignment);
-@@ -134,6 +163,18 @@ namespace margelo::nitro::renderer {
+@@ -134,6 +168,18 @@ namespace margelo::nitro::renderer {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JArrayClass<JListItemDescriptor>> /* items */, jboolean /* animated */, jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double::JavaPart>> /* renderer */, jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>> /* onApplied */)>("applySnapshot");
      __method(_javaPart, CxxPart::getClass(), items, animated, renderer, onApplied);
    }
@@ -4222,7 +4256,7 @@ index ef1abac..f99ee8c 100644
      void setNumberOfLines(jdouble numberOfLines);
      jni::local_ref<JEllipsizeMode> getEllipsizeMode();
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
-index 0aa3acd..65334af 100644
+index 0aa3acd..b1cbd69 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
 @@ -14,10 +14,11 @@
@@ -4238,7 +4272,7 @@ index 0aa3acd..65334af 100644
  #include <NitroModules/JNIConverter+String.hpp>
  #include <NitroModules/JSIConverter+JString.hpp>
  #include <NitroUIRenderer/private/JEdgeInsets.hpp>
-@@ -83,6 +84,10 @@ namespace margelo::nitro::renderer {
+@@ -83,16 +84,25 @@ namespace margelo::nitro::renderer {
      void setShowsVerticalScrollIndicator(jboolean showsVerticalScrollIndicator);
      jboolean getShowsHorizontalScrollIndicator();
      void setShowsHorizontalScrollIndicator(jboolean showsHorizontalScrollIndicator);
@@ -4249,9 +4283,10 @@ index 0aa3acd..65334af 100644
  
    public:
      // Methods
-@@ -90,9 +95,13 @@ namespace margelo::nitro::renderer {
+     void setHorizontal(jboolean horizontal);
      void setRefreshControl(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>>& onRefresh, jboolean refreshing, jdouble offset, const jni::local_ref<JOptional<jni::JDouble>>& tint);
      void clearRefreshControl();
++    void setRefreshBelowContent(jboolean enabled);
      void setEstimatedItemSize(const jni::local_ref<JOptional<jni::JDouble>>& size);
 +    void setDrawDistance(const jni::local_ref<JOptional<jni::JDouble>>& distance, const jni::local_ref<JOptional<jni::JString>>& startItemId);
      void setAnchorItemId(const jni::local_ref<JOptional<jni::JString>>& id, const jni::local_ref<JOptional<jni::JDouble>>& alignment);
@@ -4943,7 +4978,7 @@ index d8b97c9..16abd99 100644
    @get:Keep
    @set:DoNotStrip
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
-index 88a83cf..bfda7e3 100644
+index 88a83cf..0063cc7 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
 @@ -40,6 +40,18 @@ abstract class HybridListViewSpec: HybridViewSpec() {
@@ -4965,7 +5000,15 @@ index 88a83cf..bfda7e3 100644
    // Methods
    @DoNotStrip
    @Keep
-@@ -57,6 +69,10 @@ abstract class HybridListViewSpec: HybridViewSpec() {
+@@ -53,10 +65,18 @@ abstract class HybridListViewSpec: HybridViewSpec() {
+   @Keep
+   abstract fun clearRefreshControl(): Unit
+ 
++  @DoNotStrip
++  @Keep
++  abstract fun setRefreshBelowContent(enabled: Boolean): Unit
++
+   @DoNotStrip
    @Keep
    abstract fun setEstimatedItemSize(size: Double?): Unit
  
@@ -4976,7 +5019,7 @@ index 88a83cf..bfda7e3 100644
    @DoNotStrip
    @Keep
    abstract fun setAnchorItemId(id: String?, alignment: Double?): Unit
-@@ -69,6 +85,18 @@ abstract class HybridListViewSpec: HybridViewSpec() {
+@@ -69,6 +89,18 @@ abstract class HybridListViewSpec: HybridViewSpec() {
    @Keep
    abstract fun applySnapshot(items: Array<ListItemDescriptor>, animated: Boolean, renderer: Callback<(cellId: Double, container: HybridViewSpec, itemId: String, index: Double) -> Unit>, onApplied: Callback<() -> Unit>): Unit
  
@@ -5634,7 +5677,7 @@ index 443b78a..2836799 100644
        clazz.registerHybridProperty("ellipsizeMode", &HybridLabelSpecSwift::getEllipsizeMode, &HybridLabelSpecSwift::setEllipsizeMode);
        clazz.registerHybridConstructor(&HybridLabelSpecSwift::constructor);
 diff --git a/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
-index de5fad3..08d5879 100644
+index de5fad3..0d7daba 100644
 --- a/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
 @@ -34,6 +34,22 @@ namespace margelo::nitro::renderer {
@@ -5660,7 +5703,21 @@ index de5fad3..08d5879 100644
    // Methods
  
    void HybridListViewSpecSwift::setHorizontal(bool horizontal) {
-@@ -66,6 +82,13 @@ namespace margelo::nitro::renderer {
+@@ -59,6 +75,13 @@ namespace margelo::nitro::renderer {
+     }
+   }
+ 
++  void HybridListViewSpecSwift::setRefreshBelowContent(bool enabled) {
++    auto __result = _swiftPart.setRefreshBelowContent(enabled);
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++  }
++
+   void HybridListViewSpecSwift::setEstimatedItemSize(const swift::Optional<double>& size) {
+     auto __result = _swiftPart.setEstimatedItemSize(size);
+     if (__result.hasError()) [[unlikely]] {
+@@ -66,6 +89,13 @@ namespace margelo::nitro::renderer {
      }
    }
  
@@ -5674,7 +5731,7 @@ index de5fad3..08d5879 100644
    void HybridListViewSpecSwift::setAnchorItemId(const swift::Optional<swift::String>& id, const swift::Optional<double>& alignment) {
      auto __result = _swiftPart.setAnchorItemId(id, alignment);
      if (__result.hasError()) [[unlikely]] {
-@@ -91,6 +114,27 @@ namespace margelo::nitro::renderer {
+@@ -91,6 +121,27 @@ namespace margelo::nitro::renderer {
      }
    }
  
@@ -5702,7 +5759,7 @@ index de5fad3..08d5879 100644
    void HybridListViewSpecSwift::clearDataSource() {
      auto __result = _swiftPart.clearDataSource();
      if (__result.hasError()) [[unlikely]] {
-@@ -114,13 +158,19 @@ namespace margelo::nitro::renderer {
+@@ -114,13 +165,20 @@ namespace margelo::nitro::renderer {
      static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
        clazz.registerHybridProperty("showsVerticalScrollIndicator", &HybridListViewSpecSwift::getShowsVerticalScrollIndicator, &HybridListViewSpecSwift::setShowsVerticalScrollIndicator);
        clazz.registerHybridProperty("showsHorizontalScrollIndicator", &HybridListViewSpecSwift::getShowsHorizontalScrollIndicator, &HybridListViewSpecSwift::setShowsHorizontalScrollIndicator);
@@ -5711,6 +5768,7 @@ index de5fad3..08d5879 100644
        clazz.registerHybridMethod("setHorizontal", &HybridListViewSpecSwift::setHorizontal);
        clazz.registerHybridMethod("setRefreshControl", &HybridListViewSpecSwift::setRefreshControl);
        clazz.registerHybridMethod("clearRefreshControl", &HybridListViewSpecSwift::clearRefreshControl);
++      clazz.registerHybridMethod("setRefreshBelowContent", &HybridListViewSpecSwift::setRefreshBelowContent);
        clazz.registerHybridMethod("setEstimatedItemSize", &HybridListViewSpecSwift::setEstimatedItemSize);
 +      clazz.registerHybridMethod("setDrawDistance", &HybridListViewSpecSwift::setDrawDistance);
        clazz.registerHybridMethod("setAnchorItemId", &HybridListViewSpecSwift::setAnchorItemId);
@@ -6278,10 +6336,10 @@ index 4b0f2cc..c07e823 100644
      void setNumberOfLines(double numberOfLines);
      ::NitroUIRenderer::EllipsizeMode getEllipsizeMode();
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
-index cf98280..feb5628 100644
+index cf98280..0db5b7e 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
-@@ -60,14 +60,22 @@ namespace margelo::nitro::renderer {
+@@ -60,14 +60,23 @@ namespace margelo::nitro::renderer {
      void setShowsVerticalScrollIndicator(bool showsVerticalScrollIndicator);
      bool getShowsHorizontalScrollIndicator();
      void setShowsHorizontalScrollIndicator(bool showsHorizontalScrollIndicator);
@@ -6293,6 +6351,7 @@ index cf98280..feb5628 100644
      void setHorizontal(bool horizontal);
      void setRefreshControl(const Callback<void()>& onRefresh, bool refreshing, double offset, const swift::Optional<double>& tint);
      void clearRefreshControl();
++    void setRefreshBelowContent(bool enabled);
      void setEstimatedItemSize(const swift::Optional<double>& size);
 +    void setDrawDistance(const swift::Optional<double>& distance, const swift::Optional<swift::String>& startItemId);
      void setAnchorItemId(const swift::Optional<swift::String>& id, const swift::Optional<double>& alignment);
@@ -6860,10 +6919,10 @@ index 4e1ad2a..6d15afb 100644
      let value = __implementation.numberOfLines
      return value
 diff --git a/nitrogen/generated/apple/swift/HybridListViewSpec.swift b/nitrogen/generated/apple/swift/HybridListViewSpec.swift
-index fe7467a..c59c34f 100644
+index fe7467a..2b94bf1 100644
 --- a/nitrogen/generated/apple/swift/HybridListViewSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridListViewSpec.swift
-@@ -15,15 +15,21 @@ public protocol HybridListViewSpec_protocol: HybridListViewSpec_base, HybridObje
+@@ -15,15 +15,22 @@ public protocol HybridListViewSpec_protocol: HybridListViewSpec_base, HybridObje
    // Properties
    var showsVerticalScrollIndicator: Bool { get set }
    var showsHorizontalScrollIndicator: Bool { get set }
@@ -6874,6 +6933,7 @@ index fe7467a..c59c34f 100644
    func setHorizontal(horizontal: Bool) throws -> Void
    func setRefreshControl(onRefresh: any Callback<(), Void>, refreshing: Bool, offset: Double, tint: Double?) throws -> Void
    func clearRefreshControl() throws -> Void
++  func setRefreshBelowContent(enabled: Bool) throws -> Void
    func setEstimatedItemSize(size: Double?) throws -> Void
 +  func setDrawDistance(distance: Double?, startItemId: String?) throws -> Void
    func setAnchorItemId(id: String?, alignment: Double?) throws -> Void
@@ -6886,7 +6946,7 @@ index fe7467a..c59c34f 100644
  
    // Static Properties
 diff --git a/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift
-index 0f34b84..76df854 100644
+index 0f34b84..9081bb5 100644
 --- a/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift
 @@ -151,6 +151,24 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
@@ -6914,7 +6974,23 @@ index 0f34b84..76df854 100644
    // Methods
  
    public final func setHorizontal(horizontal: Bool) -> bridge.Result_void {
-@@ -189,6 +207,15 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
+@@ -180,6 +198,15 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
+     }
+   }
+ 
++  public final func setRefreshBelowContent(enabled: Bool) -> bridge.Result_void {
++    do {
++      try __implementation.setRefreshBelowContent(enabled: enabled)
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
+   public final func setEstimatedItemSize(size: Double?) -> bridge.Result_void {
+     do {
+       try __implementation.setEstimatedItemSize(size: size)
+@@ -189,6 +216,15 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
      }
    }
  
@@ -6930,7 +7006,7 @@ index 0f34b84..76df854 100644
    public final func setAnchorItemId(id: String?, alignment: Double?) -> bridge.Result_void {
      do {
        try __implementation.setAnchorItemId(id: id, alignment: alignment)
-@@ -216,6 +243,33 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
+@@ -216,6 +252,33 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
      }
    }
  
@@ -7714,7 +7790,7 @@ index 9bc7e81..19fb237 100644
          horizontal={horizontal}
          layout={{ flex: 1, overflow: 'hidden', ...layout }}
 diff --git a/src/components/List/ListHost.ts b/src/components/List/ListHost.ts
-index 0cae792..c25b136 100644
+index 0cae792..5a627bc 100644
 --- a/src/components/List/ListHost.ts
 +++ b/src/components/List/ListHost.ts
 @@ -12,9 +12,20 @@ export type ListHostProps = Omit<SharedViewProps, 'children'> & {
@@ -7738,7 +7814,16 @@ index 0cae792..c25b136 100644
  }
  
  export const ListHost = registerView('ListView', (props) => {
-@@ -72,4 +83,26 @@ export const ListHost = registerView('ListView', (props) => {
+@@ -42,6 +53,8 @@ export const ListHost = registerView('ListView', (props) => {
+     if (Number.isFinite(offset) === false) {
+       throw new RangeError('List refreshControl progressViewOffset must be finite.')
+     }
++    const pullBelowContent = value.pullBelowContent ?? true
++    if (pullBelowContent !== (previous?.pullBelowContent ?? true)) list.setRefreshBelowContent(pullBelowContent)
+     if (previous?.onRefresh === value.onRefresh && previous.refreshing === value.refreshing &&
+         previous.tintColor === value.tintColor && (previous.progressViewOffset ?? 0) === offset) return
+     const tint = value.tintColor === undefined ? undefined : processColor(value.tintColor)
+@@ -72,4 +85,26 @@ export const ListHost = registerView('ListView', (props) => {
    estimatedItemSize(list, value) {
      list.setEstimatedItemSize(value)
    },
@@ -7765,6 +7850,17 @@ index 0cae792..c25b136 100644
 +    list.setStickyItemIds(ids)
 +  },
  })
+diff --git a/src/components/RefreshControl.ts b/src/components/RefreshControl.ts
+index 3069e06..4fe5e4a 100644
+--- a/src/components/RefreshControl.ts
++++ b/src/components/RefreshControl.ts
+@@ -9,4 +9,6 @@ export interface RefreshControl {
+   /** Vertical offset of the indicator from its default position, in points. */
+   progressViewOffset?: number
+   tintColor?: ColorValue
++  /** Android: whether a pull that starts below the rows of a list that fits can refresh. Defaults to true. */
++  pullBelowContent?: boolean
+ }
 diff --git a/src/components/Text.tsx b/src/components/Text.tsx
 index 804ed48..074761a 100644
 --- a/src/components/Text.tsx
@@ -8029,11 +8125,16 @@ index 0160f7c..0aad66d 100644
    numberOfLines: number
    /** Truncation at the line limit. Defaults to tail. */
 diff --git a/src/specs/ListView.nitro.ts b/src/specs/ListView.nitro.ts
-index 0d01ba4..9bbfb8e 100644
+index 0d01ba4..ad2870f 100644
 --- a/src/specs/ListView.nitro.ts
 +++ b/src/specs/ListView.nitro.ts
-@@ -34,6 +34,14 @@ export declare class ListView extends View {
+@@ -32,8 +32,19 @@ export declare class ListView extends View {
+   setRefreshControl(onRefresh: () => void, refreshing: boolean, offset: number, tint: number | undefined): void
+   clearRefreshControl(): void
  
++  /** Android: whether a pull that starts below the rows of a list that fits can refresh. Defaults to true. */
++  setRefreshBelowContent(enabled: boolean): void
++
    setEstimatedItemSize(size: number | undefined): void
  
 +  /**
@@ -8047,7 +8148,7 @@ index 0d01ba4..9bbfb8e 100644
    /** Aligns the snapshot identifier inside the padded viewport until the user drags. Defaults to its leading edge. */
    setAnchorItemId(id: string | undefined, alignment?: number): void
  
-@@ -54,6 +62,24 @@ export declare class ListView extends View {
+@@ -54,6 +65,24 @@ export declare class ListView extends View {
      onApplied: () => void,
    ): void
  
