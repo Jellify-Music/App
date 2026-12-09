@@ -6,6 +6,7 @@ const settings = { hideItemIndicators: false }
 
 mock.module('../../../../../stores/settings/app', () => ({
 	useAppSettingsStore: () => settings,
+	useFontFamily: () => 'allo',
 }))
 mock.module('../../../../../theme/ThemeProvider', () => ({
 	useTheme: () => ({ primary: '#887BFF' }),
