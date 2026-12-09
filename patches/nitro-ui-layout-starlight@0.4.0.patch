@@ -1,5 +1,5 @@
 diff --git a/Sources/Node.cpp b/Sources/Node.cpp
-index 2546595..daa8877 100644
+index 254659516f9d8842cbae387747cc9d415ec94d1a..daa887764281dc25821a375a459e9eb34a09c08b 100644
 --- a/Sources/Node.cpp
 +++ b/Sources/Node.cpp
 @@ -123,6 +123,14 @@ NLFrame NLGetFrame(NLNodeRef node) {

@@ -1,5 +1,5 @@
 diff --git a/Sources/NitroUIRenderer/Components/HybridLabel.swift b/Sources/NitroUIRenderer/Components/HybridLabel.swift
-index 017556a..85183d7 100644
+index 8611e516aa50d44ced89d17766fe27c7658810d7..de9fcadd2b973f14065292f992357f0ff1728f27 100644
 --- a/Sources/NitroUIRenderer/Components/HybridLabel.swift
 +++ b/Sources/NitroUIRenderer/Components/HybridLabel.swift
 @@ -1,5 +1,6 @@
@@ -9,14 +9,14 @@ index 017556a..85183d7 100644
  internal import NitroLayout
  
  final class HybridLabel: HybridLabelSpec {
-@@ -22,14 +23,17 @@ final class HybridLabel: HybridLabelSpec {
+@@ -26,14 +27,17 @@ final class HybridLabel: HybridLabelSpec {
          ? CGFloat.greatestFiniteMagnitude
          : CGFloat(height)
        let availableSize = CGSize(width: availableWidth, height: availableHeight)
--      let measuredSize = label.sizeThatFits(availableSize)
-+      let measuredSize = label.text?.isEmpty ?? true
+-      let measuredSize = label.textSize(fitting: availableSize)
++      let measuredSize = label.line == nil && (label.text?.isEmpty ?? true)
 +        ? CGSize(width: 0, height: label.emptyLineHeight)
-+        : label.sizeThatFits(availableSize)
++        : label.textSize(fitting: availableSize)
        var measuredWidth = Float(measuredSize.width)
        var measuredHeight = Float(measuredSize.height)
  
@@ -29,7 +29,7 @@ index 017556a..85183d7 100644
        }
  
        if heightMode == NLMeasureExactly {
-@@ -68,6 +72,7 @@ final class HybridLabel: HybridLabelSpec {
+@@ -89,6 +93,7 @@ final class HybridLabel: HybridLabelSpec {
    var fontWeight: FontWeight = .regular { didSet { needsTextUpdate = true } }
    var font: String? { didSet { needsTextUpdate = true } }
    var lineHeight: Double? { didSet { needsTextUpdate = true } }
@@ -37,7 +37,7 @@ index 017556a..85183d7 100644
    var textAlign: TextAlignment? {
      get { view.paragraphAlignment }
      set {
-@@ -75,6 +80,8 @@ final class HybridLabel: HybridLabelSpec {
+@@ -96,6 +101,8 @@ final class HybridLabel: HybridLabelSpec {
        needsTextUpdate = true
      }
    }
@@ -45,9 +45,9 @@ index 017556a..85183d7 100644
 +  var allowFontScaling: Bool = true
    var numberOfLines: Double = 0 { didSet { needsTextUpdate = true } }
    var ellipsizeMode: EllipsizeMode = .tail { didSet { needsTextUpdate = true } }
- 
-@@ -94,14 +101,32 @@ final class HybridLabel: HybridLabelSpec {
-         throw RuntimeError("lineHeight must be a positive, finite number.")
+   var lineCount: Double { Double(view.countLines()) }
+@@ -121,14 +128,32 @@ final class HybridLabel: HybridLabelSpec {
+         throw RuntimeError("iosRenderer \"core-text\" draws a single line. Set numberOfLines to 1 or use the \"label\" renderer.")
        }
      }
 +    if let letterSpacing, !letterSpacing.isFinite {
@@ -78,50 +78,51 @@ index 017556a..85183d7 100644
 +      }
 +    }
      let textColor = UIColor(rgba: rgba)
-     let paragraph = NSMutableParagraphStyle()
-     paragraph.alignment = view.resolvedParagraphAlignment
-@@ -110,18 +135,38 @@ final class HybridLabel: HybridLabelSpec {
-       paragraph.minimumLineHeight = lineHeight
-       paragraph.maximumLineHeight = lineHeight
-     }
--    let attributes: [NSAttributedString.Key: Any] = [
-+    var attributes: [NSAttributedString.Key: Any] = [
-       .font: resolvedFont,
-       .foregroundColor: textColor,
-       .paragraphStyle: paragraph,
-     ]
-+    if let letterSpacing {
-+      attributes[.kern] = letterSpacing
-+    }
-     let content = text ?? ""
-     let attributedText = NSAttributedString(string: content, attributes: attributes)
-     view.font = resolvedFont
-     view.textColor = textColor
-     view.numberOfLines = lines
-     view.lineBreakMode = paragraph.lineBreakMode
-+    if content.isEmpty {
-+      // React Native measures empty text as one line of a placeholder glyph, zero wide.
-+      let key = LabelView.EmptyLineKey(
-+        fontName: resolvedFont.fontName,
-+        pointSize: resolvedFont.pointSize,
-+        tabularNumbers: tabularNumbers,
-+        lineHeight: lineHeight
-+      )
-+      if let cached = LabelView.emptyLineHeights[key] {
-+        view.emptyLineHeight = cached
-+      } else {
-+        view.attributedText = NSAttributedString(string: "I", attributes: attributes)
-+        view.emptyLineHeight = view.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)).height
-+        LabelView.emptyLineHeights[key] = view.emptyLineHeight
+ 
+     switch iosRenderer {
+@@ -140,17 +165,38 @@ final class HybridLabel: HybridLabelSpec {
+         paragraph.minimumLineHeight = lineHeight
+         paragraph.maximumLineHeight = lineHeight
+       }
+-      let attributes: [NSAttributedString.Key: Any] = [
++      var attributes: [NSAttributedString.Key: Any] = [
+         .font: resolvedFont,
+         .foregroundColor: textColor,
+         .paragraphStyle: paragraph,
+       ]
+-      let attributedText = NSAttributedString(string: content ?? "", attributes: attributes)
++      if let letterSpacing {
++        attributes[.kern] = letterSpacing
 +      }
-+    }
-     view.attributedText = attributedText
-+    view.singleLineHeight = lines == 1 ? .greatestFiniteMagnitude : (lineHeight.map { CGFloat($0) } ?? resolvedFont.lineHeight)
-     NLMarkDirty(layoutNode.ref)
-     needsTextUpdate = false
-   }
++      let text = content ?? ""
++      let attributedText = NSAttributedString(string: text, attributes: attributes)
+       view.font = resolvedFont
+       view.textColor = textColor
+       view.numberOfLines = lines
+       view.lineBreakMode = paragraph.lineBreakMode
++      if text.isEmpty {
++        // React Native measures empty text as one line of a placeholder glyph, zero wide.
++        let key = LabelView.EmptyLineKey(
++          fontName: resolvedFont.fontName,
++          pointSize: resolvedFont.pointSize,
++          tabularNumbers: tabularNumbers,
++          lineHeight: lineHeight
++        )
++        if let cached = LabelView.emptyLineHeights[key] {
++          view.emptyLineHeight = cached
++        } else {
++          view.attributedText = NSAttributedString(string: "I", attributes: attributes)
++          view.emptyLineHeight = view.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)).height
++          LabelView.emptyLineHeights[key] = view.emptyLineHeight
++        }
++      }
+       view.attributedText = attributedText
++      view.singleLineHeight = lines == 1 ? .greatestFiniteMagnitude : (lineHeight.map { CGFloat($0) } ?? resolvedFont.lineHeight)
+       NLMarkDirty(layoutNode.ref)
+     case .coreText:
+       let style = TextLine.Style(font: resolvedFont,
 diff --git a/Sources/NitroUIRenderer/Components/LabelView.swift b/Sources/NitroUIRenderer/Components/LabelView.swift
-index ffcca12..5f4b8de 100644
+index 41a67aad8b648f4347b9937913e7cea90425cbc9..f074e5ac6242037365c2e5d35d3c3ed37c1e610f 100644
 --- a/Sources/NitroUIRenderer/Components/LabelView.swift
 +++ b/Sources/NitroUIRenderer/Components/LabelView.swift
 @@ -1,6 +1,23 @@
@@ -149,11 +150,16 @@ index ffcca12..5f4b8de 100644
    var resolvedParagraphAlignment: NSTextAlignment {
      switch paragraphAlignment {
 diff --git a/Sources/NitroUIRenderer/Components/List/HybridListView.swift b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
-index 3122a9f..f97c38e 100644
+index cc7d74d95406bdfcf3ea792f859fa3802947307c..426027ce22225f6cf593cb0e9fe409efd2b8a99e 100644
 --- a/Sources/NitroUIRenderer/Components/List/HybridListView.swift
 +++ b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
-@@ -10,6 +10,8 @@ final class HybridListView: HybridListViewSpec {
+@@ -10,10 +10,12 @@ final class HybridListView: HybridListViewSpec {
    var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
+ 
+   func setOnScroll(callback: (any Callback<ScrollEvent, Void>)?) throws {
+-    view.collectionView.onScroll = callback
++    view.collectionView.scrollEvent = callback
+   }
  
    private static let defaultEstimatedItemSize = 44.0
 +  /// LegendList's default `estimatedItemSize`, used by the draw distance near the start of the list.
@@ -161,7 +167,7 @@ index 3122a9f..f97c38e 100644
    private var estimatedItemSize = defaultEstimatedItemSize
    private var contentPadding = UIEdgeInsets.zero
    private var onRefresh: (any Callback<(), Void>)?
-@@ -20,14 +22,17 @@ final class HybridListView: HybridListViewSpec {
+@@ -24,14 +26,17 @@ final class HybridListView: HybridListViewSpec {
      self?.applyPendingUpdates()
    }
  
@@ -183,7 +189,7 @@ index 3122a9f..f97c38e 100644
    }
  
    init(queueMicrotask: any Callback<any Callback<(), Void>, Void>) throws {
-@@ -40,6 +45,47 @@ final class HybridListView: HybridListViewSpec {
+@@ -44,6 +49,47 @@ final class HybridListView: HybridListViewSpec {
          UIErrorHandler.report(error)
        }
      }
@@ -231,7 +237,7 @@ index 3122a9f..f97c38e 100644
    }
  
    func setHorizontal(horizontal: Bool) throws {
-@@ -86,6 +132,8 @@ final class HybridListView: HybridListViewSpec {
+@@ -90,6 +136,8 @@ final class HybridListView: HybridListViewSpec {
      }
    }
  
@@ -240,7 +246,7 @@ index 3122a9f..f97c38e 100644
    func clearRefreshControl() throws {
      onRefresh = nil
      let list = view.collectionView
-@@ -96,12 +144,23 @@ final class HybridListView: HybridListViewSpec {
+@@ -100,12 +148,23 @@ final class HybridListView: HybridListViewSpec {
    }
  
    func setEstimatedItemSize(size: Double?) throws {
@@ -265,7 +271,7 @@ index 3122a9f..f97c38e 100644
      guard padding.top.isFinite, padding.top >= 0,
            padding.right.isFinite, padding.right >= 0,
 diff --git a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift b/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
-index a48e0c6..7032b62 100644
+index e892cf6d8e4b98fafdd0e05ec71d2e8945362d39..76538119b99393874567ddb025663dd5aa3878d0 100644
 --- a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
 +++ b/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
 @@ -3,10 +3,15 @@ internal import NitroModules
@@ -285,10 +291,12 @@ index a48e0c6..7032b62 100644
    private var snapshot: NativeListSnapshot?
    // UIKit can request outgoing identifiers until an animated snapshot finishes.
    private var itemsById: [String: ListItemDescriptor] = [:]
-@@ -20,15 +25,39 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -20,16 +25,40 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
    private weak var bindingCell: NativeListCell?
    private var hasScheduledLayoutInvalidation = false
    private(set) var crossAxisSize: CGFloat = 0
+-  var onScroll: (any Callback<ScrollEvent, Void>)?
++  var scrollEvent: (any Callback<ScrollEvent, Void>)?
 +  /// The list's visible frame. The collection view extends past its trailing edge to lay out the draw distance.
 +  private(set) var viewport: CGRect = .zero
 +  var drawDistance: CGFloat = 0
@@ -326,8 +334,15 @@ index a48e0c6..7032b62 100644
      delegate = self
      diffableDataSource = UICollectionViewDiffableDataSource<Int, String>(collectionView: self) { [weak self] _, indexPath, itemId in
        return self?.makeCell(at: indexPath, itemId: itemId)
-@@ -55,36 +84,153 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -54,43 +83,158 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+     setNeedsLayout()
+   }
  
+-  func scrollViewDidScroll(_ scrollView: UIScrollView) {
+-    guard let onScroll else { return }
+-    ScrollEventDelegate.report(scrollView, to: onScroll)
+-  }
+-
    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
      anchorId = nil
 +    clearScrollTarget()
@@ -354,6 +369,9 @@ index a48e0c6..7032b62 100644
 +    }
 +    updateSticky()
 +    onScroll?()
++    if let scrollEvent {
++      ScrollEventDelegate.report(scrollView, to: scrollEvent)
++    }
 +  }
 +
 +  func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
@@ -486,7 +504,7 @@ index a48e0c6..7032b62 100644
        let shift = (viewport - attributes.frame.height) * anchorAlignment
        desired = attributes.frame.minY - insets.top - shift
      }
-@@ -103,11 +249,14 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -109,11 +253,14 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
  
    func disconnectRenderer() {
      anchorId = nil
@@ -501,7 +519,7 @@ index a48e0c6..7032b62 100644
    }
  
    func updateFrame(_ frame: CGRect, estimatedItemSize: Double, contentPadding: UIEdgeInsets) -> Bool {
-@@ -129,10 +278,109 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -135,10 +282,109 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
          flowLayout.estimatedItemSize = estimate
        }
      }
@@ -612,7 +630,7 @@ index a48e0c6..7032b62 100644
    func apply(_ update: NativeListUpdate, crossAxisChanged: Bool) {
      applyGeneration += 1
      let generation = applyGeneration
-@@ -165,11 +413,15 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -171,11 +417,15 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
        nativeSnapshot.appendItems(identifiers)
        nativeSnapshot.reconfigureItems(reconfiguredIds)
        snapshot = target
@@ -630,7 +648,7 @@ index a48e0c6..7032b62 100644
        renderableIds.removeAll()
 diff --git a/Sources/NitroUIRenderer/Components/List/NativeListFlowLayout.swift b/Sources/NitroUIRenderer/Components/List/NativeListFlowLayout.swift
 new file mode 100644
-index 0000000..6fbf43f
+index 0000000000000000000000000000000000000000..6fbf43f80298c64dd5356efbb91c399b5ccfbb6f
 --- /dev/null
 +++ b/Sources/NitroUIRenderer/Components/List/NativeListFlowLayout.swift
 @@ -0,0 +1,36 @@
@@ -672,7 +690,7 @@ index 0000000..6fbf43f
 +}
 diff --git a/Sources/NitroUIRenderer/Components/List/NativeListScrollIndicators.swift b/Sources/NitroUIRenderer/Components/List/NativeListScrollIndicators.swift
 new file mode 100644
-index 0000000..0fd3ea9
+index 0000000000000000000000000000000000000000..0fd3ea9db2a6c5b54374cc77cab66b13abd7518a
 --- /dev/null
 +++ b/Sources/NitroUIRenderer/Components/List/NativeListScrollIndicators.swift
 @@ -0,0 +1,92 @@
@@ -770,7 +788,7 @@ index 0000000..0fd3ea9
 +}
 diff --git a/Sources/NitroUIRenderer/Components/List/NativeListScrollTarget.swift b/Sources/NitroUIRenderer/Components/List/NativeListScrollTarget.swift
 new file mode 100644
-index 0000000..b014707
+index 0000000000000000000000000000000000000000..b014707589e6a4fcbb31d7c38f1ea0d5fe5ed344
 --- /dev/null
 +++ b/Sources/NitroUIRenderer/Components/List/NativeListScrollTarget.swift
 @@ -0,0 +1,7 @@
@@ -782,7 +800,7 @@ index 0000000..b014707
 +  let offset: CGFloat
 +}
 diff --git a/Sources/NitroUIRenderer/Components/List/NativeListView.swift b/Sources/NitroUIRenderer/Components/List/NativeListView.swift
-index 319f86a..dc0e3d0 100644
+index 319f86ae33bfeeb8761694c72f39cda1e48763de..dc0e3d0a17538074eb4b42d2b8f41861bb3fec72 100644
 --- a/Sources/NitroUIRenderer/Components/List/NativeListView.swift
 +++ b/Sources/NitroUIRenderer/Components/List/NativeListView.swift
 @@ -2,20 +2,30 @@ internal import UIKit
@@ -818,7 +836,7 @@ index 319f86a..dc0e3d0 100644
    }
  }
 diff --git a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
-index edebe69..1a1dbf2 100644
+index edebe69e2cb526c9875b52378b84704e6a03b10b..1a1dbf2ad0e14da6805b21711cb7c5acdc3f777e 100644
 --- a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
 +++ b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
 @@ -12,13 +12,13 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
@@ -979,7 +997,7 @@ index edebe69..1a1dbf2 100644
  
    private func emit(_ change: TextInputChange, to listeners: [UUID: any Callback<TextInputChange, Void>]) {
 diff --git a/Sources/NitroUIRenderer/Components/TextInput/MultilineTextInputView.swift b/Sources/NitroUIRenderer/Components/TextInput/MultilineTextInputView.swift
-index b71f9da..20d3b80 100644
+index b71f9da1fab742becc9363b053d78a4cc332ef4b..20d3b809d4e1d8ccede078c08ceb8679a65b885f 100644
 --- a/Sources/NitroUIRenderer/Components/TextInput/MultilineTextInputView.swift
 +++ b/Sources/NitroUIRenderer/Components/TextInput/MultilineTextInputView.swift
 @@ -2,6 +2,8 @@ internal import UIKit
@@ -1024,7 +1042,7 @@ index b71f9da..20d3b80 100644
      get { return textContainerInset }
      set { textContainerInset = newValue }
 diff --git a/Sources/NitroUIRenderer/Components/TextInput/NativeTextInput.swift b/Sources/NitroUIRenderer/Components/TextInput/NativeTextInput.swift
-index 0dc19b4..abd95b8 100644
+index 0dc19b43a40da09dffd7dc6904efa67c3af4f75e..abd95b82618a104906bdad45ec6380bf4c84b735 100644
 --- a/Sources/NitroUIRenderer/Components/TextInput/NativeTextInput.swift
 +++ b/Sources/NitroUIRenderer/Components/TextInput/NativeTextInput.swift
 @@ -5,6 +5,14 @@ protocol NativeTextInput: UITextInput {
@@ -1043,7 +1061,7 @@ index 0dc19b4..abd95b8 100644
    var onBeforeTextChange: ((NSRange, String) -> Bool)? { get set }
  
 diff --git a/Sources/NitroUIRenderer/Components/TextInput/SingleLineTextInputView.swift b/Sources/NitroUIRenderer/Components/TextInput/SingleLineTextInputView.swift
-index fd36617..2cdd641 100644
+index fd36617c9fa4bdc6e3f8da75e3ac8ac0936f8957..2cdd6416beafa68a535aaa9d51ac9fa5b35b8138 100644
 --- a/Sources/NitroUIRenderer/Components/TextInput/SingleLineTextInputView.swift
 +++ b/Sources/NitroUIRenderer/Components/TextInput/SingleLineTextInputView.swift
 @@ -3,8 +3,39 @@ internal import UIKit
@@ -1099,7 +1117,7 @@ index fd36617..2cdd641 100644
      onChange?()
    }
 diff --git a/Sources/NitroUIRenderer/Components/View.swift b/Sources/NitroUIRenderer/Components/View.swift
-index a33af57..dc0f442 100644
+index a33af5723376a633dfe3ec16b48227fc13ef1091..dc0f442b296467fc727526d3e3e9eba60db84e86 100644
 --- a/Sources/NitroUIRenderer/Components/View.swift
 +++ b/Sources/NitroUIRenderer/Components/View.swift
 @@ -8,6 +8,8 @@
@@ -1141,7 +1159,7 @@ index a33af57..dc0f442 100644
      get {
        return view.alpha
 diff --git a/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift b/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift
-index c14de49..d8059d4 100644
+index c14de497653683f13e833ae71b86160ded91d31b..d8059d41dd20dadde4914ac0cbfca8dd20171de4 100644
 --- a/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift
 +++ b/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift
 @@ -2,12 +2,24 @@ internal import UIKit
@@ -1204,7 +1222,7 @@ index c14de49..d8059d4 100644
 +  }
  }
 diff --git a/Sources/NitroUIRenderer/Gestures/HybridGestureRecognizer.swift b/Sources/NitroUIRenderer/Gestures/HybridGestureRecognizer.swift
-index bbe158f..bb232ed 100644
+index bbe158fa54034f86ba0090878045b8f410a0c41f..bb232ed8ea5e49b542ac9f6aa8f182bce36a491a 100644
 --- a/Sources/NitroUIRenderer/Gestures/HybridGestureRecognizer.swift
 +++ b/Sources/NitroUIRenderer/Gestures/HybridGestureRecognizer.swift
 @@ -38,4 +38,9 @@ extension HybridGestureRecognizer {
@@ -1218,7 +1236,7 @@ index bbe158f..bb232ed 100644
 +  }
  }
 diff --git a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift b/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
-index 2634f98..e40774e 100644
+index 2634f9848b36ba8b7b245b0439ace1ef1d198a1b..e40774e2e20147f69d6e0466554c1a3e8824733a 100644
 --- a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
 +++ b/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
 @@ -3,9 +3,18 @@ internal import UIKit
@@ -1255,7 +1273,7 @@ index 2634f98..e40774e 100644
      guard let owner else { return }
      try onLongPress?.callSync((self, owner))
 diff --git a/Sources/NitroUIRenderer/HybridWindow.swift b/Sources/NitroUIRenderer/HybridWindow.swift
-index 05f3d37..2c8d612 100644
+index 05f3d37b9bafe11c3ad60bf49ebf8317f3c95c0a..2c8d612c5b01098187f5e05a453c68881fda6053 100644
 --- a/Sources/NitroUIRenderer/HybridWindow.swift
 +++ b/Sources/NitroUIRenderer/HybridWindow.swift
 @@ -17,7 +17,9 @@ final class HybridWindow: HybridWindowSpec {
@@ -1270,7 +1288,7 @@ index 05f3d37..2c8d612 100644
    }
    
 diff --git a/Sources/NitroUIRenderer/LayoutNode.swift b/Sources/NitroUIRenderer/LayoutNode.swift
-index 1c075ed..84878db 100644
+index 1c075ed8dc27589bc2a3c042033b4b62fc47e843..84878dbae136a381d7f5a603051bb82f0c7e3eb3 100644
 --- a/Sources/NitroUIRenderer/LayoutNode.swift
 +++ b/Sources/NitroUIRenderer/LayoutNode.swift
 @@ -4,16 +4,18 @@ internal import UIKit
@@ -1295,7 +1313,7 @@ index 1c075ed..84878db 100644
      measureContext = context
      let unmanaged = Unmanaged.passUnretained(context)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt b/android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt
-index 16395f2..78b2eb8 100644
+index 16395f284b42a83ece56e7ef0fa5cf12cf1f485e..78b2eb80c7e41fcd03b8bc3213f264993e2c6d02 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt
 @@ -43,6 +43,11 @@ object AndroidHost {
@@ -1312,7 +1330,7 @@ index 16395f2..78b2eb8 100644
        "NitroUI currently supports one Activity per process."
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/BorderedDrawable.kt b/android/src/main/java/com/margelo/nitro/renderer/BorderedDrawable.kt
 new file mode 100644
-index 0000000..e8f00ea
+index 0000000000000000000000000000000000000000..e8f00ea851b424d90e6d3c2eed3c94845b2d604f
 --- /dev/null
 +++ b/android/src/main/java/com/margelo/nitro/renderer/BorderedDrawable.kt
 @@ -0,0 +1,156 @@
@@ -1473,11 +1491,11 @@ index 0000000..e8f00ea
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt b/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt
-index 808df1a..cdd08aa 100644
+index 44988961e12071ae61d2d0ecf7f1a077c1dc3af8..ec0f3181ae053f04a2d7c73fee19f833493d85ed 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt
-@@ -22,7 +22,7 @@ internal class BoxShadowRenderer(private val options: Array<BoxShadowOptions>) {
-   private val insets = ArrayList<RenderNode>()
+@@ -28,7 +28,7 @@ internal class BoxShadowRenderer(
+   private var windowRoot: WeakReference<View>? = null
    private var width = -1
    private var height = -1
 -  private var border = -1
@@ -1485,16 +1503,19 @@ index 808df1a..cdd08aa 100644
    private var corners: FloatArray? = null
    private var density = 0f
    private var borderPath = Path()
-@@ -44,7 +44,7 @@ internal class BoxShadowRenderer(private val options: Array<BoxShadowOptions>) {
-   fun update(w: Int, h: Int, state: ViewState) {
-     val edge = state.borderPixels
-     val radii = state.cornerPixels
--    if (w == width && h == height && edge == border && corners === radii && density == state.density) return
-+    if (w == width && h == height && edge == border && corners === radii && density == state.density && isRecorded()) return
+@@ -54,9 +54,9 @@ internal class BoxShadowRenderer(
+     update(w, h, root, state.borderPixels, state.cornerPixels, state.density)
+   }
+ 
+-  fun update(w: Int, h: Int, root: View, edge: Int, radii: FloatArray, scale: Float) {
++  fun update(w: Int, h: Int, root: View, edge: Float, radii: FloatArray, scale: Float) {
+     val sameRoot = useRenderEffectForOutsets || windowRoot?.get() === root
+-    if (sameRoot && w == width && h == height && edge == border && corners === radii && density == scale) return
++    if (sameRoot && w == width && h == height && edge == border && corners === radii && density == scale && isRecorded()) return
+     if (!sameRoot) windowRoot = WeakReference(root)
      width = w
      height = h
-     border = edge
-@@ -59,7 +59,7 @@ internal class BoxShadowRenderer(private val options: Array<BoxShadowOptions>) {
+@@ -72,7 +72,7 @@ internal class BoxShadowRenderer(
      val outerRadii = fitRadii(bounds.width(), bounds.height(), radii)
      borderPath = roundedPath(bounds, outerRadii)
      val padding = RectF(bounds)
@@ -1503,18 +1524,18 @@ index 808df1a..cdd08aa 100644
      val innerRadii = FloatArray(8) { (outerRadii[it] - edge).coerceAtLeast(0f) }
      paddingPath = roundedPath(padding, innerRadii)
  
-@@ -73,6 +73,9 @@ internal class BoxShadowRenderer(private val options: Array<BoxShadowOptions>) {
+@@ -91,6 +91,9 @@ internal class BoxShadowRenderer(
      }
    }
  
 +  // Android discards a RenderNode's display list once nothing draws it, for example while its view is hidden.
 +  private fun isRecorded() = outsets.all { it.hasDisplayList() } && insets.all { it.hasDisplayList() }
 +
-   private fun record(shadow: BoxShadowOptions, bounds: RectF, radii: FloatArray, nodes: MutableList<RenderNode>) {
-     val spread = shadowPixels(shadow.spreadDistance, density)
-     val outset = if (shadow.inset) -spread else spread
+   private fun record(
+     root: View,
+     shadow: BoxShadowOptions,
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt b/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
-index b730f04..7ff91ab 100644
+index b730f04ff673166ad9ac45ff5ffb85522b23788b..7ff91abb28a8c74fdf4d26f2e90690f0c3ff9fa7 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
 @@ -2,6 +2,7 @@ package com.margelo.nitro.renderer
@@ -1609,7 +1630,7 @@ index b730f04..7ff91ab 100644
  
    override fun onViewDetachedFromWindow(v: View) {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/GestureHost.kt b/android/src/main/java/com/margelo/nitro/renderer/GestureHost.kt
-index a961d68..901ff8f 100644
+index a961d68789ad33171362cf56ef71ddafe0c451ef..901ff8ff1dc225bb8d087ddec110c1e77a26f9d7 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/GestureHost.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/GestureHost.kt
 @@ -4,4 +4,7 @@ import android.view.MotionEvent
@@ -1621,7 +1642,7 @@ index a961d68..901ff8f 100644
 +  fun claimTouch() {}
  }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt b/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt
-index 39956ae..57a1e24 100644
+index 39956aeb6bb80464e5d34f7dd47cafd8407a89c9..57a1e241cbf10b923011825d27f261890bffea5b 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt
 @@ -4,13 +4,12 @@ import android.graphics.Color
@@ -1640,7 +1661,7 @@ index 39956ae..57a1e24 100644
    private var locations: FloatArray? = null
    private var startX = 0.5f
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
-index f202573..cbbc1fc 100644
+index f202573775e11351f4dbcb9dcf677b29f40b2b22..cbbc1fc0451e19042086e398415018cf01e52f0b 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
 @@ -1,5 +1,6 @@
@@ -1697,29 +1718,29 @@ index f202573..cbbc1fc 100644
    return if (nightMode == Configuration.UI_MODE_NIGHT_YES) ColorSchemeName.DARK else ColorSchemeName.LIGHT
  }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridImageLoader.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridImageLoader.kt
-index 8c3d367..88e3463 100644
+index 67be641dc73cf6a3f6942ca5813f5de2caefb05b..79862f4a00d2f8951a7a9d40e77f73eef529121e 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridImageLoader.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridImageLoader.kt
-@@ -117,6 +117,14 @@ private constructor(
+@@ -140,6 +140,14 @@ private constructor(
      val token = Any()
      requests[forView] = token
      val target = WeakReference(forView)
 +    // A recreated Activity shows its views before the runtime is active again.
 +    RuntimeResources.whenActive {
 +      val view = target.get()
-+      if (view != null && requests[view] === token) request(view, target, token)
++      if (view != null && requests[view] === token) load(size, target, token)
 +    }
 +  }
 +
-+  private fun request(forView: HybridImageViewSpec, target: WeakReference<HybridImageViewSpec>, token: Any) {
-     val size = if (forView.decodeSize != ImageDecodeSize.ORIGINAL && forView.resizeMode != ResizeMode.CENTER) {
-       val view = forView.nativeState.view
-       if (view.width <= 0 || view.height <= 0) return
++  private fun load(size: ImageDecodeTarget?, target: WeakReference<HybridImageViewSpec>, token: Any) {
+     val result = loadImage(size)
+     result.then { image ->
+       onMain {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
-index 2181987..426dd40 100644
+index 00e7b1a433b80bb968d4a06f94c48466a3f9d0bc..60451012c6245f25187a388224cfa7c1836a9807 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
-@@ -22,9 +22,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+@@ -27,9 +27,7 @@ private constructor(
    }
  
    override fun onActivityAttached(activity: androidx.fragment.app.FragmentActivity) {
@@ -1730,7 +1751,7 @@ index 2181987..426dd40 100644
      updateLineHeight()
      if (label.textSize == pixels) return
      label.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels)
-@@ -44,10 +42,13 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+@@ -49,10 +47,13 @@ private constructor(
      set(value) {
        require(value.isFinite() && value > 0) { "fontSize must be positive and finite." }
        field = value
@@ -1745,7 +1766,7 @@ index 2181987..426dd40 100644
    private var needsFontUpdate = false
  
    override var fontWeight: FontWeight = FontWeight.REGULAR
-@@ -71,10 +72,43 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+@@ -76,10 +77,43 @@ private constructor(
        updateLineHeight()
      }
  
@@ -1789,7 +1810,7 @@ index 2181987..426dd40 100644
    override var numberOfLines: Double = 0.0
      set(value) {
        require(value.isFinite() && value >= 0 && value <= Int.MAX_VALUE && value % 1 == 0.0) {
-@@ -102,6 +136,9 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+@@ -118,6 +152,9 @@ private constructor(
    }
  
    private fun applyFont() {
@@ -1799,7 +1820,7 @@ index 2181987..426dd40 100644
      val asset = font
      if (asset != null) {
        label.typeface = AssetFonts.load(asset)
-@@ -129,7 +166,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+@@ -145,7 +182,7 @@ private constructor(
      val height = lineHeight
      val pixels = if (height == null) null else {
        val metrics = label.resources.displayMetrics
@@ -1808,8 +1829,8 @@ index 2181987..426dd40 100644
        ceil(scaled).toInt()
      }
      if (heightSpan?.pixels == pixels) return
-@@ -161,7 +198,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
-     override fun constructor(): HybridLabel {
+@@ -177,7 +214,7 @@ private constructor(
+     override fun constructor(iosRenderer: IOSTextRenderer?): HybridLabel {
        val label = ParagraphTextView(AndroidHost.context)
        label.setTextColor(Color.BLACK)
 -      label.textSize = 17f
@@ -1818,7 +1839,7 @@ index 2181987..426dd40 100644
        label.ellipsize = TextUtils.TruncateAt.END
        val measure = textMeasure(label)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
-index e0e8bc3..727b767 100644
+index 945081000bda76cb86de3c93b04c544d1a8550e6..6f49da2e35fb6b68383464b26eef1299121a2167 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 @@ -1,11 +1,13 @@
@@ -1843,7 +1864,7 @@ index e0e8bc3..727b767 100644
  import kotlin.math.roundToInt
  
  class HybridListView private constructor(
-@@ -20,10 +23,85 @@ class HybridListView private constructor(
+@@ -20,9 +23,83 @@ class HybridListView private constructor(
    override val nativeState: ViewState,
  ) : HybridListViewSpec(), NativeView, ViewOperations by nativeState, AutoCloseable {
    private val recyclerView = RecyclerView(shell.context)
@@ -1924,13 +1945,20 @@ index e0e8bc3..727b767 100644
 +    }
 +  }
    private val horizontal: Boolean get() = layoutManager.orientation == RecyclerView.HORIZONTAL
+-  private var onScroll: Callback<(ScrollEvent) -> Unit>? = null
++  private var scrollEvent: Callback<(ScrollEvent) -> Unit>? = null
+   private var offsetX = 0L
+   private var offsetY = 0L
+   // The first and last laid out rows at the last offset update, and where they were then.
+@@ -30,6 +107,7 @@ class HybridListView private constructor(
+   private val trackedLast = TrackedRow()
    private var refreshLayout: SwipeRefreshLayout? = null
    private var refreshOffset: Int? = null
 +  private var refreshBelowContent = true
    private val adapter = CellAdapter()
    private val itemAnimator = DefaultItemAnimator()
    private val handler = createMainHandler()
-@@ -46,7 +124,16 @@ class HybridListView private constructor(
+@@ -52,7 +130,16 @@ class HybridListView private constructor(
    private var nextCellId = 0
    private var nextItemId = 0L
    private val viewTypes = mutableMapOf<String, Int>()
@@ -1948,7 +1976,7 @@ index e0e8bc3..727b767 100644
  
    init {
      nativeState.bind(this)
-@@ -54,12 +141,25 @@ class HybridListView private constructor(
+@@ -60,16 +147,26 @@ class HybridListView private constructor(
      recyclerView.layoutManager = layoutManager
      recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
        override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
@@ -1964,18 +1992,37 @@ index e0e8bc3..727b767 100644
          anchorId = null
          anchorPosition = RecyclerView.NO_POSITION
        }
-+
-+      override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+ 
+       override fun onScrolled(view: RecyclerView, dx: Int, dy: Int) {
+         updateScrollOffset(dx, dy)
 +        updateSticky()
 +        emitScroll()
-+      }
+       }
      })
      recyclerView.clipToPadding = false
 +    recyclerView.clipChildren = false
      recyclerView.isVerticalScrollBarEnabled = true
      recyclerView.isHorizontalScrollBarEnabled = true
      itemAnimator.supportsChangeAnimations = false
-@@ -89,7 +189,7 @@ class HybridListView private constructor(
+@@ -91,7 +188,7 @@ class HybridListView private constructor(
+     set(value) { recyclerView.isHorizontalScrollBarEnabled = value }
+ 
+   override fun setOnScroll(callback: Callback<(ScrollEvent) -> Unit>?) {
+-    onScroll = callback
++    scrollEvent = callback
+   }
+ 
+   /** How far the row's leading edge sits before the padded leading edge of the viewport, in pixels. */
+@@ -168,7 +265,7 @@ class HybridListView private constructor(
+     if (x == offsetX && y == offsetY) return
+     offsetX = x
+     offsetY = y
+-    onScroll?.reportScroll(x, y, nativeState.density)
++    scrollEvent?.reportScroll(x, y, nativeState.density)
+   }
+ 
+   override fun setHorizontal(horizontal: Boolean) {
+@@ -180,7 +277,7 @@ class HybridListView private constructor(
      if (horizontal) return
      require(offset.isFinite()) { "List refresh indicator offset must be finite." }
      val control = refreshLayout ?: attachRefreshLayout()
@@ -1984,7 +2031,7 @@ index e0e8bc3..727b767 100644
      val density = nativeState.density
      val top = (offset * density).roundToInt()
      if (refreshOffset != top) {
-@@ -98,21 +198,53 @@ class HybridListView private constructor(
+@@ -189,21 +286,53 @@ class HybridListView private constructor(
        control.setProgressViewOffset(false, top - diameter, top + target - diameter)
        refreshOffset = top
      }
@@ -2041,7 +2088,7 @@ index e0e8bc3..727b767 100644
    override fun clearRefreshControl() {
      val control = refreshLayout ?: return
      control.setOnRefreshListener(null)
-@@ -120,12 +252,37 @@ class HybridListView private constructor(
+@@ -211,12 +340,37 @@ class HybridListView private constructor(
      control.removeView(recyclerView)
      shell.removeView(control)
      shell.addView(recyclerView)
@@ -2080,7 +2127,7 @@ index e0e8bc3..727b767 100644
  
    override fun setAnchorItemId(id: String?, alignment: Double?) {
      anchorAlignment = alignment ?: 0.0
-@@ -161,6 +318,132 @@ class HybridListView private constructor(
+@@ -252,6 +406,132 @@ class HybridListView private constructor(
      }
    }
  
@@ -2213,7 +2260,7 @@ index e0e8bc3..727b767 100644
    override fun setContentPadding(padding: EdgeInsets) {
      val validTop = padding.top.isFinite() && padding.top >= 0
      val validRight = padding.right.isFinite() && padding.right >= 0
-@@ -194,6 +477,7 @@ class HybridListView private constructor(
+@@ -285,6 +565,7 @@ class HybridListView private constructor(
      cellRenderer = null
      anchorId = null
      anchorPosition = RecyclerView.NO_POSITION
@@ -2221,7 +2268,7 @@ index e0e8bc3..727b767 100644
      needsClearDataSource = true
      scheduleApply()
    }
-@@ -248,8 +532,15 @@ class HybridListView private constructor(
+@@ -339,8 +620,15 @@ class HybridListView private constructor(
        pendingSnapshot = null
        if (snapshot != null) applySnapshotUpdate(snapshot)
        val generation = snapshotGeneration
@@ -2238,9 +2285,9 @@ index e0e8bc3..727b767 100644
        // An offscreen self-sizing cell must be attached before its alignment is known.
        if (hasAnchor && layoutManager.findViewByPosition(anchorPosition) == null) {
          layoutManager.scrollToPositionWithOffset(anchorPosition, 0)
-@@ -260,6 +551,9 @@ class HybridListView private constructor(
-       content.measure(widthSpec, heightSpec)
-       content.layout(0, 0, width, height)
+@@ -353,6 +641,9 @@ class HybridListView private constructor(
+       // Take in what the layout moved before aligning the anchor, which scrolls from there.
+       updateScrollOffset(0, 0)
        if (hasAnchor) positionMeasuredAnchor()
 +      alignScrollTarget()
 +      updateSticky()
@@ -2248,7 +2295,7 @@ index e0e8bc3..727b767 100644
        if (snapshot != null) {
          val animator = recyclerView.itemAnimator
          if (animator == null) {
-@@ -280,6 +574,9 @@ class HybridListView private constructor(
+@@ -373,6 +664,9 @@ class HybridListView private constructor(
      recyclerView.itemAnimator?.endAnimations()
      val previousCount = items.size
      items = emptyList()
@@ -2258,7 +2305,7 @@ index e0e8bc3..727b767 100644
      if (isClosed) {
        recyclerView.adapter = null
      } else {
-@@ -319,12 +616,18 @@ class HybridListView private constructor(
+@@ -412,12 +706,18 @@ class HybridListView private constructor(
      }
      items = next
      updateAnchorPosition()
@@ -2277,7 +2324,16 @@ index e0e8bc3..727b767 100644
      if (snapshotGeneration != generation) return
      val completion = snapshotCompletion
      snapshotCompletion = null
-@@ -388,6 +691,14 @@ class HybridListView private constructor(
+@@ -427,7 +727,7 @@ class HybridListView private constructor(
+   override fun close() {
+     if (isClosed) return
+     isClosed = true
+-    onScroll = null
++    scrollEvent = null
+     trackedFirst.holder = null
+     trackedLast.holder = null
+     shell.onLayoutRequested = null
+@@ -490,6 +790,14 @@ class HybridListView private constructor(
      }
    }
  
@@ -2292,7 +2348,7 @@ index e0e8bc3..727b767 100644
    private data class CellItem(
      val descriptor: ListItemDescriptor,
      val stableId: Long,
-@@ -409,6 +720,7 @@ class HybridListView private constructor(
+@@ -520,6 +828,7 @@ class HybridListView private constructor(
  
    private class CellView(context: Context, private val content: ViewState) : ViewGroup(context) {
      init {
@@ -2300,7 +2356,7 @@ index e0e8bc3..727b767 100644
        addView(content.view)
      }
  
-@@ -432,7 +744,7 @@ class HybridListView private constructor(
+@@ -543,7 +852,7 @@ class HybridListView private constructor(
      }
    }
  
@@ -2309,7 +2365,7 @@ index e0e8bc3..727b767 100644
      override var hasPendingLayout = false
      var onLayoutRequested: (() -> Unit)? = null
  
-@@ -449,6 +761,9 @@ class HybridListView private constructor(
+@@ -560,6 +869,9 @@ class HybridListView private constructor(
    }
  
    companion object : HybridListViewSpec.Companion {
@@ -2320,7 +2376,7 @@ index e0e8bc3..727b767 100644
        val shell = ListViewShell(AndroidHost.context)
        val state = ViewState(shell)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
-index 5a5ae67..9ac2e83 100644
+index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..9ac2e83859089768c6faa310f4913ec085a37315 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
 @@ -25,14 +25,16 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
@@ -2367,7 +2423,7 @@ index 5a5ae67..9ac2e83 100644
        MotionEvent.ACTION_DOWN -> {
          if (event.eventTime - lastUp > ViewConfiguration.getDoubleTapTimeout()) taps = 0
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridPanGestureRecognizer.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridPanGestureRecognizer.kt
-index 740cc70..5533e53 100644
+index 740cc70ac72acfc878dde915553bd6d3da00301b..5533e53dd0cd4d127b27f8ac8a5cc2d77b45485f 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridPanGestureRecognizer.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridPanGestureRecognizer.kt
 @@ -20,6 +20,11 @@ class HybridPanGestureRecognizer : HybridPanGestureRecognizerSpec(), AndroidGest
@@ -2392,7 +2448,7 @@ index 740cc70..5533e53 100644
        MotionEvent.ACTION_DOWN -> {
          tracker?.recycle()
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridTapGestureRecognizer.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridTapGestureRecognizer.kt
-index 85fd4be..0eef659 100644
+index 85fd4be01640581c4b5deaf23f2948bc7522d3e5..0eef6594af78bc7cbc1cfa60d009bfbe76b3d265 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridTapGestureRecognizer.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridTapGestureRecognizer.kt
 @@ -18,6 +18,11 @@ class HybridTapGestureRecognizer : HybridTapGestureRecognizerSpec(), AndroidGest
@@ -2417,7 +2473,7 @@ index 85fd4be..0eef659 100644
        MotionEvent.ACTION_DOWN -> {
          if (event.eventTime - lastUp > ViewConfiguration.getDoubleTapTimeout()) taps = 0
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
-index 2fce484..3eec855 100644
+index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..3eec855713f0d11abf8ea715ddef797973cc916f 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
 @@ -1,8 +1,13 @@
@@ -2636,10 +2692,10 @@ index 2fce484..3eec855 100644
        editor.minWidth = 0
        editor.minHeight = 0
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
-index af9c260..2e5387a 100644
+index 1f9ceeb09832a67bfcd6a40796f15c5355492e49..c0af69a43174176a8d0abadd4c9a8b22e2542e81 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
-@@ -35,7 +35,7 @@ private constructor(
+@@ -37,7 +37,7 @@ private constructor(
  
    private fun hasPendingLayout(view: View): Boolean {
      if (view.visibility == View.GONE) return false
@@ -2649,7 +2705,7 @@ index af9c260..2e5387a 100644
      if (view is ViewGroup) {
        for (index in 0 until view.childCount) {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt b/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt
-index dddd9ca..f5cdfec 100644
+index dddd9caf2c9c9981fb8ea73f9e1edef44eea9aa6..f5cdfecb59f3c7b6ce99a2fe96281bbc587416d7 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt
 @@ -8,6 +8,7 @@ import android.text.TextWatcher
@@ -2681,7 +2737,7 @@ index dddd9ca..f5cdfec 100644
  
    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
-index dc34866..b64d74d 100644
+index 9e2056a41d689dff7f87ca548b23fae99a4fac16..ac9b37e73c831d17202ce5c79ee88f03f29f820b 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
 @@ -101,9 +101,28 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
@@ -2714,7 +2770,7 @@ index dc34866..b64d74d 100644
      return handled || observeTouch != null
    }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
-index d465380..8392ae3 100644
+index d465380c57630e4480d2844a2f46eded33b1f394..8392ae36dec06daff67834d9ecde9e8629455b2d 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
 @@ -1,7 +1,12 @@
@@ -2752,7 +2808,7 @@ index d465380..8392ae3 100644
    val pixels: Int
    if (mode == 0) pixels = 0
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
-index 32997ea..ecfde5d 100644
+index 32997eac56cd649211ed1aa58df823604f77b448..ecfde5db699351a3aa12cf5135247b86674cf464 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
 @@ -18,6 +18,9 @@ interface ViewOperations {
@@ -2766,15 +2822,16 @@ index 32997ea..ecfde5d 100644
    fun setBackgroundColor(color: Double?)
  
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-index ba7162b..b1535b6 100644
+index fb2723d73e114a375b3bc5e23840d3c600d748ea..1c9ff726c0a91291c259b39dd9613e3e2ed98710 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-@@ -2,15 +2,17 @@ package com.margelo.nitro.renderer
- 
+@@ -3,16 +3,18 @@ package com.margelo.nitro.renderer
  import android.graphics.Matrix
  import android.graphics.RectF
+ import android.graphics.drawable.Drawable
 -import android.graphics.drawable.GradientDrawable
  import android.graphics.drawable.LayerDrawable
+ import android.view.TextureView
  import android.view.View
  import android.view.ViewGroup
  import android.widget.TextView
@@ -2788,7 +2845,7 @@ index ba7162b..b1535b6 100644
  import kotlin.math.roundToInt
  
  class ViewState(
-@@ -27,14 +29,19 @@ class ViewState(
+@@ -29,14 +31,19 @@ class ViewState(
  
    internal var cornerPixels = squareCorners
      private set
@@ -2811,30 +2868,30 @@ index ba7162b..b1535b6 100644
  
    fun bind(owner: HybridViewSpec) {
      AndroidHost.register(this)
-@@ -280,6 +287,7 @@ class ViewState(
+@@ -285,6 +292,7 @@ class ViewState(
+   }
+ 
    override fun setFrame(frame: Frame) {
-     HybridAnimator.record(this)
-     this.layoutFrame = frame
 +    hasFrame = true
-     val left = (frame.x * density).roundToInt()
-     val top = (frame.y * density).roundToInt()
-     val pixelWidth = (frame.width * density).roundToInt()
-@@ -298,10 +306,10 @@ class ViewState(
-     view.layout(left, top, left + width, top + height)
-     if (textInsets != null) {
-       layoutNode.readInsets(textInsets)
--      val insetLeft = (textInsets[3] * density).roundToInt()
--      val insetTop = (textInsets[0] * density).roundToInt()
--      val insetRight = (textInsets[1] * density).roundToInt()
--      val insetBottom = (textInsets[2] * density).roundToInt()
-+      val insetLeft = floor(textInsets[3] * density).toInt()
-+      val insetTop = floor(textInsets[0] * density).toInt()
-+      val insetRight = floor(textInsets[1] * density).toInt()
-+      val insetBottom = floor(textInsets[2] * density).toInt()
-       view.setPadding(insetLeft, insetTop, insetRight, insetBottom)
-     }
-     view.requestLayout()
-@@ -366,6 +374,52 @@ class ViewState(
+     if (layoutFrame != frame) {
+       HybridAnimator.record(this)
+       layoutFrame = frame
+@@ -324,10 +332,10 @@ class ViewState(
+   private fun applyTextInsets() {
+     val insets = textInsets ?: return
+     layoutNode.readInsets(insets)
+-    val insetLeft = (insets[3] * density).roundToInt()
+-    val insetTop = (insets[0] * density).roundToInt()
+-    val insetRight = (insets[1] * density).roundToInt()
+-    val insetBottom = (insets[2] * density).roundToInt()
++    val insetLeft = floor(insets[3] * density).toInt()
++    val insetTop = floor(insets[0] * density).toInt()
++    val insetRight = floor(insets[1] * density).toInt()
++    val insetBottom = floor(insets[2] * density).toInt()
+     if (
+       view.paddingLeft != insetLeft ||
+         view.paddingTop != insetTop ||
+@@ -398,6 +406,52 @@ class ViewState(
        view.isEnabled = value
      }
  
@@ -2887,7 +2944,7 @@ index ba7162b..b1535b6 100644
    override fun setGestureRecognizers(gestureRecognizers: Array<HybridGestureRecognizerSpec>?) {
      gestures?.detach()
      gestures = gestureRecognizers?.let { GestureDispatcher(this, it) }
-@@ -390,10 +444,10 @@ class ViewState(
+@@ -422,10 +476,10 @@ class ViewState(
    }
  
    internal fun applyAnimatedBorder(color: Int, width: Double) {
@@ -2902,7 +2959,7 @@ index ba7162b..b1535b6 100644
  
    internal fun applyAnimatedRadius(radius: Double) {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt b/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt
-index 4f2fbcc..bddcd47 100644
+index 4f2fbccc95e69a4c6bd74996388b1dfc46f5dc87..bddcd4737897256f1cd9ceecde9c38ed557a202b 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt
 @@ -2,7 +2,6 @@ package com.margelo.nitro.renderer
@@ -2960,7 +3017,7 @@ index 4f2fbcc..bddcd47 100644
    }
  
 diff --git a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake b/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
-index d6b660f..c524161 100644
+index c05102af11e9ada4a04df955c6266256a00e8c4f..43919b51e640dddf84faaa0168bc1643ad4021f7 100644
 --- a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
 +++ b/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
 @@ -14,6 +14,8 @@ target_include_directories(NitroUIRenderer PRIVATE
@@ -2972,7 +3029,7 @@ index d6b660f..c524161 100644
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JBoxShadowOptions.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_Promise_std__variant_std__shared_ptr_HybridImageSpec___ArrayBuffer__ImageResource__.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_bool_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.cpp"
-@@ -28,10 +30,12 @@ target_sources(NitroUIRenderer PRIVATE
+@@ -29,10 +31,12 @@ target_sources(NitroUIRenderer PRIVATE
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_Size.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_TextInputChange.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double.cpp"
@@ -2985,7 +3042,7 @@ index d6b660f..c524161 100644
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JColor.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JColorSchemeName.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JColorSchemeOverride.cpp"
-@@ -75,6 +79,7 @@ target_sources(NitroUIRenderer PRIVATE
+@@ -77,6 +81,7 @@ target_sources(NitroUIRenderer PRIVATE
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JImageLoaderOptions.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JImageResource.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JImageSource.cpp"
@@ -2993,11 +3050,12 @@ index d6b660f..c524161 100644
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JKeyboardDismissOptions.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JLinearGradientOptions.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JListItemDescriptor.cpp"
-@@ -85,8 +90,10 @@ target_sources(NitroUIRenderer PRIVATE
+@@ -87,9 +92,11 @@ target_sources(NitroUIRenderer PRIVATE
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPoint3D.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRawPixelData.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JResizeMode.cpp"
 +  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JReturnKeyType.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JScrollEvent.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSize.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextAlignment.cpp"
 +  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextContentType.cpp"
@@ -3005,7 +3063,7 @@ index d6b660f..c524161 100644
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextInputEdit.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextRange.cpp"
 diff --git a/nitrogen/generated/android/NitroUIRendererOnLoad.cpp b/nitrogen/generated/android/NitroUIRendererOnLoad.cpp
-index d59f3df..b046cb7 100644
+index 99ed42d64cb9d93255a784084adb1d4cbe67c501..02adce68ce88a0445d642b9bb2d504c50270af08 100644
 --- a/nitrogen/generated/android/NitroUIRendererOnLoad.cpp
 +++ b/nitrogen/generated/android/NitroUIRendererOnLoad.cpp
 @@ -37,6 +37,7 @@
@@ -3013,20 +3071,20 @@ index d59f3df..b046cb7 100644
  #include <NitroUIRenderer/private/JHybridLabelSpec.hpp>
  #include <NitroUIRenderer/private/JHybridListViewSpec.hpp>
 +#include <NitroUIRenderer/private/JCallback_void_double_double_double.hpp>
+ #include <NitroUIRenderer/private/JCallback_void_ScrollEvent.hpp>
  #include <NitroUIRenderer/private/JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double.hpp>
  #include <NitroUIRenderer/private/JCallback_void_Callback_void___.hpp>
- #include <NitroUIRenderer/private/JHybridMaskedViewSpec.hpp>
-@@ -82,6 +83,7 @@ namespace margelo::nitro::renderer {
+@@ -83,6 +84,7 @@ namespace margelo::nitro::renderer {
      margelo::nitro::renderer::JHybridKeyboardSpec::CxxPart::registerNatives();
      margelo::nitro::renderer::JHybridLabelSpec::CxxPart::registerNatives();
      margelo::nitro::renderer::JHybridListViewSpec::CxxPart::registerNatives();
 +    margelo::nitro::renderer::JCallback_void_double_double_double::registerNatives();
+     margelo::nitro::renderer::JCallback_void_ScrollEvent::registerNatives();
      margelo::nitro::renderer::JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double::registerNatives();
      margelo::nitro::renderer::JCallback_void_Callback_void___::registerNatives();
-     margelo::nitro::renderer::JHybridMaskedViewSpec::CxxPart::registerNatives();
 diff --git a/nitrogen/generated/android/c++/JAutoCapitalize.cpp b/nitrogen/generated/android/c++/JAutoCapitalize.cpp
 new file mode 100644
-index 0000000..1ff56b4
+index 0000000000000000000000000000000000000000..1ff56b4ba469906b274f8e1f80b46a3ccb5c19b7
 --- /dev/null
 +++ b/nitrogen/generated/android/c++/JAutoCapitalize.cpp
 @@ -0,0 +1,58 @@
@@ -3090,7 +3148,7 @@ index 0000000..1ff56b4
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/JAutoComplete.cpp b/nitrogen/generated/android/c++/JAutoComplete.cpp
 new file mode 100644
-index 0000000..2a9ef54
+index 0000000000000000000000000000000000000000..2a9ef54528567c308cd40887d529cb24291e8326
 --- /dev/null
 +++ b/nitrogen/generated/android/c++/JAutoComplete.cpp
 @@ -0,0 +1,55 @@
@@ -3151,7 +3209,7 @@ index 0000000..2a9ef54
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/JCallback_void_double_double_double.cpp b/nitrogen/generated/android/c++/JCallback_void_double_double_double.cpp
 new file mode 100644
-index 0000000..65799ad
+index 0000000000000000000000000000000000000000..65799ad6794798af2288a3e5ddf41f1cf73e54a9
 --- /dev/null
 +++ b/nitrogen/generated/android/c++/JCallback_void_double_double_double.cpp
 @@ -0,0 +1,56 @@
@@ -3213,7 +3271,7 @@ index 0000000..65799ad
 +} // namespace margelo::nitro::renderer
 diff --git a/nitrogen/generated/android/c++/JClearButtonMode.cpp b/nitrogen/generated/android/c++/JClearButtonMode.cpp
 new file mode 100644
-index 0000000..b30bd0c
+index 0000000000000000000000000000000000000000..b30bd0c0a57b70a1e27a1f280b173e52291ba1ff
 --- /dev/null
 +++ b/nitrogen/generated/android/c++/JClearButtonMode.cpp
 @@ -0,0 +1,58 @@
@@ -3276,10 +3334,10 @@ index 0000000..b30bd0c
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/JHybridLabelSpec.cpp b/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
-index bae2975..000be8f 100644
+index b23a383f4d4b6a46d0f11bc6d7adba4a4be23d2f..26fb1f11eb8c60b412ec361b010aca653792a640 100644
 --- a/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
-@@ -36,7 +36,10 @@ namespace margelo::nitro::renderer {
+@@ -37,7 +37,10 @@ namespace margelo::nitro::renderer {
        clazz.registerHybridProperty("fontWeight", &JHybridLabelSpec::getFontWeight, &JHybridLabelSpec::setFontWeight);
        clazz.registerHybridProperty("font", &JHybridLabelSpec::getFont, &JHybridLabelSpec::setFont);
        clazz.registerHybridProperty("lineHeight", &JHybridLabelSpec::getLineHeight, &JHybridLabelSpec::setLineHeight);
@@ -3289,8 +3347,8 @@ index bae2975..000be8f 100644
 +      clazz.registerHybridProperty("allowFontScaling", &JHybridLabelSpec::getAllowFontScaling, &JHybridLabelSpec::setAllowFontScaling);
        clazz.registerHybridProperty("numberOfLines", &JHybridLabelSpec::getNumberOfLines, &JHybridLabelSpec::setNumberOfLines);
        clazz.registerHybridProperty("ellipsizeMode", &JHybridLabelSpec::getEllipsizeMode, &JHybridLabelSpec::setEllipsizeMode);
-       clazz.registerHybridConstructor(&JHybridLabelSpec::constructor);
-@@ -132,6 +135,15 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridProperty("iosRenderer", &JHybridLabelSpec::getIosRenderer);
+@@ -135,6 +138,15 @@ namespace margelo::nitro::renderer {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* lineHeight */)>("setLineHeight");
      __method(_javaPart, CxxPart::getClass(), lineHeight);
    }
@@ -3306,7 +3364,7 @@ index bae2975..000be8f 100644
    jni::local_ref<JOptional<JTextAlignment>> JHybridLabelSpec::getTextAlign() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JTextAlignment>>()>("getTextAlign");
      auto __result = __method(_javaPart, CxxPart::getClass());
-@@ -141,6 +153,24 @@ namespace margelo::nitro::renderer {
+@@ -144,6 +156,24 @@ namespace margelo::nitro::renderer {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JTextAlignment>> /* textAlign */)>("setTextAlign");
      __method(_javaPart, CxxPart::getClass(), textAlign);
    }
@@ -3332,28 +3390,31 @@ index bae2975..000be8f 100644
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getNumberOfLines");
      auto __result = __method(_javaPart, CxxPart::getClass());
 diff --git a/nitrogen/generated/android/c++/JHybridListViewSpec.cpp b/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
-index b30b2e9..deadf24 100644
+index f8a0a8a809e097f5128d62ba8028b76bc4da1185..810bc54e26668132ef60dfe1f25406a2375986f5 100644
 --- a/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
-@@ -8,10 +8,11 @@
+@@ -8,11 +8,12 @@
  #include <NitroUIRenderer/private/JHybridListViewSpec.hpp>
  #include <NitroModules/JNIConverter+Primitives.hpp>
  #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
--#include <NitroUIRenderer/private/JCallback_void.hpp>
+-#include <NitroUIRenderer/private/JCallback_void_ScrollEvent.hpp>
 +#include <NitroUIRenderer/private/JCallback_void_double_double_double.hpp>
  #include <NitroModules/JNIConverter+Callback.hpp>
+-#include <NitroUIRenderer/private/JScrollEvent.hpp>
  #include <NitroModules/JNIConverter+Optional.hpp>
  #include <NitroModules/JSIConverter+JOptional.hpp>
-+#include <NitroUIRenderer/private/JCallback_void.hpp>
++#include <NitroUIRenderer/private/JCallback_void_ScrollEvent.hpp>
++#include <NitroUIRenderer/private/JScrollEvent.hpp>
+ #include <NitroUIRenderer/private/JCallback_void.hpp>
  #include <NitroModules/JNIConverter+String.hpp>
  #include <NitroModules/JSIConverter+JString.hpp>
- #include <NitroUIRenderer/private/JEdgeInsets.hpp>
-@@ -39,13 +40,20 @@ namespace margelo::nitro::renderer {
+@@ -41,14 +42,21 @@ namespace margelo::nitro::renderer {
      static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
        clazz.registerHybridProperty("showsVerticalScrollIndicator", &JHybridListViewSpec::getShowsVerticalScrollIndicator, &JHybridListViewSpec::setShowsVerticalScrollIndicator);
        clazz.registerHybridProperty("showsHorizontalScrollIndicator", &JHybridListViewSpec::getShowsHorizontalScrollIndicator, &JHybridListViewSpec::setShowsHorizontalScrollIndicator);
 +      clazz.registerHybridProperty("onScroll", &JHybridListViewSpec::getOnScroll, &JHybridListViewSpec::setOnScroll);
 +      clazz.registerHybridProperty("onScrollBeginDrag", &JHybridListViewSpec::getOnScrollBeginDrag, &JHybridListViewSpec::setOnScrollBeginDrag);
+       clazz.registerHybridMethod("setOnScroll", &JHybridListViewSpec::setOnScroll);
        clazz.registerHybridMethod("setHorizontal", &JHybridListViewSpec::setHorizontal);
        clazz.registerHybridMethod("setRefreshControl", &JHybridListViewSpec::setRefreshControl);
        clazz.registerHybridMethod("clearRefreshControl", &JHybridListViewSpec::clearRefreshControl);
@@ -3369,7 +3430,7 @@ index b30b2e9..deadf24 100644
        clazz.registerHybridMethod("clearDataSource", &JHybridListViewSpec::clearDataSource);
        clazz.registerHybridConstructor(&JHybridListViewSpec::constructor);
      });
-@@ -104,6 +112,24 @@ namespace margelo::nitro::renderer {
+@@ -107,6 +115,24 @@ namespace margelo::nitro::renderer {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* showsHorizontalScrollIndicator */)>("setShowsHorizontalScrollIndicator");
      __method(_javaPart, CxxPart::getClass(), showsHorizontalScrollIndicator);
    }
@@ -3393,8 +3454,8 @@ index b30b2e9..deadf24 100644
 +  }
  
    // Methods
-   void JHybridListViewSpec::setHorizontal(jboolean horizontal) {
-@@ -118,10 +144,18 @@ namespace margelo::nitro::renderer {
+   void JHybridListViewSpec::setOnScroll(const jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_ScrollEvent::JavaPart>>>& callback) {
+@@ -125,10 +151,18 @@ namespace margelo::nitro::renderer {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("clearRefreshControl");
      __method(_javaPart, CxxPart::getClass());
    }
@@ -3413,7 +3474,7 @@ index b30b2e9..deadf24 100644
    void JHybridListViewSpec::setAnchorItemId(const jni::local_ref<JOptional<jni::JString>>& id, const jni::local_ref<JOptional<jni::JDouble>>& alignment) {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* id */, jni::alias_ref<JOptional<jni::JDouble>> /* alignment */)>("setAnchorItemId");
      __method(_javaPart, CxxPart::getClass(), id, alignment);
-@@ -134,6 +168,18 @@ namespace margelo::nitro::renderer {
+@@ -141,6 +175,18 @@ namespace margelo::nitro::renderer {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JArrayClass<JListItemDescriptor>> /* items */, jboolean /* animated */, jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double::JavaPart>> /* renderer */, jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>> /* onApplied */)>("applySnapshot");
      __method(_javaPart, CxxPart::getClass(), items, animated, renderer, onApplied);
    }
@@ -3433,7 +3494,7 @@ index b30b2e9..deadf24 100644
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("clearDataSource");
      __method(_javaPart, CxxPart::getClass());
 diff --git a/nitrogen/generated/android/c++/JHybridLongPressGestureRecognizerSpec.cpp b/nitrogen/generated/android/c++/JHybridLongPressGestureRecognizerSpec.cpp
-index 692cac0..a9c64cf 100644
+index 692cac0821862924960baa2b0009282b0b1d1671..a9c64cf0fe0c44df21a6d309e4338a43f1e359ff 100644
 --- a/nitrogen/generated/android/c++/JHybridLongPressGestureRecognizerSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridLongPressGestureRecognizerSpec.cpp
 @@ -16,6 +16,7 @@
@@ -3465,7 +3526,7 @@ index 692cac0..a9c64cf 100644
  
  } // namespace margelo::nitro::renderer
 diff --git a/nitrogen/generated/android/c++/JHybridPanGestureRecognizerSpec.cpp b/nitrogen/generated/android/c++/JHybridPanGestureRecognizerSpec.cpp
-index 5abae57..33e3a55 100644
+index 5abae57b55cfc9b19cb70456ab7584d3e1d0aa42..33e3a552b2cefec3e360f3fc87c82d68f4be24fa 100644
 --- a/nitrogen/generated/android/c++/JHybridPanGestureRecognizerSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridPanGestureRecognizerSpec.cpp
 @@ -37,6 +37,7 @@ namespace margelo::nitro::renderer {
@@ -3488,7 +3549,7 @@ index 5abae57..33e3a55 100644
  
  } // namespace margelo::nitro::renderer
 diff --git a/nitrogen/generated/android/c++/JHybridTapGestureRecognizerSpec.cpp b/nitrogen/generated/android/c++/JHybridTapGestureRecognizerSpec.cpp
-index 256f525..070438e 100644
+index 256f525eeea02d85bdcba15c76432cb66b11ef46..070438e424380be0a99e6c999785dbc0ff7db6df 100644
 --- a/nitrogen/generated/android/c++/JHybridTapGestureRecognizerSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridTapGestureRecognizerSpec.cpp
 @@ -16,6 +16,7 @@
@@ -3520,7 +3581,7 @@ index 256f525..070438e 100644
  
  } // namespace margelo::nitro::renderer
 diff --git a/nitrogen/generated/android/c++/JHybridTextInputSpec.cpp b/nitrogen/generated/android/c++/JHybridTextInputSpec.cpp
-index 7e084ae..6677d21 100644
+index 7e084aeef896a27e21fcb5b19d784aeba8581f6c..6677d21f53fcc276ca73d0e009114968cf4df603 100644
 --- a/nitrogen/generated/android/c++/JHybridTextInputSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridTextInputSpec.cpp
 @@ -13,6 +13,12 @@
@@ -3680,7 +3741,7 @@ index 7e084ae..6677d21 100644
      static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>> /* listener */)>("addOnLayoutInvalidatedListener");
      auto __result = __method(_javaPart, listener);
 diff --git a/nitrogen/generated/android/c++/JHybridViewSpec.cpp b/nitrogen/generated/android/c++/JHybridViewSpec.cpp
-index cd76af2..f9923dc 100644
+index cd76af27c8994def084044ed14ada8bdc5aebc5d..f9923dc1a333329f96e94620bf15b6995fac038c 100644
 --- a/nitrogen/generated/android/c++/JHybridViewSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridViewSpec.cpp
 @@ -18,6 +18,8 @@
@@ -3738,7 +3799,7 @@ index cd76af2..f9923dc 100644
      auto __result = __method(_javaPart);
 diff --git a/nitrogen/generated/android/c++/JImportantForAutofill.cpp b/nitrogen/generated/android/c++/JImportantForAutofill.cpp
 new file mode 100644
-index 0000000..507bc9f
+index 0000000000000000000000000000000000000000..507bc9f64b676a4fb36659cc6095f674abc9355a
 --- /dev/null
 +++ b/nitrogen/generated/android/c++/JImportantForAutofill.cpp
 @@ -0,0 +1,55 @@
@@ -3799,7 +3860,7 @@ index 0000000..507bc9f
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/JReturnKeyType.cpp b/nitrogen/generated/android/c++/JReturnKeyType.cpp
 new file mode 100644
-index 0000000..be9cb3c
+index 0000000000000000000000000000000000000000..be9cb3ce61bd3325de7683dfb2baae612ff509e9
 --- /dev/null
 +++ b/nitrogen/generated/android/c++/JReturnKeyType.cpp
 @@ -0,0 +1,64 @@
@@ -3869,7 +3930,7 @@ index 0000000..be9cb3c
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/JTextContentType.cpp b/nitrogen/generated/android/c++/JTextContentType.cpp
 new file mode 100644
-index 0000000..6fdd576
+index 0000000000000000000000000000000000000000..6fdd576b7d807cba739b1af26b9bed5df5497eb4
 --- /dev/null
 +++ b/nitrogen/generated/android/c++/JTextContentType.cpp
 @@ -0,0 +1,55 @@
@@ -3930,7 +3991,7 @@ index 0000000..6fdd576
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoCapitalize.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoCapitalize.hpp
 new file mode 100644
-index 0000000..742946e
+index 0000000000000000000000000000000000000000..742946eb63c26d89f303b6974958719954cc3f62
 --- /dev/null
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoCapitalize.hpp
 @@ -0,0 +1,82 @@
@@ -4018,7 +4079,7 @@ index 0000000..742946e
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoComplete.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoComplete.hpp
 new file mode 100644
-index 0000000..ab93467
+index 0000000000000000000000000000000000000000..ab934677686c1287cc5cc8282852752e3aa5b389
 --- /dev/null
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoComplete.hpp
 @@ -0,0 +1,77 @@
@@ -4101,7 +4162,7 @@ index 0000000..ab93467
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JCallback_void_double_double_double.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JCallback_void_double_double_double.hpp
 new file mode 100644
-index 0000000..1d1ab41
+index 0000000000000000000000000000000000000000..1d1ab41de91a8aaed5747dbf97394a2769ff5917
 --- /dev/null
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JCallback_void_double_double_double.hpp
 @@ -0,0 +1,55 @@
@@ -4162,7 +4223,7 @@ index 0000000..1d1ab41
 +} // namespace margelo::nitro::renderer
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JClearButtonMode.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JClearButtonMode.hpp
 new file mode 100644
-index 0000000..e91ede5
+index 0000000000000000000000000000000000000000..e91ede5dea2021514349852d8b2d47314f2b1bd4
 --- /dev/null
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JClearButtonMode.hpp
 @@ -0,0 +1,82 @@
@@ -4249,10 +4310,10 @@ index 0000000..e91ede5
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp
-index ef1abac..f99ee8c 100644
+index 7a8a51bb0695b38fea38ac0896a4da4294c991fc..94010580fe5a39361a77694cf01dd4ef32aecdcb 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp
-@@ -84,8 +84,14 @@ namespace margelo::nitro::renderer {
+@@ -85,8 +85,14 @@ namespace margelo::nitro::renderer {
      void setFont(const jni::local_ref<JOptional<jni::JString>>& font);
      jni::local_ref<JOptional<jni::JDouble>> getLineHeight();
      void setLineHeight(const jni::local_ref<JOptional<jni::JDouble>>& lineHeight);
@@ -4268,23 +4329,25 @@ index ef1abac..f99ee8c 100644
      void setNumberOfLines(jdouble numberOfLines);
      jni::local_ref<JEllipsizeMode> getEllipsizeMode();
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
-index 0aa3acd..b1cbd69 100644
+index ee5257696e9f0cf75f1dd1689cdbb641d74c3a62..b3e726048b491f9349a611dc7483bc5cb5e8d4e1 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
-@@ -14,10 +14,11 @@
+@@ -14,11 +14,12 @@
  #include <NitroUIRenderer/private/JHybridListViewSpecJavaPart.hpp>
  #include <NitroModules/JNIConverter+Primitives.hpp>
  #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
--#include <NitroUIRenderer/private/JCallback_void.hpp>
+-#include <NitroUIRenderer/private/JCallback_void_ScrollEvent.hpp>
 +#include <NitroUIRenderer/private/JCallback_void_double_double_double.hpp>
  #include <NitroModules/JNIConverter+Callback.hpp>
+-#include <NitroUIRenderer/private/JScrollEvent.hpp>
  #include <NitroModules/JNIConverter+Optional.hpp>
  #include <NitroModules/JSIConverter+JOptional.hpp>
-+#include <NitroUIRenderer/private/JCallback_void.hpp>
++#include <NitroUIRenderer/private/JCallback_void_ScrollEvent.hpp>
++#include <NitroUIRenderer/private/JScrollEvent.hpp>
+ #include <NitroUIRenderer/private/JCallback_void.hpp>
  #include <NitroModules/JNIConverter+String.hpp>
  #include <NitroModules/JSIConverter+JString.hpp>
- #include <NitroUIRenderer/private/JEdgeInsets.hpp>
-@@ -83,16 +84,25 @@ namespace margelo::nitro::renderer {
+@@ -85,6 +86,10 @@ namespace margelo::nitro::renderer {
      void setShowsVerticalScrollIndicator(jboolean showsVerticalScrollIndicator);
      jboolean getShowsHorizontalScrollIndicator();
      void setShowsHorizontalScrollIndicator(jboolean showsHorizontalScrollIndicator);
@@ -4295,6 +4358,7 @@ index 0aa3acd..b1cbd69 100644
  
    public:
      // Methods
+@@ -92,10 +97,15 @@ namespace margelo::nitro::renderer {
      void setHorizontal(jboolean horizontal);
      void setRefreshControl(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>>& onRefresh, jboolean refreshing, jdouble offset, const jni::local_ref<JOptional<jni::JDouble>>& tint);
      void clearRefreshControl();
@@ -4311,7 +4375,7 @@ index 0aa3acd..b1cbd69 100644
  
    public:
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp
-index 5d7b41a..c0ee732 100644
+index 5d7b41ab3d842ea2c5d24e2a7bde89237a524de8..c0ee73207795d8bfff2c2a877a54e528bf7b607d 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp
 @@ -22,6 +22,7 @@
@@ -4332,7 +4396,7 @@ index 5d7b41a..c0ee732 100644
    public:
      // Constructor and static members
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridPanGestureRecognizerSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridPanGestureRecognizerSpec.hpp
-index d2f5a8f..7acd864 100644
+index d2f5a8f8bba9963e48c3f05f63f9ec353d25b014..7acd864f32c1dda7c7e24d1faa53072e8b0750e8 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridPanGestureRecognizerSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridPanGestureRecognizerSpec.hpp
 @@ -86,6 +86,7 @@ namespace margelo::nitro::renderer {
@@ -4344,7 +4408,7 @@ index d2f5a8f..7acd864 100644
    public:
      // Constructor and static members
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTapGestureRecognizerSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTapGestureRecognizerSpec.hpp
-index 0c73dc0..909a2cc 100644
+index 0c73dc049804bbf7cf37900e07e82efce583c156..909a2cc28750f39b413c7be8658dfd69bac84028 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTapGestureRecognizerSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTapGestureRecognizerSpec.hpp
 @@ -22,6 +22,7 @@
@@ -4365,7 +4429,7 @@ index 0c73dc0..909a2cc 100644
    public:
      // Constructor and static members
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTextInputSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTextInputSpec.hpp
-index 7e893f6..32ec458 100644
+index 7e893f6faf7fda0ea6e1111d6ec00a85e6ce62df..32ec458ab54a67c2eca93005c0ebc8ebda39befd 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTextInputSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTextInputSpec.hpp
 @@ -19,6 +19,12 @@
@@ -4419,7 +4483,7 @@ index 7e893f6..32ec458 100644
  
    public:
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp
-index 1364b3a..67a5252 100644
+index 1364b3a7faeb850ce7d7f7dbf0fb10d8fde4378b..67a5252047945a724ccc6d158ff9697880bbc00d 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp
 @@ -24,6 +24,8 @@
@@ -4446,7 +4510,7 @@ index 1364b3a..67a5252 100644
  
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JImportantForAutofill.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JImportantForAutofill.hpp
 new file mode 100644
-index 0000000..1742ce1
+index 0000000000000000000000000000000000000000..1742ce1d385ac84288e354e72e61c1344e9aad13
 --- /dev/null
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JImportantForAutofill.hpp
 @@ -0,0 +1,77 @@
@@ -4529,7 +4593,7 @@ index 0000000..1742ce1
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JReturnKeyType.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JReturnKeyType.hpp
 new file mode 100644
-index 0000000..aa37437
+index 0000000000000000000000000000000000000000..aa3743793e17743246b11f282dd318aef2fdc328
 --- /dev/null
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JReturnKeyType.hpp
 @@ -0,0 +1,92 @@
@@ -4627,7 +4691,7 @@ index 0000000..aa37437
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JTextContentType.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JTextContentType.hpp
 new file mode 100644
-index 0000000..9bf1791
+index 0000000000000000000000000000000000000000..9bf1791a51fc21e8e50974894e17c4cc0713de90
 --- /dev/null
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JTextContentType.hpp
 @@ -0,0 +1,77 @@
@@ -4710,7 +4774,7 @@ index 0000000..9bf1791
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoCapitalize.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoCapitalize.kt
 new file mode 100644
-index 0000000..085400d
+index 0000000000000000000000000000000000000000..085400d0a173344cd2d8573a3a93014a19d1733a
 --- /dev/null
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoCapitalize.kt
 @@ -0,0 +1,52 @@
@@ -4768,7 +4832,7 @@ index 0000000..085400d
 +}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoComplete.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoComplete.kt
 new file mode 100644
-index 0000000..9cbc001
+index 0000000000000000000000000000000000000000..9cbc001147f3a13dfa6fec4c31b1c501c008d165
 --- /dev/null
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoComplete.kt
 @@ -0,0 +1,49 @@
@@ -4823,7 +4887,7 @@ index 0000000..9cbc001
 +}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/Callback_void_double_double_double.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/Callback_void_double_double_double.kt
 new file mode 100644
-index 0000000..c47319c
+index 0000000000000000000000000000000000000000..c47319c5ed05aa0a16cfc74abcf78b255f0894af
 --- /dev/null
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/Callback_void_double_double_double.kt
 @@ -0,0 +1,69 @@
@@ -4898,7 +4962,7 @@ index 0000000..c47319c
 +}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ClearButtonMode.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ClearButtonMode.kt
 new file mode 100644
-index 0000000..be90faf
+index 0000000000000000000000000000000000000000..be90faf46fbde73355b42e0b4e82ecbc4e9ec17e
 --- /dev/null
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ClearButtonMode.kt
 @@ -0,0 +1,52 @@
@@ -4955,7 +5019,7 @@ index 0000000..be90faf
 +  }
 +}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
-index d8b97c9..16abd99 100644
+index 42fc48c04ff0b774610ccf50e8189c660f9495d5..07b846b5c2fc9bc2a5c3693f08c7dc949f94230a 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
 @@ -63,12 +63,30 @@ abstract class HybridLabelSpec: HybridViewSpec() {
@@ -4990,7 +5054,7 @@ index d8b97c9..16abd99 100644
    @get:Keep
    @set:DoNotStrip
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
-index 88a83cf..0063cc7 100644
+index bf481fd029efe2585e53b966fee390c605ed65aa..9df91208dbed75f8377b23bad2a9db385a2b4cc1 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
 @@ -40,6 +40,18 @@ abstract class HybridListViewSpec: HybridViewSpec() {
@@ -5012,7 +5076,7 @@ index 88a83cf..0063cc7 100644
    // Methods
    @DoNotStrip
    @Keep
-@@ -53,10 +65,18 @@ abstract class HybridListViewSpec: HybridViewSpec() {
+@@ -57,10 +69,18 @@ abstract class HybridListViewSpec: HybridViewSpec() {
    @Keep
    abstract fun clearRefreshControl(): Unit
  
@@ -5031,7 +5095,7 @@ index 88a83cf..0063cc7 100644
    @DoNotStrip
    @Keep
    abstract fun setAnchorItemId(id: String?, alignment: Double?): Unit
-@@ -69,6 +89,18 @@ abstract class HybridListViewSpec: HybridViewSpec() {
+@@ -73,6 +93,18 @@ abstract class HybridListViewSpec: HybridViewSpec() {
    @Keep
    abstract fun applySnapshot(items: Array<ListItemDescriptor>, animated: Boolean, renderer: Callback<(cellId: Double, container: HybridViewSpec, itemId: String, index: Double) -> Unit>, onApplied: Callback<() -> Unit>): Unit
  
@@ -5051,7 +5115,7 @@ index 88a83cf..0063cc7 100644
    @Keep
    abstract fun clearDataSource(): Unit
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLongPressGestureRecognizerSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLongPressGestureRecognizerSpec.kt
-index cca10fa..e9a5223 100644
+index cca10fa1603bfa66abe0da04181af880983edf4a..e9a522352f391160d800dbdda33bdb09005656f5 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLongPressGestureRecognizerSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLongPressGestureRecognizerSpec.kt
 @@ -65,7 +65,9 @@ abstract class HybridLongPressGestureRecognizerSpec: HybridGestureRecognizerSpec
@@ -5066,7 +5130,7 @@ index cca10fa..e9a5223 100644
    // Default implementation of `HybridObject.toString()`
    override fun toString(): String {
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridPanGestureRecognizerSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridPanGestureRecognizerSpec.kt
-index 81d3d38..dc15942 100644
+index 81d3d38323829e0ecbd1bb8a6e446a85b3c1694d..dc159425032a3f715e05832386a7801993bbfb64 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridPanGestureRecognizerSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridPanGestureRecognizerSpec.kt
 @@ -61,6 +61,10 @@ abstract class HybridPanGestureRecognizerSpec: HybridGestureRecognizerSpec() {
@@ -5081,7 +5145,7 @@ index 81d3d38..dc15942 100644
    override fun toString(): String {
      return "[HybridObject PanGestureRecognizer]"
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTapGestureRecognizerSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTapGestureRecognizerSpec.kt
-index 1efc4e8..2d5f81f 100644
+index 1efc4e8bece20757a17b5cfe12de388a3ac011dc..2d5f81fdca9cd4c895e4fe9b016fbf04c63a3416 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTapGestureRecognizerSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTapGestureRecognizerSpec.kt
 @@ -53,7 +53,9 @@ abstract class HybridTapGestureRecognizerSpec: HybridGestureRecognizerSpec() {
@@ -5096,7 +5160,7 @@ index 1efc4e8..2d5f81f 100644
    // Default implementation of `HybridObject.toString()`
    override fun toString(): String {
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTextInputSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTextInputSpec.kt
-index 5a566ca..7e9a2ed 100644
+index 5a566ca0c4102987a1bb235c965637a6d89f499b..7e9a2ed8a0081ce16a7296dfef134017008194c4 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTextInputSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTextInputSpec.kt
 @@ -53,6 +53,72 @@ abstract class HybridTextInputSpec: HybridViewSpec() {
@@ -5184,7 +5248,7 @@ index 5a566ca..7e9a2ed 100644
    @Keep
    abstract fun addOnLayoutInvalidatedListener(listener: Callback<() -> Unit>): ListenerSubscription
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt
-index 1b6c653..aa24445 100644
+index 1b6c65334bfa8426e6ba764b501b20229e554b84..aa244451b735a919e44ecda7c194e3b5eae715e2 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt
 @@ -95,6 +95,24 @@ abstract class HybridViewSpec: HybridObject() {
@@ -5214,7 +5278,7 @@ index 1b6c653..aa24445 100644
    @set:DoNotStrip
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ImportantForAutofill.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ImportantForAutofill.kt
 new file mode 100644
-index 0000000..cba58e7
+index 0000000000000000000000000000000000000000..cba58e706025f671970698558aa4e1e3bdbd0889
 --- /dev/null
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ImportantForAutofill.kt
 @@ -0,0 +1,49 @@
@@ -5269,7 +5333,7 @@ index 0000000..cba58e7
 +}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ReturnKeyType.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ReturnKeyType.kt
 new file mode 100644
-index 0000000..ab067dc
+index 0000000000000000000000000000000000000000..ab067dcd8a391187da1249f3ad3b061e105f9b8c
 --- /dev/null
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ReturnKeyType.kt
 @@ -0,0 +1,58 @@
@@ -5333,7 +5397,7 @@ index 0000000..ab067dc
 +}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/TextContentType.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/TextContentType.kt
 new file mode 100644
-index 0000000..0ec0f2f
+index 0000000000000000000000000000000000000000..0ec0f2fbb1689bfe910ac79712af830ebc0c3781
 --- /dev/null
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/TextContentType.kt
 @@ -0,0 +1,49 @@
@@ -5387,10 +5451,10 @@ index 0000000..0ec0f2f
 +  }
 +}
 diff --git a/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp b/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp
-index 3f66f5a..e2fe7a9 100644
+index 242e49f51049765efcfd79433eb51b83f60059fd..6c7e048e83817c1ec677ff5bba82e319610d85f5 100644
 --- a/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp
 +++ b/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp
-@@ -682,6 +682,24 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -684,6 +684,24 @@ namespace margelo::nitro::renderer::swift_bridge {
      return value;
    }
  
@@ -5412,11 +5476,11 @@ index 3f66f5a..e2fe7a9 100644
 +    });
 +  }
 +
-   Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3) noexcept {
+   Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void___NitroUIRenderer__ScrollEvent(const Callback_void___NitroUIRenderer__ScrollEvent& callback, const void* NON_NULL param0) noexcept {
      try {
-       callback.callSync(param0, NitroModules::copySwiftValue<::NitroUIRenderer::HybridViewSpec_cxx>(param1), NitroModules::copySwiftValue<swift::String>(param2), param3);
+       callback.callSync(NitroModules::copySwiftValue<::NitroUIRenderer::ScrollEvent>(param0));
 diff --git a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
-index f6b848d..e18a18b 100644
+index c99aed9dc589b27163e6ad3f69d2da4629325def..d8a65790da2441e18eb0c96153c6c24853110f6f 100644
 --- a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
 +++ b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
 @@ -45,6 +45,7 @@ namespace swift { template <class T> class Array; }
@@ -5435,7 +5499,7 @@ index f6b848d..e18a18b 100644
  #include <NitroModules/ArrayBuffer.hpp>
  // Forward declaration of `GestureRecognizerState` to properly resolve imports.
  namespace NitroUIRenderer { class GestureRecognizerState; }
-@@ -132,6 +132,18 @@ namespace NitroUIRenderer { class ContentInsetAdjustmentBehavior; }
+@@ -136,6 +136,18 @@ namespace NitroUIRenderer { class ContentInsetAdjustmentBehavior; }
  namespace NitroUIRenderer { class HybridScrollViewContentSpec_cxx; }
  // Forward declaration of `TextRange` to properly resolve imports.
  namespace NitroUIRenderer { class TextRange; }
@@ -5454,19 +5518,19 @@ index f6b848d..e18a18b 100644
  // Forward declaration of `TextInputEdit` to properly resolve imports.
  namespace NitroUIRenderer { class TextInputEdit; }
  // Forward declaration of `TextInputChange` to properly resolve imports.
-@@ -435,6 +447,9 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -439,6 +451,9 @@ namespace margelo::nitro::renderer::swift_bridge {
    std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_(const std::shared_ptr<HybridObject>& value);
    std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ListView_to_View(const std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_& value);
 +  using Callback_void_double_double_double = Callback<void(double, double, double)>;
 +  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_double_double_double(const Callback_void_double_double_double& callback, double param0, double param1, double param2) noexcept;
 +  Callback_void_double_double_double create_Callback_void_double_double_double(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(double param0, double param1, double param2)> closure);
-   using Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double = Callback<void(double, const ::NitroUIRenderer::HybridViewSpec_cxx&, const swift::String&, double)>;
-   Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3) noexcept;
-   Promise<void> callAsync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3);
+   using Callback_void___NitroUIRenderer__ScrollEvent = Callback<void(const ::NitroUIRenderer::ScrollEvent&)>;
+   Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void___NitroUIRenderer__ScrollEvent(const Callback_void___NitroUIRenderer__ScrollEvent& callback, const void* NON_NULL param0) noexcept;
+   Promise<void> callAsync_Callback_void___NitroUIRenderer__ScrollEvent(const Callback_void___NitroUIRenderer__ScrollEvent& callback, const void* NON_NULL param0);
 diff --git a/nitrogen/generated/apple/c++/AutoCapitalize-Swift.cpp b/nitrogen/generated/apple/c++/AutoCapitalize-Swift.cpp
 new file mode 100644
-index 0000000..39d558f
+index 0000000000000000000000000000000000000000..39d558f572fa7f39c9a3524512e381370632f04a
 --- /dev/null
 +++ b/nitrogen/generated/apple/c++/AutoCapitalize-Swift.cpp
 @@ -0,0 +1,52 @@
@@ -5524,7 +5588,7 @@ index 0000000..39d558f
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/AutoComplete-Swift.cpp b/nitrogen/generated/apple/c++/AutoComplete-Swift.cpp
 new file mode 100644
-index 0000000..ff59232
+index 0000000000000000000000000000000000000000..ff59232683cb2244354f2712ca08fb533e846863
 --- /dev/null
 +++ b/nitrogen/generated/apple/c++/AutoComplete-Swift.cpp
 @@ -0,0 +1,49 @@
@@ -5579,7 +5643,7 @@ index 0000000..ff59232
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/ClearButtonMode-Swift.cpp b/nitrogen/generated/apple/c++/ClearButtonMode-Swift.cpp
 new file mode 100644
-index 0000000..1611a66
+index 0000000000000000000000000000000000000000..1611a66f71dfb4de72efb7a0ca26c4bdd496416f
 --- /dev/null
 +++ b/nitrogen/generated/apple/c++/ClearButtonMode-Swift.cpp
 @@ -0,0 +1,52 @@
@@ -5636,7 +5700,7 @@ index 0000000..1611a66
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
-index 443b78a..2836799 100644
+index 02ffb77e04f6ff713ec3d43ae3283e005221a32d..0e22986a206a9ebbeade3d4eb46f7a2819757a4c 100644
 --- a/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
 @@ -66,6 +66,14 @@ namespace margelo::nitro::renderer {
@@ -5677,7 +5741,7 @@ index 443b78a..2836799 100644
    double HybridLabelSpecSwift::getNumberOfLines() {
      return _swiftPart.getNumberOfLines();
    }
-@@ -110,7 +134,10 @@ namespace margelo::nitro::renderer {
+@@ -118,7 +142,10 @@ namespace margelo::nitro::renderer {
        clazz.registerHybridProperty("fontWeight", &HybridLabelSpecSwift::getFontWeight, &HybridLabelSpecSwift::setFontWeight);
        clazz.registerHybridProperty("font", &HybridLabelSpecSwift::getFont, &HybridLabelSpecSwift::setFont);
        clazz.registerHybridProperty("lineHeight", &HybridLabelSpecSwift::getLineHeight, &HybridLabelSpecSwift::setLineHeight);
@@ -5687,9 +5751,9 @@ index 443b78a..2836799 100644
 +      clazz.registerHybridProperty("allowFontScaling", &HybridLabelSpecSwift::getAllowFontScaling, &HybridLabelSpecSwift::setAllowFontScaling);
        clazz.registerHybridProperty("numberOfLines", &HybridLabelSpecSwift::getNumberOfLines, &HybridLabelSpecSwift::setNumberOfLines);
        clazz.registerHybridProperty("ellipsizeMode", &HybridLabelSpecSwift::getEllipsizeMode, &HybridLabelSpecSwift::setEllipsizeMode);
-       clazz.registerHybridConstructor(&HybridLabelSpecSwift::constructor);
+       clazz.registerHybridProperty("iosRenderer", &HybridLabelSpecSwift::getIosRenderer);
 diff --git a/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
-index de5fad3..0d7daba 100644
+index 6ea9e3d220d52a871d534875294e5b88720f3417..6ee3d4924fcaabf069b42c1a7a8d2fcda0943a01 100644
 --- a/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
 @@ -34,6 +34,22 @@ namespace margelo::nitro::renderer {
@@ -5714,8 +5778,8 @@ index de5fad3..0d7daba 100644
 +
    // Methods
  
-   void HybridListViewSpecSwift::setHorizontal(bool horizontal) {
-@@ -59,6 +75,13 @@ namespace margelo::nitro::renderer {
+   void HybridListViewSpecSwift::setOnScroll(const swift::Optional<Callback<void(const ::NitroUIRenderer::ScrollEvent&)>>& callback) {
+@@ -66,6 +82,13 @@ namespace margelo::nitro::renderer {
      }
    }
  
@@ -5729,7 +5793,7 @@ index de5fad3..0d7daba 100644
    void HybridListViewSpecSwift::setEstimatedItemSize(const swift::Optional<double>& size) {
      auto __result = _swiftPart.setEstimatedItemSize(size);
      if (__result.hasError()) [[unlikely]] {
-@@ -66,6 +89,13 @@ namespace margelo::nitro::renderer {
+@@ -73,6 +96,13 @@ namespace margelo::nitro::renderer {
      }
    }
  
@@ -5743,7 +5807,7 @@ index de5fad3..0d7daba 100644
    void HybridListViewSpecSwift::setAnchorItemId(const swift::Optional<swift::String>& id, const swift::Optional<double>& alignment) {
      auto __result = _swiftPart.setAnchorItemId(id, alignment);
      if (__result.hasError()) [[unlikely]] {
-@@ -91,6 +121,27 @@ namespace margelo::nitro::renderer {
+@@ -98,6 +128,27 @@ namespace margelo::nitro::renderer {
      }
    }
  
@@ -5771,12 +5835,13 @@ index de5fad3..0d7daba 100644
    void HybridListViewSpecSwift::clearDataSource() {
      auto __result = _swiftPart.clearDataSource();
      if (__result.hasError()) [[unlikely]] {
-@@ -114,13 +165,20 @@ namespace margelo::nitro::renderer {
+@@ -121,14 +172,21 @@ namespace margelo::nitro::renderer {
      static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
        clazz.registerHybridProperty("showsVerticalScrollIndicator", &HybridListViewSpecSwift::getShowsVerticalScrollIndicator, &HybridListViewSpecSwift::setShowsVerticalScrollIndicator);
        clazz.registerHybridProperty("showsHorizontalScrollIndicator", &HybridListViewSpecSwift::getShowsHorizontalScrollIndicator, &HybridListViewSpecSwift::setShowsHorizontalScrollIndicator);
 +      clazz.registerHybridProperty("onScroll", &HybridListViewSpecSwift::getOnScroll, &HybridListViewSpecSwift::setOnScroll);
 +      clazz.registerHybridProperty("onScrollBeginDrag", &HybridListViewSpecSwift::getOnScrollBeginDrag, &HybridListViewSpecSwift::setOnScrollBeginDrag);
+       clazz.registerHybridMethod("setOnScroll", &HybridListViewSpecSwift::setOnScroll);
        clazz.registerHybridMethod("setHorizontal", &HybridListViewSpecSwift::setHorizontal);
        clazz.registerHybridMethod("setRefreshControl", &HybridListViewSpecSwift::setRefreshControl);
        clazz.registerHybridMethod("clearRefreshControl", &HybridListViewSpecSwift::clearRefreshControl);
@@ -5793,7 +5858,7 @@ index de5fad3..0d7daba 100644
        clazz.registerHybridConstructor(&HybridListViewSpecSwift::constructor);
      });
 diff --git a/nitrogen/generated/apple/c++/HybridLongPressGestureRecognizerSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridLongPressGestureRecognizerSpecSwift.cpp
-index 83a9860..137555e 100644
+index 83a986074ec31ff1c34ddb1948784969fbf99ad7..137555eb126f2c33379ce76e63cd7918fe9cb6e8 100644
 --- a/nitrogen/generated/apple/c++/HybridLongPressGestureRecognizerSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridLongPressGestureRecognizerSpecSwift.cpp
 @@ -68,6 +68,16 @@ namespace margelo::nitro::renderer {
@@ -5822,7 +5887,7 @@ index 83a9860..137555e 100644
      });
      return hybridClass;
 diff --git a/nitrogen/generated/apple/c++/HybridPanGestureRecognizerSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridPanGestureRecognizerSpecSwift.cpp
-index fe82df9..1177626 100644
+index fe82df9949a1ad3e1ca3482654463ebfbfd52bce..1177626765a66cd266c8bdcfe3d1e794687936ab 100644
 --- a/nitrogen/generated/apple/c++/HybridPanGestureRecognizerSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridPanGestureRecognizerSpecSwift.cpp
 @@ -72,6 +72,16 @@ namespace margelo::nitro::renderer {
@@ -5851,7 +5916,7 @@ index fe82df9..1177626 100644
      });
      return hybridClass;
 diff --git a/nitrogen/generated/apple/c++/HybridTapGestureRecognizerSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridTapGestureRecognizerSpecSwift.cpp
-index fe9b4ca..a4982ad 100644
+index fe9b4ca4782ecd2b6b9051a76c348b07891d8c20..a4982ad9eed844b8f8a183d579f96e37bc4e5a15 100644
 --- a/nitrogen/generated/apple/c++/HybridTapGestureRecognizerSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridTapGestureRecognizerSpecSwift.cpp
 @@ -52,6 +52,16 @@ namespace margelo::nitro::renderer {
@@ -5880,7 +5945,7 @@ index fe9b4ca..a4982ad 100644
      });
      return hybridClass;
 diff --git a/nitrogen/generated/apple/c++/HybridTextInputSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridTextInputSpecSwift.cpp
-index 5c8f572..39d64e5 100644
+index 5c8f57255d5afa82c11588c7691a86f55368720c..39d64e51bfb273d3c273f52d9f0186d44eb2ea51 100644
 --- a/nitrogen/generated/apple/c++/HybridTextInputSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridTextInputSpecSwift.cpp
 @@ -46,6 +46,94 @@ namespace margelo::nitro::renderer {
@@ -6023,7 +6088,7 @@ index 5c8f572..39d64e5 100644
      });
      return hybridClass;
 diff --git a/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp
-index bd6280e..d2d7914 100644
+index bd6280e4f82a9c7b6945393cdf5ff66c195a875e..d2d7914d33b3a35d60a7a367805c594dc906d48d 100644
 --- a/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp
 @@ -98,6 +98,30 @@ namespace margelo::nitro::renderer {
@@ -6069,7 +6134,7 @@ index bd6280e..d2d7914 100644
        clazz.registerHybridMethod("setHidden", &HybridViewSpecSwift::setHidden);
 diff --git a/nitrogen/generated/apple/c++/ImportantForAutofill-Swift.cpp b/nitrogen/generated/apple/c++/ImportantForAutofill-Swift.cpp
 new file mode 100644
-index 0000000..fa9fb57
+index 0000000000000000000000000000000000000000..fa9fb5759c7081024efbd74b480397341e98c5e2
 --- /dev/null
 +++ b/nitrogen/generated/apple/c++/ImportantForAutofill-Swift.cpp
 @@ -0,0 +1,49 @@
@@ -6124,7 +6189,7 @@ index 0000000..fa9fb57
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/ReturnKeyType-Swift.cpp b/nitrogen/generated/apple/c++/ReturnKeyType-Swift.cpp
 new file mode 100644
-index 0000000..3186fd8
+index 0000000000000000000000000000000000000000..3186fd8675825e2d9d2fc3925ea6f6b9c8c71e8c
 --- /dev/null
 +++ b/nitrogen/generated/apple/c++/ReturnKeyType-Swift.cpp
 @@ -0,0 +1,58 @@
@@ -6188,7 +6253,7 @@ index 0000000..3186fd8
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/TextContentType-Swift.cpp b/nitrogen/generated/apple/c++/TextContentType-Swift.cpp
 new file mode 100644
-index 0000000..173b759
+index 0000000000000000000000000000000000000000..173b759366c345bd85791a5d9035ad2240e8dd34
 --- /dev/null
 +++ b/nitrogen/generated/apple/c++/TextContentType-Swift.cpp
 @@ -0,0 +1,49 @@
@@ -6243,7 +6308,7 @@ index 0000000..173b759
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoCapitalize-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoCapitalize-Swift.hpp
 new file mode 100644
-index 0000000..b5226f6
+index 0000000000000000000000000000000000000000..b5226f6f68de804fcdd07d5071ea968cdffc18a2
 --- /dev/null
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoCapitalize-Swift.hpp
 @@ -0,0 +1,23 @@
@@ -6272,7 +6337,7 @@ index 0000000..b5226f6
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoComplete-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoComplete-Swift.hpp
 new file mode 100644
-index 0000000..4c4879b
+index 0000000000000000000000000000000000000000..4c4879b960e9bc00c798587b7f6af7409f29708e
 --- /dev/null
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoComplete-Swift.hpp
 @@ -0,0 +1,23 @@
@@ -6301,7 +6366,7 @@ index 0000000..4c4879b
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ClearButtonMode-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ClearButtonMode-Swift.hpp
 new file mode 100644
-index 0000000..6916172
+index 0000000000000000000000000000000000000000..6916172e42c551e506c7a1859ea9ff5949c93abf
 --- /dev/null
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ClearButtonMode-Swift.hpp
 @@ -0,0 +1,23 @@
@@ -6329,7 +6394,7 @@ index 0000000..6916172
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp
-index 4b0f2cc..c07e823 100644
+index b772f4a4dea168caa9df71e7d3ba3efba76625b9..fa3cd9dd1e98c223bfc7e83553e2939ea7840431 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp
 @@ -68,8 +68,14 @@ namespace margelo::nitro::renderer {
@@ -6348,10 +6413,10 @@ index 4b0f2cc..c07e823 100644
      void setNumberOfLines(double numberOfLines);
      ::NitroUIRenderer::EllipsizeMode getEllipsizeMode();
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
-index cf98280..0db5b7e 100644
+index 6785d2c68123f0746e3b332f39f96153b1e08ffb..7398ee28c71bbed6210579538231697856bc5606 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
-@@ -60,14 +60,23 @@ namespace margelo::nitro::renderer {
+@@ -60,15 +60,24 @@ namespace margelo::nitro::renderer {
      void setShowsVerticalScrollIndicator(bool showsVerticalScrollIndicator);
      bool getShowsHorizontalScrollIndicator();
      void setShowsHorizontalScrollIndicator(bool showsHorizontalScrollIndicator);
@@ -6360,6 +6425,7 @@ index cf98280..0db5b7e 100644
 +    swift::Optional<Callback<void(double, double, double)>> getOnScrollBeginDrag();
 +    void setOnScrollBeginDrag(const swift::Optional<Callback<void(double, double, double)>>& onScrollBeginDrag);
      // Methods
+     void setOnScroll(const swift::Optional<Callback<void(const ::NitroUIRenderer::ScrollEvent&)>>& callback);
      void setHorizontal(bool horizontal);
      void setRefreshControl(const Callback<void()>& onRefresh, bool refreshing, double offset, const swift::Optional<double>& tint);
      void clearRefreshControl();
@@ -6376,7 +6442,7 @@ index cf98280..0db5b7e 100644
      // Constructor
      static ::NitroUIRenderer::HybridListViewSpec_cxx constructor(const Callback<void(const Callback<void()>&)>& queueMicrotask);
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLongPressGestureRecognizerSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLongPressGestureRecognizerSpecSwift.hpp
-index 8a915f8..3dd30dd 100644
+index 8a915f876da9c8aa38184a74bb2ee8a9fa9042f1..3dd30dd8c4b6402d519e77a0051224849089061b 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLongPressGestureRecognizerSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLongPressGestureRecognizerSpecSwift.hpp
 @@ -69,6 +69,7 @@ namespace margelo::nitro::renderer {
@@ -6388,7 +6454,7 @@ index 8a915f8..3dd30dd 100644
      static ::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx constructor();
  
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridPanGestureRecognizerSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridPanGestureRecognizerSpecSwift.hpp
-index f7c2f84..758adb1 100644
+index f7c2f84d201b8302c9a53f09dfef95fbd894e8ed..758adb1a43adadd689592f27f2767f20b64fdb69 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridPanGestureRecognizerSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridPanGestureRecognizerSpecSwift.hpp
 @@ -67,6 +67,7 @@ namespace margelo::nitro::renderer {
@@ -6400,7 +6466,7 @@ index f7c2f84..758adb1 100644
      static ::NitroUIRenderer::HybridPanGestureRecognizerSpec_cxx constructor();
  
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTapGestureRecognizerSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTapGestureRecognizerSpecSwift.hpp
-index 230833d..76ac7b0 100644
+index 230833d92641901e8ddaf912c28d7b4b4334e14b..76ac7b08885e06958c5adfe4f92361a517afaf10 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTapGestureRecognizerSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTapGestureRecognizerSpecSwift.hpp
 @@ -65,6 +65,7 @@ namespace margelo::nitro::renderer {
@@ -6412,7 +6478,7 @@ index 230833d..76ac7b0 100644
      static ::NitroUIRenderer::HybridTapGestureRecognizerSpec_cxx constructor();
  
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTextInputSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTextInputSpecSwift.hpp
-index 97b5189..4fff785 100644
+index 97b51892f34917eca50a0eb576f33f654c3cd04a..4fff785c6818efb84412d991a7d2e5b2cce149b4 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTextInputSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTextInputSpecSwift.hpp
 @@ -63,6 +63,28 @@ namespace margelo::nitro::renderer {
@@ -6453,7 +6519,7 @@ index 97b5189..4fff785 100644
  
    protected:
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp
-index 90b0663..d622718 100644
+index 90b0663ebb3d870c3e5f766f223e085df9a7ebb0..d622718c570b8fbeb9b03eea9054e0abdafed8da 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp
 @@ -76,6 +76,12 @@ namespace margelo::nitro::renderer {
@@ -6471,7 +6537,7 @@ index 90b0663..d622718 100644
      // Methods
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ImportantForAutofill-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ImportantForAutofill-Swift.hpp
 new file mode 100644
-index 0000000..6068b4c
+index 0000000000000000000000000000000000000000..6068b4cb8b69984f5800417f03801c498fd41f61
 --- /dev/null
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ImportantForAutofill-Swift.hpp
 @@ -0,0 +1,23 @@
@@ -6499,18 +6565,18 @@ index 0000000..6068b4c
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
-index c9afccf..662069a 100644
+index 9091acbcb3ab25bfdfd70b15d13cd2059f6a8346..6911e1a1b7374f0b0dc17cc3ebdbaa9ebafab385 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
-@@ -19,6 +19,7 @@
- #pragma redefine_extname $sSo7margeloO5nitroO00182Callback__cxxLRef__cxxConstNitroUIRendererHybridLongPressGestureRecognizerSpec_cxx__cxxLRef__cxxConstNitroUIRendererHybridViewSpec_cxxVoid_huHHDdrbaBChaFygBJaCgzbIdyDilakBekBAaaBdadgVMa _nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx
+@@ -20,6 +20,7 @@
  #pragma redefine_extname $sSo7margeloO5nitroO00175Callback__cxxLRef__cxxConstNitroUIRendererHybridPanGestureRecognizerSpec_cxx__cxxLRef__cxxConstNitroUIRendererHybridViewSpec_cxxVoid_ghHABdrbaJHgaDxgDHawgAbCdvFilakFdkJyaBdadgVMa _nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__HybridPanGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx
  #pragma redefine_extname $sSo7margeloO5nitroO00175Callback__cxxLRef__cxxConstNitroUIRendererHybridTapGestureRecognizerSpec_cxx__cxxLRef__cxxConstNitroUIRendererHybridViewSpec_cxxVoid_ghHABdrbaJHgaDxgDHawgAbCdvFilakFdkJyaBdadgVMa _nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__HybridTapGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx
+ #pragma redefine_extname $sSo7margeloO5nitroO0086Callback__cxxLRef__cxxConstNitroUIRendererScrollEventVoid_CuHCxaHEbaBigEwybHFdlakJnadgVMa _nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__ScrollEvent
 +#pragma redefine_extname $sSo7margeloO5nitroO0060CallbackCDoubleCDoubleCDoubleVoid_kdGEmhahaDzaHdgGhiIcDIbAdgVMa _nitro_NitroUIRenderer_metadata_Callback_void_double_double_double
  #pragma clang diagnostic pop
  // Private C++ implementation includes. Never import this umbrella from Swift.
  // Include Swift defined types. They define swift::Optional and swift::Array,
-@@ -59,6 +60,8 @@
+@@ -60,6 +61,8 @@
  #include <NitroModules/JSIConverter+SwiftArray.hpp>
  #include <NitroUIRenderer/private/CornerCurve-Swift.hpp>
  #include <NitroUIRenderer/private/Point3D-Swift.hpp>
@@ -6519,7 +6585,7 @@ index c9afccf..662069a 100644
  #include <NitroUIRenderer/private/Frame-Swift.hpp>
  #include <NitroUIRenderer/private/HybridGestureRecognizerSpec_cxx-Swift.hpp>
  #include <NitroUIRenderer/private/AnimationCurve-Swift.hpp>
-@@ -66,8 +69,6 @@
+@@ -67,8 +70,6 @@
  #include <NitroUIRenderer/private/LinearGradientOptions-Swift.hpp>
  #include <NitroUIRenderer/private/BoxShadowOptions-Swift.hpp>
  #include <NitroUIRenderer/private/HybridFontsSpec_cxx-Swift.hpp>
@@ -6528,7 +6594,7 @@ index c9afccf..662069a 100644
  #include <NitroModules/ArrayBuffer.hpp>
  #include <NitroUIRenderer/private/GestureRecognizerState-Swift.hpp>
  #include <NitroUIRenderer/private/HybridLongPressGestureRecognizerSpec_cxx-Swift.hpp>
-@@ -105,6 +106,12 @@
+@@ -108,6 +109,12 @@
  #include <NitroUIRenderer/private/ContentInsetAdjustmentBehavior-Swift.hpp>
  #include <NitroUIRenderer/private/HybridScrollViewContentSpec_cxx-Swift.hpp>
  #include <NitroUIRenderer/private/TextRange-Swift.hpp>
@@ -6543,7 +6609,7 @@ index c9afccf..662069a 100644
  #include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ReturnKeyType-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ReturnKeyType-Swift.hpp
 new file mode 100644
-index 0000000..12336cd
+index 0000000000000000000000000000000000000000..12336cd79dbb88a5289a17561ab6b8d89fbe19ed
 --- /dev/null
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ReturnKeyType-Swift.hpp
 @@ -0,0 +1,23 @@
@@ -6572,7 +6638,7 @@ index 0000000..12336cd
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/TextContentType-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/TextContentType-Swift.hpp
 new file mode 100644
-index 0000000..ce1156d
+index 0000000000000000000000000000000000000000..ce1156d64ca9014d44f4cd23df32b44b9c49d2c9
 --- /dev/null
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/TextContentType-Swift.hpp
 @@ -0,0 +1,23 @@
@@ -6601,7 +6667,7 @@ index 0000000..ce1156d
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/swift/AutoCapitalize.swift b/nitrogen/generated/apple/swift/AutoCapitalize.swift
 new file mode 100644
-index 0000000..efcbbcc
+index 0000000000000000000000000000000000000000..efcbbcc8d67a809b5306daca3d08e951700dc558
 --- /dev/null
 +++ b/nitrogen/generated/apple/swift/AutoCapitalize.swift
 @@ -0,0 +1,64 @@
@@ -6671,7 +6737,7 @@ index 0000000..efcbbcc
 +}
 diff --git a/nitrogen/generated/apple/swift/AutoComplete.swift b/nitrogen/generated/apple/swift/AutoComplete.swift
 new file mode 100644
-index 0000000..e6688ca
+index 0000000000000000000000000000000000000000..e6688ca271f52dab1827d33dd799f6710694cfee
 --- /dev/null
 +++ b/nitrogen/generated/apple/swift/AutoComplete.swift
 @@ -0,0 +1,59 @@
@@ -6736,7 +6802,7 @@ index 0000000..e6688ca
 +}
 diff --git a/nitrogen/generated/apple/swift/Callback_void_double_double_double.swift b/nitrogen/generated/apple/swift/Callback_void_double_double_double.swift
 new file mode 100644
-index 0000000..7212ff9
+index 0000000000000000000000000000000000000000..7212ff997b03017bacf4bf8de4c8c62f558eb51a
 --- /dev/null
 +++ b/nitrogen/generated/apple/swift/Callback_void_double_double_double.swift
 @@ -0,0 +1,60 @@
@@ -6802,7 +6868,7 @@ index 0000000..7212ff9
 +}
 diff --git a/nitrogen/generated/apple/swift/ClearButtonMode.swift b/nitrogen/generated/apple/swift/ClearButtonMode.swift
 new file mode 100644
-index 0000000..76f960b
+index 0000000000000000000000000000000000000000..76f960b074faf0a1eb741766b48ad96a9f75783c
 --- /dev/null
 +++ b/nitrogen/generated/apple/swift/ClearButtonMode.swift
 @@ -0,0 +1,64 @@
@@ -6871,7 +6937,7 @@ index 0000000..76f960b
 +  }
 +}
 diff --git a/nitrogen/generated/apple/swift/HybridLabelSpec.swift b/nitrogen/generated/apple/swift/HybridLabelSpec.swift
-index 6f8f463..1bcc26a 100644
+index 272329e48760356f7934f2b74b0a31895829f4d6..481f65c97e5bd3268a082b5ccfcf6424aac62bdb 100644
 --- a/nitrogen/generated/apple/swift/HybridLabelSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridLabelSpec.swift
 @@ -19,7 +19,10 @@ public protocol HybridLabelSpec_protocol: HybridLabelSpec_base, HybridObject, Hy
@@ -6884,9 +6950,9 @@ index 6f8f463..1bcc26a 100644
 +  var allowFontScaling: Bool { get set }
    var numberOfLines: Double { get set }
    var ellipsizeMode: EllipsizeMode { get set }
- 
+   var iosRenderer: IOSTextRenderer { get }
 diff --git a/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
-index 4e1ad2a..6d15afb 100644
+index e74016af3fd821c3ba787e7caae004f8e0e7a25a..c46847a3df3008190e061500338c95b28a36ef96 100644
 --- a/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
 @@ -187,6 +187,15 @@ public final class HybridLabelSpec_cxx: HybridViewSpec_cxx {
@@ -6931,10 +6997,10 @@ index 4e1ad2a..6d15afb 100644
      let value = __implementation.numberOfLines
      return value
 diff --git a/nitrogen/generated/apple/swift/HybridListViewSpec.swift b/nitrogen/generated/apple/swift/HybridListViewSpec.swift
-index fe7467a..2b94bf1 100644
+index 3933c533fa2a9dcac41b19add7b04883a925cc9a..3364596e0b0db1037045ea39bd377a9b3fd6aff3 100644
 --- a/nitrogen/generated/apple/swift/HybridListViewSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridListViewSpec.swift
-@@ -15,15 +15,22 @@ public protocol HybridListViewSpec_protocol: HybridListViewSpec_base, HybridObje
+@@ -15,16 +15,23 @@ public protocol HybridListViewSpec_protocol: HybridListViewSpec_base, HybridObje
    // Properties
    var showsVerticalScrollIndicator: Bool { get set }
    var showsHorizontalScrollIndicator: Bool { get set }
@@ -6942,6 +7008,7 @@ index fe7467a..2b94bf1 100644
 +  var onScrollBeginDrag: (any Callback<(/* offset */ Double, /* contentLength */ Double, /* viewportLength */ Double), Void>)? { get set }
  
    // Methods
+   func setOnScroll(callback: (any Callback<(/* event */ ScrollEvent), Void>)?) throws -> Void
    func setHorizontal(horizontal: Bool) throws -> Void
    func setRefreshControl(onRefresh: any Callback<(), Void>, refreshing: Bool, offset: Double, tint: Double?) throws -> Void
    func clearRefreshControl() throws -> Void
@@ -6958,7 +7025,7 @@ index fe7467a..2b94bf1 100644
  
    // Static Properties
 diff --git a/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift
-index 0f34b84..9081bb5 100644
+index 544162e378a64bc08b72984b1e3a916e15048950..269e7092f203d25930734e75fa2eae1c24ebba02 100644
 --- a/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift
 @@ -151,6 +151,24 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
@@ -6985,8 +7052,8 @@ index 0f34b84..9081bb5 100644
 +
    // Methods
  
-   public final func setHorizontal(horizontal: Bool) -> bridge.Result_void {
-@@ -180,6 +198,15 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
+   public final func setOnScroll(callback: (margelo.nitro.renderer.swift_bridge.Callback_void___NitroUIRenderer__ScrollEvent)?) -> bridge.Result_void {
+@@ -189,6 +207,15 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
      }
    }
  
@@ -7002,7 +7069,7 @@ index 0f34b84..9081bb5 100644
    public final func setEstimatedItemSize(size: Double?) -> bridge.Result_void {
      do {
        try __implementation.setEstimatedItemSize(size: size)
-@@ -189,6 +216,15 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
+@@ -198,6 +225,15 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
      }
    }
  
@@ -7018,7 +7085,7 @@ index 0f34b84..9081bb5 100644
    public final func setAnchorItemId(id: String?, alignment: Double?) -> bridge.Result_void {
      do {
        try __implementation.setAnchorItemId(id: id, alignment: alignment)
-@@ -216,6 +252,33 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
+@@ -225,6 +261,33 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
      }
    }
  
@@ -7053,7 +7120,7 @@ index 0f34b84..9081bb5 100644
      do {
        try __implementation.clearDataSource()
 diff --git a/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec.swift b/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec.swift
-index bce3fd7..847e742 100644
+index bce3fd7714a666cfce0863a77ebc981c3db37946..847e742aa4d410a3a207785efc986ec33ef9ca67 100644
 --- a/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec.swift
 @@ -21,7 +21,7 @@ public protocol HybridLongPressGestureRecognizerSpec_protocol: HybridLongPressGe
@@ -7066,7 +7133,7 @@ index bce3fd7..847e742 100644
    // Static Properties
  
 diff --git a/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec_cxx.swift
-index e2f036d..3e70056 100644
+index e2f036d9423f161e0752eef6dbb17aa660247143..3e70056a2da8cae8d2dd158b6109d33083b61be3 100644
 --- a/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec_cxx.swift
 @@ -7,6 +7,7 @@
@@ -7097,7 +7164,7 @@ index e2f036d..3e70056 100644
  
    public class func constructor() -> bridge.Result_void_ {
 diff --git a/nitrogen/generated/apple/swift/HybridPanGestureRecognizerSpec.swift b/nitrogen/generated/apple/swift/HybridPanGestureRecognizerSpec.swift
-index 541ab13..4bef8ed 100644
+index 541ab1360ce86f325c4e8822bf1152f21386749d..4bef8edaf6585ca90dcef1e5d6763c7a0603577c 100644
 --- a/nitrogen/generated/apple/swift/HybridPanGestureRecognizerSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridPanGestureRecognizerSpec.swift
 @@ -21,6 +21,7 @@ public protocol HybridPanGestureRecognizerSpec_protocol: HybridPanGestureRecogni
@@ -7109,7 +7176,7 @@ index 541ab13..4bef8ed 100644
    // Static Properties
  
 diff --git a/nitrogen/generated/apple/swift/HybridPanGestureRecognizerSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridPanGestureRecognizerSpec_cxx.swift
-index a1ba4f3..7d67473 100644
+index a1ba4f36f0166f455ae3ac38e05aa18f03f985bc..7d674731877129af2342326e4e6c3514136c0728 100644
 --- a/nitrogen/generated/apple/swift/HybridPanGestureRecognizerSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridPanGestureRecognizerSpec_cxx.swift
 @@ -196,6 +196,18 @@ public final class HybridPanGestureRecognizerSpec_cxx: HybridGestureRecognizerSp
@@ -7132,7 +7199,7 @@ index a1ba4f3..7d67473 100644
  
    public class func constructor() -> bridge.Result_void_ {
 diff --git a/nitrogen/generated/apple/swift/HybridTapGestureRecognizerSpec.swift b/nitrogen/generated/apple/swift/HybridTapGestureRecognizerSpec.swift
-index 328f36d..2f5de58 100644
+index 328f36d4b9219a76eea6ea38e58db2fb32aa70db..2f5de589330b388f5442dec56a63ee1cb7ee231e 100644
 --- a/nitrogen/generated/apple/swift/HybridTapGestureRecognizerSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridTapGestureRecognizerSpec.swift
 @@ -19,7 +19,7 @@ public protocol HybridTapGestureRecognizerSpec_protocol: HybridTapGestureRecogni
@@ -7145,7 +7212,7 @@ index 328f36d..2f5de58 100644
    // Static Properties
  
 diff --git a/nitrogen/generated/apple/swift/HybridTapGestureRecognizerSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridTapGestureRecognizerSpec_cxx.swift
-index f9f79a2..258f636 100644
+index f9f79a2caa439362a5c0f294e68e94e24ad770dc..258f63628180aa198b23e8263406d101b4c6fea3 100644
 --- a/nitrogen/generated/apple/swift/HybridTapGestureRecognizerSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridTapGestureRecognizerSpec_cxx.swift
 @@ -7,6 +7,7 @@
@@ -7176,7 +7243,7 @@ index f9f79a2..258f636 100644
  
    public class func constructor() -> bridge.Result_void_ {
 diff --git a/nitrogen/generated/apple/swift/HybridTextInputSpec.swift b/nitrogen/generated/apple/swift/HybridTextInputSpec.swift
-index 20ea9a6..7d83147 100644
+index 20ea9a695dd49b31ff1304e0dc5d862fb608f55a..7d831479f917ee0c34290c8d246f52525e0179d3 100644
 --- a/nitrogen/generated/apple/swift/HybridTextInputSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridTextInputSpec.swift
 @@ -19,6 +19,17 @@ public protocol HybridTextInputSpec_protocol: HybridTextInputSpec_base, HybridOb
@@ -7206,7 +7273,7 @@ index 20ea9a6..7d83147 100644
  
    // Static Properties
 diff --git a/nitrogen/generated/apple/swift/HybridTextInputSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridTextInputSpec_cxx.swift
-index f60cd1d..3ba4933 100644
+index f60cd1d0798a5fccabdc1138824ba82ed17e982e..3ba493362808b1b94b833b7c688b1d48675f284e 100644
 --- a/nitrogen/generated/apple/swift/HybridTextInputSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridTextInputSpec_cxx.swift
 @@ -165,6 +165,105 @@ public final class HybridTextInputSpec_cxx: HybridViewSpec_cxx {
@@ -7335,7 +7402,7 @@ index f60cd1d..3ba4933 100644
      do {
        let value = try __implementation.addOnLayoutInvalidatedListener(listener: listener.load(as: margelo.nitro.renderer.swift_bridge.Callback_void.self))
 diff --git a/nitrogen/generated/apple/swift/HybridViewSpec.swift b/nitrogen/generated/apple/swift/HybridViewSpec.swift
-index 1db11b2..834777e 100644
+index 1db11b249dfbaf00dc9a45bf48f771ad112c4f7a..834777e2f2c4dfe25be685d79b89dc055cf20f2f 100644
 --- a/nitrogen/generated/apple/swift/HybridViewSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridViewSpec.swift
 @@ -27,6 +27,9 @@ public protocol HybridViewSpec_protocol: HybridViewSpec_base, HybridObject, View
@@ -7349,7 +7416,7 @@ index 1db11b2..834777e 100644
  
    // Methods
 diff --git a/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift
-index 2f79927..11013bc 100644
+index 2f79927397902214d917d61d0c2d2c6c3feb24fb..11013bcc2b20389e468e30f1fa526d8b32e7a687 100644
 --- a/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift
 @@ -219,6 +219,33 @@ open class HybridViewSpec_cxx {
@@ -7388,7 +7455,7 @@ index 2f79927..11013bc 100644
      return value
 diff --git a/nitrogen/generated/apple/swift/ImportantForAutofill.swift b/nitrogen/generated/apple/swift/ImportantForAutofill.swift
 new file mode 100644
-index 0000000..c3c7cf5
+index 0000000000000000000000000000000000000000..c3c7cf53096f9c2d4601d7b3bf46146e4e7f95b1
 --- /dev/null
 +++ b/nitrogen/generated/apple/swift/ImportantForAutofill.swift
 @@ -0,0 +1,59 @@
@@ -7452,12 +7519,12 @@ index 0000000..c3c7cf5
 +  }
 +}
 diff --git a/nitrogen/generated/apple/swift/NitroUIRenderer+ForeignTypeMetadata.swift b/nitrogen/generated/apple/swift/NitroUIRenderer+ForeignTypeMetadata.swift
-index ee9aa52..7d696f2 100644
+index 58054153c15a75219a31476db6c5b0e042760403..95fd5532458d11596ca43f00e59597aed4d2a82a 100644
 --- a/nitrogen/generated/apple/swift/NitroUIRenderer+ForeignTypeMetadata.swift
 +++ b/nitrogen/generated/apple/swift/NitroUIRenderer+ForeignTypeMetadata.swift
-@@ -60,3 +60,10 @@ public func __nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__Hy
+@@ -67,3 +67,10 @@ public func __nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__Sc
    // Imported C++ records' metadata is always complete (MetadataState::Complete).
-   return (unsafeBitCast(margelo.nitro.renderer.swift_bridge.Callback_void___NitroUIRenderer__HybridTapGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx.self as Any.Type, to: UnsafeRawPointer.self), 0)
+   return (unsafeBitCast(margelo.nitro.renderer.swift_bridge.Callback_void___NitroUIRenderer__ScrollEvent.self as Any.Type, to: UnsafeRawPointer.self), 0)
  }
 +
 +/// Exported copy of `$sSo7margeloO5nitroO0060CallbackCDoubleCDoubleCDoubleVoid_kdGEmhahaDzaHdgGhiIcDIbAdgVMa`, the type metadata accessor of `margelo.nitro.Callback<((CDouble, CDouble, CDouble) -> Void)>`.
@@ -7468,7 +7535,7 @@ index ee9aa52..7d696f2 100644
 +}
 diff --git a/nitrogen/generated/apple/swift/ReturnKeyType.swift b/nitrogen/generated/apple/swift/ReturnKeyType.swift
 new file mode 100644
-index 0000000..a34a784
+index 0000000000000000000000000000000000000000..a34a784d4889a49fa3f2369a9f168d0705fb2e1e
 --- /dev/null
 +++ b/nitrogen/generated/apple/swift/ReturnKeyType.swift
 @@ -0,0 +1,74 @@
@@ -7548,7 +7615,7 @@ index 0000000..a34a784
 +}
 diff --git a/nitrogen/generated/apple/swift/TextContentType.swift b/nitrogen/generated/apple/swift/TextContentType.swift
 new file mode 100644
-index 0000000..614e301
+index 0000000000000000000000000000000000000000..614e301719830e15179093503c39d653eb5c22d2
 --- /dev/null
 +++ b/nitrogen/generated/apple/swift/TextContentType.swift
 @@ -0,0 +1,59 @@
@@ -7612,7 +7679,7 @@ index 0000000..614e301
 +  }
 +}
 diff --git a/src/ViewPropSetters.ts b/src/ViewPropSetters.ts
-index 1559456..93f207d 100644
+index 1559456fe3b692b628f844a0e2f2064ff443f685..93f207df64d53e0ab4ca35a76cd9e90da5fa1546 100644
 --- a/src/ViewPropSetters.ts
 +++ b/src/ViewPropSetters.ts
 @@ -17,6 +17,10 @@ export type ViewProps<Background = ColorValue> = ViewPropsExtension & {
@@ -7641,17 +7708,19 @@ index 1559456..93f207d 100644
 +  },
  };
 diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
-index 9bc7e81..19fb237 100644
+index 24c35c2c516d06864ccc7916395873be2bfc85ba..61712ce63cfa73290c997a49af21f64c24678251 100644
 --- a/src/components/List/List.tsx
 +++ b/src/components/List/List.tsx
-@@ -1,4 +1,5 @@
+@@ -1,6 +1,5 @@
 -import { useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+-import { useOnScroll } from '../../hooks/useOnScroll'
+-import type { ScrollEvent } from '../../specs/ScrollEvent'
 +import { useCallback, useContext, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 +import { processColor } from '../../ColorValue'
  import { RendererContext } from '../../contexts/RendererContext'
  import { RootLayoutContext } from '../../contexts/RootLayoutContext'
  import type { RefreshControl } from '../RefreshControl'
-@@ -7,7 +8,31 @@ import type { ListItemDescriptor, ListView } from '../../specs/ListView.nitro'
+@@ -9,7 +8,31 @@ import type { ListItemDescriptor, ListView } from '../../specs/ListView.nitro'
  import type { ReactRoot } from '../../types/ReactRoot'
  import type { SharedViewProps } from '../View'
  import type { ListDataSource, ListDataSourceEntry, ListDataSourceSnapshot, ListItem } from './ListDataSource'
@@ -7684,7 +7753,7 @@ index 9bc7e81..19fb237 100644
  
  type CellSlot<Types> = {
    id: number
-@@ -52,6 +77,14 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
+@@ -54,19 +77,35 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
     * This hint is used by iOS Flow Layout.
     */
    estimatedItemSize?: number
@@ -7699,7 +7768,13 @@ index 9bc7e81..19fb237 100644
    /**
     * Space inside the scrolling content, in points. Edges must be finite and non-negative.
     * Missing edges default to zero. Include safe-area insets here if the list extends into them.
-@@ -63,6 +96,16 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
+    */
+   contentPadding?: Partial<EdgeInsets>
+-  /** Called when the native content offset changes. */
+-  onScroll?: (event: ScrollEvent) => void
+   /** Enables native pull-to-refresh on vertical lists. Removing it disables the gesture. */
+   refreshControl?: RefreshControl
+   /** Shows the vertical scroll indicator. Defaults to true; removing the prop restores it. */
    showsVerticalScrollIndicator?: boolean
    /** Shows the horizontal scroll indicator. Defaults to true; removing the prop restores it. */
    showsHorizontalScrollIndicator?: boolean
@@ -7716,7 +7791,7 @@ index 9bc7e81..19fb237 100644
  }
  
  function renderItem<Types, Type extends keyof Types & string>(
-@@ -88,6 +131,10 @@ export function List<Types>(props: ListProps<Types>) {
+@@ -92,6 +131,10 @@ export function List<Types>(props: ListProps<Types>) {
    if (estimate !== undefined && (Number.isFinite(estimate) === false || estimate <= 0)) {
      throw new RangeError('List estimatedItemSize must be a positive, finite number.')
    }
@@ -7727,20 +7802,21 @@ index 9bc7e81..19fb237 100644
    const [instance, setInstance] = useState(() => ({ dataSource: props.dataSource, key: 0 }))
    if (instance.dataSource !== props.dataSource) {
      setInstance({ dataSource: props.dataSource, key: instance.key + 1 })
-@@ -99,7 +146,7 @@ export function List<Types>(props: ListProps<Types>) {
+@@ -103,8 +146,8 @@ export function List<Types>(props: ListProps<Types>) {
  function ListInstance<Types>(props: ListProps<Types>) {
    // The React Compiler skips this component, because it changes the slots Map in place.
    'use no memo'
--  const { dataSource, renderers, anchorItem, horizontal = false, layout, ...viewProps } = props
+-  const { dataSource, renderers, anchorItem, horizontal = false, onScroll, layout, ...viewProps } = props
+-  const listRef = useOnScroll<ListView>(onScroll)
 +  const { dataSource, renderers, anchorItem, drawDistance, drawDistanceStartItem, horizontal = false, layout, ref, refreshControl, ...viewProps } = props
++  const listRef = useRef<ListView | null>(null)
    const contextRenderer = useContext(RendererContext)
    if (contextRenderer === undefined) {
      throw new Error('List must be used inside a NitroUI root.')
-@@ -109,12 +156,46 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -114,6 +157,38 @@ function ListInstance<Types>(props: ListProps<Types>) {
      return new Map<number, CellSlot<Types>>()
    })
    const [, setRevision] = useState(0)
-+  const listView = useRef<ListView | null>(null)
 +  const latestRefreshControl = useRef(refreshControl)
 +
 +  useLayoutEffect(() => {
@@ -7752,7 +7828,7 @@ index 9bc7e81..19fb237 100644
 +    const onPull = () => {
 +      latestRefreshControl.current?.onRefresh()
 +      setTimeout(() => queueMicrotask(() => {
-+        const list = listView.current
++        const list = listRef.current
 +        const control = latestRefreshControl.current
 +        if (list === null || control === undefined || control.refreshing) {
 +          return
@@ -7767,31 +7843,16 @@ index 9bc7e81..19fb237 100644
 +  useImperativeHandle(ref, () => ({
 +    scrollToItem(item, options) {
 +      const id = listItemId(item.type, item.key)
-+      listView.current?.scrollToItem(id, options?.viewPosition ?? 0, options?.viewOffset ?? 0, options?.animated ?? true)
++      listRef.current?.scrollToItem(id, options?.viewPosition ?? 0, options?.viewOffset ?? 0, options?.animated ?? true)
 +    },
 +    scrollToOffset(offset, options) {
-+      listView.current?.scrollToOffset(offset, options?.animated ?? true)
++      listRef.current?.scrollToOffset(offset, options?.animated ?? true)
 +    },
-+  }), [])
++  }), [listRef])
  
    const attachList = useCallback((view: ListView | null) => {
-     if (view === null) {
-       return
-     }
-     const list = view
-+    listView.current = list
-     const warnedTypes = __DEV__ ? new Set<string>() : undefined
-     let connected = true
-     let applying = false
-@@ -217,6 +298,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
-     apply(snapshot)
-     return () => {
-       connected = false
-+      listView.current = null
-       unsubscribe()
-       pending = undefined
-       list.clearRefreshControl()
-@@ -241,7 +323,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
+     listRef.current = view
+@@ -287,7 +362,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
      <>
        <ListHost
          {...viewProps}
@@ -7802,7 +7863,7 @@ index 9bc7e81..19fb237 100644
          horizontal={horizontal}
          layout={{ flex: 1, overflow: 'hidden', ...layout }}
 diff --git a/src/components/List/ListHost.ts b/src/components/List/ListHost.ts
-index 0cae792..5a627bc 100644
+index 0cae7921eced687f01cbddd2bde492b88af52779..5a627bca022847d7f37968ca3193792cd3c39fe3 100644
 --- a/src/components/List/ListHost.ts
 +++ b/src/components/List/ListHost.ts
 @@ -12,9 +12,20 @@ export type ListHostProps = Omit<SharedViewProps, 'children'> & {
@@ -7863,7 +7924,7 @@ index 0cae792..5a627bc 100644
 +  },
  })
 diff --git a/src/components/RefreshControl.ts b/src/components/RefreshControl.ts
-index 3069e06..4fe5e4a 100644
+index 3069e06ef60b3ce7232a00e1008d101073b508b4..4fe5e4a2b76de9f464996d01476c4ea630923d20 100644
 --- a/src/components/RefreshControl.ts
 +++ b/src/components/RefreshControl.ts
 @@ -9,4 +9,6 @@ export interface RefreshControl {
@@ -7874,15 +7935,15 @@ index 3069e06..4fe5e4a 100644
 +  pullBelowContent?: boolean
  }
 diff --git a/src/components/Text.tsx b/src/components/Text.tsx
-index 804ed48..074761a 100644
+index 0cbb79de2816d18c5f2946c55c3330a689b01b14..3ceca9746c48bf26172bbe82e6906bc0e88a29e8 100644
 --- a/src/components/Text.tsx
 +++ b/src/components/Text.tsx
-@@ -9,13 +9,15 @@ import { processColor, type ColorValue } from "../ColorValue";
+@@ -33,13 +33,15 @@ type CoreTextRendererProps = {
  export type TextProps = Omit<SharedViewProps, "children"> &
    Partial<Pick<Label,
      "text" | "fontSize" | "fontWeight" |
--    "lineHeight" | "textAlign" | "numberOfLines" | "ellipsizeMode"
-+    "lineHeight" | "letterSpacing" | "textAlign" | "numberOfLines" | "ellipsizeMode" | "allowFontScaling"
+-    "lineHeight" | "textAlign" | "ellipsizeMode"
++    "lineHeight" | "letterSpacing" | "textAlign" | "ellipsizeMode" | "allowFontScaling"
    >> & {
      /** Text color. Defaults to opaque black. */
      color?: ColorValue;
@@ -7891,10 +7952,10 @@ index 804ed48..074761a 100644
      font?: FontAsset;
 +    /** Equal-width digits when it contains `"tabular-nums"`. */
 +    fontVariant?: "tabular-nums"[];
-   };
+   } & (LabelRendererProps | CoreTextRendererProps);
  
  export const Text = registerView(
-@@ -33,12 +35,15 @@ export const Text = registerView(
+@@ -57,12 +59,15 @@ export const Text = registerView(
        }
        view.text = text;
      },
@@ -7909,9 +7970,9 @@ index 804ed48..074761a 100644
 +    letterSpacing(view, value) { view.letterSpacing = value; },
      numberOfLines(view, value) { view.numberOfLines = value ?? 0; },
      ellipsizeMode(view, value) { view.ellipsizeMode = value ?? "tail"; },
-     gestureRecognizers(view, propValue) {
+     iosRenderer(view, value) {
 diff --git a/src/components/TextInput/TextInput.tsx b/src/components/TextInput/TextInput.tsx
-index c96dbd1..c2f97fe 100644
+index c96dbd18de8bdaffeaf5ae6af44d55b37be955a4..c2f97fe0156ef4f94565786001fda779f1258b3c 100644
 --- a/src/components/TextInput/TextInput.tsx
 +++ b/src/components/TextInput/TextInput.tsx
 @@ -13,7 +13,7 @@ import type { TextInputProps } from './TextInputProps'
@@ -7946,7 +8007,7 @@ index c96dbd1..c2f97fe 100644
      const input = inputRef.current
      if (input === null) {
 diff --git a/src/components/TextInput/TextInputHost.ts b/src/components/TextInput/TextInputHost.ts
-index d44d3f7..2751922 100644
+index d44d3f763202b060c5a53898610f5d56f80f4ff4..2751922462b3dc54671998805e5c9c73bd1244e9 100644
 --- a/src/components/TextInput/TextInputHost.ts
 +++ b/src/components/TextInput/TextInputHost.ts
 @@ -2,9 +2,15 @@ import { Application } from '../../hybrids'
@@ -7983,7 +8044,7 @@ index d44d3f7..2751922 100644
 +  importantForAutofill(input, value) { input.importantForAutofill = value ?? 'auto' },
  })
 diff --git a/src/components/TextInput/TextInputProps.ts b/src/components/TextInput/TextInputProps.ts
-index d326f0c..32f809c 100644
+index d326f0c505466e2bfaa6b89a6f7c66f807f802f4..32f809cd5fc66bd6bcbf12e021b971b323e9741f 100644
 --- a/src/components/TextInput/TextInputProps.ts
 +++ b/src/components/TextInput/TextInputProps.ts
 @@ -3,6 +3,9 @@ import type { TextInput } from '../../specs/TextInput/TextInput.nitro'
@@ -8028,10 +8089,10 @@ index d326f0c..32f809c 100644
    defaultValue?: string
    /**
 diff --git a/src/index.ts b/src/index.ts
-index a1df5fb..f66c269 100644
+index 8c03c253145b681d71139b56c0038e79f08b8434..c921fdd2d79658516acb61b71293c488cd16a0b7 100644
 --- a/src/index.ts
 +++ b/src/index.ts
-@@ -21,7 +21,14 @@ export type { TextInputEdit } from './specs/TextInput/TextInputEdit'
+@@ -22,7 +22,14 @@ export type { ScrollEvent } from './specs/ScrollEvent'
  export * from './components/ScrollView'
  export * from './components/ScrollViewContent'
  export type { RefreshControl } from './components/RefreshControl'
@@ -8048,7 +8109,7 @@ index a1df5fb..f66c269 100644
    createListDataSource,
    ListDataSource,
 diff --git a/src/registerApp.ts b/src/registerApp.ts
-index 84166ac..d4272b2 100644
+index 84166ac4eb123464634989d9a265a718f9912fd8..d4272b234ddfdeca214ba872845d1abb06ed54c7 100644
 --- a/src/registerApp.ts
 +++ b/src/registerApp.ts
 @@ -14,7 +14,6 @@ import { renderRoot } from './renderRoot'
@@ -8060,7 +8121,7 @@ index 84166ac..d4272b2 100644
      renderRoot(element, controller)
      return new Window(scene, controller)
 diff --git a/src/specs/Gestures/LongPressGestureRecognizer.nitro.ts b/src/specs/Gestures/LongPressGestureRecognizer.nitro.ts
-index dfc7b5c..4636d74 100644
+index dfc7b5c810f5fb5953aa3a31b0188582cf9b5f4f..4636d747a49aef9af53c0e3feb38d3edbbf93e4b 100644
 --- a/src/specs/Gestures/LongPressGestureRecognizer.nitro.ts
 +++ b/src/specs/Gestures/LongPressGestureRecognizer.nitro.ts
 @@ -1,6 +1,7 @@
@@ -8082,7 +8143,7 @@ index dfc7b5c..4636d74 100644
  
      /** Called when the long press begins, changes, ends, or is cancelled, with the attached view. */
 diff --git a/src/specs/Gestures/PanGestureRecognizer.nitro.ts b/src/specs/Gestures/PanGestureRecognizer.nitro.ts
-index b1ae24b..2442cf4 100644
+index b1ae24be66a86ed9ede6a051f64e6bfc7f59293a..2442cf4c43b4d6a5347820ee1ed69a629ddd0030 100644
 --- a/src/specs/Gestures/PanGestureRecognizer.nitro.ts
 +++ b/src/specs/Gestures/PanGestureRecognizer.nitro.ts
 @@ -33,6 +33,9 @@ export declare class PanGestureRecognizer extends GestureRecognizer {
@@ -8096,7 +8157,7 @@ index b1ae24b..2442cf4 100644
  
      /** Called as the pan changes state, with the view the recognizer is attached to. */
 diff --git a/src/specs/Gestures/TapGestureRecognizer.nitro.ts b/src/specs/Gestures/TapGestureRecognizer.nitro.ts
-index 2c1a11b..ba848d0 100644
+index 2c1a11b02cfce368f7b4edffb991d163afe41b9d..ba848d0dc1c9a1109bb265c57973c7890796e26d 100644
 --- a/src/specs/Gestures/TapGestureRecognizer.nitro.ts
 +++ b/src/specs/Gestures/TapGestureRecognizer.nitro.ts
 @@ -1,6 +1,7 @@
@@ -8118,10 +8179,10 @@ index 2c1a11b..ba848d0 100644
  
      /** Called when a tap is recognized, with the view the recognizer is attached to. */
 diff --git a/src/specs/Label.nitro.ts b/src/specs/Label.nitro.ts
-index 0160f7c..0aad66d 100644
+index ff48416ad9075d8aac2a4fa314040712b23ee430..1fb01f2c0cc61aa89fbebbd9f8a75ca603a30068 100644
 --- a/src/specs/Label.nitro.ts
 +++ b/src/specs/Label.nitro.ts
-@@ -38,8 +38,14 @@ export declare class Label extends View {
+@@ -47,8 +47,14 @@ export declare class Label extends View {
    font?: string
    /** Positive line spacing in the same units as fontSize. Undefined uses the font's metrics. */
    lineHeight?: number
@@ -8137,10 +8198,10 @@ index 0160f7c..0aad66d 100644
    numberOfLines: number
    /** Truncation at the line limit. Defaults to tail. */
 diff --git a/src/specs/ListView.nitro.ts b/src/specs/ListView.nitro.ts
-index 0d01ba4..ad2870f 100644
+index 0fbe8682a74ac1b2aa90807dd65cbaacaf3426b9..ca860347d97fb69b2f3cf49fa9b659182d0a761b 100644
 --- a/src/specs/ListView.nitro.ts
 +++ b/src/specs/ListView.nitro.ts
-@@ -32,8 +32,19 @@ export declare class ListView extends View {
+@@ -35,8 +35,19 @@ export declare class ListView extends View {
    setRefreshControl(onRefresh: () => void, refreshing: boolean, offset: number, tint: number | undefined): void
    clearRefreshControl(): void
  
@@ -8160,7 +8221,7 @@ index 0d01ba4..ad2870f 100644
    /** Aligns the snapshot identifier inside the padded viewport until the user drags. Defaults to its leading edge. */
    setAnchorItemId(id: string | undefined, alignment?: number): void
  
-@@ -54,6 +65,24 @@ export declare class ListView extends View {
+@@ -57,6 +68,24 @@ export declare class ListView extends View {
      onApplied: () => void,
    ): void
  
@@ -8186,7 +8247,7 @@ index 0d01ba4..ad2870f 100644
    clearDataSource(): void
  }
 diff --git a/src/specs/TextInput/TextInput.nitro.ts b/src/specs/TextInput/TextInput.nitro.ts
-index fd9e20d..691d654 100644
+index fd9e20dd801f1657acd508f13d26c476f282df9b..691d65428d7c3052f50d768b75b4b14899cc8421 100644
 --- a/src/specs/TextInput/TextInput.nitro.ts
 +++ b/src/specs/TextInput/TextInput.nitro.ts
 @@ -8,6 +8,19 @@ import type { TextRange } from '../TextRange'
@@ -8254,7 +8315,7 @@ index fd9e20d..691d654 100644
     * Requests a renderer layout pass when text or placeholder measurement changes.
     * Includes programmatic updates. Remove the subscription when observation ends.
 diff --git a/src/specs/View.nitro.ts b/src/specs/View.nitro.ts
-index 86ebf71..7616727 100644
+index 3d8d7d63858db28294dc951e2e3a69b2173c8ffa..a96d976642f664b65fb6ba9ea7f2bdb83f056295 100644
 --- a/src/specs/View.nitro.ts
 +++ b/src/specs/View.nitro.ts
 @@ -121,6 +121,16 @@ export declare class View extends HybridObject {

@@ -24,10 +24,10 @@ index 93dd01444ef176ffbdeccef984cd0594f00c96e4..5b740a63b15f805579ef393459ff3b7f
      } catch {
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/HeadlessRuntime.kt b/android/src/main/java/com/margelo/nitroui/runtime/HeadlessRuntime.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..44ca519c2d7575d04b7ad2438c94511155c3e39a
+index 0000000000000000000000000000000000000000..ce0f83486c762a941f7a2a5913af69b4aa84e7cb
 --- /dev/null
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/HeadlessRuntime.kt
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,44 @@
 +package com.margelo.nitroui.runtime
 +
 +import android.content.Context
@@ -52,11 +52,10 @@ index 0000000000000000000000000000000000000000..44ca519c2d7575d04b7ad2438c945111
 +    }
 +    if (BuildConfig.DEBUG || runtime != null || NitroSession.running != null) return
 +    AndroidHost.attachApplication(application)
-+    val source = bundleSource(application, BUNDLE_ASSET, (application as? NitroApplication)?.bundleFile)
 +    val created = JSRuntime(application)
 +    runtime = created
 +    try {
-+      created.evaluateFile(source.absolutePath)
++      evaluateBundle(application, created, BUNDLE_ASSET, (application as? NitroApplication)?.bundleFile)
 +      Log.i(TAG, "Started JavaScript without an Activity")
 +    } catch (error: Exception) {
 +      Log.e(TAG, "Could not start JavaScript without an Activity", error)
@@ -74,14 +73,11 @@ index 0000000000000000000000000000000000000000..44ca519c2d7575d04b7ad2438c945111
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
-index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..43cbb155226268795aaa226ae245c70a06b782e8 100644
+index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..0ed38f67521e4bae63589aa6eb9c3cec07bc0885 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
-@@ -1,8 +1,11 @@
- package com.margelo.nitroui.runtime
- 
- import android.content.ComponentCallbacks2
-+import android.os.Build
+@@ -4,6 +4,8 @@ import android.content.ComponentCallbacks2
+ import android.os.Build
  import android.os.Bundle
  import android.view.View
 +import android.view.ViewTreeObserver
@@ -89,7 +85,7 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..43cbb155226268795aaa226ae245c70a
  import androidx.activity.enableEdgeToEdge
  import androidx.appcompat.app.AppCompatActivity
  import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-@@ -13,11 +16,13 @@ import androidx.lifecycle.LifecycleEventObserver
+@@ -14,11 +16,13 @@ import androidx.lifecycle.LifecycleEventObserver
  import androidx.lifecycle.ViewModelProvider
  import com.margelo.nitro.renderer.AndroidHost
  import com.margelo.nitro.renderer.HybridApplication
@@ -103,7 +99,7 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..43cbb155226268795aaa226ae245c70a
    private val reloadOnStart = LifecycleEventObserver { _, event ->
      if (event == Lifecycle.Event.ON_START) reload()
    }
-@@ -28,6 +33,11 @@ open class NitroActivity : AppCompatActivity() {
+@@ -29,6 +33,11 @@ open class NitroActivity : AppCompatActivity() {
      // After process death there is no runtime, so JS reconstructs the application.
      super.onCreate(null)
      enableEdgeToEdge()
@@ -112,10 +108,10 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..43cbb155226268795aaa226ae245c70a
 +        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
 +        else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
 +    }
-     for (initializer in activityInitializers) initializer.onCreate(this)
-     // Library loads are serialized, so this starts after the initializers have loaded theirs.
-     RuntimeLibrary.preload()
-@@ -40,11 +50,14 @@ open class NitroActivity : AppCompatActivity() {
+     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+       splashScreen.setOnExitAnimationListener { splashView -> splashView.remove() }
+     }
+@@ -44,11 +53,14 @@ open class NitroActivity : AppCompatActivity() {
      }
      val container = FragmentContainerView(this)
      container.id = View.generateViewId()
@@ -131,7 +127,7 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..43cbb155226268795aaa226ae245c70a
        else {
          window.makeKeyAndVisible()
          session.runtime?.setActive(true)
-@@ -52,19 +65,37 @@ open class NitroActivity : AppCompatActivity() {
+@@ -56,6 +68,22 @@ open class NitroActivity : AppCompatActivity() {
      }
    }
  
@@ -154,17 +150,12 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..43cbb155226268795aaa226ae245c70a
    private fun start() {
      if (BuildConfig.DEBUG) DevServerStart.start(this) else startBundled()
    }
- 
-   private fun startBundled() {
+@@ -64,7 +92,12 @@ open class NitroActivity : AppCompatActivity() {
      session.close()
--    val source = filesDir.resolve(bundleAsset)
--    assets.open(bundleAsset).use { input ->
--      source.outputStream().use { output -> input.copyTo(output) }
--    }
-+    val source = bundleSource(this, bundleAsset, bundleFile)
      val runtime = JSRuntime(this)
      session.runtime = runtime
-     runtime.evaluateFile(source.absolutePath)
+-    runtime.evaluateAsset(applicationContext.assets, bundleAsset)
++    evaluateBundle(this, runtime, bundleAsset, bundleFile)
 +    show(runtime)
 +  }
 +
@@ -175,10 +166,10 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..43cbb155226268795aaa226ae245c70a
      window.makeKeyAndVisible()
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroApplication.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroApplication.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..e0ac3f61cc87e3f82e467881c64416221c989730
+index 0000000000000000000000000000000000000000..60089f81b5a9d56d1c361f5aba5f1877b32f3074
 --- /dev/null
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroApplication.kt
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,15 @@
 +package com.margelo.nitroui.runtime
 +
 +import android.content.Context
@@ -190,12 +181,10 @@ index 0000000000000000000000000000000000000000..e0ac3f61cc87e3f82e467881c6441622
 +  val bundleFile: File?
 +}
 +
-+internal fun bundleSource(context: Context, asset: String, file: File?): File =
-+  file ?: context.filesDir.resolve(asset).also { source ->
-+    context.assets.open(asset).use { input ->
-+      source.outputStream().use { output -> input.copyTo(output) }
-+    }
-+  }
++internal fun evaluateBundle(context: Context, runtime: JSRuntime, asset: String, file: File?) {
++  if (file != null) runtime.evaluateFile(file.absolutePath)
++  else runtime.evaluateAsset(context.applicationContext.assets, asset)
++}
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
 index 4fd4b524135d2d37a247d21af8262fd6403d8e4e..f9c563c9f0bfa143698fc2bc8a55c55ae00ac528 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt

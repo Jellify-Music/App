@@ -5,7 +5,7 @@ This folder contains all navigation screens and navigators for Jellify, built on
 **Relevant docs:**
 
 - [React Navigation — Static API](https://reactnavigation.org/docs/static-configuration)
-- `nitro-ui-navigation` (`node_modules/nitro-ui-navigation`, patched in `patches/nitro-ui-navigation@0.3.0.patch`)
+- `nitro-ui-navigation` (`node_modules/nitro-ui-navigation`, patched in `patches/nitro-ui-navigation@0.4.0.patch`)
 
 ---
 
