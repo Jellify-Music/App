@@ -1,6 +1,7 @@
 import {
 	createElement,
 	isValidElement,
+	use,
 	useImperativeHandle,
 	useLayoutEffect,
 	useRef,
@@ -18,7 +19,9 @@ import {
 	type ListProps as NativeListProps,
 	type ListRenderers,
 	type ListScrollEvent,
+	View,
 } from 'nitro-ui-renderer'
+import { BottomTabBarHeightContext } from 'nitro-ui-navigation'
 import { createEdgeReachedTracker } from './edge-reached'
 import {
 	KeyboardTapsContext,
@@ -88,6 +91,7 @@ type Rows<T> = Record<string, Row<T> | SlotRow>
 const HEADER = 'list-header'
 const FOOTER = 'list-footer'
 const EMPTY = 'list-empty'
+const TAB_BAR_INSET = 'list-tab-bar-inset'
 const ROW = 'row'
 
 /** LegendList's default `drawDistance`. */
@@ -148,6 +152,11 @@ export default function RecycledList<T>({
 	const hasFooter = !!ListFooterComponent
 	const hasEmpty = !!ListEmptyComponent
 
+	// On iOS a tab's content reaches under the tab bar, so the last row scrolls up clear of it.
+	const tabBarContextHeight = use(BottomTabBarHeightContext) ?? 0
+	const tabBarHeight = props.horizontal ? 0 : tabBarContextHeight
+	const tabBarInset = tabBarHeight > 0 ? <View layout={{ height: tabBarHeight }} /> : null
+
 	const rows = (() => {
 		const items: ListItem<Rows<T>>[] = []
 		if (hasHeader)
@@ -166,6 +175,8 @@ export default function RecycledList<T>({
 		})
 		if (hasFooter)
 			items.push({ type: FOOTER, key: FOOTER, data: { slot: ListFooterComponent } })
+		if (tabBarInset)
+			items.push({ type: TAB_BAR_INSET, key: TAB_BAR_INSET, data: { slot: tabBarInset } })
 		return items
 	})()
 
@@ -190,7 +201,9 @@ export default function RecycledList<T>({
 						? () => renderSlot(ListFooterComponent)
 						: type === EMPTY
 							? () => renderSlot(ListEmptyComponent)
-							: renderRow,
+							: type === TAB_BAR_INSET
+								? () => tabBarInset
+								: renderRow,
 		})
 	})()
 

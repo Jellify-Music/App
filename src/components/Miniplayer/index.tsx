@@ -1,6 +1,7 @@
 import React from 'react'
 import { View, useRootContext, type ViewRef } from 'nitro-ui-renderer'
 import { useNowPlaying } from 'nitro-ui-player'
+import type { BottomAccessoryPlacement } from 'nitro-ui-navigation'
 import { useTranslation } from 'react-i18next'
 import usePlayerStore from '../../stores/player'
 import { useCurrentTrack } from '../../stores/player/queue'
@@ -30,12 +31,25 @@ import {
 } from '../Global/utils/Animated'
 import FadeInView from './fade-in-view'
 import MiniPlayerProgress from './progress'
+import { Platform } from 'nitro-ui-core'
 
 const PRESS_SPRING = { duration: 0.22, dampingRatio: 0.7 }
 const PLAY_PAUSE_WIDTH = spaceTokens['2'] + fontSizeTokens['8'] + ICON_HIT_SLOP
 const textMetrics = sizableTextMetrics('2')
 
-export default function Miniplayer(): React.JSX.Element | null {
+/**
+ * In the Liquid Glass tab bar accessory (`placement` `tabBar` or `inline`, iOS 26 and later) the glass is the
+ * background and UIKit sizes and animates the accessory, so the mini player fills it without its own background,
+ * progress bar or slide-in, and rounds its artwork to match the capsule. Inline, beside the minimized tab bar,
+ * it drops the artist line to fit the narrower capsule.
+ */
+export default function Miniplayer({
+	placement = 'aboveTabBar',
+}: {
+	placement?: BottomAccessoryPlacement
+}): React.JSX.Element | null {
+	const inTabBar = placement !== 'aboveTabBar'
+	const inline = placement === 'inline'
 	const { t } = useTranslation()
 
 	const nowPlaying = useCurrentTrack()
@@ -52,7 +66,7 @@ export default function Miniplayer(): React.JSX.Element | null {
 	const bindSlide = useBoundRef(slide, applyTranslateY)
 	const slideIn = (view: ViewRef | null) => {
 		bindSlide(view)
-		if (!view || reducedMotion) return
+		if (!view || reducedMotion || inTabBar) return
 		slide.set(rootContext.view.getFrame().height)
 		slide.spring(0)
 	}
@@ -111,14 +125,25 @@ export default function Miniplayer(): React.JSX.Element | null {
 	const customBlurhash = typeof payload?.blurhash === 'string' ? payload.blurhash : undefined
 
 	return (
-		<View ref={slideIn} testID='miniplayer-test-id' gestureRecognizers={pan.recognizers}>
-			<View ref={opacityRef} style={{ background: theme.background }}>
-				<MiniPlayerProgress />
+		<View
+			ref={slideIn}
+			testID='miniplayer-test-id'
+			gestureRecognizers={pan.recognizers}
+			layout={inTabBar ? { flex: 1 } : undefined}>
+			<View
+				ref={opacityRef}
+				style={inTabBar ? undefined : { background: theme.background }}
+				layout={inTabBar ? { flex: 1, justifyContent: 'center' } : undefined}>
+				{inTabBar ? null : <MiniPlayerProgress />}
 				<View
 					layout={{
 						flexDirection: 'row',
 						alignItems: 'center',
-						padding: spaceTokens['2'],
+						paddingHorizontal: spaceTokens['2'],
+						paddingVertical: Platform.select({
+							ios: 0,
+							android: spaceTokens['2'],
+						}),
 					}}>
 					<View layout={{ justifyContent: 'center', alignItems: 'center' }}>
 						<FadeInView>
@@ -128,6 +153,7 @@ export default function Miniplayer(): React.JSX.Element | null {
 								{...(customBlurhash === undefined ? {} : { customBlurhash })}
 								width='3'
 								height='3'
+								circular={inTabBar}
 								imageOptions={{ maxWidth: 120, maxHeight: 120 }}
 								elevate
 							/>
@@ -147,11 +173,13 @@ export default function Miniplayer(): React.JSX.Element | null {
 								</JText>
 							</Ticker>
 
-							<Ticker>
-								<JText fontSize='2' {...textMetrics}>
-									{nowPlaying.artist ?? t('placeholders.unknownArtist')}
-								</JText>
-							</Ticker>
+							{inline ? null : (
+								<Ticker>
+									<JText fontSize='2' {...textMetrics}>
+										{nowPlaying.artist ?? t('placeholders.unknownArtist')}
+									</JText>
+								</Ticker>
+							)}
 						</FadeInView>
 					</View>
 

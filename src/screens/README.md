@@ -73,18 +73,18 @@ const Stack = createStackNavigator<HomeStackParamList>()
 
 ## Structure
 
-| Path                | Description                                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `index.tsx`         | Root `RootStack` navigator, mounted in the `NavigationContainer`                                             |
-| `screen-layout.tsx` | `stackScreenLayout` — paints stack screens in the theme background                                           |
-| `base-stack.tsx`    | `BaseStackScreens` — shared detail screens rendered in each tab stack                                        |
-| `navigation.ts`     | `navigationRef` — a typed `NavigationContainerRef` for imperative navigation outside React                   |
-| `types.ts`          | Shared param list types (`RootStackParamList`, `BaseStackParamList`) and screen prop types                   |
-| `placeholder.tsx`   | Stands in for screens another issue owns until they are ported                                               |
-| `Tabs/`             | Bottom tab navigator (`HomeTab`, `LibraryTab`, `SearchTab`, `DiscoverTab`, `SettingsTab`) and its JS tab bar |
-| `Home/`             | Home tab stack (recents, artists, tracks); renders `BaseStackScreens`                                        |
-| `Library/`          | Library tab stack; renders `BaseStackScreens`                                                                |
-| `Discover/`         | Discover tab stack (albums, artists, playlists); renders `BaseStackScreens`                                  |
-| `Search/`           | Search tab stack; renders `BaseStackScreens`                                                                 |
-| `Settings/`         | Settings tab stack                                                                                           |
-| `Login/`            | Login flow stack                                                                                             |
+| Path                | Description                                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.tsx`         | Root `RootStack` navigator, mounted in the `NavigationContainer`                                                                      |
+| `screen-layout.tsx` | `stackScreenLayout` — paints stack screens in the theme background                                                                    |
+| `base-stack.tsx`    | `BaseStackScreens` — shared detail screens rendered in each tab stack                                                                 |
+| `navigation.ts`     | `navigationRef` — a typed `NavigationContainerRef` for imperative navigation outside React                                            |
+| `types.ts`          | Shared param list types (`RootStackParamList`, `BaseStackParamList`) and screen prop types                                            |
+| `placeholder.tsx`   | Stands in for screens another issue owns until they are ported                                                                        |
+| `Tabs/`             | Native bottom tabs (`HomeTab`, `LibraryTab`, `SearchTab`, `DiscoverTab`, `SettingsTab`) with the miniplayer as their bottom accessory |
+| `Home/`             | Home tab stack (recents, artists, tracks); renders `BaseStackScreens`                                                                 |
+| `Library/`          | Library tab stack; renders `BaseStackScreens`                                                                                         |
+| `Discover/`         | Discover tab stack (albums, artists, playlists); renders `BaseStackScreens`                                                           |
+| `Search/`           | Search tab stack; renders `BaseStackScreens`                                                                                          |
+| `Settings/`         | Settings tab stack                                                                                                                    |
+| `Login/`            | Login flow stack                                                                                                                      |

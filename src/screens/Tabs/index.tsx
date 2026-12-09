@@ -1,8 +1,11 @@
-import { IconGlyph } from '../../components/Global/components/icon'
-import type { MaterialDesignIconsIconName } from '../../theme/icon-glyph'
+import type { NavigationProp, ParamListBase } from '@react-navigation/core'
 import { createBottomTabNavigator } from 'nitro-ui-navigation'
+import { View } from 'nitro-ui-renderer'
+import Miniplayer from '../../components/Miniplayer'
+import InternetConnectionWatcher from '../../components/Network/internetConnectionWatcher'
+import useIsMiniPlayerActive from '../../hooks/use-mini-player'
+import { useTheme } from '../../theme'
 import SearchStack from '../Search'
-import TabBar from './tab-bar'
 import SettingsStack from '../Settings'
 import DiscoverStack from '../Discover'
 import LibraryStack from '../Library'
@@ -10,18 +13,14 @@ import HomeStack from '../Home'
 import type TabParamList from './types'
 import i18n from '../../i18n'
 import { withShiftTransition } from './shift-transition'
-
-function MaterialDesignIcons({
-	name,
-	color,
-	size,
-}: {
-	name: MaterialDesignIconsIconName
-	color: string
-	size: number
-}) {
-	return <IconGlyph name={name} size={size} color={color} />
-}
+import Jellyfish from '@mdi/svg/svg/jellyfish.svg'
+import JellyfishOutline from '@mdi/svg/svg/jellyfish-outline.svg'
+import MusicBoxMultiple from '@mdi/svg/svg/music-box-multiple.svg'
+import MusicBoxMultipleOutline from '@mdi/svg/svg/music-box-multiple-outline.svg'
+import Magnify from '@mdi/svg/svg/magnify.svg'
+import Radar from '@mdi/svg/svg/radar.svg'
+import Cog from '@mdi/svg/svg/cog.svg'
+import CogOutline from '@mdi/svg/svg/cog-outline.svg'
 
 const Tab = createBottomTabNavigator<TabParamList>()
 
@@ -32,23 +31,54 @@ const DiscoverTab = withShiftTransition(DiscoverStack)
 const SettingsTab = withShiftTransition(SettingsStack)
 
 export default function Tabs() {
+	const theme = useTheme()
+	const isMiniPlayerActive = useIsMiniPlayerActive()
+
+	// Key forces mini-player to remount when theme changes so colors update
+	const themeKey = `${theme.background}-${theme.primary}`
+
 	return (
 		<Tab.Navigator
 			initialRouteName='HomeTab'
-			screenOptions={{ lazy: true }}
-			tabBar={(props) => <TabBar {...props} />}>
+			screenOptions={{
+				lazy: true,
+				tabBarActiveTintColor: theme.primary,
+				tabBarInactiveTintColor: theme.borderColor,
+				tabBarStyle: { backgroundColor: theme.background },
+				sceneStyle: { backgroundColor: theme.background },
+				tabBarMinimizeBehavior: 'onScrollDown',
+			}}
+			screenLayout={({ children, navigation }) => (
+				<View layout={{ flex: 1 }}>
+					{children}
+					{navigation.isFocused() ? <InternetConnectionWatcher /> : null}
+				</View>
+			)}
+			screenListeners={({ navigation, route }) => ({
+				focus: () => {
+					const parent = navigation.getParent<NavigationProp<ParamListBase> | undefined>()
+					if (parent === undefined) return
+					const onAndroidBackPress =
+						route.name !== 'HomeTab'
+							? () => navigation.navigate('HomeTab')
+							: parent.canGoBack()
+								? () => parent.goBack()
+								: undefined
+					parent.setOptions({ onAndroidBackPress })
+				},
+			})}
+			bottomAccessory={
+				isMiniPlayerActive
+					? ({ placement }) => <Miniplayer key={themeKey} placement={placement} />
+					: undefined
+			}>
 			<Tab.Screen
 				name='HomeTab'
 				component={HomeTab}
 				options={{
 					title: i18n.t('navigation.home'),
-					tabBarIcon: ({ color, size, focused }) => (
-						<MaterialDesignIcons
-							name={`jellyfish${!focused ? '-outline' : ''}`}
-							color={color}
-							size={size}
-						/>
-					),
+					tabBarIcon: JellyfishOutline,
+					tabBarSelectedIcon: Jellyfish,
 					tabBarButtonTestID: 'home-tab-button',
 				}}
 			/>
@@ -57,13 +87,8 @@ export default function Tabs() {
 				component={LibraryTab}
 				options={{
 					title: i18n.t('navigation.library'),
-					tabBarIcon: ({ color, size, focused }) => (
-						<MaterialDesignIcons
-							name={`music-box-multiple${!focused ? '-outline' : ''}`}
-							color={color}
-							size={size}
-						/>
-					),
+					tabBarIcon: MusicBoxMultipleOutline,
+					tabBarSelectedIcon: MusicBoxMultiple,
 					tabBarButtonTestID: 'library-tab-button',
 				}}
 			/>
@@ -72,9 +97,7 @@ export default function Tabs() {
 				component={SearchTab}
 				options={{
 					title: i18n.t('navigation.search'),
-					tabBarIcon: ({ color, size }) => (
-						<MaterialDesignIcons name='magnify' color={color} size={size} />
-					),
+					tabBarIcon: Magnify,
 					tabBarButtonTestID: 'search-tab-button',
 				}}
 			/>
@@ -83,9 +106,7 @@ export default function Tabs() {
 				component={DiscoverTab}
 				options={{
 					title: i18n.t('navigation.discover'),
-					tabBarIcon: ({ color, size }) => (
-						<MaterialDesignIcons name='radar' color={color} size={size} />
-					),
+					tabBarIcon: Radar,
 					tabBarButtonTestID: 'discover-tab-button',
 				}}
 			/>
@@ -94,13 +115,8 @@ export default function Tabs() {
 				component={SettingsTab}
 				options={{
 					title: i18n.t('navigation.settings'),
-					tabBarIcon: ({ color, size, focused }) => (
-						<MaterialDesignIcons
-							name={`cog${!focused ? '-outline' : ''}`}
-							color={color}
-							size={size}
-						/>
-					),
+					tabBarIcon: CogOutline,
+					tabBarSelectedIcon: Cog,
 					tabBarButtonTestID: 'settings-tab-button',
 				}}
 			/>

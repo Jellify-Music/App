@@ -11,13 +11,13 @@ const { default: useJellifyStore } = await import('../../stores/auth')
 const { getApi, getUser, getServer, getLibrary } = await import('../../stores/auth/utils')
 
 describe('JellyfinInfo', () => {
-	it('identifies as Jellify 1.4.2 with the device identity', () => {
+	it('identifies as Jellify 2.0.0 with the device identity', () => {
 		const api = JellyfinInfo.createApi('https://a.b', 'tok', AXIOS_INSTANCE)
 		const header = api.authorizationHeader
 		expect(header).toContain('Client="Jellify"')
 		expect(header).toContain('Device="Test%20Phone"')
 		expect(header).toContain('DeviceId="device-id-1"')
-		expect(header).toContain('Version="1.4.2"')
+		expect(header).toContain('Version="2.0.0"')
 		expect(header).toContain('Token="tok"')
 	})
 })

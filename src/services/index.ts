@@ -1,7 +1,6 @@
 import registerNitroPlayer from './player'
 import registerAutoService from './auto'
 import { configureDownloadManager } from './storage'
-import registerCast from './cast'
 
 /**
  * Registers all necessary services for the app, including:
@@ -11,7 +10,6 @@ import registerCast from './cast'
  */
 export default function registerServices() {
 	registerNitroPlayer()
-	registerCast()
 	configureDownloadManager()
 	registerAutoService()
 }
