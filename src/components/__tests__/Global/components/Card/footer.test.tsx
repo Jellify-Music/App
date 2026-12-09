@@ -107,7 +107,7 @@ describe('ItemCardFooter', () => {
 		expect(background!.props.testID).toBe('card-footer-background')
 		expect(background!.props.effect).toBe('regular')
 		expect(background!.props.interactive).toBe(false)
-		expect(background!.props.tintColor).toBe(0x887bff99)
+		expect(background!.props.tintColor).toBe(0x887bffcc)
 		expect(background!.props.style).toEqual({ rotate: 45 })
 		expect(glyph!.props.testID).toBe('card-footer-cassette')
 	})

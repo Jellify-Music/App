@@ -1,9 +1,10 @@
-import { processColor, View } from 'nitro-ui-renderer'
+import { View } from 'nitro-ui-renderer'
 import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
 import { useAppSettingsStore } from '../../../../stores/settings/app'
 import { useTheme } from '../../../../theme/ThemeProvider'
 import { sizeTokens } from '../../../../theme/tokens'
+import { glassTint } from '../../../../utils/glass'
 import { supportedShadow } from '../../../../utils/shadows'
 import Icon from '../icon'
 import type { CardSizeToken } from './types'
@@ -27,8 +28,6 @@ const shadow = [
 		color: 'black',
 	},
 ] as const
-
-const glassTintAlpha = 0x99
 
 export default function ItemCardFooter({ size, type }: ItemCardComponentFooterProps) {
 	const { hideItemIndicators } = useAppSettingsStore()
@@ -69,7 +68,7 @@ export default function ItemCardFooter({ size, type }: ItemCardComponentFooterPr
 					testID='card-footer-background'
 					effect='regular'
 					interactive={false}
-					tintColor={((processColor(theme.primary) & ~0xff) | glassTintAlpha) >>> 0}
+					tintColor={glassTint(theme.primary)}
 					layout={backgroundLayout}
 					style={{ rotate: 45 }}
 				/>
