@@ -83,7 +83,7 @@ export default function SongInfo(): React.JSX.Element {
 	return (
 		<View layout={{ flexDirection: 'row' }}>
 			<View layout={{ justifyContent: 'flex-start', flex: 1 }}>
-				<View>
+				<View layout={{ gap: spaceTokens['1'] }}>
 					<FadeInView key={`${currentTrack?.id ?? 'unknown-track'}-song-info`}>
 						<Ticker key={`${currentTrack?.id ?? 'no-track'}-title`}>
 							<View gestureRecognizers={titlePressable}>
