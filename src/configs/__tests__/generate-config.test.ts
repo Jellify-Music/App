@@ -39,6 +39,6 @@ test('.env carries the upstream keys and defaults', () => {
 
 test('reads the version from package.json', () => {
 	const { version, buildNumbers } = readBuildConfig()
-	expect(version).toBe('1.4.2')
+	expect(version).toBe('2.0.0')
 	expect(buildNumbers).toEqual({ android: 213, ios: 323 })
 })
