@@ -1,5 +1,5 @@
 import { createStackNavigator } from 'nitro-ui-navigation'
-import { stackScreenOptions } from '../navigation'
+import { useStackScreenOptions } from '../navigation'
 import { stackScreenLayout } from '../screen-layout'
 import type HomeStackParamList from './types'
 import { BaseStackScreens } from '../base-stack'
@@ -13,6 +13,8 @@ import RecentPlaylistsScreen from './playlists'
 const Stack = createStackNavigator<HomeStackParamList>()
 
 export default function HomeStack() {
+	const stackScreenOptions = useStackScreenOptions()
+
 	return (
 		<Stack.Navigator
 			initialRouteName='HomeScreen'

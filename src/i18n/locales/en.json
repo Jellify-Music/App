@@ -265,7 +265,12 @@
 				"peanut": "Peanut"
 			},
 			"theme": "Theme",
+			"fonts": {
+				"allo": "Allo",
+				"figtree": "Figtree"
+			},
 			"colorScheme": "Color Scheme",
+			"font": "Font",
 			"hideRuntimes": "Hide Runtimes",
 			"hideRuntimesDescription": "Hide track duration lengths",
 			"hideCardIndicators": "Hide Card Indicators",

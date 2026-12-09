@@ -3,6 +3,7 @@ import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
 import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import type { EventHandler } from '../../types/Events'
 import type { Appearance, ColorPreset } from '../../types/theme'
+import { FONT_FAMILIES, type FontFamily } from '../../configs/styling/fonts'
 
 import Icon, { type MaterialDesignIconsIconName } from '../../components/Global/components/icon'
 import JText from '../../components/Global/components/text'
@@ -129,6 +130,39 @@ function ColorPresetCard({
 	)
 }
 
+function FontOptionCard({
+	family,
+	isSelected,
+	onPress,
+}: {
+	family: FontFamily
+	isSelected: boolean
+	onPress: EventHandler
+}) {
+	const { t } = useTranslation()
+
+	const press = usePressable({
+		onPress,
+		scale: CARD_PRESS_SCALE,
+		spring: CARD_PRESS_INSTANT,
+	})
+
+	return (
+		<View
+			className={cardClassName(isSelected)}
+			layout={cardLayout}
+			style={{ cornerRadius: radiusTokens['4'] }}
+			gestureRecognizers={press}
+			testID={`settings-font-${family}`}>
+			<Icon size='7' name='format-font' color={isSelected ? 'primary' : 'borderColor'} />
+			<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2', { flex: 1 })}>
+				{t(`settings.appearance.fonts.${family}`)}
+			</JText>
+			{isSelected && <Icon size='7' name='check-circle-outline' color='primary' />}
+		</View>
+	)
+}
+
 export default function AppearanceScreen(): React.JSX.Element {
 	const { t } = useTranslation()
 
@@ -139,6 +173,8 @@ export default function AppearanceScreen(): React.JSX.Element {
 		setTheme: setThemeSetting,
 		colorPreset,
 		setColorPreset,
+		fontFamily,
+		setFontFamily,
 		hideRunTimes,
 		setHideRunTimes,
 		hideItemIndicators,
@@ -187,6 +223,27 @@ export default function AppearanceScreen(): React.JSX.Element {
 										preset={preset}
 										isSelected={colorPreset === preset.value}
 										onPress={() => setColorPreset(preset.value)}
+									/>
+								))}
+							</View>
+						</View>
+
+						<View layout={{ gap: spaceTokens['3'] }}>
+							<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
+								{t('settings.appearance.font')}
+							</JText>
+							<View
+								layout={{
+									flexDirection: 'row',
+									flexWrap: 'wrap',
+									gap: spaceTokens['2'],
+								}}>
+								{FONT_FAMILIES.map((family) => (
+									<FontOptionCard
+										key={family}
+										family={family}
+										isSelected={fontFamily === family}
+										onPress={() => setFontFamily(family)}
 									/>
 								))}
 							</View>

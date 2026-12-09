@@ -1,5 +1,6 @@
 import type { StateCreator } from 'zustand'
 import type { ColorPreset, Appearance } from '../../../types/theme'
+import type { FontFamily } from '../../../configs/styling/fonts'
 
 type AppSettingsStoreMutators = [['zustand/devtools', never], ['zustand/persist', unknown]]
 
@@ -38,6 +39,9 @@ type AppSettingsStore = {
 
 	colorPreset: ColorPreset
 	setColorPreset: (colorPreset: ColorPreset) => void
+
+	fontFamily: FontFamily
+	setFontFamily: (fontFamily: FontFamily) => void
 }
 
 export type { AppSettingsStore as default }

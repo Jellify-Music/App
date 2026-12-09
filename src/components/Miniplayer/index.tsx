@@ -36,6 +36,7 @@ import { Platform } from 'nitro-ui-core'
 const PRESS_SPRING = { duration: 0.22, dampingRatio: 0.7 }
 const PLAY_PAUSE_WIDTH = spaceTokens['2'] + fontSizeTokens['8'] + ICON_HIT_SLOP
 const textMetrics = sizableTextMetrics('2')
+const songInfoMetrics = sizableTextMetrics('2', {}, 18)
 
 /**
  * In the Liquid Glass tab bar accessory (`placement` `tabBar` or `inline`, iOS 26 and later) the glass is the
@@ -168,14 +169,18 @@ export default function Miniplayer({
 						}}>
 						<FadeInView key={`${nowPlaying.id}-mini-player-song-info`}>
 							<Ticker>
-								<JText fontWeight='6' fontSize='2' {...textMetrics}>
+								<JText fontWeight='6' fontSize='2' {...songInfoMetrics}>
 									{nowPlaying.title ?? t('player.nothingPlaying')}
 								</JText>
 							</Ticker>
 
 							{inline ? null : (
 								<Ticker>
-									<JText fontSize='2' {...textMetrics}>
+									<JText
+										fontSize='2'
+										fontWeight='6'
+										color={'primary'}
+										{...songInfoMetrics}>
 										{nowPlaying.artist ?? t('placeholders.unknownArtist')}
 									</JText>
 								</Ticker>

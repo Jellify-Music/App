@@ -2,15 +2,27 @@ import { afterEach, describe, expect, it, render, waitFor } from 'nitro-ui-harne
 import { CommonActions, StackActions } from '@react-navigation/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Root from '..'
-import navigationRef, { stackScreenOptions } from '../navigation'
+import type { StackNavigationOptions } from 'nitro-ui-navigation'
+import navigationRef, { useStackScreenOptions } from '../navigation'
 import { BaseStackOptions } from '../base-stack'
 import { getJellifyNavTheme } from '../../components/theme'
 import useJellifyStore from '../../stores/auth'
+import { useAppSettingsStore } from '../../stores/settings/app'
+import { getFont } from '../../configs/styling/fonts'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
 
 function currentRouteName() {
 	return navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined
+}
+
+function StackOptionsProbe({
+	onOptions,
+}: {
+	onOptions: (options: StackNavigationOptions) => void
+}) {
+	onOptions(useStackScreenOptions())
+	return null
 }
 
 function renderRoot() {
@@ -89,10 +101,14 @@ describe('root navigation', () => {
 		await waitFor(() => expect(currentRouteName()).toBe('Artist'))
 	})
 
-	it('centres header titles and hides Artist, Album and Playlist titles', () => {
+	it('centres header titles and hides Artist, Album and Playlist titles', async () => {
+		useAppSettingsStore.getState().setFontFamily('figtree')
+		let stackScreenOptions: StackNavigationOptions = {}
+		await render(<StackOptionsProbe onOptions={(options) => (stackScreenOptions = options)} />)
 		expect(stackScreenOptions.headerTitleAlign).toBe('center')
-		expect(stackScreenOptions.headerTitleStyle?.font).toBeDefined()
-		expect(stackScreenOptions.headerBackTitleStyle?.font).toBeDefined()
+		expect(stackScreenOptions.headerTitleStyle?.font).toBe(getFont('figtree', 600))
+		expect(stackScreenOptions.headerBackTitleStyle?.font).toBe(getFont('figtree', 600))
+		useAppSettingsStore.getState().setFontFamily('allo')
 		const theme = getJellifyNavTheme('haze', 'dark')
 		const key = 'route'
 		const colors = [

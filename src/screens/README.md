@@ -19,6 +19,8 @@ Navigators use the dynamic JSX API: create the navigator once at module scope, t
 const Stack = createStackNavigator<MyStackParamList>()
 
 export default function MyStack() {
+	const stackScreenOptions = useStackScreenOptions()
+
 	return (
 		<Stack.Navigator screenOptions={stackScreenOptions} screenLayout={stackScreenLayout}>
 			<Stack.Screen name='MyScreen' component={MyScreen} options={{ title: '…' }} />

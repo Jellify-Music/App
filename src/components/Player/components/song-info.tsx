@@ -97,7 +97,11 @@ export default function SongInfo(): React.JSX.Element {
 					<FadeInView key={`${artistKey}-artist-info`}>
 						<Ticker key={`${artistKey}-artist`}>
 							<View gestureRecognizers={artistPressable}>
-								<JText fontSize='4' {...textMetrics}>
+								<JText
+									fontSize='4'
+									fontWeight='6'
+									color={'primary'}
+									{...textMetrics}>
 									{artistName}
 								</JText>
 							</View>

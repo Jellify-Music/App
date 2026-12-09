@@ -23,6 +23,7 @@ import {
 	resolveIndicator,
 } from './pager-math'
 import { resolveFigtreeFamily } from './fonts'
+import { useFontFamily } from '../../stores/settings/app'
 import type { MaterialTopTabBarProps } from './types'
 import { supportedShadow } from '../../utils/shadows'
 
@@ -107,7 +108,7 @@ function TabItem({
 	onPress,
 }: TabItemProps) {
 	const gestures = usePressFeedback(pressOpacity, onPress)
-	const font = resolveFigtreeFamily(fontFamily)
+	const font = resolveFigtreeFamily(fontFamily, useFontFamily())
 	const applyActive = (view: ViewSpec, value: number) =>
 		applyOpacity(view, activeOpacity(value, index, count))
 	const applyInactive = (view: ViewSpec, value: number) =>

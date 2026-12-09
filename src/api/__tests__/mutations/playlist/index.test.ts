@@ -2,10 +2,6 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test'
 import type { InternalAxiosRequestConfig } from 'axios'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 
-mock.module('app-deviceinfo', () => ({
-	getUniqueIdSync: () => 'device-id-1',
-	getDeviceNameSync: () => 'Test Phone',
-}))
 mock.module('../../../../services/auto/android-auto', () => ({
 	refreshAndroidAutoLibrary: () => {},
 }))
