@@ -150,7 +150,7 @@ index 41a67aad8b648f4347b9937913e7cea90425cbc9..f074e5ac6242037365c2e5d35d3c3ed3
    var resolvedParagraphAlignment: NSTextAlignment {
      switch paragraphAlignment {
 diff --git a/Sources/NitroUIRenderer/Components/List/HybridListView.swift b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
-index cc7d74d95406bdfcf3ea792f859fa3802947307c..426027ce22225f6cf593cb0e9fe409efd2b8a99e 100644
+index cc7d74d95406bdfcf3ea792f859fa3802947307c..f3454a2273b460f1fcd8c90e5d9034c658d7114f 100644
 --- a/Sources/NitroUIRenderer/Components/List/HybridListView.swift
 +++ b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
 @@ -10,10 +10,12 @@ final class HybridListView: HybridListViewSpec {
@@ -171,7 +171,7 @@ index cc7d74d95406bdfcf3ea792f859fa3802947307c..426027ce22225f6cf593cb0e9fe409ef
      self?.applyPendingUpdates()
    }
  
-+  var onScroll: (any Callback<(Double, Double, Double), Void>)?
++  var onListScroll: (any Callback<(Double, Double, Double), Void>)?
 +  var onScrollBeginDrag: (any Callback<(Double, Double, Double), Void>)?
 +
    var showsVerticalScrollIndicator: Bool {
@@ -202,7 +202,7 @@ index cc7d74d95406bdfcf3ea792f859fa3802947307c..426027ce22225f6cf593cb0e9fe409ef
 +  }
 +
 +  private func emitScroll() {
-+    emit(onScroll)
++    emit(onListScroll)
 +  }
 +
 +  private func emit(_ callback: (any Callback<(Double, Double, Double), Void>)?) {
@@ -1839,7 +1839,7 @@ index 00e7b1a433b80bb968d4a06f94c48466a3f9d0bc..60451012c6245f25187a388224cfa7c1
        label.ellipsize = TextUtils.TruncateAt.END
        val measure = textMeasure(label)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
-index 945081000bda76cb86de3c93b04c544d1a8550e6..6f49da2e35fb6b68383464b26eef1299121a2167 100644
+index 945081000bda76cb86de3c93b04c544d1a8550e6..b36d9c89299a58a8ce06cdfe6d2f74870f4b74e6 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 @@ -1,11 +1,13 @@
@@ -1968,7 +1968,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..6f49da2e35fb6b68383464b26eef1299
 +  private var stickyPositions = emptyList<Int>()
 +  private var stickyCell: CellHolder? = null
 +  private var stickyBinding: ListItemDescriptor? = null
-+  override var onScroll: Callback<(Double, Double, Double) -> Unit>? = null
++  override var onListScroll: Callback<(Double, Double, Double) -> Unit>? = null
 +  override var onScrollBeginDrag: Callback<(Double, Double, Double) -> Unit>? = null
 +  private val applyPending = { applyPendingUpdates() }
 +  private val applyUpdate = Runnable { RuntimeResources.whenActive(applyPending) }
@@ -2205,12 +2205,12 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..6f49da2e35fb6b68383464b26eef1299
 +  }
 +
 +  private fun emitScroll() {
-+    if (RuntimeResources.isActive) return emit(onScroll)
++    if (RuntimeResources.isActive) return emit(onListScroll)
 +    if (isScrollEmitDeferred) return
 +    isScrollEmitDeferred = true
 +    RuntimeResources.whenActive {
 +      isScrollEmitDeferred = false
-+      emit(onScroll)
++      emit(onListScroll)
 +    }
 +  }
 +
@@ -3390,7 +3390,7 @@ index b23a383f4d4b6a46d0f11bc6d7adba4a4be23d2f..26fb1f11eb8c60b412ec361b010aca65
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getNumberOfLines");
      auto __result = __method(_javaPart, CxxPart::getClass());
 diff --git a/nitrogen/generated/android/c++/JHybridListViewSpec.cpp b/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
-index f8a0a8a809e097f5128d62ba8028b76bc4da1185..810bc54e26668132ef60dfe1f25406a2375986f5 100644
+index f8a0a8a809e097f5128d62ba8028b76bc4da1185..197b46e1b878fbfaf2e911429a8c8b7746bee2eb 100644
 --- a/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
 @@ -8,11 +8,12 @@
@@ -3412,7 +3412,7 @@ index f8a0a8a809e097f5128d62ba8028b76bc4da1185..810bc54e26668132ef60dfe1f25406a2
      static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
        clazz.registerHybridProperty("showsVerticalScrollIndicator", &JHybridListViewSpec::getShowsVerticalScrollIndicator, &JHybridListViewSpec::setShowsVerticalScrollIndicator);
        clazz.registerHybridProperty("showsHorizontalScrollIndicator", &JHybridListViewSpec::getShowsHorizontalScrollIndicator, &JHybridListViewSpec::setShowsHorizontalScrollIndicator);
-+      clazz.registerHybridProperty("onScroll", &JHybridListViewSpec::getOnScroll, &JHybridListViewSpec::setOnScroll);
++      clazz.registerHybridProperty("onListScroll", &JHybridListViewSpec::getOnListScroll, &JHybridListViewSpec::setOnListScroll);
 +      clazz.registerHybridProperty("onScrollBeginDrag", &JHybridListViewSpec::getOnScrollBeginDrag, &JHybridListViewSpec::setOnScrollBeginDrag);
        clazz.registerHybridMethod("setOnScroll", &JHybridListViewSpec::setOnScroll);
        clazz.registerHybridMethod("setHorizontal", &JHybridListViewSpec::setHorizontal);
@@ -3434,14 +3434,14 @@ index f8a0a8a809e097f5128d62ba8028b76bc4da1185..810bc54e26668132ef60dfe1f25406a2
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* showsHorizontalScrollIndicator */)>("setShowsHorizontalScrollIndicator");
      __method(_javaPart, CxxPart::getClass(), showsHorizontalScrollIndicator);
    }
-+  jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>> JHybridListViewSpec::getOnScroll() {
-+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>>()>("getOnScroll");
++  jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>> JHybridListViewSpec::getOnListScroll() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>>()>("getOnListScroll");
 +    auto __result = __method(_javaPart, CxxPart::getClass());
 +    return __result;
 +  }
-+  void JHybridListViewSpec::setOnScroll(const jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>>& onScroll) {
-+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>> /* onScroll */)>("setOnScroll");
-+    __method(_javaPart, CxxPart::getClass(), onScroll);
++  void JHybridListViewSpec::setOnListScroll(const jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>>& onListScroll) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>> /* onListScroll */)>("setOnListScroll");
++    __method(_javaPart, CxxPart::getClass(), onListScroll);
 +  }
 +  jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>> JHybridListViewSpec::getOnScrollBeginDrag() {
 +    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>>()>("getOnScrollBeginDrag");
@@ -4329,7 +4329,7 @@ index 7a8a51bb0695b38fea38ac0896a4da4294c991fc..94010580fe5a39361a77694cf01dd4ef
      void setNumberOfLines(jdouble numberOfLines);
      jni::local_ref<JEllipsizeMode> getEllipsizeMode();
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
-index ee5257696e9f0cf75f1dd1689cdbb641d74c3a62..b3e726048b491f9349a611dc7483bc5cb5e8d4e1 100644
+index ee5257696e9f0cf75f1dd1689cdbb641d74c3a62..0a8250605e6241d804a06d23cb812e1f060778fa 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
 @@ -14,11 +14,12 @@
@@ -4351,8 +4351,8 @@ index ee5257696e9f0cf75f1dd1689cdbb641d74c3a62..b3e726048b491f9349a611dc7483bc5c
      void setShowsVerticalScrollIndicator(jboolean showsVerticalScrollIndicator);
      jboolean getShowsHorizontalScrollIndicator();
      void setShowsHorizontalScrollIndicator(jboolean showsHorizontalScrollIndicator);
-+    jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>> getOnScroll();
-+    void setOnScroll(const jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>>& onScroll);
++    jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>> getOnListScroll();
++    void setOnListScroll(const jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>>& onListScroll);
 +    jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>> getOnScrollBeginDrag();
 +    void setOnScrollBeginDrag(const jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_double_double_double::JavaPart>>>& onScrollBeginDrag);
  
@@ -5054,7 +5054,7 @@ index 42fc48c04ff0b774610ccf50e8189c660f9495d5..07b846b5c2fc9bc2a5c3693f08c7dc94
    @get:Keep
    @set:DoNotStrip
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
-index bf481fd029efe2585e53b966fee390c605ed65aa..9df91208dbed75f8377b23bad2a9db385a2b4cc1 100644
+index bf481fd029efe2585e53b966fee390c605ed65aa..a702750ad3f350a82b4cc531ca16109e76730835 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
 @@ -40,6 +40,18 @@ abstract class HybridListViewSpec: HybridViewSpec() {
@@ -5065,7 +5065,7 @@ index bf481fd029efe2585e53b966fee390c605ed65aa..9df91208dbed75f8377b23bad2a9db38
 +  @get:Keep
 +  @set:DoNotStrip
 +  @set:Keep
-+  abstract var onScroll: Callback<(offset: Double, contentLength: Double, viewportLength: Double) -> Unit>?
++  abstract var onListScroll: Callback<(offset: Double, contentLength: Double, viewportLength: Double) -> Unit>?
 +
 +  @get:DoNotStrip
 +  @get:Keep
@@ -5753,19 +5753,19 @@ index 02ffb77e04f6ff713ec3d43ae3283e005221a32d..0e22986a206a9ebbeade3d4eb46f7a28
        clazz.registerHybridProperty("ellipsizeMode", &HybridLabelSpecSwift::getEllipsizeMode, &HybridLabelSpecSwift::setEllipsizeMode);
        clazz.registerHybridProperty("iosRenderer", &HybridLabelSpecSwift::getIosRenderer);
 diff --git a/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
-index 6ea9e3d220d52a871d534875294e5b88720f3417..6ee3d4924fcaabf069b42c1a7a8d2fcda0943a01 100644
+index 6ea9e3d220d52a871d534875294e5b88720f3417..ce0bd840ac2384105ce84734f97b7c7ebc099723 100644
 --- a/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
 @@ -34,6 +34,22 @@ namespace margelo::nitro::renderer {
      return _swiftPart.setShowsHorizontalScrollIndicator(showsHorizontalScrollIndicator);
    }
  
-+  swift::Optional<Callback<void(double, double, double)>> HybridListViewSpecSwift::getOnScroll() {
-+    return _swiftPart.getOnScroll();
++  swift::Optional<Callback<void(double, double, double)>> HybridListViewSpecSwift::getOnListScroll() {
++    return _swiftPart.getOnListScroll();
 +  }
 +
-+  void HybridListViewSpecSwift::setOnScroll(const swift::Optional<Callback<void(double, double, double)>>& onScroll) {
-+    return _swiftPart.setOnScroll(onScroll);
++  void HybridListViewSpecSwift::setOnListScroll(const swift::Optional<Callback<void(double, double, double)>>& onListScroll) {
++    return _swiftPart.setOnListScroll(onListScroll);
 +  }
 +
 +  swift::Optional<Callback<void(double, double, double)>> HybridListViewSpecSwift::getOnScrollBeginDrag() {
@@ -5839,7 +5839,7 @@ index 6ea9e3d220d52a871d534875294e5b88720f3417..6ee3d4924fcaabf069b42c1a7a8d2fcd
      static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
        clazz.registerHybridProperty("showsVerticalScrollIndicator", &HybridListViewSpecSwift::getShowsVerticalScrollIndicator, &HybridListViewSpecSwift::setShowsVerticalScrollIndicator);
        clazz.registerHybridProperty("showsHorizontalScrollIndicator", &HybridListViewSpecSwift::getShowsHorizontalScrollIndicator, &HybridListViewSpecSwift::setShowsHorizontalScrollIndicator);
-+      clazz.registerHybridProperty("onScroll", &HybridListViewSpecSwift::getOnScroll, &HybridListViewSpecSwift::setOnScroll);
++      clazz.registerHybridProperty("onListScroll", &HybridListViewSpecSwift::getOnListScroll, &HybridListViewSpecSwift::setOnListScroll);
 +      clazz.registerHybridProperty("onScrollBeginDrag", &HybridListViewSpecSwift::getOnScrollBeginDrag, &HybridListViewSpecSwift::setOnScrollBeginDrag);
        clazz.registerHybridMethod("setOnScroll", &HybridListViewSpecSwift::setOnScroll);
        clazz.registerHybridMethod("setHorizontal", &HybridListViewSpecSwift::setHorizontal);
@@ -6413,15 +6413,15 @@ index b772f4a4dea168caa9df71e7d3ba3efba76625b9..fa3cd9dd1e98c223bfc7e83553e2939e
      void setNumberOfLines(double numberOfLines);
      ::NitroUIRenderer::EllipsizeMode getEllipsizeMode();
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
-index 6785d2c68123f0746e3b332f39f96153b1e08ffb..7398ee28c71bbed6210579538231697856bc5606 100644
+index 6785d2c68123f0746e3b332f39f96153b1e08ffb..6da518fbc935d864ed841ded7a81cf583d36ab90 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
 @@ -60,15 +60,24 @@ namespace margelo::nitro::renderer {
      void setShowsVerticalScrollIndicator(bool showsVerticalScrollIndicator);
      bool getShowsHorizontalScrollIndicator();
      void setShowsHorizontalScrollIndicator(bool showsHorizontalScrollIndicator);
-+    swift::Optional<Callback<void(double, double, double)>> getOnScroll();
-+    void setOnScroll(const swift::Optional<Callback<void(double, double, double)>>& onScroll);
++    swift::Optional<Callback<void(double, double, double)>> getOnListScroll();
++    void setOnListScroll(const swift::Optional<Callback<void(double, double, double)>>& onListScroll);
 +    swift::Optional<Callback<void(double, double, double)>> getOnScrollBeginDrag();
 +    void setOnScrollBeginDrag(const swift::Optional<Callback<void(double, double, double)>>& onScrollBeginDrag);
      // Methods
@@ -6997,14 +6997,14 @@ index e74016af3fd821c3ba787e7caae004f8e0e7a25a..c46847a3df3008190e061500338c95b2
      let value = __implementation.numberOfLines
      return value
 diff --git a/nitrogen/generated/apple/swift/HybridListViewSpec.swift b/nitrogen/generated/apple/swift/HybridListViewSpec.swift
-index 3933c533fa2a9dcac41b19add7b04883a925cc9a..3364596e0b0db1037045ea39bd377a9b3fd6aff3 100644
+index 3933c533fa2a9dcac41b19add7b04883a925cc9a..8c3ed0e9dc76d11789821fde315a89f9f1f983e7 100644
 --- a/nitrogen/generated/apple/swift/HybridListViewSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridListViewSpec.swift
 @@ -15,16 +15,23 @@ public protocol HybridListViewSpec_protocol: HybridListViewSpec_base, HybridObje
    // Properties
    var showsVerticalScrollIndicator: Bool { get set }
    var showsHorizontalScrollIndicator: Bool { get set }
-+  var onScroll: (any Callback<(/* offset */ Double, /* contentLength */ Double, /* viewportLength */ Double), Void>)? { get set }
++  var onListScroll: (any Callback<(/* offset */ Double, /* contentLength */ Double, /* viewportLength */ Double), Void>)? { get set }
 +  var onScrollBeginDrag: (any Callback<(/* offset */ Double, /* contentLength */ Double, /* viewportLength */ Double), Void>)? { get set }
  
    // Methods
@@ -7025,20 +7025,20 @@ index 3933c533fa2a9dcac41b19add7b04883a925cc9a..3364596e0b0db1037045ea39bd377a9b
  
    // Static Properties
 diff --git a/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift
-index 544162e378a64bc08b72984b1e3a916e15048950..269e7092f203d25930734e75fa2eae1c24ebba02 100644
+index 544162e378a64bc08b72984b1e3a916e15048950..7d89be97c643e50bff75f81239500c09ba5f406a 100644
 --- a/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift
 @@ -151,6 +151,24 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
      __implementation.showsHorizontalScrollIndicator = showsHorizontalScrollIndicator
    }
  
-+  public final func getOnScroll() -> (margelo.nitro.renderer.swift_bridge.Callback_void_double_double_double)? {
-+    let value = __implementation.onScroll
++  public final func getOnListScroll() -> (margelo.nitro.renderer.swift_bridge.Callback_void_double_double_double)? {
++    let value = __implementation.onListScroll
 +    return value.map { $0.toCpp() }
 +  }
 +
-+  public final func setOnScroll(onScroll: (margelo.nitro.renderer.swift_bridge.Callback_void_double_double_double)?) -> Void {
-+    __implementation.onScroll = onScroll.map { $0 }
++  public final func setOnListScroll(onListScroll: (margelo.nitro.renderer.swift_bridge.Callback_void_double_double_double)?) -> Void {
++    __implementation.onListScroll = onListScroll.map { $0 }
 +  }
 +
 +  public final func getOnScrollBeginDrag() -> (margelo.nitro.renderer.swift_bridge.Callback_void_double_double_double)? {
@@ -7863,7 +7863,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..61712ce63cfa73290c997a49af21f64c
          horizontal={horizontal}
          layout={{ flex: 1, overflow: 'hidden', ...layout }}
 diff --git a/src/components/List/ListHost.ts b/src/components/List/ListHost.ts
-index 0cae7921eced687f01cbddd2bde492b88af52779..5a627bca022847d7f37968ca3193792cd3c39fe3 100644
+index 0cae7921eced687f01cbddd2bde492b88af52779..458e77f19ca63ce4ed062fe641dfb2ad3038e7fa 100644
 --- a/src/components/List/ListHost.ts
 +++ b/src/components/List/ListHost.ts
 @@ -12,9 +12,20 @@ export type ListHostProps = Omit<SharedViewProps, 'children'> & {
@@ -7909,7 +7909,7 @@ index 0cae7921eced687f01cbddd2bde492b88af52779..5a627bca022847d7f37968ca3193792c
 +    list.setDrawDistance(value?.distance, id)
 +  },
 +  onScroll(list, value) {
-+    list.onScroll = value === undefined ? undefined : (offset, contentLength, viewportLength) => {
++    list.onListScroll = value === undefined ? undefined : (offset, contentLength, viewportLength) => {
 +      value({ offset: offset, contentLength: contentLength, viewportLength: viewportLength })
 +    }
 +  },
@@ -8198,7 +8198,7 @@ index ff48416ad9075d8aac2a4fa314040712b23ee430..1fb01f2c0cc61aa89fbebbd9f8a75ca6
    numberOfLines: number
    /** Truncation at the line limit. Defaults to tail. */
 diff --git a/src/specs/ListView.nitro.ts b/src/specs/ListView.nitro.ts
-index 0fbe8682a74ac1b2aa90807dd65cbaacaf3426b9..ca860347d97fb69b2f3cf49fa9b659182d0a761b 100644
+index 0fbe8682a74ac1b2aa90807dd65cbaacaf3426b9..e40baee5b42eec609ee26ce4375b16c761344fc9 100644
 --- a/src/specs/ListView.nitro.ts
 +++ b/src/specs/ListView.nitro.ts
 @@ -35,8 +35,19 @@ export declare class ListView extends View {
@@ -8226,9 +8226,9 @@ index 0fbe8682a74ac1b2aa90807dd65cbaacaf3426b9..ca860347d97fb69b2f3cf49fa9b65918
    ): void
  
 +  /** Called when the scroll position, content or viewport changes, with lengths along the scroll axis in points. */
-+  onScroll?: (offset: number, contentLength: number, viewportLength: number) => void
++  onListScroll?: (offset: number, contentLength: number, viewportLength: number) => void
 +
-+  /** Called when the user starts dragging the content, with the same lengths as `onScroll`. */
++  /** Called when the user starts dragging the content, with the same lengths as `onListScroll`. */
 +  onScrollBeginDrag?: (offset: number, contentLength: number, viewportLength: number) => void
 +
 +  /** Scrolls to an offset along the scroll axis, clamped to the scrollable range. */

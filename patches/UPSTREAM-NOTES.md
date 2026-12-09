@@ -2,9 +2,9 @@
 
 ## uniwind (vendored build)
 
-- Package: `uniwind` 1.14.0, built from https://github.com/uni-stack/uniwind at commit `153de6c38705629553f379a21cc228c7ce6a3c7c` (branch `nitro-ui`), packed with `bun pm pack` from `packages/uniwind` after `bun run build`.
+- Package: `uniwind` 1.14.0, built from https://github.com/uni-stack/uniwind at commit `647ba40343e61f073c97f63f7d82c3c4c8b717bf` (branch `nitro-ui`, built for NitroUI 0.4.0), packed with `bun pm pack` from `packages/uniwind` after `bun run build`.
 - Why: NitroUI support (`uniwind/nitro-ui` bundler plugin, `className` on NitroUI components) is alpha and not published to npm.
-- File: `vendor/uniwind-1.14.0-nitro-ui-153de6c.tgz`, depended on as `"uniwind": "file:vendor/uniwind-1.14.0-nitro-ui-153de6c.tgz"`.
+- File: `vendor/uniwind-1.14.0-nitro-ui-647ba40.tgz`, depended on as `"uniwind": "file:vendor/uniwind-1.14.0-nitro-ui-647ba40.tgz"`.
 - Replace with the npm release: once a `uniwind` version ships the NitroUI plugin, set `"uniwind"` in `package.json` to that version, delete the tarball, and run `bun install`.
 
 ## nitro-ui-bundler, nitro-ui-cli, nitro-ui-harness: app bundler plugins (shipped)
@@ -711,7 +711,7 @@ Tracking issue: #588 (`upstream:nitro-ui`).
 
 ## nitro-ui-renderer@0.4.0 and uniwind (white root view on a dark cold start, #627)
 
-Patch files: `nitro-ui-renderer@0.4.0.patch` (same file as above) and `uniwind@1.14.0.patch` (applied to the vendored `uniwind` tarball, key `uniwind@vendor/uniwind-1.14.0-nitro-ui-153de6c.tgz` in `patchedDependencies`)
+Patch files: `nitro-ui-renderer@0.4.0.patch` (same file as above) and `uniwind@1.14.0.patch` (applied to the vendored `uniwind` tarball, key `uniwind@vendor/uniwind-1.14.0-nitro-ui-647ba40.tgz` in `patchedDependencies`)
 
 Bug: NitroUI's `registerApp` painted the root view white (`controller.view.setBackgroundColor(0xffffffff)`) in every color scheme, and Uniwind's NitroUI bundler plugin, which resolves the app's `nitro-ui-renderer` imports to `uniwind/src/components/nitro-ui/index.ts`, ships a copy of it (`renderRoot.ts`) that does the same; that copy is the `registerApp` `src/index.tsx` actually calls. Until React's content covers it, the root is what the window shows, so with the system in dark mode a cold start showed a plain white screen between the splash and the dark Home (1-7 s on a loaded cloud emulator). React Native leaves the root to the platform: iOS's `RCTRootViewFactory` gives it `UIColor.systemBackgroundColor`, and Android's root is transparent over the Activity theme's `windowBackground`, so upstream stays dark.
 
@@ -830,6 +830,6 @@ Remove: once NitroUI's stack screen insets only the header horizontally.
 
 Patch file: `nitro-ui-renderer@0.4.0.patch` (same file as above)
 
-NitroUI 0.4.0 added its own `List` `onScroll` (`ScrollEvent` with `contentOffset`, wired through `setOnScroll`). This patch already gave `List` an `onScroll` with `ListScrollEvent` (`offset`, `contentLength`, `viewportLength`) that the app's lists rely on. The patch keeps its `onScroll` on `List` and drops NitroUI's `onScroll` prop and `useOnScroll` from `List.tsx`. NitroUI's native `setOnScroll` stays, with its field renamed to `scrollEvent` in `HybridListView.kt` and `NativeListCollectionView.swift`, where it collided with the patch's `onScroll`. The two iOS `scrollViewDidScroll` implementations are one method that does both.
+NitroUI 0.4.0 added its own `List` `onScroll` (`ScrollEvent` with `contentOffset`, wired through `setOnScroll`). This patch already gave `List` an `onScroll` with `ListScrollEvent` (`offset`, `contentLength`, `viewportLength`) that the app's lists rely on. The patch keeps its `onScroll` on `List` and drops NitroUI's `onScroll` prop and `useOnScroll` from `List.tsx`. NitroUI's native `setOnScroll` stays. The patch's native `ListView` property is `onListScroll`: named `onScroll`, its setter had the same JVM signature as `setOnScroll` and the same name in the generated C++. NitroUI's `onScroll` field is renamed to `scrollEvent` in `HybridListView.kt` and `NativeListCollectionView.swift`, where it collided with the patch's own `onScroll`. The two iOS `scrollViewDidScroll` implementations are one method that does both.
 
 Remove: when the patch's list scroll events move to NitroUI's `setOnScroll`, or NitroUI reports content and viewport lengths.

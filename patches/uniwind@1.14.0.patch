@@ -1,12 +1,12 @@
 diff --git a/src/components/nitro-ui/renderRoot.ts b/src/components/nitro-ui/renderRoot.ts
-index b5db32f23bd4bb252acb2fd6e77040c4d734d97e..8fd7b9d4ca97160c1c8d6844c06be4b7753d9f4e 100644
+index 56c6e23ab681887dfb1ace8baf9a572a9ee6bf4b..a8835c4d509bbf15c1983a3ad7507d8d1c09e00f 100644
 --- a/src/components/nitro-ui/renderRoot.ts
 +++ b/src/components/nitro-ui/renderRoot.ts
-@@ -60,7 +60,6 @@ export const registerApp = (App: ComponentType) => {
+@@ -68,7 +68,6 @@ export const registerApp = (App: ComponentType) => {
      Application.registerRoot(scene => {
          const controller = new ViewController()
  
 -        controller.view.setBackgroundColor(0xffffffff)
          renderRoot(createElement(App), controller)
  
-         return new Window(scene, controller)
+         const window = new Window(scene, controller)

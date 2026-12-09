@@ -29,7 +29,9 @@ mock.module('nitro-ui-runtime', () => ({}))
 mock.module(join(renderer, 'renderRoot.ts'), () => ({ renderRoot: () => {} }))
 mock.module(join(renderer, 'hybrids.ts'), () => hybrids)
 mock.module('nitro-ui-renderer', () => ({ ...hybrids, renderRoot: () => {} }))
-mock.module(join(uniwind, 'core', 'index.ts'), () => ({ Uniwind: { updateInsets: () => {} } }))
+mock.module(join(uniwind, 'core', 'index.ts'), () => ({
+	Uniwind: { updateInsets: () => {}, syncColorScheme: () => {} },
+}))
 mock.module(join(uniwind, 'platforms', 'nitro-ui', 'host.ts'), () => ({ updateWindow: () => {} }))
 
 async function registerRootWith(file: string) {

@@ -43,7 +43,7 @@
         "react-i18next": "18.0.3",
         "react-native-uuid": "3.0.0",
         "tailwindcss": "4.3.3",
-        "uniwind": "file:vendor/uniwind-1.14.0-nitro-ui-153de6c.tgz",
+        "uniwind": "file:vendor/uniwind-1.14.0-nitro-ui-647ba40.tgz",
         "zustand": "5.1.0",
       },
       "devDependencies": {
@@ -187,12 +187,12 @@
   },
   "patchedDependencies": {
     "nitro-ui-renderer@0.4.0": "patches/nitro-ui-renderer@0.4.0.patch",
-    "uniwind@vendor/uniwind-1.14.0-nitro-ui-153de6c.tgz": "patches/uniwind@1.14.0.patch",
     "nitro-ui-runtime@0.4.0": "patches/nitro-ui-runtime@0.4.0.patch",
     "nitro-ui-navigation@0.4.0": "patches/nitro-ui-navigation@0.4.0.patch",
     "nitro-ui-bundler@0.4.0": "patches/nitro-ui-bundler@0.4.0.patch",
     "nitro-ui-player@0.1.0": "patches/nitro-ui-player@0.1.0.patch",
     "nitro-ui-layout-starlight@0.4.0": "patches/nitro-ui-layout-starlight@0.4.0.patch",
+    "uniwind@vendor/uniwind-1.14.0-nitro-ui-647ba40.tgz": "patches/uniwind@1.14.0.patch",
     "nitro-ui-harness@0.4.0": "patches/nitro-ui-harness@0.4.0.patch",
   },
   "overrides": {
@@ -1126,7 +1126,7 @@
 
     "unist-util-visit-parents": ["unist-util-visit-parents@6.1.0", "", { "dependencies": { "@types/unist": "^3.0.0", "unist-util-is": "^6.0.0" } }, "sha512-vKXxz6O38sKDj1mtx/k2cWvkkFBuYGx6uGrlzBkVeWCRF/F8sdI0j3Wbkz/5rVNRRuVc8UrgRdbCxNhmYXgP3w=="],
 
-    "uniwind": ["uniwind@vendor/uniwind-1.14.0-nitro-ui-153de6c.tgz", { "dependencies": { "@tailwindcss/node": "4.3.3", "@tailwindcss/oxide": "4.3.3", "culori": "4.0.2", "lightningcss": "1.30.1", "magic-string": "0.30.21" }, "peerDependencies": { "@expo/metro-config": "*", "metro": "*", "metro-cache": "*", "metro-transform-worker": "*", "nitro-ui-core": "^0.3.0", "nitro-ui-renderer": "^0.3.0", "react": ">=19.0.0", "react-native": ">=0.81.0", "tailwindcss": ">=4" }, "optionalPeers": ["@expo/metro-config", "metro", "metro-cache", "metro-transform-worker", "nitro-ui-core", "nitro-ui-renderer", "react-native"], "bin": { "uniwind": "./dist/cli/index.mjs" } }, "sha512-UWKeEBfZLVii2A+3hCDwr3KEhVj1ELd0y2rYwBshUitnjD0dR1b3jtpcOfHkxUqaRG06mR5ZWbob5Rs+zmCQ3w=="],
+    "uniwind": ["uniwind@vendor/uniwind-1.14.0-nitro-ui-647ba40.tgz", { "dependencies": { "@tailwindcss/node": "4.3.3", "@tailwindcss/oxide": "4.3.3", "culori": "4.0.2", "lightningcss": "1.30.1" }, "peerDependencies": { "@expo/metro-config": "*", "metro": "*", "metro-cache": "*", "metro-transform-worker": "*", "nitro-ui-core": "^0.4.0", "nitro-ui-renderer": "^0.4.0", "react": ">=19.0.0", "react-native": ">=0.81.0", "tailwindcss": ">=4" }, "optionalPeers": ["@expo/metro-config", "metro", "metro-cache", "metro-transform-worker", "nitro-ui-core", "nitro-ui-renderer", "react-native"], "bin": { "uniwind": "./dist/cli/index.mjs" } }, "sha512-HvL7JeRhNAGFi7iTchvKNs+QD/GpwHC0TBfosK+e2qbHhxh/KmjNsIDnqQzvMBhYveXhhNU6WsBUns9P513Ewg=="],
 
     "uri-js": ["uri-js@4.4.1", "", { "dependencies": { "punycode": "^2.1.0" } }, "sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg=="],
 
