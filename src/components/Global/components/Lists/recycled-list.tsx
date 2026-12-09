@@ -1,7 +1,7 @@
 import {
 	createElement,
 	isValidElement,
-	useContext,
+	use,
 	useImperativeHandle,
 	useLayoutEffect,
 	useRef,
@@ -153,7 +153,8 @@ export default function RecycledList<T>({
 	const hasEmpty = !!ListEmptyComponent
 
 	// On iOS a tab's content reaches under the tab bar, so the last row scrolls up clear of it.
-	const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0
+	const tabBarContextHeight = use(BottomTabBarHeightContext) ?? 0
+	const tabBarHeight = props.horizontal ? 0 : tabBarContextHeight
 	const tabBarInset = tabBarHeight > 0 ? <View layout={{ height: tabBarHeight }} /> : null
 
 	const rows = (() => {
