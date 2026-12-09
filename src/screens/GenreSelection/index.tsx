@@ -11,7 +11,6 @@ import ItemImage from '../../components/Global/components/image'
 import RecycledList from '../../components/Global/components/Lists/recycled-list'
 import Spinner from '../../components/Global/components/spinner'
 import JText from '../../components/Global/components/text'
-import { backgroundColorClass, textColorClass } from '../../theme/classes'
 import { usePressable } from '../../theme/pressable'
 import {
 	bodyLineHeights,
@@ -54,7 +53,7 @@ const BUTTON_LABEL_LAYOUT = {
 function ButtonLabel({ children }: { children: string }) {
 	return (
 		<Text
-			className={textColorClass.color}
+			className='text-color'
 			fontSize={fontSizeTokens['3']}
 			fontWeight='semibold'
 			lineHeight={bodyLineHeights['3']}
@@ -276,7 +275,7 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 					<ButtonLabel>{t('common.clear')}</ButtonLabel>
 				</Button>
 			</View>
-			<View className={backgroundColorClass.borderColor} layout={BORDER_LAYOUT} />
+			<View className='bg-borderColor' layout={BORDER_LAYOUT} />
 
 			<RecycledList<BaseItemDto | string>
 				layout={{ flex: 1 }}
@@ -325,7 +324,7 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 
 			{selectedGenreIds.length > 0 && (
 				<>
-					<View className={backgroundColorClass.borderColor} layout={BORDER_LAYOUT} />
+					<View className='bg-borderColor' layout={BORDER_LAYOUT} />
 					<View
 						layout={{
 							flexDirection: 'row',

@@ -19,7 +19,6 @@ import {
 import { usePanGesture, useTapGesture } from '../../../hooks/gestures'
 import { useReducedMotion } from '../../../hooks/use-reduced-motion'
 import { settleIndex } from '../../../screens/material-top-tabs/pager-math'
-import { backgroundColorClass } from '../../../theme/classes'
 import type { ThemeKey } from '../../../theme/resolve'
 import { radiusTokens } from '../../../theme/tokens'
 import {
@@ -113,7 +112,7 @@ function OverlayLayer({ opacity }: { opacity: number }) {
 	return (
 		<View
 			ref={ref}
-			className={backgroundColorClass['shadow-color']}
+			className='bg-shadow-color'
 			layout={FILL}
 			gestureRecognizers={tap.recognizers}
 			isUserInteractionEnabled={open}
@@ -125,7 +124,7 @@ function SheetBackground({ backgroundColor = 'background' }: { backgroundColor?:
 	const { frameSize } = useSheetContext()
 	return (
 		<View
-			className={backgroundColorClass[backgroundColor]}
+			className={`bg-${backgroundColor}`}
 			style={{ cornerRadius: radiusTokens['6'], maskedCorners: ['topLeft', 'topRight'] }}
 			isUserInteractionEnabled={false}
 			layout={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: -frameSize }}

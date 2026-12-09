@@ -12,7 +12,6 @@ import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { CommonActions } from '@react-navigation/core'
 import usePlayerStore from '../../../stores/player'
 import { usePressable } from '../../../theme/pressable'
-import { textColorClass } from '../../../theme/classes'
 import { sizableTextMetrics, spaceTokens } from '../../../theme/tokens'
 
 const ICON_SIZE = 22
@@ -63,7 +62,7 @@ export default function PlayerHeading(): React.JSX.Element {
 					marginRight: 8,
 					flexShrink: 0,
 				}}>
-				<IconGlyph name='chevron-down' size={ICON_SIZE} className={textColorClass.color} />
+				<IconGlyph name='chevron-down' size={ICON_SIZE} className='text-color' />
 			</View>
 
 			<View layout={{ flex: 1, alignItems: 'center', gap: spaceTokens['1'] }}>

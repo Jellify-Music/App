@@ -9,7 +9,6 @@ import Track from '../../Global/components/Track'
 import Icon, { ICON_HIT_SLOP, IconGlyph } from '../../Global/components/icon'
 import { ReorderHandle } from '../../Global/components/Lists/reorderable-list'
 import { openContextSheet } from '../../../stores/context'
-import { textColorClass } from '../../../theme/classes'
 import { getFontSize } from '../../../theme/helpers'
 import { spaceTokens } from '../../../theme/tokens'
 
@@ -54,7 +53,7 @@ export default function PlaylistTrack({
 				<IconGlyph
 					name='drag-horizontal-variant'
 					size={getFontSize('7')}
-					className={textColorClass.color}
+					className='text-color'
 				/>
 			</ReorderHandle>
 

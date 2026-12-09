@@ -24,7 +24,6 @@ import {
 	type Apply,
 } from '../../utils/Animated'
 import { usePressable } from '../../../../theme/pressable'
-import { backgroundColorClass } from '../../../../theme/classes'
 import { getTokenValue } from '../../../../theme/helpers'
 
 type SwipeableRowProps = {
@@ -59,7 +58,7 @@ function QuickActionButton({
 			testID={testID}
 			accessible
 			accessibilityLabel={action.label}
-			className={backgroundColorClass[action.color]}
+			className={`bg-${action.color}`}
 			layout={{
 				width: ACTION_SIZE,
 				height: ACTION_SIZE,
@@ -189,7 +188,7 @@ export default function SwipeableRow({
 			{leftAction && !leftActions && (
 				<View ref={leftSingleRef} layout={FILL} isUserInteractionEnabled={false}>
 					<View
-						className={backgroundColorClass[leftAction.color]}
+						className={`bg-${leftAction.color}`}
 						layout={{
 							flex: 1,
 							flexDirection: 'row',
@@ -238,7 +237,7 @@ export default function SwipeableRow({
 			{rightAction && !rightActions && (
 				<View ref={rightSingleRef} layout={FILL} isUserInteractionEnabled={false}>
 					<View
-						className={backgroundColorClass[rightAction.color]}
+						className={`bg-${rightAction.color}`}
 						layout={{
 							flex: 1,
 							flexDirection: 'row',

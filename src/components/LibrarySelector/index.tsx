@@ -11,7 +11,6 @@ import { useJellifyLibrary } from '../../stores/auth'
 import { useLibraries } from '../../api/queries/libraries'
 import { BUTTON_PRESS_STYLES } from '../../configs/styling/elements'
 import { usePressable } from '../../theme/pressable'
-import { backgroundColorClass, borderColorClass } from '../../theme/classes'
 import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
 import OneLibraryMessage from './components/one-library'
 import Heading from './components/heading'
@@ -59,10 +58,9 @@ function LibraryToggleItem({
 
 	return (
 		<View
-			className={[
-				backgroundColorClass[isSelected ? 'primary' : 'background'],
-				borderColorClass[isSelected ? 'primary' : 'borderColor'],
-			].join(' ')}
+			className={
+				isSelected ? 'bg-primary border-primary' : 'bg-background border-borderColor'
+			}
 			layout={{
 				width: '100%',
 				height: TOGGLE_ITEM_HEIGHT,

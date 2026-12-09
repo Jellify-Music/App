@@ -4,7 +4,6 @@ import { View, type ViewSpec } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import NetInfo from 'app-netinfo'
 import { useNetworkStatus } from '../../stores/network'
-import { backgroundColorClass } from '../../theme/classes'
 import { getTokenValue } from '../../theme/helpers'
 import { sizeTokens } from '../../theme/tokens'
 import JText from '../Global/components/text'
@@ -109,9 +108,7 @@ const InternetConnectionWatcher = () => {
 		<View ref={bindOpacity} layout={{ overflow: 'hidden', height: bannerHeight }}>
 			<View
 				className={
-					backgroundColorClass[
-						networkStatus === networkStatusTypes.ONLINE ? 'success' : 'warning'
-					]
+					networkStatus === networkStatusTypes.ONLINE ? 'bg-success' : 'bg-warning'
 				}
 				layout={{ height: sizeTokens['1-5'], justifyContent: 'center' }}>
 				<JText fontSize='2' fontWeight='6' textAlign='center' color='background'>
