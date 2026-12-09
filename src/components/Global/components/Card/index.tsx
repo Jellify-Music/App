@@ -2,7 +2,6 @@ import { View } from 'nitro-ui-renderer'
 import { type BaseItemDto, BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models'
 import warmItemContext from '../../../../utils/fetching/item-context'
 import { usePerformanceMonitor } from '../../../../hooks/use-performance-monitor'
-import { backgroundColorClass } from '../../../../theme/classes'
 import { usePressable } from '../../../../theme/pressable'
 import {
 	colorTokens,
@@ -77,7 +76,7 @@ export default function ItemCard({
 			}}>
 			<View
 				testID={testID}
-				className={backgroundColorClass.background}
+				className='bg-background'
 				gestureRecognizers={pressable}
 				layout={{
 					width: sizeTokens[size],

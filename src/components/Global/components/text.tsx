@@ -1,8 +1,7 @@
 import { createContext, useContext, type ComponentProps, type ReactNode } from 'react'
 import { Text, type ColorValue, type TextProps } from 'nitro-ui-renderer'
 import { getFigtreeFont, type FigtreeWeight } from '../../../configs/styling/fonts'
-import { textColorClass, textSizeClass } from '../../../theme/classes'
-import type { ThemeKey } from '../../../theme/resolve'
+import { isThemeKey, type ThemeKey } from '../../../theme/resolve'
 import type { FontSizeToken, FontWeightToken } from '../../../theme/tokens'
 
 export const DecorativeTextContext = createContext(false)
@@ -29,7 +28,7 @@ export interface JTextProps {
 export function themeKeyOf(color: unknown): ThemeKey | undefined {
 	if (typeof color !== 'string') return undefined
 	const key = color.startsWith('$') ? color.slice(1) : color
-	return key in textColorClass ? (key as ThemeKey) : undefined
+	return isThemeKey(key) ? key : undefined
 }
 
 function toText(children: ReactNode): string {
@@ -49,8 +48,8 @@ export default function JText({
 }: JTextProps) {
 	const decorative = useContext(DecorativeTextContext)
 	const key = themeKeyOf(color)
-	const colorClass = textColorClass[key ?? 'color']
-	const sizeClass = typeof fontSize === 'number' ? undefined : textSizeClass[fontSize]
+	const colorClass = `text-${key ?? 'color'}`
+	const sizeClass = typeof fontSize === 'number' ? undefined : `text-${fontSize}`
 	const rawColor = key === undefined && color !== undefined ? (color as ColorValue) : undefined
 
 	return (

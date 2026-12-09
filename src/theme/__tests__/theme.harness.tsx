@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { afterEach, describe, expect, it, render, spyOn, waitFor } from 'nitro-ui-harness'
 import { View, type ViewRef } from 'nitro-ui-renderer'
-import { Uniwind, useUniwind } from 'uniwind'
+import { Uniwind, useResolveClassNames, useUniwind } from 'uniwind'
 import type { Appearance } from '../../types/theme'
 import { setThemeSettingsSource } from '../settings-source'
 import { ThemeProvider, useTheme, useThemeName } from '../ThemeProvider'
@@ -22,13 +22,21 @@ afterEach(() => {
 	Uniwind.setTheme('system')
 })
 
-let seen: { name?: string; primary?: string; uniwind?: string } = {}
+let seen: {
+	name?: string
+	primary?: string
+	uniwind?: string
+	bgPrimary?: unknown
+	bgExpected?: unknown
+} = {}
 
 function Probe() {
 	const name = useThemeName()
 	const theme = useTheme()
 	const { theme: uniwindTheme } = useUniwind()
-	seen = { name, primary: theme.primary, uniwind: uniwindTheme }
+	const bgPrimary = useResolveClassNames('bg-primary').background
+	const bgExpected = useResolveClassNames('bg-[#4FC3F7]').background
+	seen = { name, primary: theme.primary, uniwind: uniwindTheme, bgPrimary, bgExpected }
 	return null
 }
 
@@ -46,6 +54,8 @@ describe('theme provider', () => {
 		await waitFor(() => expect(seen.uniwind).toBe('ocean_oled'))
 		expect(seen.name).toBe('ocean_oled')
 		expect(seen.primary).toBe(themes.ocean_oled.primary)
+		expect(seen.bgPrimary).toBeDefined()
+		expect(seen.bgPrimary).toEqual(seen.bgExpected)
 	})
 
 	it('switches the Uniwind theme without updates from an insertion effect', async () => {

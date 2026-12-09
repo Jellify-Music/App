@@ -3,7 +3,6 @@ import { Text, View, processColor, type ViewSpec } from 'nitro-ui-renderer'
 import type { ParsedLyricLine } from '../../../types/Lyrics'
 import { useTheme } from '../../../theme/ThemeProvider'
 import { getFigtreeFont } from '../../../configs/styling/fonts'
-import { textSizeClass } from '../../../theme/classes'
 import { useLyricLineTapGesture } from '../../../hooks/lyrics/scrolling'
 import {
 	interpolateColor,
@@ -108,7 +107,7 @@ export default function LyricLineItem({
 				layout={{ alignSelf: 'stretch', minWidth: 0, padding: 10 }}>
 				<Text
 					ref={textRef}
-					className={textSizeClass['4']}
+					className='text-4'
 					font={getFigtreeFont(undefined)}
 					letterSpacing={0}
 					textAlign='start'>
