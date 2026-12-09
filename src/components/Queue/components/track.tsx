@@ -8,7 +8,6 @@ import { usePlayerQueueStore } from '../../../stores/player/queue'
 import { useTapGesture } from '../../../hooks/gestures'
 import { spaceTokens } from '../../../theme/tokens'
 import { IconGlyph } from '../../Global/components/icon'
-import { textColorClass } from '../../../theme/classes'
 import { getFontSize } from '../../../theme/helpers'
 import Track from '../../Global/components/Track'
 import { ReorderHandle } from '../../Global/components/Lists/reorderable-list'
@@ -46,7 +45,7 @@ export default function QueuedTrack({ item }: QueuedTrackProps): React.JSX.Eleme
 				<IconGlyph
 					name='drag-horizontal-variant'
 					size={getFontSize('7')}
-					className={textColorClass.color}
+					className='text-color'
 				/>
 			</ReorderHandle>
 
@@ -71,7 +70,7 @@ export default function QueuedTrack({ item }: QueuedTrackProps): React.JSX.Eleme
 				<IconGlyph
 					name='minus-circle-outline'
 					size={getFontSize('6')}
-					className={textColorClass.warning}
+					className='text-warning'
 				/>
 			</View>
 		</View>

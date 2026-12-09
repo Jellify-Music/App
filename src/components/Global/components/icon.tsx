@@ -5,7 +5,6 @@ import { resolveGlyph, type MaterialDesignIconsIconName } from '../../../theme/i
 import mdiFont from '../../../../assets/fonts/MaterialDesignIcons.ttf'
 import { usePressable } from '../../../theme/pressable'
 import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
-import { textColorClass } from '../../../theme/classes'
 import type { ThemeKey } from '../../../theme/resolve'
 import { getFontSize } from '../../../theme/helpers'
 import { spaceTokens, type FontSizeToken, type SpaceToken } from '../../../theme/tokens'
@@ -53,7 +52,7 @@ export default function Icon({
 		opacity: onPress || onPressIn ? ICON_PRESS_STYLES.press : undefined,
 	})
 
-	const colorClass = disabled ? 'text-neutral' : textColorClass[themeKeyOf(color) ?? 'color']
+	const colorClass = disabled ? 'text-neutral' : `text-${themeKeyOf(color) ?? 'color'}`
 	const marginValue = typeof margin === 'number' ? margin : margin ? spaceTokens[margin] : 0
 	const slop = pressable ? ICON_HIT_SLOP : 0
 	const fontSize = getFontSize(size)

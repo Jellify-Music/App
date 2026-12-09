@@ -5,7 +5,9 @@ import { Uniwind } from 'uniwind'
 import {
 	DEFAULT_THEME_NAME,
 	resolveThemeName,
+	themeCSSVariables,
 	themes,
+	uniwindThemes,
 	type ThemeName,
 	type ThemeValues,
 } from './resolve'
@@ -14,6 +16,10 @@ import { useColorPresetSetting, useThemeSetting } from './settings-source'
 interface ThemeContextValue {
 	name: ThemeName
 	values: ThemeValues
+}
+
+for (const [name, values] of Object.entries(uniwindThemes)) {
+	Uniwind.updateCSSVariables(name as keyof typeof uniwindThemes, themeCSSVariables(values))
 }
 
 const ThemeContext = createContext<ThemeContextValue>({

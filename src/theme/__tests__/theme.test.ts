@@ -4,7 +4,15 @@ import { COLOR_PRESETS, DISPLAY_MODES, PRESET_PALETTES } from '../../configs/sty
 import { getJellifyNavTheme } from '../../components/theme'
 import { alloFace, figtreeFace, getFigtreeFont, getFont } from '../../configs/styling/fonts'
 import { resolveFigtreeFamily } from '../../screens/material-top-tabs/fonts'
-import { resolveThemeName, themes, withInteractionStates } from '../resolve'
+import {
+	DEFAULT_THEME_NAME,
+	resolveThemeName,
+	themeCSSVariables,
+	themeKeys,
+	themes,
+	uniwindThemes,
+	withInteractionStates,
+} from '../resolve'
 import { fontSizeTokens, radiusTokens, sizeTokens, spaceTokens } from '../tokens'
 
 describe('theme resolution', () => {
@@ -20,6 +28,14 @@ describe('theme resolution', () => {
 		expect(themes.haze_dark.primary).toBe('#887BFF')
 		expect(themes.haze_light['border-color-hover']).toBe('#4b0fd6ff')
 		expect(themes.ocean_oled.albumButtonText).toBe('rgba(79, 193, 246)')
+	})
+
+	it('maps each theme to Uniwind CSS variables, with light and dark following haze', () => {
+		expect(themeCSSVariables(themes.ocean_oled)['--color-primary']).toBe('#4FC3F7')
+		expect(Object.keys(themeCSSVariables(themes.haze_dark))).toHaveLength(themeKeys.length)
+		expect(Object.keys(uniwindThemes)).toHaveLength(17)
+		expect(uniwindThemes.light).toBe(themes.haze_light)
+		expect(uniwindThemes.dark).toBe(themes.haze_dark)
 	})
 
 	it('keeps the preset and mode order', () => {
@@ -88,19 +104,16 @@ describe('navigation theme', () => {
 describe('global.css', () => {
 	const css = readFileSync(`${import.meta.dir}/../../global.css`, 'utf8')
 
-	it('defines every palette entry for the 15 themes plus light and dark', () => {
-		for (const preset of COLOR_PRESETS) {
-			for (const mode of DISPLAY_MODES) {
-				const block = css.split(`@variant ${preset}_${mode} {`)[1]?.split('}')[0] ?? ''
-				for (const [key, value] of Object.entries(
-					withInteractionStates(PRESET_PALETTES[preset][mode]),
-				)) {
-					expect(block).toContain(`--color-${key}: ${value};`)
-				}
-			}
+	it('declares every theme key with the default theme as its value', () => {
+		for (const [key, value] of Object.entries(themes[DEFAULT_THEME_NAME])) {
+			expect(css).toContain(`--color-${key}: ${value};`)
 		}
-		expect(css).toContain('@variant light {')
-		expect(css).toContain('@variant dark {')
+		expect(css).not.toContain('@variant')
+	})
+
+	it('generates text, bg and border classes for every theme key', () => {
+		const inline = css.match(/@source inline\("\{text,bg,border\}-\{([^}]*)\}"\);/)?.[1]
+		expect(inline?.split(',').sort()).toEqual([...themeKeys].sort())
 	})
 
 	it('exposes the Tamagui token scales', () => {

@@ -2,12 +2,6 @@ import { cloneElement, isValidElement, type ComponentProps, type ReactNode } fro
 import { View, type ColorValue, type ViewProps } from 'nitro-ui-renderer'
 import { BUTTON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { usePressable } from '../../../theme/pressable'
-import {
-	backgroundColorClass,
-	borderColorClass,
-	paddingClass,
-	radiusClass,
-} from '../../../theme/classes'
 import type { ThemeKey } from '../../../theme/resolve'
 import {
 	defaultSizing,
@@ -118,7 +112,7 @@ export default function Button({
 		borderColor ?? (variant === 'outlined' ? 'borderColor' : 'transparent'),
 	)
 	const borderWidthPoints = borderWidth === undefined ? 1 : spaceTokens[borderWidth]
-	const radiusStyle = circular ? 'rounded-full' : radiusClass[borderRadius ?? '2']
+	const radiusStyle = circular ? 'rounded-full' : `rounded-${borderRadius ?? '2'}`
 	const rawStyle = {
 		...(backgroundKey === undefined ? { background: backgroundColor as ColorValue } : {}),
 		...(borderKey === undefined
@@ -131,12 +125,12 @@ export default function Button({
 			className={[
 				'flex-row items-center justify-center',
 				gapClass[resolvedSize],
-				paddingClass[padding ?? '1'],
+				`p-${padding ?? '1'}`,
 				heightClass[resolvedSize],
 				circular ? widthClass[resolvedSize] : undefined,
 				radiusStyle,
-				backgroundColorClass[backgroundKey ?? 'background'],
-				borderColorClass[borderKey ?? 'borderColor'],
+				`bg-${backgroundKey ?? 'background'}`,
+				`border-${borderKey ?? 'borderColor'}`,
 				disabled ? 'opacity-50' : undefined,
 				className,
 			]

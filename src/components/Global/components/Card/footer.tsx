@@ -1,7 +1,6 @@
 import { View } from 'nitro-ui-renderer'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
 import { useAppSettingsStore } from '../../../../stores/settings/app'
-import { backgroundColorClass } from '../../../../theme/classes'
 import { sizeTokens } from '../../../../theme/tokens'
 import { supportedShadow } from '../../../../utils/shadows'
 import Icon from '../icon'
@@ -54,7 +53,7 @@ export default function ItemCardFooter({ size, type }: ItemCardComponentFooterPr
 			}}>
 			<View
 				testID='card-footer-background'
-				className={backgroundColorClass.primary}
+				className='bg-primary'
 				layout={{
 					position: 'absolute',
 					bottom: -squareSize / 2,
