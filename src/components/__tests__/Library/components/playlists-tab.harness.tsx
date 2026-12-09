@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, render, waitFor } from 'nitro-ui-harne
 import { NavigationContainer } from 'nitro-ui-navigation'
 import { View } from 'nitro-ui-renderer'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models'
-import { createMaterialTopTabNavigator } from '../../../../screens/static'
+import { createMaterialTopTabNavigator } from '../../../../screens/material-top-tabs'
 import { JellifyDarkTheme } from '../../../theme'
 import PlaylistsTab from '../../../Library/components/playlists-tab'
 import AXIOS_INSTANCE from '../../../../configs/networking/axios.config'
@@ -20,10 +20,15 @@ const playlists = ['Zed', 'Alpha', 'Mid'].map((Name, index) => ({
 	Type: BaseItemKind.Playlist,
 }))
 
-const Tabs = createMaterialTopTabNavigator({
-	tabBar: () => <View layout={{ height: 1 }} />,
-	screens: { Playlists: { screen: PlaylistsTab } },
-})
+const Tab = createMaterialTopTabNavigator()
+
+function Tabs() {
+	return (
+		<Tab.Navigator tabBar={() => <View layout={{ height: 1 }} />}>
+			<Tab.Screen name='Playlists' component={PlaylistsTab} />
+		</Tab.Navigator>
+	)
+}
 
 let requests: URLSearchParams[] = []
 const defaultAdapter = AXIOS_INSTANCE.defaults.adapter

@@ -14,8 +14,11 @@ import {
 import { Platform } from 'nitro-ui-core'
 import { NavigationContainer } from 'nitro-ui-navigation'
 import { View, type ViewRef } from 'nitro-ui-renderer'
-import { createMaterialTopTabNavigator } from '../../static'
-import { MaterialTopTabBar, type MaterialTopTabBarProps } from '../../material-top-tabs'
+import {
+	createMaterialTopTabNavigator,
+	MaterialTopTabBar,
+	type MaterialTopTabBarProps,
+} from '../../material-top-tabs'
 import { JellifyDarkTheme } from '../../../components/theme'
 import LibraryTabs from '../../../components/Library/component'
 import { recordPresses, stopRecordingPresses, viewOfTestID } from '../../../__tests__/support/press'
@@ -46,18 +49,22 @@ function setup(options: { lazy: boolean }) {
 			)
 		}
 
-	const Tabs = createMaterialTopTabNavigator({
-		screenOptions: { lazy: options.lazy, swipeEnabled: false },
-		tabBar: (props) => {
-			bar = props
-			return <View layout={{ height: 48 }} />
-		},
-		screens: {
-			First: { screen: makeScreen('First') },
-			Second: { screen: makeScreen('Second') },
-			Third: { screen: makeScreen('Third') },
-		},
-	})
+	const Tab = createMaterialTopTabNavigator()
+	const First = makeScreen('First')
+	const Second = makeScreen('Second')
+	const Third = makeScreen('Third')
+	const Tabs = () => (
+		<Tab.Navigator
+			screenOptions={{ lazy: options.lazy, swipeEnabled: false }}
+			tabBar={(props) => {
+				bar = props
+				return <View layout={{ height: 48 }} />
+			}}>
+			<Tab.Screen name='First' component={First} />
+			<Tab.Screen name='Second' component={Second} />
+			<Tab.Screen name='Third' component={Third} />
+		</Tab.Navigator>
+	)
 
 	const element = (
 		<NavigationContainer ref={ref} theme={theme}>
@@ -256,13 +263,22 @@ describe('MaterialTopTabBar', () => {
 	afterEach(() => stopRecordingPresses())
 
 	it("raises the bar to upstream's elevation", async () => {
-		const Tabs = createMaterialTopTabNavigator({
-			tabBar: (props) => <MaterialTopTabBar {...props} testID='material-top-tab-bar' />,
-			screens: {
-				First: { screen: Page, options: { tabBarButtonTestID: 'first-tab-button' } },
-				Second: { screen: Page, options: { tabBarButtonTestID: 'second-tab-button' } },
-			},
-		})
+		const Tab = createMaterialTopTabNavigator()
+		const Tabs = () => (
+			<Tab.Navigator
+				tabBar={(props) => <MaterialTopTabBar {...props} testID='material-top-tab-bar' />}>
+				<Tab.Screen
+					name='First'
+					component={Page}
+					options={{ tabBarButtonTestID: 'first-tab-button' }}
+				/>
+				<Tab.Screen
+					name='Second'
+					component={Page}
+					options={{ tabBarButtonTestID: 'second-tab-button' }}
+				/>
+			</Tab.Navigator>
+		)
 		recordPresses()
 		await render(
 			<NavigationContainer theme={theme}>

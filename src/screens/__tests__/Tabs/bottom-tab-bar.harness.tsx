@@ -1,8 +1,11 @@
 import { afterEach, cleanup, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { Platform } from 'nitro-ui-core'
-import { NavigationContainer } from 'nitro-ui-navigation'
+import {
+	createBottomTabNavigator,
+	NavigationContainer,
+	type TabBarProps,
+} from 'nitro-ui-navigation'
 import { Text, View, type ViewRef } from 'nitro-ui-renderer'
-import { createBottomTabNavigator } from '../../static'
 import BottomTabBar, { usesHorizontalLabels } from '../../Tabs/bottom-tab-bar'
 import { JellifyDarkTheme } from '../../../components/theme'
 import { ReportedWindowSize, resizeWindow } from '../../../__tests__/support/window-resize'
@@ -54,31 +57,34 @@ function Screen() {
 }
 
 async function renderTabBar(window?: { width: number; height: number }) {
-	const Tabs = createBottomTabNavigator({
-		tabBar: (props) => {
-			const bar = (
-				<BottomTabBar
-					{...props}
-					testID={BAR_TEST_ID}
-					backgroundColor='#000000'
-					borderColor={BORDER_COLOR}
-					activeTintColor='#ffffff'
-					inactiveTintColor={BORDER_COLOR}
-				/>
-			)
-			return window ? <ReportedWindowSize size={window}>{bar}</ReportedWindowSize> : bar
-		},
-		screens: {
-			HomeTab: {
-				screen: Screen,
-				options: { title: 'Home', tabBarButtonTestID: testIDs[0] },
-			},
-			SearchTab: {
-				screen: Screen,
-				options: { title: 'Search', tabBarButtonTestID: testIDs[1] },
-			},
-		},
-	})
+	const Tab = createBottomTabNavigator()
+	const tabBar = (props: TabBarProps) => {
+		const bar = (
+			<BottomTabBar
+				{...props}
+				testID={BAR_TEST_ID}
+				backgroundColor='#000000'
+				borderColor={BORDER_COLOR}
+				activeTintColor='#ffffff'
+				inactiveTintColor={BORDER_COLOR}
+			/>
+		)
+		return window ? <ReportedWindowSize size={window}>{bar}</ReportedWindowSize> : bar
+	}
+	const Tabs = () => (
+		<Tab.Navigator tabBar={tabBar}>
+			<Tab.Screen
+				name='HomeTab'
+				component={Screen}
+				options={{ title: 'Home', tabBarButtonTestID: testIDs[0] }}
+			/>
+			<Tab.Screen
+				name='SearchTab'
+				component={Screen}
+				options={{ title: 'Search', tabBarButtonTestID: testIDs[1] }}
+			/>
+		</Tab.Navigator>
+	)
 	recordPresses()
 	const app = (
 		<NavigationContainer theme={JellifyDarkTheme}>

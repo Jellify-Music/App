@@ -7,9 +7,8 @@ import {
 	type NavigationProp,
 	type ParamListBase,
 } from '@react-navigation/core'
-import { NavigationContainer } from 'nitro-ui-navigation'
+import { createBottomTabNavigator, NavigationContainer } from 'nitro-ui-navigation'
 import { View } from 'nitro-ui-renderer'
-import { createBottomTabNavigator } from '../../static'
 import TabBar from '../../Tabs/tab-bar'
 import { JellifyDarkTheme } from '../../../components/theme'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -118,20 +117,23 @@ describe('bottom tab bar', () => {
 				}, [])
 				return <View layout={{ flex: 1 }} />
 			}
-		const Test = createBottomTabNavigator({
-			screenOptions: { lazy: true },
-			tabBar: (props) => <TabBar {...props} />,
-			screens: {
-				HomeTab: {
-					screen: makeScreen('Home'),
-					options: { tabBarButtonTestID: 'home-tab-button' },
-				},
-				SearchTab: {
-					screen: makeScreen('Search'),
-					options: { tabBarButtonTestID: 'search-tab-button' },
-				},
-			},
-		})
+		const Tab = createBottomTabNavigator()
+		const HomeScreen = makeScreen('Home')
+		const SearchScreen = makeScreen('Search')
+		const Test = () => (
+			<Tab.Navigator screenOptions={{ lazy: true }} tabBar={(props) => <TabBar {...props} />}>
+				<Tab.Screen
+					name='HomeTab'
+					component={HomeScreen}
+					options={{ tabBarButtonTestID: 'home-tab-button' }}
+				/>
+				<Tab.Screen
+					name='SearchTab'
+					component={SearchScreen}
+					options={{ tabBarButtonTestID: 'search-tab-button' }}
+				/>
+			</Tab.Navigator>
+		)
 		const ref = createNavigationContainerRef<ParamListBase>()
 		recordPresses()
 		await render(
@@ -171,20 +173,23 @@ describe('bottom tab bar', () => {
 			)
 			return <View layout={{ flex: 1 }} />
 		}
-		const Test = createBottomTabNavigator({
-			screenOptions: { lazy: false },
-			tabBar: (props) => <TabBar {...props} />,
-			screens: {
-				HomeTab: {
-					screen: Probe,
-					options: { title: 'Home', tabBarButtonTestID: 'home-tab-button' },
-				},
-				SearchTab: {
-					screen: Probe,
-					options: { title: 'Search', tabBarButtonTestID: 'search-tab-button' },
-				},
-			},
-		})
+		const Tab = createBottomTabNavigator()
+		const Test = () => (
+			<Tab.Navigator
+				screenOptions={{ lazy: false }}
+				tabBar={(props) => <TabBar {...props} />}>
+				<Tab.Screen
+					name='HomeTab'
+					component={Probe}
+					options={{ title: 'Home', tabBarButtonTestID: 'home-tab-button' }}
+				/>
+				<Tab.Screen
+					name='SearchTab'
+					component={Probe}
+					options={{ title: 'Search', tabBarButtonTestID: 'search-tab-button' }}
+				/>
+			</Tab.Navigator>
+		)
 		const ref = createNavigationContainerRef<ParamListBase>()
 		recordPresses()
 		await render(

@@ -3,7 +3,7 @@ import { CommonActions, StackActions } from '@react-navigation/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Root from '..'
 import navigationRef, { stackScreenOptions } from '../navigation'
-import { BaseStackScreens } from '../base-stack'
+import { BaseStackOptions } from '../base-stack'
 import { getJellifyNavTheme } from '../../components/theme'
 import useJellifyStore from '../../stores/auth'
 
@@ -96,15 +96,15 @@ describe('root navigation', () => {
 		const theme = getJellifyNavTheme('haze', 'dark')
 		const key = 'route'
 		const colors = [
-			BaseStackScreens.Artist.options({
+			BaseStackOptions.Artist({
 				route: { key, name: 'Artist', params: { artist: {} } },
 				theme,
 			}),
-			BaseStackScreens.Album.options({
+			BaseStackOptions.Album({
 				route: { key, name: 'Album', params: { album: {} } },
 				theme,
 			}),
-			BaseStackScreens.Playlist.options({
+			BaseStackOptions.Playlist({
 				route: { key, name: 'Playlist', params: { playlist: {} } },
 				theme,
 			}),

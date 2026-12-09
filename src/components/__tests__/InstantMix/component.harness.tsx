@@ -17,7 +17,7 @@ import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication
 import jsxRuntime from 'react/jsx-runtime'
 import Root from '../../../screens'
 import navigationRef from '../../../screens/navigation'
-import { BaseStackScreens } from '../../../screens/base-stack'
+import { BaseStackOptions } from '../../../screens/base-stack'
 import { queryClient } from '../../../api/client'
 import { JellyfinInfo } from '../../../api/info'
 import InstantMixQueryKey from '../../../api/queries/instant-mix/keys'
@@ -137,7 +137,7 @@ describe('Instant Mix screen against the local fixture server', () => {
 
 	it('titles the route with the item name, falling back to its original title and Untitled', () => {
 		const title = (item: BaseItemDto) =>
-			BaseStackScreens.InstantMix.options({
+			BaseStackOptions.InstantMix({
 				route: { key: 'mix', name: 'InstantMix', params: { item } },
 			}).title
 		expect(title({ Name: 'Abbey Road', OriginalTitle: 'Original' })).toBe('Abbey Road Mix')

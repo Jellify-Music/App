@@ -1,7 +1,7 @@
 import { createRef } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
-import { NavigationContainer } from 'nitro-ui-navigation'
+import { createStackNavigator, NavigationContainer } from 'nitro-ui-navigation'
 import { View, type ViewRef } from 'nitro-ui-renderer'
 import { SPINNER_DIAMETER } from 'app-spinner'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models'
@@ -11,7 +11,7 @@ import Artist from '../../Artist'
 import { JellifyDarkTheme } from '../../theme'
 import AXIOS_INSTANCE from '../../../configs/networking/axios.config'
 import { ArtistProvider } from '../../../providers/Artist'
-import { createNativeStackNavigator } from '../../../screens/static'
+import { stackScreenLayout } from '../../../screens/screen-layout'
 import useJellifyStore from '../../../stores/auth'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
 
@@ -19,17 +19,23 @@ const SERVER = 'https://jellyfin.example'
 
 const artist = { Id: 'artist', Name: 'Artist', Type: BaseItemKind.MusicArtist }
 
-const Stack = createNativeStackNavigator({
-	screens: {
-		Artist: {
-			screen: () => (
-				<ArtistProvider artist={artist}>
-					<Artist />
-				</ArtistProvider>
-			),
-		},
-	},
-})
+const ArtistStack = createStackNavigator()
+
+function ArtistScreen() {
+	return (
+		<ArtistProvider artist={artist}>
+			<Artist />
+		</ArtistProvider>
+	)
+}
+
+function Stack() {
+	return (
+		<ArtistStack.Navigator screenLayout={stackScreenLayout}>
+			<ArtistStack.Screen name='Artist' component={ArtistScreen} />
+		</ArtistStack.Navigator>
+	)
+}
 
 type Frame = { x: number; y: number; width: number; height: number }
 

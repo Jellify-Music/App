@@ -4,29 +4,30 @@ This folder contains all navigation screens and navigators for Jellify, built on
 
 **Relevant docs:**
 
-- [React Navigation — Static API](https://reactnavigation.org/docs/static-configuration)
+- [NitroUI — Navigation components](https://nitro-ui.com/docs/navigation/components)
 - `nitro-ui-navigation` (`node_modules/nitro-ui-navigation`, patched in `patches/nitro-ui-navigation@0.4.0.patch`)
 
 ---
 
 ## Conventions
 
-### Static navigators
+### Navigators
 
-All navigators must be defined with a **static config object**, like upstream's React Navigation static API. `static.tsx` provides `createNativeStackNavigator` and `createBottomTabNavigator` with that API on top of NitroUI's navigators. The root navigator is mounted once in `index.tsx`, inside a `NavigationContainer` that takes `navigationRef` and the navigation theme.
+Navigators use the dynamic JSX API: create the navigator once at module scope, then render its `Navigator` with `Screen` children from a component.
 
-```ts
-// Good — static config
-const MyStack = createNativeStackNavigator({
-  screens: { ... },
-})
+```tsx
+const Stack = createStackNavigator<MyStackParamList>()
 
-// Bad — dynamic JSX navigator
-const MyStack = createStackNavigator()
-// <MyStack.Navigator> ... </MyStack.Navigator>  ❌
+export default function MyStack() {
+	return (
+		<Stack.Navigator screenOptions={stackScreenOptions} screenLayout={stackScreenLayout}>
+			<Stack.Screen name='MyScreen' component={MyScreen} options={{ title: '…' }} />
+		</Stack.Navigator>
+	)
+}
 ```
 
-Because static navigators are plain objects with no JSX, files that only define a navigator can use a `.ts` extension. Use `.tsx` only when the file renders JSX (e.g. a bridging wrapper component or a custom header).
+Stacks pass `screenLayout={stackScreenLayout}` (`screen-layout.tsx`), which paints each screen in the theme's background colour as React Navigation's native stack does. The root navigator is mounted once in `index.tsx`, inside a `NavigationContainer` that takes `navigationRef` and the navigation theme.
 
 ### Bridging components
 
@@ -40,7 +41,7 @@ Route sheets use `bottomSheetOptions` from `src/utils/navigating/form-sheet.ts`:
 
 ## Base stack
 
-`base-stack.ts` exports `BaseStackScreens` — a plain screen config object that is spread into any tab stack that needs to navigate to shared detail screens.
+`base-stack.tsx` exports `BaseStackScreens(Stack)`, which renders the shared detail screens as a `Stack.Group` inside any tab stack, and `BaseStackOptions`, their screen options.
 
 **Screens included in the base stack:**
 
@@ -56,36 +57,34 @@ These screens are not mounted in `RootStack`; instead they live inside each tab'
 
 **Currently consumed by:** `Home`, `Library`, `Discover`, and `Search` tab stacks.
 
-```ts
-// Example — spreading BaseStackScreens into a tab stack
-import { BaseStackScreens } from '../base-stack'
+```tsx
+// Example — rendering the shared screens in a tab stack
+const Stack = createStackNavigator<HomeStackParamList>()
 
-const HomeStack = createNativeStackNavigator({
-	screens: {
-		HomeRoot: { screen: HomeScreen },
-		...BaseStackScreens, // Artist, Album, Playlist, InstantMix, Tracks
-	},
-})
+<Stack.Navigator screenOptions={stackScreenOptions} screenLayout={stackScreenLayout}>
+	<Stack.Screen name='HomeScreen' component={Home} />
+	{BaseStackScreens(Stack)}
+</Stack.Navigator>
 ```
 
-> If you add a new screen that should be reachable from multiple tabs, add it to `BaseStackScreens` and `BaseStackParamList` rather than duplicating the config in each tab stack.
+> If you add a new screen that should be reachable from multiple tabs, add it to `BaseStackScreens`, `BaseStackOptions` and `BaseStackParamList` rather than duplicating the config in each tab stack.
 
 ---
 
 ## Structure
 
-| Path              | Description                                                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------------------------ |
-| `index.tsx`       | Root `RootStack` navigator, mounted in the `NavigationContainer`                                             |
-| `static.tsx`      | Static config API (`createNativeStackNavigator`, `createBottomTabNavigator`) on NitroUI's navigators         |
-| `base-stack.ts`   | `BaseStackScreens` — shared screen configs spread into each tab stack                                        |
-| `navigation.ts`   | `navigationRef` — a typed `NavigationContainerRef` for imperative navigation outside React                   |
-| `types.ts`        | Shared param list types (`RootStackParamList`, `BaseStackParamList`) and screen prop types                   |
-| `placeholder.tsx` | Stands in for screens another issue owns until they are ported                                               |
-| `Tabs/`           | Bottom tab navigator (`HomeTab`, `LibraryTab`, `SearchTab`, `DiscoverTab`, `SettingsTab`) and its JS tab bar |
-| `Home/`           | Home tab stack (recents, artists, tracks); spreads `BaseStackScreens`                                        |
-| `Library/`        | Library tab stack; spreads `BaseStackScreens`                                                                |
-| `Discover/`       | Discover tab stack (albums, artists, playlists); spreads `BaseStackScreens`                                  |
-| `Search/`         | Search tab stack; spreads `BaseStackScreens`                                                                 |
-| `Settings/`       | Settings tab stack                                                                                           |
-| `Login/`          | Login flow stack                                                                                             |
+| Path                | Description                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `index.tsx`         | Root `RootStack` navigator, mounted in the `NavigationContainer`                                             |
+| `screen-layout.tsx` | `stackScreenLayout` — paints stack screens in the theme background                                           |
+| `base-stack.tsx`    | `BaseStackScreens` — shared detail screens rendered in each tab stack                                        |
+| `navigation.ts`     | `navigationRef` — a typed `NavigationContainerRef` for imperative navigation outside React                   |
+| `types.ts`          | Shared param list types (`RootStackParamList`, `BaseStackParamList`) and screen prop types                   |
+| `placeholder.tsx`   | Stands in for screens another issue owns until they are ported                                               |
+| `Tabs/`             | Bottom tab navigator (`HomeTab`, `LibraryTab`, `SearchTab`, `DiscoverTab`, `SettingsTab`) and its JS tab bar |
+| `Home/`             | Home tab stack (recents, artists, tracks); renders `BaseStackScreens`                                        |
+| `Library/`          | Library tab stack; renders `BaseStackScreens`                                                                |
+| `Discover/`         | Discover tab stack (albums, artists, playlists); renders `BaseStackScreens`                                  |
+| `Search/`           | Search tab stack; renders `BaseStackScreens`                                                                 |
+| `Settings/`         | Settings tab stack                                                                                           |
+| `Login/`            | Login flow stack                                                                                             |

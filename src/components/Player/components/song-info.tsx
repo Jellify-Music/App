@@ -33,6 +33,9 @@ export default function SongInfo(): React.JSX.Element {
 	)
 
 	const trackTitle = currentTrack?.title ?? t('placeholders.untitledTrack')
+	const artistName = currentTrack?.artist ?? t('placeholders.unknownArtist')
+	const explicit = isExplicit(item)
+	const artistKey = `${artistName}-${item?.AlbumId ?? 'no-album'}-${explicit}`
 
 	const handleTrackPress = () => {
 		if (album) {
@@ -80,8 +83,8 @@ export default function SongInfo(): React.JSX.Element {
 	return (
 		<View layout={{ flexDirection: 'row' }}>
 			<View layout={{ justifyContent: 'flex-start', flex: 1 }}>
-				<FadeInView key={`${currentTrack?.id ?? 'unknown-track'}-song-info`}>
-					<View layout={{ gap: spaceTokens['1'] }}>
+				<View layout={{ gap: spaceTokens['1'] }}>
+					<FadeInView key={`${currentTrack?.id ?? 'unknown-track'}-song-info`}>
 						<Ticker key={`${currentTrack?.id ?? 'no-track'}-title`}>
 							<View gestureRecognizers={titlePressable}>
 								<JText fontSize='4' fontWeight='6' {...textMetrics}>
@@ -89,14 +92,16 @@ export default function SongInfo(): React.JSX.Element {
 								</JText>
 							</View>
 						</Ticker>
+					</FadeInView>
 
-						<Ticker key={`${currentTrack?.id ?? 'no-track'}-artist`}>
+					<FadeInView key={`${artistKey}-artist-info`}>
+						<Ticker key={`${artistKey}-artist`}>
 							<View gestureRecognizers={artistPressable}>
 								<JText fontSize='4' {...textMetrics}>
-									{currentTrack?.artist ?? t('placeholders.unknownArtist')}
+									{artistName}
 								</JText>
 							</View>
-							{isExplicit(item) && (
+							{explicit && (
 								<View
 									layout={{
 										alignSelf: 'center',
@@ -107,8 +112,8 @@ export default function SongInfo(): React.JSX.Element {
 								</View>
 							)}
 						</Ticker>
-					</View>
-				</FadeInView>
+					</FadeInView>
+				</View>
 			</View>
 
 			<View

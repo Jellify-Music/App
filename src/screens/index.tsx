@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { InitialState } from '@react-navigation/core'
-import { NavigationContainer } from 'nitro-ui-navigation'
+import { createStackNavigator, NavigationContainer } from 'nitro-ui-navigation'
 import { useColorScheme } from 'nitro-ui-renderer'
 import Tabs from './Tabs'
 import type { RootStackParamList } from './types'
@@ -14,53 +14,51 @@ import LoginStack from './Login'
 import DeletePlaylist from './Library/delete-playlist'
 import OtaScreen from './Ota'
 import PrivacyPolicyScreen from './PrivacyPolicy'
-import { createNativeStackNavigator } from './static'
+import { stackScreenLayout } from './screen-layout'
 import i18n from '../i18n'
+
+const RootStack = createStackNavigator<RootStackParamList>()
 
 /**
  * The root navigation stack for Jellify. Contains all top level screens, such as the login screen
  * and the main tab navigator, as well as any modals or sheets that can be opened from anywhere in
  * the app (e.g. the player, context menu, filters, etc).
  */
-const RootStack = createNativeStackNavigator<RootStackParamList>({
-	screens: {
-		Login: {
-			screen: LoginStack,
-			options: {
-				headerShown: false,
-			},
-		},
-		Tabs: {
-			screen: Tabs,
-			options: {
-				headerShown: false,
-				gestureEnabled: false,
-			},
-		},
-		DeletePlaylist: {
-			screen: DeletePlaylist,
-			options: {
-				title: i18n.t('context.deletePlaylist'),
-				...bottomSheetOptions,
-				headerShown: false,
-			},
-		},
-		PrivacyPolicy: {
-			screen: PrivacyPolicyScreen,
-			options: {
-				headerShown: false,
-				...bottomSheetOptions,
-			},
-		},
-		Ota: {
-			screen: OtaScreen,
-			options: {
-				headerShown: false,
-				...bottomSheetOptions,
-			},
-		},
-	},
-})
+function RootStackNavigator() {
+	return (
+		<RootStack.Navigator screenLayout={stackScreenLayout}>
+			<RootStack.Screen
+				name='Login'
+				component={LoginStack}
+				options={{ headerShown: false }}
+			/>
+			<RootStack.Screen
+				name='Tabs'
+				component={Tabs}
+				options={{ headerShown: false, gestureEnabled: false }}
+			/>
+			<RootStack.Screen
+				name='DeletePlaylist'
+				component={DeletePlaylist}
+				options={{
+					title: i18n.t('context.deletePlaylist'),
+					...bottomSheetOptions,
+					headerShown: false,
+				}}
+			/>
+			<RootStack.Screen
+				name='PrivacyPolicy'
+				component={PrivacyPolicyScreen}
+				options={{ headerShown: false, ...bottomSheetOptions }}
+			/>
+			<RootStack.Screen
+				name='Ota'
+				component={OtaScreen}
+				options={{ headerShown: false, ...bottomSheetOptions }}
+			/>
+		</RootStack.Navigator>
+	)
+}
 
 export default function Root(): React.JSX.Element {
 	const [theme] = useThemeSetting()
@@ -81,7 +79,7 @@ export default function Root(): React.JSX.Element {
 			initialState={initialState}
 			onReady={() => navigationIntegration.registerNavigationContainer(navigationRef)}
 			theme={getJellifyNavTheme(colorPreset, resolvedMode)}>
-			<RootStack />
+			<RootStackNavigator />
 		</NavigationContainer>
 	)
 }

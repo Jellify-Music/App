@@ -95,7 +95,7 @@ function PlayerArtwork(): React.JSX.Element {
 				}}
 				gestureRecognizers={albumCoverGesture.recognizers}>
 				{nowPlaying && item && (
-					<FadeInView key={`${nowPlaying.id}-item-image`}>
+					<FadeInView>
 						<View ref={bindScale}>
 							<View
 								layout={{ width: size, height: size }}
