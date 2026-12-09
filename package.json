@@ -22,6 +22,7 @@
 	"dependencies": {
 		"@jellify-music/audiomuse-ai-jellyfin-sdk": "0.1.1",
 		"@jellyfin/sdk": "1.0.2",
+		"@mdi/svg": "7.4.47",
 		"@react-navigation/core": "7.24.0",
 		"@sentry/core": "10.78.0",
 		"@tanstack/query-async-storage-persister": "5.108.4",
