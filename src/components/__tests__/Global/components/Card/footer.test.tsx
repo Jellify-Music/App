@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, mock } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test'
 import type { ReactElement } from 'react'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
 
@@ -12,6 +12,8 @@ mock.module('../../../../../theme/ThemeProvider', () => ({
 }))
 
 const { default: ItemCardFooter } = await import('../../../../Global/components/Card/footer')
+const glass = await import('nitro-ui-glass')
+const { View } = await import('nitro-ui-renderer')
 const { sizeTokens } = await import('../../../../../theme/tokens')
 
 type Layout = Record<string, number | string>
@@ -19,17 +21,27 @@ type Node = ReactElement<{
 	testID?: string
 	layout: Layout
 	isUserInteractionEnabled?: boolean
-	style?: { rotate?: number }
+	style?: { rotate?: number; boxShadow?: unknown }
+	className?: string
+	effect?: string
+	interactive?: boolean
+	tintColor?: number
 	size?: number
 	children?: Node[]
 }>
+
+const setLiquidGlassSupported = (isLiquidGlassSupported: boolean) =>
+	mock.module('nitro-ui-glass', () => ({ ...glass, isLiquidGlassSupported }))
 
 const footerOf = (size: '8' | '10' | '12', type: BaseItemKind) =>
 	ItemCardFooter({ size, type }) as Node | null
 
 beforeEach(() => {
 	settings.hideItemIndicators = false
+	setLiquidGlassSupported(false)
 })
+
+afterAll(() => setLiquidGlassSupported(false))
 
 describe('ItemCardFooter', () => {
 	for (const size of ['8', '10', '12'] as const) {
@@ -78,6 +90,27 @@ describe('ItemCardFooter', () => {
 			})
 		}
 	}
+
+	it('draws the solid primary corner with its shadow where Liquid Glass is unsupported', () => {
+		const [background] = footerOf('8', BaseItemKind.MusicAlbum)!.props.children!
+
+		expect(background!.type).toBe(View)
+		expect(background!.props.className).toBe('bg-primary')
+		expect(background!.props.style!.boxShadow).toBeDefined()
+	})
+
+	it('draws a purple-tinted, non-interactive glass corner without a shadow on Liquid Glass', () => {
+		setLiquidGlassSupported(true)
+		const [background, glyph] = footerOf('8', BaseItemKind.Playlist)!.props.children!
+
+		expect(background!.type).toBe(glass.LiquidGlassView)
+		expect(background!.props.testID).toBe('card-footer-background')
+		expect(background!.props.effect).toBe('regular')
+		expect(background!.props.interactive).toBe(false)
+		expect(background!.props.tintColor).toBe(0x887bffcc)
+		expect(background!.props.style).toEqual({ rotate: 45 })
+		expect(glyph!.props.testID).toBe('card-footer-cassette')
+	})
 
 	for (const type of [BaseItemKind.Audio, BaseItemKind.MusicArtist]) {
 		it(`does not show an indicator for ${type}`, () => {

@@ -28,3 +28,10 @@ export const Text = () => null
 export const useSafeAreaInsets = () => ({ top: 0, bottom: 0, left: 0, right: 0 })
 export const useColorScheme = () => 'light'
 export const useRootContext = () => ({ keyboardInset: 0 })
+
+export function processColor(color: number | string): number {
+	if (typeof color === 'number') return color >>> 0
+	const hex = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(color)
+	if (!hex) throw new Error(`Invalid color "${color}".`)
+	return parseInt(hex[1]! + (hex[2] ?? 'ff'), 16) >>> 0
+}

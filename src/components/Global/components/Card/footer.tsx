@@ -1,7 +1,10 @@
 import { View } from 'nitro-ui-renderer'
+import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
 import { useAppSettingsStore } from '../../../../stores/settings/app'
+import { useTheme } from '../../../../theme/ThemeProvider'
 import { sizeTokens } from '../../../../theme/tokens'
+import { glassTint } from '../../../../utils/glass'
 import { supportedShadow } from '../../../../utils/shadows'
 import Icon from '../icon'
 import type { CardSizeToken } from './types'
@@ -28,6 +31,7 @@ const shadow = [
 
 export default function ItemCardFooter({ size, type }: ItemCardComponentFooterProps) {
 	const { hideItemIndicators } = useAppSettingsStore()
+	const theme = useTheme()
 
 	const displayFooter = footerTypesNeedingIndicating.includes(type) && !hideItemIndicators
 
@@ -40,6 +44,14 @@ export default function ItemCardFooter({ size, type }: ItemCardComponentFooterPr
 
 	if (!displayFooter) return null
 
+	const backgroundLayout = {
+		position: 'absolute',
+		bottom: -squareSize / 2,
+		right: -squareSize / 2,
+		width: squareSize,
+		height: squareSize,
+	} as const
+
 	return (
 		<View
 			testID='card-footer'
@@ -51,18 +63,23 @@ export default function ItemCardFooter({ size, type }: ItemCardComponentFooterPr
 				width: cornerSize,
 				height: cornerSize,
 			}}>
-			<View
-				testID='card-footer-background'
-				className='bg-primary'
-				layout={{
-					position: 'absolute',
-					bottom: -squareSize / 2,
-					right: -squareSize / 2,
-					width: squareSize,
-					height: squareSize,
-				}}
-				style={{ rotate: 45, boxShadow: supportedShadow(shadow) }}
-			/>
+			{isLiquidGlassSupported ? (
+				<LiquidGlassView
+					testID='card-footer-background'
+					effect='regular'
+					interactive={false}
+					tintColor={glassTint(theme.primary)}
+					layout={backgroundLayout}
+					style={{ rotate: 45 }}
+				/>
+			) : (
+				<View
+					testID='card-footer-background'
+					className='bg-primary'
+					layout={backgroundLayout}
+					style={{ rotate: 45, boxShadow: supportedShadow(shadow) }}
+				/>
+			)}
 			<Icon
 				testID={`card-footer-${iconName}`}
 				size={iconSize}
