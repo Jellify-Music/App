@@ -2,7 +2,7 @@ import React, { useEffect, useRef, type ComponentProps } from 'react'
 import { Text, View, processColor, type ViewSpec } from 'nitro-ui-renderer'
 import type { ParsedLyricLine } from '../../../types/Lyrics'
 import { useTheme } from '../../../theme/ThemeProvider'
-import { getFigtreeFont } from '../../../configs/styling/fonts'
+import useFont from '../../../hooks/use-font'
 import { textSizeClass } from '../../../theme/classes'
 import { useLyricLineTapGesture } from '../../../hooks/lyrics/scrolling'
 import {
@@ -93,6 +93,8 @@ export default function LyricLineItem({
 
 	const gestures = useLyricLineTapGesture({ onPress, item, index })
 
+	const font = useFont(undefined)
+
 	return (
 		<View
 			ref={containerRef}
@@ -109,7 +111,7 @@ export default function LyricLineItem({
 				<Text
 					ref={textRef}
 					className={textSizeClass['4']}
-					font={getFigtreeFont(undefined)}
+					font={font}
 					letterSpacing={0}
 					textAlign='start'>
 					{item.text}

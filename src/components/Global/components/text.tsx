@@ -1,6 +1,7 @@
 import { createContext, useContext, type ComponentProps, type ReactNode } from 'react'
 import { Text, type ColorValue, type TextProps } from 'nitro-ui-renderer'
-import { getFigtreeFont, type FigtreeWeight } from '../../../configs/styling/fonts'
+import type { FontWeight } from '../../../configs/styling/fonts'
+import useFont from '../../../hooks/use-font'
 import { textColorClass, textSizeClass } from '../../../theme/classes'
 import type { ThemeKey } from '../../../theme/resolve'
 import type { FontSizeToken, FontWeightToken } from '../../../theme/tokens'
@@ -10,7 +11,7 @@ export const DecorativeTextContext = createContext(false)
 export interface JTextProps {
 	children?: ReactNode
 	fontSize?: FontSizeToken | number
-	fontWeight?: FontWeightToken | FigtreeWeight
+	fontWeight?: FontWeightToken | FontWeight
 	italic?: boolean
 	color?: ThemeKey | `$${ThemeKey}` | ColorValue
 	textAlign?: 'start' | 'center' | 'end' | 'justify'
@@ -48,6 +49,7 @@ export default function JText({
 	...props
 }: JTextProps) {
 	const decorative = useContext(DecorativeTextContext)
+	const font = useFont(fontWeight, italic)
 	const key = themeKeyOf(color)
 	const colorClass = textColorClass[key ?? 'color']
 	const sizeClass = typeof fontSize === 'number' ? undefined : textSizeClass[fontSize]
@@ -56,7 +58,7 @@ export default function JText({
 	return (
 		<Text
 			className={[colorClass, sizeClass, className].filter(Boolean).join(' ')}
-			font={getFigtreeFont(fontWeight, italic)}
+			font={font}
 			letterSpacing={0}
 			{...(typeof fontSize === 'number' ? { fontSize } : {})}
 			{...(rawColor === undefined ? {} : { color: rawColor })}

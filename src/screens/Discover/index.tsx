@@ -6,7 +6,7 @@ import SuggestedArtists from './artists'
 import type DiscoverStackParamList from './types'
 import { DiscoverAlbumScreenType } from './types'
 import { BaseStackScreens } from '../base-stack'
-import { stackScreenOptions } from '../navigation'
+import { useStackScreenOptions } from '../navigation'
 import { stackScreenLayout } from '../screen-layout'
 import { getPublicServerInfo } from '../../api/queries/public-server-info'
 import i18n from '../../i18n'
@@ -14,6 +14,8 @@ import i18n from '../../i18n'
 const Stack = createStackNavigator<DiscoverStackParamList>()
 
 export default function DiscoverStack() {
+	const stackScreenOptions = useStackScreenOptions()
+
 	return (
 		<Stack.Navigator
 			initialRouteName='Discover'

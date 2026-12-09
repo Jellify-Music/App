@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { TextInput, View, useRootContext, type TextInputRef } from 'nitro-ui-renderer'
 import { Platform } from 'nitro-ui-core'
 import { useTranslation } from 'react-i18next'
-import { getFigtreeFont } from '../../../../configs/styling/fonts'
+import useFont from '../../../../hooks/use-font'
 import { usePressable } from '../../../../theme/pressable'
 import { registerTextInput } from '../../../../theme/keyboard-taps'
 import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../../../theme/tokens'
@@ -86,6 +86,8 @@ export default function Input(props: InputProps): React.JSX.Element {
 
 	const inputFontSize = getFontSize(fontSize ?? '3')
 
+	const inputFont = useFont(fontWeight ?? '4')
+
 	const clear = usePressable({ onPress: () => onChangeText?.('') })
 
 	return (
@@ -121,7 +123,7 @@ export default function Input(props: InputProps): React.JSX.Element {
 					clearButtonMode={resolvedClearButtonMode}
 					color={style?.color ?? theme.color}
 					fontSize={inputFontSize}
-					font={getFigtreeFont(fontWeight ?? '4')}
+					font={inputFont}
 					layout={{
 						flexGrow: 1,
 						marginHorizontal: marginHorizontal

@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'bun:test'
 import { COLOR_PRESETS, DISPLAY_MODES, PRESET_PALETTES } from '../../configs/styling/themes'
 import { getJellifyNavTheme } from '../../components/theme'
-import { getFigtreeFont } from '../../configs/styling/fonts'
+import { alloFace, figtreeFace, getFigtreeFont, getFont } from '../../configs/styling/fonts'
+import { resolveFigtreeFamily } from '../../screens/material-top-tabs/fonts'
 import { resolveThemeName, themes, withInteractionStates } from '../resolve'
 import { fontSizeTokens, radiusTokens, sizeTokens, spaceTokens } from '../tokens'
 
@@ -53,6 +54,20 @@ describe('fonts', () => {
 		expect(getFigtreeFont('6')).not.toBe(getFigtreeFont('4'))
 		expect(getFigtreeFont(undefined)).toBe(getFigtreeFont(300))
 		expect(getFigtreeFont(300, true)).not.toBe(getFigtreeFont(300))
+	})
+
+	it('maps weight tokens to the same Allo faces as Figtree', () => {
+		expect(getFont('allo', '4')).toBe(alloFace[300].normal)
+		expect(getFont('allo', '6', true)).toBe(alloFace[600].italic)
+		expect(getFont('allo', undefined)).toBe(alloFace[300].normal)
+		expect(getFont('figtree', '6')).toBe(figtreeFace[600].normal)
+		expect(getFont('allo', '6')).not.toBe(getFont('figtree', '6'))
+	})
+
+	it('resolves Figtree PostScript names to the selected family', () => {
+		expect(resolveFigtreeFamily('Figtree-Bold', 'allo')).toBe(alloFace[600].normal)
+		expect(resolveFigtreeFamily('Figtree-BoldItalic', 'figtree')).toBe(figtreeFace[600].italic)
+		expect(resolveFigtreeFamily('Helvetica', 'allo')).toBeUndefined()
 	})
 })
 

@@ -12,13 +12,15 @@ import LibrarySelectionScreen from './library-selection'
 import StorageSelectionModal from './storage-selection-modal'
 import type { SettingsStackParamList } from './types'
 import { bottomSheetOptions } from '../../utils/navigating/form-sheet'
-import { stackScreenOptions } from '../navigation'
+import { useStackScreenOptions } from '../navigation'
 import { stackScreenLayout } from '../screen-layout'
 import i18n from '../../i18n'
 
 const Stack = createStackNavigator<SettingsStackParamList>()
 
 export default function SettingsStack() {
+	const stackScreenOptions = useStackScreenOptions()
+
 	return (
 		<Stack.Navigator
 			initialRouteName='Settings'

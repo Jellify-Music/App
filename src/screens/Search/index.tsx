@@ -1,7 +1,7 @@
 import { createStackNavigator } from 'nitro-ui-navigation'
 import type SearchParamList from './types'
 import { BaseStackScreens } from '../base-stack'
-import { stackScreenOptions } from '../navigation'
+import { useStackScreenOptions } from '../navigation'
 import { stackScreenLayout } from '../screen-layout'
 import i18n from '../../i18n'
 import SearchComponent from '../../components/Search'
@@ -9,6 +9,8 @@ import SearchComponent from '../../components/Search'
 const Stack = createStackNavigator<SearchParamList>()
 
 export default function SearchStack() {
+	const stackScreenOptions = useStackScreenOptions()
+
 	return (
 		<Stack.Navigator
 			initialRouteName='SearchScreen'

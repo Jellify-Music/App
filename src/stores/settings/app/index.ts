@@ -7,6 +7,7 @@ import type AppSettingsStore from './types'
 import { setReducedHaptics } from './utils/set'
 import { migrate } from './utils/migrate'
 import type { ColorPreset, Appearance } from '../../../types/theme'
+import type { FontFamily } from '../../../configs/styling/fonts'
 
 export const useAppSettingsStore = create<AppSettingsStore>()(
 	devtools(
@@ -30,6 +31,9 @@ export const useAppSettingsStore = create<AppSettingsStore>()(
 
 				colorPreset: 'haze',
 				setColorPreset: (colorPreset: ColorPreset) => set({ colorPreset }),
+
+				fontFamily: 'allo',
+				setFontFamily: (fontFamily: FontFamily) => set({ fontFamily }),
 			}),
 			{
 				name: 'app-settings-storage',
@@ -83,3 +87,5 @@ export const useSendMetricsSetting: () => [boolean, (sendMetrics: boolean) => vo
 
 export const useHideRunTimesSetting: () => [boolean, (hideRunTimes: boolean) => void] = () =>
 	useAppSettingsStore(useShallow((state) => [state.hideRunTimes, state.setHideRunTimes]))
+
+export const useFontFamily = () => useAppSettingsStore((state) => state.fontFamily)
