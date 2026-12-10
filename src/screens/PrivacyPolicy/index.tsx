@@ -1,7 +1,7 @@
 import React from 'react'
 import { View } from 'nitro-ui-renderer'
 import { useSheetBottomInset, useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
-import { Linking } from 'nitro-ui-core'
+import { Linking } from 'app-linking'
 import { useTranslation } from 'react-i18next'
 import JText from '../../components/Global/components/text'
 import { usePressable } from '../../theme/pressable'
