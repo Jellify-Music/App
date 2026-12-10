@@ -1,5 +1,5 @@
 import React from 'react'
-import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
 import { useTranslation } from 'react-i18next'
 import Icon from '../Global/components/icon'
@@ -17,6 +17,8 @@ import { useJellifyLibrary, useJellifyUser } from '../../stores/auth'
 import HTTPS from '../../constants/protocols'
 import getUserImageUrl from '../../api/queries/image/utils/avatar'
 import { sizableTextMetrics } from '../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 export default function Account(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -34,12 +36,12 @@ export default function Account(): React.JSX.Element {
 	const userAvatarUrl = getUserImageUrl()
 
 	return (
-		<View className='bg-background' layout={{ flex: 1 }}>
+		<View style={themed.screen}>
 			<ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
 				<ScrollViewContent>
 					<View testID='settings-screen-account'>
 						<View
-							className='bg-primary'
+							style={themed.background('primary')}
 							layout={{
 								paddingHorizontal: 18,
 								paddingVertical: 24,
@@ -83,14 +85,13 @@ export default function Account(): React.JSX.Element {
 										gap: 13,
 									}}>
 									<View
-										className='bg-primary'
 										layout={{
 											width: 40,
 											height: 40,
 											alignItems: 'center',
 											justifyContent: 'center',
 										}}
-										style={{ cornerRadius: 5 }}>
+										style={[themed.background('primary'), { cornerRadius: 5 }]}>
 										<Icon
 											name='music-box-multiple'
 											color='background'
@@ -143,14 +144,16 @@ export default function Account(): React.JSX.Element {
 										gap: 13,
 									}}>
 									<View
-										className={isSecure ? 'bg-success' : 'bg-warning'}
 										layout={{
 											width: 40,
 											height: 40,
 											alignItems: 'center',
 											justifyContent: 'center',
 										}}
-										style={{ cornerRadius: 5 }}>
+										style={[
+											themed.background(isSecure ? 'success' : 'warning'),
+											{ cornerRadius: 5 },
+										]}>
 										<Icon name='server' color='background' size='7' />
 									</View>
 									<View layout={{ flex: 1 }}>

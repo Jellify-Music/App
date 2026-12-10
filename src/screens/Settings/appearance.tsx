@@ -1,5 +1,5 @@
 import React from 'react'
-import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import type { EventHandler } from '../../types/Events'
 import type { Appearance, ColorPreset } from '../../types/theme'
@@ -15,6 +15,8 @@ import type { SpringPreset } from '../../components/Global/utils/sheet'
 import { sizableParagraphMetrics, sizableTextMetrics } from '../../theme/tokens'
 import { useTranslation } from 'react-i18next'
 import AppIconSettings from '../../components/Settings/components/settings/AppIcon'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 type ThemeOptionConfig = {
 	value: Appearance
@@ -53,9 +55,6 @@ const cardLayout = {
 	minWidth: '45%',
 } as const
 
-const cardClassName = (isSelected: boolean) =>
-	isSelected ? 'bg-background25 border-primary' : 'bg-background border-borderColor'
-
 function ThemeOptionCard({
 	option,
 	isSelected,
@@ -75,9 +74,8 @@ function ThemeOptionCard({
 
 	return (
 		<View
-			className={cardClassName(isSelected)}
 			layout={cardLayout}
-			style={{ cornerRadius: 9 }}
+			style={[themed.selectable(isSelected), { cornerRadius: 9 }]}
 			gestureRecognizers={press}>
 			<Icon size='7' name={option.icon} color={isSelected ? 'primary' : 'borderColor'} />
 			<JText fontSize='2' fontWeight='6' {...sizableParagraphMetrics('2', { flex: 1 })}>
@@ -109,9 +107,8 @@ function ColorPresetCard({
 
 	return (
 		<View
-			className={cardClassName(isSelected)}
 			layout={cardLayout}
-			style={{ cornerRadius: 9 }}
+			style={[themed.selectable(isSelected), { cornerRadius: 9 }]}
 			gestureRecognizers={press}>
 			<View
 				layout={{ width: 20, height: 20 }}
@@ -144,9 +141,8 @@ function FontOptionCard({
 
 	return (
 		<View
-			className={cardClassName(isSelected)}
 			layout={cardLayout}
-			style={{ cornerRadius: 9 }}
+			style={[themed.selectable(isSelected), { cornerRadius: 9 }]}
 			gestureRecognizers={press}
 			testID={`settings-font-${family}`}>
 			<Icon size='7' name='format-font' color={isSelected ? 'primary' : 'borderColor'} />
@@ -177,7 +173,7 @@ export default function AppearanceScreen(): React.JSX.Element {
 	} = useAppSettingsStore()
 
 	return (
-		<View className='bg-background' layout={{ flex: 1 }} testID='settings-screen-appearance'>
+		<View style={themed.screen} testID='settings-screen-appearance'>
 			<ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
 				<ScrollViewContent layout={{ paddingBottom: Math.max(bottom, 16) + 16 }}>
 					<View layout={{ padding: 18, gap: 32 }}>

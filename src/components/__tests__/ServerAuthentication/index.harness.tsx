@@ -12,10 +12,9 @@ import AXIOS_INSTANCE from '../../../configs/networking/axios.config'
 import { IS_MAESTRO_BUILD } from '../../../configs/config'
 import { textInputByTestID } from '../../../__tests__/support/text-inputs'
 import {
-	propsOfType,
+	mountedViews,
 	recordPresses,
 	stopRecordingPresses,
-	viewOfProps,
 	viewOfTestID,
 } from '../../../__tests__/support/press'
 import { displayScale } from '../../../__tests__/support/row-height'
@@ -116,14 +115,13 @@ describe('ServerAuthentication', () => {
 		await waitFor(() => expect(viewOfTestID('sign_in_button')).toBeDefined())
 		await settle()
 		const signIn = viewOfTestID('sign_in_button')!.getFrameInWindow()
-		const quickConnect = propsOfType(View)
+		const quickConnect = mountedViews()
 			.filter(
-				(props) =>
-					!props.testID &&
-					String(props.className).startsWith('flex-row items-center justify-center'),
+				(view) => view.cornerRadius === 5 && Math.abs(view.getFrame().height - 38) < 0.5,
 			)
-			.map((props) => viewOfProps(props)!.getFrameInWindow())
-			.find((frame) => frame.y > signIn.y)!
+			.map((view) => view.getFrameInWindow())
+			.filter((frame) => frame.y > signIn.y)
+			.sort((a, b) => a.y - b.y)[0]!
 
 		const between = quickConnect.y - (signIn.y + signIn.height)
 		const upstream = 2 * 18 + SEPARATOR_HEIGHT

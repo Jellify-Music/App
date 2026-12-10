@@ -1,11 +1,12 @@
 import React from 'react'
-import { View } from 'nitro-ui-renderer'
 import Icon from '../../../../Global/components/icon'
 import JText from '../../../../Global/components/text'
 import type { AppIconConfig } from '../../../../../types/Artwork/icon'
 import AppIconPreview from './preview'
 import { usePressable } from '../../../../../theme/pressable'
 import { sizableTextMetrics } from '../../../../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../../../../theme/styles'
 
 interface AppIconCardProps {
 	appIcon: AppIconConfig
@@ -20,9 +21,6 @@ export default function AppIconCard({ appIcon, isSelected, onPress }: AppIconCar
 
 	return (
 		<View
-			className={
-				isSelected ? 'bg-background25 border-primary' : 'bg-background border-borderColor'
-			}
 			layout={{
 				flex: 1,
 				borderWidth: 1,
@@ -30,7 +28,7 @@ export default function AppIconCard({ appIcon, isSelected, onPress }: AppIconCar
 				alignItems: 'center',
 				gap: 7,
 			}}
-			style={{ cornerRadius: 9 }}
+			style={[themed.selectable(isSelected), { cornerRadius: 9 }]}
 			gestureRecognizers={press}
 			testID={`app-icon-${appIcon.value}`}>
 			<AppIconPreview appIcon={appIcon} size={44} />

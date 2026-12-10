@@ -1,18 +1,9 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'bun:test'
 import { COLOR_PRESETS, DISPLAY_MODES, PRESET_PALETTES } from '../../configs/styling/themes'
 import { getJellifyNavTheme } from '../../components/theme'
 import { alloFace, figtreeFace, getFigtreeFont, getFont } from '../../configs/styling/fonts'
 import { resolveFigtreeFamily } from '../../screens/material-top-tabs/fonts'
-import {
-	DEFAULT_THEME_NAME,
-	resolveThemeName,
-	themeCSSVariables,
-	themeKeys,
-	themes,
-	uniwindThemes,
-	withInteractionStates,
-} from '../resolve'
+import { resolveThemeName, themes, withInteractionStates } from '../resolve'
 import { fontSizeTokens } from '../tokens'
 
 describe('theme resolution', () => {
@@ -28,14 +19,6 @@ describe('theme resolution', () => {
 		expect(themes.haze_dark.primary).toBe('#887BFF')
 		expect(themes.haze_light['background-focus']).toBe(PRESET_PALETTES.haze.light.background75)
 		expect(themes.ocean_oled.albumButtonText).toBe('rgba(79, 193, 246)')
-	})
-
-	it('maps each theme to Uniwind CSS variables, with light and dark following haze', () => {
-		expect(themeCSSVariables(themes.ocean_oled)['--color-primary']).toBe('#4FC3F7')
-		expect(Object.keys(themeCSSVariables(themes.haze_dark))).toHaveLength(themeKeys.length)
-		expect(Object.keys(uniwindThemes)).toHaveLength(17)
-		expect(uniwindThemes.light).toBe(themes.haze_light)
-		expect(uniwindThemes.dark).toBe(themes.haze_dark)
 	})
 
 	it('keeps the preset and mode order', () => {
@@ -94,27 +77,5 @@ describe('navigation theme', () => {
 		expect(light.colors.primary).toBe('#0288D1')
 		expect(light.colors.notification).toBe('rgb(255, 59, 48)')
 		expect(light.fonts.bold.fontFamily).toBe('Figtree-Bold')
-	})
-})
-
-describe('global.css', () => {
-	const css = readFileSync(`${import.meta.dir}/../../global.css`, 'utf8')
-
-	it('declares every theme key with the default theme as its value', () => {
-		for (const [key, value] of Object.entries(themes[DEFAULT_THEME_NAME])) {
-			expect(css).toContain(`--color-${key}: ${value};`)
-		}
-		expect(css).not.toContain('@variant')
-	})
-
-	it('generates text, bg and border classes for every theme key', () => {
-		const inline = css.match(/@source inline\("\{text,bg,border\}-\{([^}]*)\}"\);/)?.[1]
-		expect(inline?.split(',').sort()).toEqual([...themeKeys].sort())
-	})
-
-	it('leaves spacing and radii in pixels', () => {
-		expect(css).toContain('--spacing: 1px;')
-		expect(css).not.toMatch(/--(spacing|radius)-[0-9]/)
-		expect(css).toContain('--text-8: 34px;')
 	})
 })

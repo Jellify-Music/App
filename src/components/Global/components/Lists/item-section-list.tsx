@@ -1,6 +1,5 @@
 import type { UseInfiniteQueryResult } from '@tanstack/react-query'
 import type { JSX, RefObject } from 'react'
-import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import type { LibrarySectionListData, LibrarySectionListRenderItemInfo } from '../../types'
 import { useTheme } from '../../../../theme'
@@ -9,6 +8,7 @@ import AZScroller from '../AZScroller'
 import JText from '../text'
 import ListStickyHeader from './list-sticky-header'
 import SectionList, { type SectionListRef } from './section-list'
+import { View } from 'unistyles'
 
 interface ItemSectionListProps {
 	ref: RefObject<SectionListRef | null>
@@ -32,7 +32,7 @@ export default function ItemSectionList({
 	}
 
 	return (
-		<View className='flex-1 flex-row'>
+		<View style={{ flex: 1, flexDirection: 'row' }}>
 			<SectionList
 				ref={ref}
 				sections={query.data ?? []}
@@ -54,8 +54,8 @@ export default function ItemSectionList({
 				}}
 				onScrollBeginDrag={closeAllSwipeableRows}
 				ListEmptyComponent={
-					<View className='justify-center items-center'>
-						<JText fontSize='2' className='my-auto' color='borderColor'>
+					<View style={{ justifyContent: 'center', alignItems: 'center' }}>
+						<JText fontSize='2' style={{ marginVertical: 'auto' }} color='borderColor'>
 							{t('common.noItems')}
 						</JText>
 					</View>

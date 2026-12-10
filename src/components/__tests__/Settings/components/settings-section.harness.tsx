@@ -4,7 +4,7 @@ import SettingsSection from '../../../Settings/components/settings-section'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import { displayScale } from '../../../../__tests__/support/row-height'
 import {
-	propsOfType,
+	viewsColored,
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../../__tests__/support/press'
@@ -52,11 +52,9 @@ describe('SettingsSection', () => {
 	it("draws the separator half a point up, as upstream's Tamagui Separator (y: -0.5)", async () => {
 		recordPresses()
 		await frames()
-		const separator = propsOfType(View).find(
-			(props) =>
-				props.className === 'bg-borderColor' &&
-				(props.layout as { height?: number })?.height === SEPARATOR,
+		const separator = viewsColored('backgroundColor', 'borderColor').find(
+			(view) => Math.abs(view.getFrame().height - SEPARATOR) * displayScale <= 1,
 		)
-		expect(separator?.style).toEqual({ translateY: -0.5 })
+		expect(separator?.translation.y).toBe(-0.5)
 	})
 })

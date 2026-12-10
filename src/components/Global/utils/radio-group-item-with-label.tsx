@@ -1,9 +1,10 @@
 import type { ComponentProps } from 'react'
-import { View } from 'nitro-ui-renderer'
 import { usePressable } from '../../../theme/pressable'
 import { bodyLineHeights, sizableTextMetrics } from '../../../theme/tokens'
 import { useRadioGroup } from '../components/radio-group'
 import JText from '../components/text'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 const circleSizes = { '3': 36, '4': 44 } as const
 
@@ -40,7 +41,6 @@ export function RadioGroupItemWithLabel({
 			}}>
 			<View
 				ref={circleRef}
-				className='bg-background border border-borderColor'
 				layout={{
 					width: diameter,
 					height: diameter,
@@ -48,14 +48,18 @@ export function RadioGroupItemWithLabel({
 					alignItems: 'center',
 					justifyContent: 'center',
 				}}
-				style={{ cornerRadius: diameter / 2 }}
+				style={[
+					{ borderWidth: 1 },
+					themed.background('background'),
+					themed.border('borderColor'),
+					{ cornerRadius: diameter / 2 },
+				]}
 				accessibilityLabel={label}
 				gestureRecognizers={circlePress}>
 				{checked ? (
 					<View
-						className='bg-primary'
 						layout={{ width: diameter / 2, height: diameter / 2 }}
-						style={{ cornerRadius: diameter / 4 }}
+						style={[themed.background('primary'), { cornerRadius: diameter / 4 }]}
 					/>
 				) : null}
 			</View>

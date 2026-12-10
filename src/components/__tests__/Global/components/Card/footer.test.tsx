@@ -15,15 +15,22 @@ mock.module('../../../../../theme/ThemeProvider', () => ({
 
 const { default: ItemCardFooter } = await import('../../../../Global/components/Card/footer')
 const glass = await import('nitro-ui-glass')
-const { View } = await import('nitro-ui-renderer')
+const { View } = await import('unistyles')
+const { themed } = await import('../../../../../theme/styles')
 
 type Layout = Record<string, number | string>
+type Inline = { rotate?: number; boxShadow?: unknown }
+
+const inline = (style: unknown) =>
+	[style]
+		.flat()
+		.find((part): part is Inline => !!part && typeof part === 'object' && 'rotate' in part)
+
 type Node = ReactElement<{
 	testID?: string
 	layout: Layout
 	isUserInteractionEnabled?: boolean
-	style?: { rotate?: number; boxShadow?: unknown }
-	className?: string
+	style?: unknown
 	effect?: string
 	interactive?: boolean
 	tintColor?: number
@@ -72,7 +79,7 @@ describe('ItemCardFooter', () => {
 				})
 
 				expect(background!.props.testID).toBe('card-footer-background')
-				expect(background!.props.style!.rotate).toBe(45)
+				expect(inline(background!.props.style)!.rotate).toBe(45)
 				const side = background!.props.layout.width as number
 				expect(side / Math.SQRT2).toBeCloseTo(cornerSize)
 				expect(background!.props.layout.height).toBe(side)
@@ -96,8 +103,9 @@ describe('ItemCardFooter', () => {
 		const [background] = footerOf(84, BaseItemKind.MusicAlbum)!.props.children!
 
 		expect(background!.type).toBe(View)
-		expect(background!.props.className).toBe('bg-primary')
-		expect(background!.props.style!.boxShadow).toBeDefined()
+		const [fill] = background!.props.style as unknown[]
+		expect(fill).toEqual(themed.background('primary'))
+		expect(inline(background!.props.style)!.boxShadow).toBeDefined()
 	})
 
 	it('draws a purple-tinted, non-interactive glass corner without a shadow on Liquid Glass', () => {

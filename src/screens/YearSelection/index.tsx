@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigation } from '@react-navigation/core'
-import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import { Modal } from 'app-modal'
 import { useTranslation } from 'react-i18next'
 import Button from '../../components/Global/utils/button'
@@ -16,6 +16,8 @@ import type LibraryStackParamList from '../Library/types'
 import type { YearSelectionProps } from '../Library/types'
 import type { NativeStackNavigationProp } from '../types'
 import { applyHapticFeedback } from '../../utils/haptics'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 const ANY = 'any'
 type Picking = 'min' | 'max' | null
@@ -42,9 +44,8 @@ function PickerRow({ label, selected, onPress }: PickerRowProps) {
 	return (
 		<View gestureRecognizers={press}>
 			<View
-				className={selected ? 'bg-background75' : undefined}
 				layout={{ padding: 13, flexDirection: 'row', alignItems: 'center' }}
-				style={{ cornerRadius: 5 }}>
+				style={[selected && themed.background('background75'), { cornerRadius: 5 }]}>
 				<JText
 					fontSize='4'
 					{...sizableTextMetrics('4')}
@@ -60,14 +61,18 @@ function YearField({ value, onPress }: { value: string; onPress: () => void }) {
 	return (
 		<PressableView onPress={onPress}>
 			<View
-				className='bg-background75 border border-borderColor'
 				layout={{
 					flexDirection: 'row',
 					alignItems: 'center',
 					justifyContent: 'space-between',
 					padding: 13,
 				}}
-				style={{ cornerRadius: 5 }}>
+				style={[
+					{ borderWidth: 1 },
+					themed.background('background75'),
+					themed.border('borderColor'),
+					{ cornerRadius: 5 },
+				]}>
 				<JText fontSize='4' {...sizableTextMetrics('4')}>
 					{value}
 				</JText>
@@ -102,12 +107,14 @@ function PickerSheet({
 			<View layout={FILL} style={{ background: 0x00000080 }} gestureRecognizers={dismiss} />
 			<View layout={{ justifyContent: 'flex-end' }}>
 				<View
-					className='bg-background'
 					layout={{ padding: 18, maxHeight: '100%' }}
-					style={{
-						cornerRadius: 9,
-						maskedCorners: ['topLeft', 'topRight'],
-					}}>
+					style={[
+						themed.background('background'),
+						{
+							cornerRadius: 9,
+							maskedCorners: ['topLeft', 'topRight'],
+						},
+					]}>
 					<JText
 						fontSize='5'
 						{...sizableTextMetrics('5', undefined, bodyLineHeights['5'])}
@@ -268,7 +275,7 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 	const currentValue = picking === 'min' ? minYear : maxYear
 
 	return (
-		<View className='bg-background' layout={{ flex: 1 }}>
+		<View style={themed.screen}>
 			<View
 				layout={{
 					flexDirection: 'row',
@@ -298,7 +305,7 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 					{t('common.clear')}
 				</Button>
 			</View>
-			<View className='bg-borderColor' layout={{ height: 1 }} />
+			<View style={themed.hairline} />
 
 			<View layout={{ flex: 1, padding: 18, gap: 7 }}>
 				<JText
@@ -322,7 +329,7 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 
 			{hasSelection && (
 				<>
-					<View className='bg-borderColor' layout={{ height: 1 }} />
+					<View style={themed.hairline} />
 					<View
 						layout={{
 							flexDirection: 'row',

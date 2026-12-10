@@ -1,6 +1,7 @@
-import { View } from 'nitro-ui-renderer'
 import JText from '../Global/components/text'
 import { sizableTextMetrics } from '../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 interface AlbumSectionHeaderProps {
 	discNumber: string
@@ -13,7 +14,7 @@ export default function AlbumSectionHeader({
 
 	return (
 		<View
-			className='bg-background'
+			style={themed.background('background')}
 			layout={{
 				width: '100%',
 				flexDirection: 'row',

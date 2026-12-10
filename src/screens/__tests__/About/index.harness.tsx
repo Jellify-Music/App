@@ -3,7 +3,6 @@ import { CommonActions } from '@react-navigation/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Alert } from 'app-alert'
 import { OTAUpdateManager } from 'app-ota'
-import { View } from 'nitro-ui-renderer'
 import jsxRuntime from 'react/jsx-runtime'
 import Root from '../..'
 import navigationRef from '../../navigation'
@@ -18,8 +17,7 @@ import {
 	resetPresses,
 	stopRecordingPresses,
 	viewOfTestID,
-	propsOfType,
-	viewOfProps,
+	viewsColored,
 } from '../../../__tests__/support/press'
 import { SEPARATOR_HEIGHT } from '../../../components/Global/components/separator'
 import { displayScale } from '../../../__tests__/support/row-height'
@@ -163,10 +161,9 @@ describe('About screen', () => {
 		stubPatronsApi(serveLists)
 		await openAbout()
 		const link = viewOfTestID('jellify-join-discord')!.getFrameInWindow()
-		const box = propsOfType(View)
-			.filter((props) => props.className === 'border-borderColor')
-			.map((props) => viewOfProps(props)!.getFrameInWindow())
-			.find((frame) => frame.y < link.y && frame.y + frame.height > link.y)!
+		const box = viewsColored('borderColor', 'borderColor')
+			.map((view) => view.getFrameInWindow())
+			.find((frame) => frame.y < link.y && frame.y + frame.height > link.y + link.height)!
 
 		const below = box.y + box.height - (link.y + link.height)
 		const upstream = 18 + 2 - SEPARATOR_HEIGHT

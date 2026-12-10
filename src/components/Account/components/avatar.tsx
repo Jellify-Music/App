@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
-import { View } from 'nitro-ui-renderer'
 import Icon from '../../Global/components/icon'
 import { RemoteImage } from '../../Global/utils/remote-image'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 const AVATAR_SIZE = 84
 
@@ -10,7 +11,6 @@ export default function AccountAvatar({ url }: { url: string | undefined }): Rea
 
 	return (
 		<View
-			className='bg-background25'
 			layout={{
 				width: AVATAR_SIZE,
 				height: AVATAR_SIZE,
@@ -18,7 +18,7 @@ export default function AccountAvatar({ url }: { url: string | undefined }): Rea
 				justifyContent: 'center',
 				overflow: 'hidden',
 			}}
-			style={{ cornerRadius: AVATAR_SIZE / 2 }}>
+			style={[themed.background('background25'), { cornerRadius: AVATAR_SIZE / 2 }]}>
 			<Icon name='account-music' color='background' size='10' />
 			{url && failedUrl !== url && (
 				<RemoteImage

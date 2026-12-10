@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 const modules = join(import.meta.dir, '..', '..', 'node_modules')
 const renderer = join(modules, 'nitro-ui-renderer', 'src')
-const uniwind = join(modules, 'uniwind', 'src')
+const unistyles = join(modules, 'unistyles', 'src')
 const backgrounds: (number | undefined)[] = []
 let onSceneCreated: ((scene: unknown) => unknown) | undefined
 
@@ -28,11 +28,13 @@ const hybrids = {
 mock.module('nitro-ui-runtime', () => ({}))
 mock.module(join(renderer, 'renderRoot.ts'), () => ({ renderRoot: () => {} }))
 mock.module(join(renderer, 'hybrids.ts'), () => hybrids)
-mock.module('nitro-ui-renderer', () => ({ ...hybrids, renderRoot: () => {} }))
-mock.module(join(uniwind, 'core', 'index.ts'), () => ({
-	Uniwind: { updateInsets: () => {}, syncColorScheme: () => {} },
+let nitroRegisterApp: (app: unknown) => void = () => {}
+mock.module('nitro-ui-renderer', () => ({
+	...hybrids,
+	renderRoot: () => {},
+	registerApp: (app: unknown) => nitroRegisterApp(app),
 }))
-mock.module(join(uniwind, 'platforms', 'nitro-ui', 'host.ts'), () => ({ updateWindow: () => {} }))
+nitroRegisterApp = (await import(join(renderer, 'registerApp.ts'))).registerApp
 
 async function registerRootWith(file: string) {
 	backgrounds.length = 0
@@ -50,9 +52,7 @@ describe('registerApp', () => {
 		expect(await registerRootWith(join(renderer, 'registerApp.ts'))).toEqual([])
 	})
 
-	it("Uniwind's, which the app's nitro-ui-renderer import resolves to, does the same", async () => {
-		expect(
-			await registerRootWith(join(uniwind, 'components', 'nitro-ui', 'renderRoot.ts')),
-		).toEqual([])
+	it("Unistyles', which src/index.tsx calls, does the same", async () => {
+		expect(await registerRootWith(join(unistyles, 'components', 'root.ts'))).toEqual([])
 	})
 })

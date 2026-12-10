@@ -1,5 +1,4 @@
 import React from 'react'
-import { View } from 'nitro-ui-renderer'
 import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
 import type { BaseItemDto, MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
 import JText from '../../Global/components/text'
@@ -12,6 +11,8 @@ import { usePressable } from '../../../theme/pressable'
 import { useTheme } from '../../../theme/ThemeProvider'
 import { glassTint } from '../../../utils/glass'
 import { sizableTextMetrics } from '../../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 interface QualityBadgeProps {
 	item: BaseItemDto
@@ -72,7 +73,10 @@ export default function QualityBadge({
 			{label}
 		</LiquidGlassView>
 	) : (
-		<View className='bg-primary' gestureRecognizers={pressable} layout={layout} style={style}>
+		<View
+			gestureRecognizers={pressable}
+			layout={layout}
+			style={[themed.background('primary'), style]}>
 			{label}
 		</View>
 	)

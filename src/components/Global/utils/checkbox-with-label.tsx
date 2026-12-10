@@ -1,8 +1,9 @@
-import { View } from 'nitro-ui-renderer'
 import { usePressable } from '../../../theme/pressable'
 import { sizableTextMetrics } from '../../../theme/tokens'
 import Icon from '../components/icon'
 import JText from '../components/text'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 interface CheckboxWithLabelProps {
 	id?: string
@@ -28,14 +29,18 @@ export function CheckboxWithLabel({
 	return (
 		<View layout={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
 			<View
-				className={`bg-background border border-borderColor${disabled ? ' opacity-[0.45]' : ''}`}
 				layout={{
 					width: CHECKBOX_SIZE,
 					height: CHECKBOX_SIZE,
 					alignItems: 'center',
 					justifyContent: 'center',
 				}}
-				style={{ cornerRadius: 5 }}
+				style={[
+					themed.background('background'),
+					themed.outlined,
+					disabled && { opacity: 0.45 },
+					{ cornerRadius: 5 },
+				]}
 				testID={id}
 				accessibilityLabel={label}
 				gestureRecognizers={boxPress}>

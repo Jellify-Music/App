@@ -1,5 +1,5 @@
 import React from 'react'
-import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { useTranslation } from 'react-i18next'
 
@@ -8,6 +8,8 @@ import JText from '../../components/Global/components/text'
 import Separator, { separatorOverflow } from '../../components/Global/components/separator'
 import { useSwipeSettingsStore } from '../../stores/settings/gestures'
 import { sizableParagraphMetrics, sizableTextMetrics } from '../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 const CHIP_ROW = { flexDirection: 'row', flexWrap: 'wrap', gap: 7 } as const
 
@@ -21,18 +23,17 @@ export default function GesturesScreen(): React.JSX.Element {
 	const toggleRight = useSwipeSettingsStore((s) => s.toggleRight)
 
 	return (
-		<View className='bg-background' layout={{ flex: 1 }} testID='settings-screen-gestures'>
+		<View style={themed.screen} testID='settings-screen-gestures'>
 			<ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
 				<ScrollViewContent layout={{ paddingBottom: Math.max(bottom, 16) + 16 }}>
 					<View
-						className='border-borderColor'
 						layout={{
 							borderWidth: 2,
 							padding: 18,
 							gap: 18,
 							margin: 7,
 						}}
-						style={{ cornerRadius: 9 }}>
+						style={[themed.border('borderColor'), { cornerRadius: 9 }]}>
 						<JText fontSize='2' {...sizableParagraphMetrics('2')} color='borderColor'>
 							{t('settings.gestures.description')}
 						</JText>

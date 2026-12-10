@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react'
-import { View, type ViewProps } from 'nitro-ui-renderer'
+import { type ViewProps } from 'nitro-ui-renderer'
 import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { Alert } from 'app-alert'
 import { useTranslation } from 'react-i18next'
@@ -24,6 +24,8 @@ import type { DownloadQuality } from '../../enums/audio-quality'
 import { formatBytes } from '../../utils/formatting/bytes'
 import { useDeletionToast } from '../../utils/toasts/deletion-toast'
 import type { EventHandler } from '../../types/Events'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 const getDownloadSize = (download: DownloadedTrack) => download.fileSize ?? 0
 
@@ -62,9 +64,12 @@ function Card({
 }): React.JSX.Element {
 	return (
 		<View
-			className='bg-background75 border-borderColor'
 			layout={{ ...BORDERED, ...layout }}
-			style={{ cornerRadius: radius }}>
+			style={[
+				themed.background('background75'),
+				themed.border('borderColor'),
+				{ cornerRadius: radius },
+			]}>
 			{children}
 		</View>
 	)
@@ -213,7 +218,7 @@ export default function StorageManagementScreen(): React.JSX.Element {
 	)
 
 	return (
-		<View className='bg-background' layout={{ flex: 1 }} testID='settings-screen-storage'>
+		<View style={themed.screen} testID='settings-screen-storage'>
 			<RecycledList<DownloadedTrack>
 				layout={{ flex: 1 }}
 				data={sortedDownloads}
@@ -334,14 +339,13 @@ const StorageSummaryCard = ({
 }
 
 const ProgressBar = ({ progress }: { progress: number }) => (
-	<View className='bg-background75' layout={{ height: 10 }} style={{ cornerRadius: 50 }}>
+	<View layout={{ height: 10 }} style={[themed.background('background75'), { cornerRadius: 50 }]}>
 		<View
-			className='bg-primary'
 			layout={{
 				height: 10,
 				width: `${Math.min(1, Math.max(0, progress)) * 100}%`,
 			}}
-			style={{ cornerRadius: 50 }}
+			style={[themed.background('primary'), { cornerRadius: 50 }]}
 		/>
 	</View>
 )
@@ -384,14 +388,13 @@ const DownloadRow = ({
 				/>
 			) : (
 				<View
-					className='bg-background75'
 					layout={{
 						width: 50,
 						height: 50,
 						alignItems: 'center',
 						justifyContent: 'center',
 					}}
-					style={{ cornerRadius: 5 }}>
+					style={[themed.background('background75'), { cornerRadius: 5 }]}>
 					<Icon name='music-note' color='color' />
 				</View>
 			)}
@@ -541,14 +544,17 @@ const StatGrid = ({
 
 const StatChip = ({ label, value }: { label: string; value: string }) => (
 	<View
-		className='bg-background border-borderColor'
 		layout={{
 			flexGrow: 1,
 			minWidth: 110,
 			borderWidth: 1,
 			padding: 13,
 		}}
-		style={{ cornerRadius: 9 }}>
+		style={[
+			themed.background('background'),
+			themed.border('borderColor'),
+			{ cornerRadius: 9 },
+		]}>
 		<JText
 			fontSize='2'
 			fontWeight='8'

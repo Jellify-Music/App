@@ -33,8 +33,7 @@ import {
 	stopRecordingPresses,
 	viewOfTestID,
 	viewOfText,
-	propsOfType,
-	viewOfProps,
+	viewsColored,
 } from '../../../__tests__/support/press'
 import {
 	openSettingsRoute,
@@ -180,9 +179,8 @@ describe('Gestures settings', () => {
 		const description = viewOfText(i18n.t('settings.gestures.description'))!.getFrameInWindow()
 		const heading = viewOfText(i18n.t('settings.gestures.swipeLeft'))!.getFrameInWindow()
 		const chip = viewOfTestID('swipe-right-chip-play-next')!.getFrameInWindow()
-		const box = propsOfType(View)
-			.filter((props) => props.className === 'border-borderColor')
-			.map((props) => viewOfProps(props)!.getFrameInWindow())
+		const box = viewsColored('borderColor', 'borderColor')
+			.map((view) => view.getFrameInWindow())
 			.filter((frame) => frame.y < description.y && frame.y + frame.height > chip.y)
 			.sort((a, b) => b.height - a.height)[0]
 

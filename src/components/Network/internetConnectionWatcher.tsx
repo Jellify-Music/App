@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Platform } from 'nitro-ui-core'
-import { View, type ViewSpec } from 'nitro-ui-renderer'
+import { type ViewSpec } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import NetInfo from 'app-netinfo'
 import { useNetworkStatus } from '../../stores/network'
@@ -8,6 +8,8 @@ import JText from '../Global/components/text'
 import { applyOpacity, useAnimatedValue } from '../Global/utils/Animated'
 import { createNetworkStatusHandler } from './network-status-handler'
 import { networkStatusTypes } from './network-status-types'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 export { networkStatusTypes }
 
@@ -105,9 +107,9 @@ const InternetConnectionWatcher = () => {
 	return (
 		<View ref={bindOpacity} layout={{ overflow: 'hidden', height: bannerHeight }}>
 			<View
-				className={
-					networkStatus === networkStatusTypes.ONLINE ? 'bg-success' : 'bg-warning'
-				}
+				style={themed.background(
+					networkStatus === networkStatusTypes.ONLINE ? 'success' : 'warning',
+				)}
 				layout={{ height: 24, justifyContent: 'center' }}>
 				<JText fontSize='2' fontWeight='6' textAlign='center' color='background'>
 					{networkStatus === networkStatusTypes.ONLINE

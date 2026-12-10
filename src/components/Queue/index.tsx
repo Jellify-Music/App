@@ -1,6 +1,5 @@
 import React from 'react'
 import { Platform } from 'nitro-ui-core'
-import { View } from 'nitro-ui-renderer'
 import type { TrackItem } from 'nitro-ui-player'
 import { useCurrentIndex, usePlayQueue } from '../../stores/player/queue'
 import { itemDraxViewProps } from '../../configs/styling/drax'
@@ -11,6 +10,8 @@ import reorderQueue from '../../player/queuing/reorder'
 import ReorderableList, { type ReorderEvent } from '../Global/components/Lists/reorderable-list'
 import QueuedTrack from './components/track'
 import QueueListHeader from './components/header'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 const keyExtractor = (item: TrackItem) => `${item.id}`
 
@@ -33,7 +34,7 @@ export default function Queue(): React.JSX.Element {
 	}
 
 	return (
-		<View className='bg-background' layout={{ height: pageHeight }}>
+		<View style={themed.background('background')} layout={{ height: pageHeight }}>
 			<QueueListHeader />
 
 			<ReorderableList<TrackItem>

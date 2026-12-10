@@ -1,9 +1,10 @@
-import { View } from 'nitro-ui-renderer'
 import Icon, { type MaterialDesignIconsIconName } from '../components/icon'
 import JText from '../components/text'
 import { BUTTON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { usePressable } from '../../../theme/pressable'
 import { getFontSize } from '../../../theme/helpers'
+import { View } from 'unistyles'
+import { themed, shared } from '../../../theme/styles'
 
 /** Tamagui sizes the button with the size token of the same name as its font size token. */
 const buttonSizes = { '4': 44, '7': 74 } as const
@@ -34,7 +35,7 @@ export default function IconButton({
 	return (
 		<View
 			testID={testID}
-			className={circular ? 'border-primary rounded-full' : 'border-primary'}
+			style={[themed.border('primary'), circular && shared.pill]}
 			layout={{
 				width: dimension,
 				height: dimension,

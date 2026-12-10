@@ -1,9 +1,11 @@
 import { createContext, useContext, type ComponentProps, type ReactNode } from 'react'
-import { Text, type ColorValue, type TextProps } from 'nitro-ui-renderer'
+import type { ColorValue, Text as NitroText, TextProps } from 'nitro-ui-renderer'
+import { Text, type StyleProp } from 'unistyles'
 import type { FontWeight } from '../../../configs/styling/fonts'
 import useFont from '../../../hooks/use-font'
 import { isThemeKey, type ThemeKey } from '../../../theme/resolve'
 import type { FontSizeToken, FontWeightToken } from '../../../theme/tokens'
+import { shared, themed } from '../../../theme/styles'
 
 export const DecorativeTextContext = createContext(false)
 
@@ -17,12 +19,11 @@ export interface JTextProps {
 	numberOfLines?: number
 	lineHeight?: number
 	letterSpacing?: number | undefined
-	className?: string
 	fontVariant?: TextProps['fontVariant']
 	layout?: TextProps['layout']
-	style?: TextProps['style']
+	style?: StyleProp
 	testID?: string
-	ref?: ComponentProps<typeof Text>['ref']
+	ref?: ComponentProps<typeof NitroText>['ref']
 	accessibilityLabel?: string
 }
 
@@ -44,19 +45,18 @@ export default function JText({
 	fontWeight,
 	italic,
 	color,
-	className,
+	style,
 	...props
 }: JTextProps) {
 	const decorative = useContext(DecorativeTextContext)
 	const font = useFont(fontWeight, italic)
 	const key = themeKeyOf(color)
-	const colorClass = `text-${key ?? 'color'}`
-	const sizeClass = typeof fontSize === 'number' ? undefined : `text-${fontSize}`
+	const sizeStyle = typeof fontSize === 'number' ? undefined : shared.fontSize(fontSize)
 	const rawColor = key === undefined && color !== undefined ? (color as ColorValue) : undefined
 
 	return (
 		<Text
-			className={[colorClass, sizeClass, className].filter(Boolean).join(' ')}
+			style={[themed.text(key ?? 'color'), sizeStyle, style]}
 			font={font}
 			letterSpacing={0}
 			{...(typeof fontSize === 'number' ? { fontSize } : {})}

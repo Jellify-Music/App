@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import { View, type ViewSpec } from 'nitro-ui-renderer'
+import { type ViewSpec } from 'nitro-ui-renderer'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { StackActions } from '@react-navigation/core'
 import { useTranslation } from 'react-i18next'
@@ -29,6 +29,8 @@ import { openAddToPlaylistSheet } from '../../../stores/add-to-playlist'
 import { usePressable } from '../../../theme/pressable'
 import { sizableTextMetrics } from '../../../theme/tokens'
 import { getItemRowDetails, getItemRowPress, getPlaylistTrackCount } from './item-row-utils'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 interface ItemRowProps {
 	item: BaseItemDto
@@ -134,7 +136,7 @@ export default function ItemRow({
 	const row = (
 		<View
 			testID={testID ?? (item.Id ? `item-row-${item.Id}` : undefined)}
-			className='bg-background'
+			style={themed.background('background')}
 			layout={{
 				width: '100%',
 				flexDirection: 'row',

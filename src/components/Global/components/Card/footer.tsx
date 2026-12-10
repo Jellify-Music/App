@@ -1,4 +1,3 @@
-import { View } from 'nitro-ui-renderer'
 import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
 import { useAppSettingsStore } from '../../../../stores/settings/app'
@@ -7,6 +6,8 @@ import { glassTint } from '../../../../utils/glass'
 import { supportedShadow } from '../../../../utils/shadows'
 import Icon from '../icon'
 import type { CardSize } from './types'
+import { View } from 'unistyles'
+import { themed } from '../../../../theme/styles'
 
 const footerTypesNeedingIndicating: BaseItemKind[] = [
 	BaseItemKind.MusicAlbum,
@@ -74,9 +75,11 @@ export default function ItemCardFooter({ size, type }: ItemCardComponentFooterPr
 			) : (
 				<View
 					testID='card-footer-background'
-					className='bg-primary'
 					layout={backgroundLayout}
-					style={{ rotate: 45, boxShadow: supportedShadow(shadow) }}
+					style={[
+						themed.background('primary'),
+						{ rotate: 45, boxShadow: supportedShadow(shadow) },
+					]}
 				/>
 			)}
 			<Icon

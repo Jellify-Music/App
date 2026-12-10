@@ -1,4 +1,4 @@
-import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
 import { useTranslation } from 'react-i18next'
 import Button from '../../components/Global/utils/button'
@@ -15,6 +15,8 @@ import { sizableTextMetrics } from '../../theme/tokens'
 import i18n from '../../i18n'
 import type { NativeStackNavigationProp } from '../types'
 import type { SettingsStackParamList } from './types'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 const formatSavedAt = (timestamp: number) => {
 	const parsedDate = new Date(timestamp)
@@ -40,13 +42,12 @@ function Card({
 }): React.JSX.Element {
 	return (
 		<View
-			className='bg-background border-borderColor'
 			layout={{
 				...CARD_LAYOUT,
 				...(flex === undefined ? {} : { flex }),
 				...(padding === undefined ? {} : { padding }),
 			}}
-			style={CARD_STYLE}>
+			style={[themed.background('background'), themed.border('borderColor'), CARD_STYLE]}>
 			{children}
 		</View>
 	)
@@ -84,7 +85,7 @@ export default function StorageSelectionModal(): React.JSX.Element {
 
 	return (
 		<View
-			className='bg-background'
+			style={themed.background('background')}
 			layout={{
 				flex: 1,
 				padding: 18,

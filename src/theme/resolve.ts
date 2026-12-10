@@ -46,16 +46,3 @@ export const themeKeys = Object.keys(themes[DEFAULT_THEME_NAME]) as ThemeKey[]
 export function isThemeKey(key: string): key is ThemeKey {
 	return key in themes[DEFAULT_THEME_NAME]
 }
-
-export function themeCSSVariables(values: ThemeValues): Record<`--color-${ThemeKey}`, string> {
-	return Object.fromEntries(
-		Object.entries(values).map(([key, value]) => [`--color-${key}`, value]),
-	) as Record<`--color-${ThemeKey}`, string>
-}
-
-/** Uniwind's built-in `light` and `dark` themes, used while it follows the system scheme. */
-export const uniwindThemes: Record<ThemeName | 'light' | 'dark', ThemeValues> = {
-	...themes,
-	light: themes.haze_light,
-	dark: themes.haze_dark,
-}

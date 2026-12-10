@@ -1,4 +1,3 @@
-import { View } from 'nitro-ui-renderer'
 import { type BaseItemDto, BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models'
 import warmItemContext from '../../../../utils/fetching/item-context'
 import { usePerformanceMonitor } from '../../../../hooks/use-performance-monitor'
@@ -11,6 +10,8 @@ import ItemCardBackground from './background'
 import ItemCardCaption from './caption'
 import ItemCardFooter from './footer'
 import type { CardCaptionAlign, CardSize } from './types'
+import { View } from 'unistyles'
+import { themed } from '../../../../theme/styles'
 
 interface CardProps {
 	caption?: string | null | undefined
@@ -70,7 +71,6 @@ export default function ItemCard({
 			}}>
 			<View
 				testID={testID}
-				className='bg-background'
 				gestureRecognizers={pressable}
 				layout={{
 					width: size,
@@ -78,10 +78,13 @@ export default function ItemCard({
 					overflow: 'hidden',
 					...(marginHorizontal === undefined ? {} : { marginHorizontal }),
 				}}
-				style={{
-					cornerRadius: squared ? 5 : 50,
-					boxShadow: supportedShadow(shadow),
-				}}>
+				style={[
+					themed.background('background'),
+					{
+						cornerRadius: squared ? 5 : 50,
+						boxShadow: supportedShadow(shadow),
+					},
+				]}>
 				<ItemCardBackground item={item} squared={squared} />
 				<ItemCardFooter type={item.Type ?? BaseItemKind.Audio} size={size} />
 			</View>

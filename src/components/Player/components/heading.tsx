@@ -62,7 +62,7 @@ export default function PlayerHeading(): React.JSX.Element {
 					marginRight: 8,
 					flexShrink: 0,
 				}}>
-				<IconGlyph name='chevron-down' size={ICON_SIZE} className='text-color' />
+				<IconGlyph name='chevron-down' size={ICON_SIZE} color='color' />
 			</View>
 
 			<View layout={{ flex: 1, alignItems: 'center', gap: 2 }}>

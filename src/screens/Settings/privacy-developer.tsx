@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { Alert } from 'app-alert'
 import { useTranslation } from 'react-i18next'
@@ -19,6 +19,8 @@ import { IS_FOSS_BUILD } from '../../configs/config'
 import { sizableTextMetrics } from '../../theme/tokens'
 import { KeyboardTapsContext } from '../../theme/keyboard-taps'
 import { useScrollViewKeyboardTaps } from '../../theme/pressable'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 export default function PrivacyDeveloperScreen(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -46,7 +48,7 @@ export default function PrivacyDeveloperScreen(): React.JSX.Element {
 	}
 
 	return (
-		<View className='bg-background' layout={{ flex: 1 }}>
+		<View style={themed.screen}>
 			<ScrollView
 				layout={{ flex: 1 }}
 				showsVerticalScrollIndicator={false}
@@ -54,7 +56,7 @@ export default function PrivacyDeveloperScreen(): React.JSX.Element {
 				<KeyboardTapsContext value={keyboardTaps.keyboardShouldPersistTaps}>
 					<ScrollViewContent layout={{ paddingBottom: Math.max(bottom, 16) + 16 }}>
 						<View
-							className='bg-background'
+							style={themed.background('background')}
 							layout={{ margin: 7 }}
 							testID='settings-screen-privacy-developer'>
 							<SettingsSection

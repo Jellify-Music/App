@@ -1,5 +1,4 @@
 import React from 'react'
-import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import { usePlayerContext } from '../../../providers/Player'
 import { useWindowSafeAreaInsets } from '../../../providers/WindowSafeArea'
@@ -7,6 +6,8 @@ import { ITEM_ROW_HEIGHT } from '../../../configs/styling/dimensions'
 import Icon, { ICON_HIT_SLOP } from '../../Global/components/icon'
 import { getFontSize } from '../../../theme/helpers'
 import JText from '../../Global/components/text'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 const ICON_WIDTH = 24
 
@@ -23,7 +24,7 @@ export default function QueueListHeader(): React.JSX.Element {
 
 	return (
 		<View
-			className='bg-background'
+			style={themed.background('background')}
 			layout={{
 				flexDirection: 'row',
 				justifyContent: 'center',
@@ -48,13 +49,12 @@ export default function QueueListHeader(): React.JSX.Element {
 					paddingTop: 7,
 				}}>
 				<View
-					className='bg-borderColor'
 					layout={{
 						width: 36,
 						height: 4,
 						alignSelf: 'center',
 					}}
-					style={{ opacity: 0.5, cornerRadius: 22 }}
+					style={[themed.background('borderColor'), { opacity: 0.5, cornerRadius: 22 }]}
 				/>
 
 				<JText fontSize='3' fontWeight='6' textAlign='center'>
@@ -65,7 +65,7 @@ export default function QueueListHeader(): React.JSX.Element {
 			<View layout={{ width: ICON_WIDTH }} />
 
 			<View
-				className='bg-borderColor'
+				style={themed.background('borderColor')}
 				layout={{
 					position: 'absolute',
 					left: 0,

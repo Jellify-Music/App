@@ -6,6 +6,7 @@ import Slider from '../../../Global/components/slider'
 import JText from '../../../Global/components/text'
 import { useTheme } from '../../../../theme/ThemeProvider'
 import { sizableTextMetrics } from '../../../../theme/tokens'
+import { themed } from '../../../../theme/styles'
 
 const valueMetrics = sizableTextMetrics('4')
 const valuePaddingBottom =
@@ -45,14 +46,13 @@ export default function LookaheadSettings() {
 					fontWeight='6'
 					fontVariant={['tabular-nums']}
 					color='primary'
-					className='border-primary'
 					layout={{
 						flexShrink: 1,
 						borderWidth: 2,
 						padding: 7,
 						paddingBottom: 7 + valuePaddingBottom,
 					}}
-					style={{ cornerRadius: 5 }}>
+					style={[themed.border('primary'), { cornerRadius: 5 }]}>
 					{lookahead}
 				</JText>
 			</View>

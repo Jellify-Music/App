@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
-import { View } from 'nitro-ui-renderer'
 import Icon, { type MaterialDesignIconsIconName } from '../../Global/components/icon'
 import JText from '../../Global/components/text'
 import Separator, { separatorOverflow } from '../../Global/components/separator'
 import type { ThemeKey } from '../../../theme/resolve'
 import { usePressable } from '../../../theme/pressable'
 import { sizableTextMetrics } from '../../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 interface SettingsSectionProps {
 	title: string
@@ -43,9 +44,12 @@ export default function SettingsSection({
 
 	return (
 		<View
-			className='bg-background border-borderColor'
 			layout={{ margin: 7, borderWidth: 2 }}
-			style={{ cornerRadius: 9 }}>
+			style={[
+				themed.background('background'),
+				themed.border('borderColor'),
+				{ cornerRadius: 9 },
+			]}>
 			<View
 				layout={{
 					flexDirection: 'row',

@@ -1,10 +1,11 @@
 import React from 'react'
-import { View } from 'nitro-ui-renderer'
 import { useNowPlaying } from 'nitro-ui-player'
 import Icon from '../../Global/components/icon'
 import IconButton from '../../Global/utils/icon-button'
 import Spinner from '../../Global/components/spinner'
 import { togglePlayback } from '../../../player/controls/playback'
+import { View } from 'unistyles'
+import { shared, themed } from '../../../theme/styles'
 
 const SPINNER_MARGIN = 10
 const BUFFERING_BORDER_WIDTH = 4
@@ -22,7 +23,7 @@ export default function PlayPauseButton({
 		<View layout={{ justifyContent: 'center', alignItems: 'center', flex }}>
 			{currentState === 'buffering' ? (
 				<View
-					className='border-primary rounded-full'
+					style={[themed.border('primary'), shared.pill]}
 					layout={{
 						width: 74,
 						height: 74,

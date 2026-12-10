@@ -1,5 +1,5 @@
 import React from 'react'
-import { AnimationCurve, View, type ViewSpec } from 'nitro-ui-renderer'
+import { AnimationCurve, type ViewSpec } from 'nitro-ui-renderer'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import type { EventHandler } from '../../../../types/Events'
 import Icon from '../icon'
@@ -13,6 +13,8 @@ import { useFollowingRef } from '../../utils/Animated'
 import { usePressable } from '../../../../theme/pressable'
 import type { ThemeKey } from '../../../../theme/resolve'
 import { sizableTextMetrics } from '../../../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../../../theme/styles'
 
 export interface TrackRowContentProps {
 	track: BaseItemDto
@@ -82,7 +84,7 @@ export default function TrackRowContent({
 	return (
 		<View
 			testID={testID}
-			className='bg-background'
+			style={themed.background('background')}
 			layout={{
 				flexDirection: 'row',
 				alignItems: 'center',

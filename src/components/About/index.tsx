@@ -9,7 +9,7 @@ import React from 'react'
 import pkg from '../../../package.json'
 import { Linking } from 'nitro-ui-core'
 import { getStoredOtaVersion } from 'app-ota'
-import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import SupporterList from './components/supporter-list'
 import Icon, { type MaterialDesignIconsIconName } from '../Global/components/icon'
 import JText, { DecorativeTextContext } from '../Global/components/text'
@@ -19,6 +19,8 @@ import { usePressable } from '../../theme/pressable'
 import type { ThemeKey } from '../../theme/resolve'
 import { sizableTextMetrics } from '../../theme/tokens'
 import { useTranslation } from 'react-i18next'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 const H4_FONT_SIZE = 24
 const H4_LINE_HEIGHT = 29
@@ -93,9 +95,8 @@ export default function About(): React.JSX.Element {
 			<ScrollViewContent layout={{ padding: 7 }}>
 				<View testID='settings-screen-about'>
 					<View
-						className='border-borderColor'
 						layout={{ ...boxLayout, gap: 7 }}
-						style={{ cornerRadius: 5 }}>
+						style={[themed.border('borderColor'), { cornerRadius: 5 }]}>
 						<View layout={{ gap: 7 }}>
 							<View
 								layout={{
@@ -202,9 +203,8 @@ export default function About(): React.JSX.Element {
 					<View layout={{ height: 18 }} />
 
 					<View
-						className='border-borderColor'
 						layout={{ ...boxLayout, gap: 7 }}
-						style={{ cornerRadius: 5 }}
+						style={[themed.border('borderColor'), { cornerRadius: 5 }]}
 						testID='jellify-wall-of-fame'>
 						<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
 							{t('about.wallOfFame')}
@@ -244,9 +244,8 @@ export default function About(): React.JSX.Element {
 					<View layout={{ height: 18 }} />
 
 					<View
-						className='border-borderColor'
 						layout={{ ...boxLayout, gap: 18 }}
-						style={{ cornerRadius: 5 }}>
+						style={[themed.border('borderColor'), { cornerRadius: 5 }]}>
 						<View layout={{ gap: 2 }}>
 							<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
 								{t('about.specialThanks')}

@@ -4,12 +4,13 @@ import type { BaseStackParamList, NativeStackNavigationProp } from '../../../scr
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { useNavigation } from 'nitro-ui-navigation'
 import type { RecycledListRenderItemInfo } from '../../Global/components/Lists/recycled-list'
-import { View } from 'nitro-ui-renderer'
 import Track from '../../Global/components/Track'
 import Icon, { ICON_HIT_SLOP, IconGlyph } from '../../Global/components/icon'
 import { ReorderHandle } from '../../Global/components/Lists/reorderable-list'
 import { openContextSheet } from '../../../stores/context'
 import { getFontSize } from '../../../theme/helpers'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 const HANDLE_HIT_SLOP = 20
 
@@ -42,18 +43,14 @@ export default function PlaylistTrack({
 
 	return editing ? (
 		<View
-			className='bg-background'
+			style={themed.background('background')}
 			layout={{
 				flexDirection: 'row',
 				alignItems: 'center',
 				paddingHorizontal: 7,
 			}}>
 			<ReorderHandle hitSlop={HANDLE_HIT_SLOP} layout={{ marginRight: 7 }}>
-				<IconGlyph
-					name='drag-horizontal-variant'
-					size={getFontSize('7')}
-					className='text-color'
-				/>
+				<IconGlyph name='drag-horizontal-variant' size={getFontSize('7')} color='color' />
 			</ReorderHandle>
 
 			<View layout={{ flex: 1 }}>

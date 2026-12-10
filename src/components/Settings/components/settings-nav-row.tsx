@@ -1,5 +1,4 @@
 import React from 'react'
-import { View } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
 import Icon, { type MaterialDesignIconsIconName } from '../../Global/components/icon'
 import JText from '../../Global/components/text'
@@ -8,6 +7,8 @@ import type { NativeStackNavigationProp } from '../../../screens/types'
 import type { ThemeKey } from '../../../theme/resolve'
 import { usePressable } from '../../../theme/pressable'
 import { sizableTextMetrics } from '../../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 interface SettingsNavRowProps {
 	title: string
@@ -33,13 +34,16 @@ export default function SettingsNavRow({
 	return (
 		<View
 			testID={testID}
-			className='bg-background border-borderColor'
 			layout={{
 				marginHorizontal: 13,
 				marginVertical: 4,
 				borderWidth: 2,
 			}}
-			style={{ cornerRadius: 9 }}
+			style={[
+				themed.background('background'),
+				themed.border('borderColor'),
+				{ cornerRadius: 9 },
+			]}
 			gestureRecognizers={press}>
 			<View
 				layout={{

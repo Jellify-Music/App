@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { View } from 'nitro-ui-renderer'
 import type { EventHandler } from '../../../../types/Events'
 import Icon from '../icon'
 import {
@@ -24,6 +23,8 @@ import {
 	type Apply,
 } from '../../utils/Animated'
 import { usePressable } from '../../../../theme/pressable'
+import { View } from 'unistyles'
+import { themed } from '../../../../theme/styles'
 
 type SwipeableRowProps = {
 	children: React.ReactNode
@@ -57,7 +58,7 @@ function QuickActionButton({
 			testID={testID}
 			accessible
 			accessibilityLabel={action.label}
-			className={`bg-${action.color}`}
+			style={themed.background(action.color)}
 			layout={{
 				width: ACTION_SIZE,
 				height: ACTION_SIZE,
@@ -187,7 +188,7 @@ export default function SwipeableRow({
 			{leftAction && !leftActions && (
 				<View ref={leftSingleRef} layout={FILL} isUserInteractionEnabled={false}>
 					<View
-						className={`bg-${leftAction.color}`}
+						style={themed.background(leftAction.color)}
 						layout={{
 							flex: 1,
 							flexDirection: 'row',
@@ -211,7 +212,7 @@ export default function SwipeableRow({
 					}}
 					isUserInteractionEnabled={isMenuOpen}>
 					<View
-						className='bg-background'
+						style={themed.background('background')}
 						layout={{
 							flex: 1,
 							flexDirection: 'row',
@@ -236,7 +237,7 @@ export default function SwipeableRow({
 			{rightAction && !rightActions && (
 				<View ref={rightSingleRef} layout={FILL} isUserInteractionEnabled={false}>
 					<View
-						className={`bg-${rightAction.color}`}
+						style={themed.background(rightAction.color)}
 						layout={{
 							flex: 1,
 							flexDirection: 'row',
@@ -261,7 +262,7 @@ export default function SwipeableRow({
 					}}
 					isUserInteractionEnabled={isMenuOpen}>
 					<View
-						className='bg-background'
+						style={themed.background('background')}
 						layout={{
 							flex: 1,
 							flexDirection: 'row',

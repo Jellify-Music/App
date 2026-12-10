@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, type ComponentProps } from 'react'
-import { Text, View, processColor, type ViewSpec } from 'nitro-ui-renderer'
+import { View, processColor, type ViewSpec } from 'nitro-ui-renderer'
 import type { ParsedLyricLine } from '../../../types/Lyrics'
 import { useTheme } from '../../../theme/ThemeProvider'
 import useFont from '../../../hooks/use-font'
@@ -11,6 +11,8 @@ import {
 	type Apply,
 } from '../../Global/utils/Animated'
 import type { LineIndex } from '../line-index'
+import { Text } from 'unistyles'
+import { shared } from '../../../theme/styles'
 
 interface LyricLineItemProps {
 	item: ParsedLyricLine
@@ -109,7 +111,7 @@ export default function LyricLineItem({
 				layout={{ alignSelf: 'stretch', minWidth: 0, padding: 10 }}>
 				<Text
 					ref={textRef}
-					className='text-4'
+					style={shared.fontSize('4')}
 					font={font}
 					letterSpacing={0}
 					textAlign='start'>

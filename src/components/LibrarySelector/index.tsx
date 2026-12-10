@@ -1,5 +1,4 @@
 import React, { useState } from 'react'
-import { View } from 'nitro-ui-renderer'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useTranslation } from 'react-i18next'
 import type { EventHandler } from '../../types/Events'
@@ -16,6 +15,8 @@ import OneLibraryMessage from './components/one-library'
 import Heading from './components/heading'
 import NoLibrariesMessage from './components/no-libraries'
 import LoadErrorMessage from './components/loading-error'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 const TOGGLE_ITEM_HEIGHT = 38
 
@@ -58,9 +59,6 @@ function LibraryToggleItem({
 
 	return (
 		<View
-			className={
-				isSelected ? 'bg-primary border-primary' : 'bg-background border-borderColor'
-			}
 			layout={{
 				width: '100%',
 				height: TOGGLE_ITEM_HEIGHT,
@@ -68,7 +66,11 @@ function LibraryToggleItem({
 				justifyContent: 'center',
 				borderWidth: hasMultipleLibraries ? 1 : 0,
 			}}
-			style={{ cornerRadius: 5 }}
+			style={[
+				themed.background(isSelected ? 'primary' : 'background'),
+				themed.border(isSelected ? 'primary' : 'borderColor'),
+				{ cornerRadius: 5 },
+			]}
 			accessibilityLabel={library.Name!}
 			gestureRecognizers={press}>
 			<JText

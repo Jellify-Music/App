@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
-import { View, type ViewSpec } from 'nitro-ui-renderer'
+import { type ViewSpec } from 'nitro-ui-renderer'
 import { applyHapticFeedback } from '../../../utils/haptics'
 import { usePressable } from '../../../theme/pressable'
 import { type FontSizeToken } from '../../../theme/tokens'
 import { applyTranslateX, useAnimatedValue } from './Animated'
 import JText from '../components/text'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 interface SwitchWithLabelProps {
 	onCheckedChange: (value: boolean) => void
@@ -64,16 +66,17 @@ export function SwitchWithLabel(props: SwitchWithLabelProps) {
 	return (
 		<View layout={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
 			<View
-				className={checked ? 'bg-success' : 'bg-borderColor'}
 				layout={{ width: trackWidth, height: trackHeight, padding: THUMB_INSET_PX }}
-				style={{ cornerRadius: trackHeight / 2 }}
+				style={[
+					themed.background(checked ? 'success' : 'borderColor'),
+					{ cornerRadius: trackHeight / 2 },
+				]}
 				gestureRecognizers={pressable}
 				testID={props.testID}>
 				<View
 					ref={bindThumb}
-					className='bg-color'
 					layout={{ width: thumbSize, height: thumbSize }}
-					style={{ cornerRadius: thumbSize / 2 }}
+					style={[themed.background('color'), { cornerRadius: thumbSize / 2 }]}
 				/>
 			</View>
 			{label ? <JText fontSize={props.size}>{label}</JText> : null}

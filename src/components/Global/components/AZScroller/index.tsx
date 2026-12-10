@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Platform } from 'nitro-ui-core'
-import { View, type ViewRef } from 'nitro-ui-renderer'
+import { type ViewRef } from 'nitro-ui-renderer'
 import type { UseInfiniteQueryResult } from '@tanstack/react-query'
 import { applyHapticFeedback } from '../../../../utils/haptics'
 import { useLongPressGesture, type GestureEvent } from '../../../../hooks/gestures'
@@ -16,6 +16,8 @@ import type { SectionListRef } from '../Lists/section-list'
 import JText from '../text'
 import Spinner from '../spinner'
 import onLetterPaginateQuery from './utils'
+import { View } from 'unistyles'
+import { themed } from '../../../../theme/styles'
 
 const alphabetAtoZ = '#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 const alphabetZtoA = '#ZYXWVUTSRQPONMLKJIHGFEDCBA'.split('')
@@ -223,7 +225,6 @@ export default function AZScroller({
 			<View
 				ref={overlayRef}
 				isUserInteractionEnabled={false}
-				className='bg-primary'
 				layout={{
 					position: 'absolute',
 					top: 0,
@@ -232,7 +233,10 @@ export default function AZScroller({
 					height: 100,
 					justifyContent: 'center',
 				}}
-				style={{ cornerRadius: OVERLAY_CORNER_RADIUS, opacity: 0, scale: 0 }}>
+				style={[
+					themed.background('primary'),
+					{ cornerRadius: OVERLAY_CORNER_RADIUS, opacity: 0, scale: 0 },
+				]}>
 				{operationPending ? (
 					<View layout={{ alignSelf: 'center' }}>
 						<Spinner size='large' color='background' />
