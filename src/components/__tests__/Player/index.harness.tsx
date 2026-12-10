@@ -192,6 +192,28 @@ describe('Player sheet', () => {
 	})
 })
 
+describe('Player with the last track of a long queue playing', () => {
+	beforeEach(() => {
+		usePlayerQueueStore.setState({
+			queue: Array.from({ length: 16 }, (_, index) => ({
+				...track,
+				id: `t${index}`,
+				title: `Title ${index}`,
+			})),
+			currentIndex: 15,
+			queueRef: 'Recently Played',
+		})
+	})
+
+	it('opens while the queue scrolls to the current track', async () => {
+		await renderPlayer()
+		usePlayerStore.getState().setPlayerOpen(true)
+		await waitFor(() => expect(hasPress('Recently Played')).toBe(true), SHEET_SETTLED)
+		await new Promise((resolve) => setTimeout(resolve, 500))
+		expect(usePlayerStore.getState().isPlayerOpen).toBe(true)
+	})
+})
+
 describe('Player heading', () => {
 	beforeEach(() => {
 		usePlayerQueueStore.setState({ queue: [track], currentIndex: 0 })
