@@ -13,6 +13,7 @@ import {
 	type ViewRef,
 } from 'nitro-ui-renderer'
 import { ImageLoader } from 'nitro-ui-renderer/hybrids'
+import { BottomTabBarHeightContext } from 'nitro-ui-navigation'
 import RecycledList, {
 	type RecycledListRef,
 } from '../../../../Global/components/Lists/recycled-list'
@@ -122,6 +123,41 @@ describe('RecycledList', () => {
 		expect(onEndReached).not.toHaveBeenCalled()
 		list.current?.scrollToEnd({ animated: false })
 		await waitFor(() => expect(onEndReached).toHaveBeenCalledTimes(1))
+	})
+
+	it('keeps the tab bar inset at its tallest while the tab bar minimizes', async () => {
+		let last: ListScrollEvent | undefined
+		const onScroll = fn((event: ListScrollEvent) => {
+			last = event
+		})
+		const list = createRef<RecycledListRef>()
+		const screen = (tabBarHeight: number) => (
+			<BottomTabBarHeightContext.Provider value={tabBarHeight}>
+				<Box>
+					<RecycledList
+						ref={list}
+						data={rows.slice(0, 30)}
+						keyExtractor={(item) => item.Id}
+						renderItem={({ item }) => <Row label={item.Id} />}
+						estimatedItemSize={ROW_HEIGHT}
+						onScroll={onScroll}
+					/>
+				</Box>
+			</BottomTabBarHeightContext.Provider>
+		)
+		const result = await render(screen(140))
+		await waitFor(() => expect(onScroll).toHaveBeenCalled())
+		list.current?.scrollToEnd({ animated: false })
+		await waitFor(() => {
+			expect(last?.contentLength).toBe(30 * ROW_HEIGHT + 140)
+			expect(last?.offset).toBe(30 * ROW_HEIGHT + 140 - 400)
+		})
+		await result.rerender(screen(80))
+		await new Promise((resolve) => setTimeout(resolve, 100))
+		expect(last?.contentLength).toBe(30 * ROW_HEIGHT + 140)
+		expect(last?.offset).toBe(30 * ROW_HEIGHT + 140 - 400)
+		await result.rerender(screen(160))
+		await waitFor(() => expect(last?.contentLength).toBe(30 * ROW_HEIGHT + 160))
 	})
 
 	it('scrolls an index to a fraction of the viewport', async () => {
