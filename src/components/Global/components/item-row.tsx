@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import { View, type ViewSpec } from 'nitro-ui-renderer'
+import { type ViewSpec } from 'nitro-ui-renderer'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { StackActions } from '@react-navigation/core'
 import { useTranslation } from 'react-i18next'
@@ -27,8 +27,10 @@ import { addToQueue, loadNewQueue } from '../../../player/queuing'
 import { openContextSheet } from '../../../stores/context'
 import { openAddToPlaylistSheet } from '../../../stores/add-to-playlist'
 import { usePressable } from '../../../theme/pressable'
-import { sizableTextMetrics, sizeTokens, spaceTokens } from '../../../theme/tokens'
+import { sizableTextMetrics } from '../../../theme/tokens'
 import { getItemRowDetails, getItemRowPress, getPlaylistTrackCount } from './item-row-utils'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 interface ItemRowProps {
 	item: BaseItemDto
@@ -40,7 +42,7 @@ interface ItemRowProps {
 	testID?: string
 }
 
-const ARTWORK_AREA_WIDTH = sizeTokens['4'] + spaceTokens['2']
+const ARTWORK_AREA_WIDTH = 44 + 7
 const slideSpring = springParams()
 const readSwipeSettings = () => useSwipeSettingsStore.getState()
 const textMetrics = sizableTextMetrics('2')
@@ -134,11 +136,11 @@ export default function ItemRow({
 	const row = (
 		<View
 			testID={testID ?? (item.Id ? `item-row-${item.Id}` : undefined)}
-			className='bg-background'
+			style={themed.background('background')}
 			layout={{
 				width: '100%',
 				flexDirection: 'row',
-				padding: spaceTokens['2'],
+				padding: 7,
 			}}
 			gestureRecognizers={pressable}>
 			<HideableArtwork item={item} circular={circular} />
@@ -212,7 +214,7 @@ function ItemRowDetails({
 			)}
 
 			{details.productionYear && (
-				<View layout={{ flexDirection: 'row', gap: spaceTokens['2'] }}>
+				<View layout={{ flexDirection: 'row', gap: 7 }}>
 					<JText fontSize='2' color='borderColor' numberOfLines={1} {...textMetrics}>
 						{item.ProductionYear?.toString() ?? t('placeholders.unknownYear')}
 					</JText>
@@ -242,7 +244,7 @@ function SlidingTextArea({
 	children: React.ReactNode
 }): React.JSX.Element {
 	const { tx, rightWidth } = useSwipeableRowContext()
-	const spacing = spaceTokens['2']
+	const spacing = 7
 	const last = useRef(0)
 
 	const slide = (view: ViewSpec, value: number) => {

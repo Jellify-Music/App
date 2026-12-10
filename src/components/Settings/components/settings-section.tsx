@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
-import { View } from 'nitro-ui-renderer'
 import Icon, { type MaterialDesignIconsIconName } from '../../Global/components/icon'
 import JText from '../../Global/components/text'
 import Separator, { separatorOverflow } from '../../Global/components/separator'
 import type { ThemeKey } from '../../../theme/resolve'
 import { usePressable } from '../../../theme/pressable'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../../theme/tokens'
+import { sizableTextMetrics } from '../../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 interface SettingsSectionProps {
 	title: string
@@ -43,17 +44,20 @@ export default function SettingsSection({
 
 	return (
 		<View
-			className='bg-background border-borderColor'
-			layout={{ margin: spaceTokens['2'], borderWidth: spaceTokens['1'] }}
-			style={{ cornerRadius: radiusTokens['4'] }}>
+			layout={{ margin: 7, borderWidth: 2 }}
+			style={[
+				themed.background('background'),
+				themed.border('borderColor'),
+				{ cornerRadius: 9 },
+			]}>
 			<View
 				layout={{
 					flexDirection: 'row',
 					alignItems: 'center',
 					justifyContent: 'space-between',
 					margin: -HIT_SLOP,
-					paddingHorizontal: spaceTokens['3'] + HIT_SLOP,
-					paddingVertical: spaceTokens['3'] + HIT_SLOP,
+					paddingHorizontal: 13 + HIT_SLOP,
+					paddingVertical: 13 + HIT_SLOP,
 				}}
 				gestureRecognizers={press}>
 				<View
@@ -61,7 +65,7 @@ export default function SettingsSection({
 						flex: 1,
 						flexDirection: 'row',
 						alignItems: 'center',
-						gap: spaceTokens['3'],
+						gap: 13,
 					}}>
 					<Icon name={icon} color={iconColor} />
 					<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
@@ -81,8 +85,8 @@ export default function SettingsSection({
 					<Separator borderColor='borderColor' />
 					<View
 						layout={separatorOverflow({
-							padding: spaceTokens['3'],
-							gap: spaceTokens['3'],
+							padding: 13,
+							gap: 13,
 						})}>
 						{children}
 					</View>

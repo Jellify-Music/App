@@ -2,7 +2,7 @@ import { View } from 'nitro-ui-renderer'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { getItemName } from '../../../utils/formatting/item-names'
 import { supportedShadow } from '../../../utils/shadows'
-import { colorTokens, spaceTokens } from '../../../theme/tokens'
+import { colorTokens } from '../../../theme/tokens'
 import { Ticker } from '../utils/Animated/text'
 import ItemImage from './image'
 import JText from './text'
@@ -18,8 +18,8 @@ export default function ModalHeader({ item }: ModalHeaderProps) {
 		<View
 			layout={{
 				flexDirection: 'row',
-				gap: spaceTokens['2'],
-				padding: spaceTokens['3'],
+				gap: 7,
+				padding: 13,
 			}}
 			style={{
 				boxShadow: supportedShadow([

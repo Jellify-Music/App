@@ -12,9 +12,9 @@ import { fadeIn } from '../Global/utils/Animated'
 import { useSimilarItems } from '../../api/queries/suggestions'
 import { formatArtistNames } from '../../utils/formatting/artist-names'
 import { openContextSheet } from '../../stores/context'
-import { sizableTextLineBox, sizableTextMetrics, sizeTokens, spaceTokens } from '../../theme/tokens'
+import { sizableTextLineBox, sizableTextMetrics } from '../../theme/tokens'
 
-const CARD_HEIGHT = spaceTokens['2'] + sizeTokens['8'] + spaceTokens['1'] + sizableTextLineBox * 2
+const CARD_HEIGHT = 7 + 84 + 2 + sizableTextLineBox * 2
 
 const fadeInOnMount = (view: ViewSpec | null) => {
 	if (view) fadeIn(view)
@@ -36,10 +36,10 @@ export default function AlbumTrackListFooter({
 	if (freeze) return null
 
 	return (
-		<View layout={{ gap: spaceTokens['3'], marginVertical: spaceTokens['2'] }}>
+		<View layout={{ gap: 13, marginVertical: 7 }}>
 			{album.ArtistItems && album.ArtistItems.length > 1 && (
 				<View>
-					<View layout={{ marginHorizontal: spaceTokens['2'] }}>
+					<View layout={{ marginHorizontal: 7 }}>
 						<JText fontWeight='6' {...sizableTextMetrics('3')}>
 							{t('album.featuring')}
 						</JText>
@@ -65,7 +65,7 @@ export default function AlbumTrackListFooter({
 
 			{suggestions && suggestions.length > 0 && (
 				<View ref={fadeInOnMount}>
-					<View layout={{ marginHorizontal: spaceTokens['2'] }}>
+					<View layout={{ marginHorizontal: 7 }}>
 						<JText fontWeight='6' {...sizableTextMetrics('3')}>
 							{t('album.similarAlbums')}
 						</JText>
@@ -79,7 +79,7 @@ export default function AlbumTrackListFooter({
 						layout={{ height: CARD_HEIGHT, flex: 0, overflow: 'hidden' }}
 						renderItem={({ item: similarAlbum }) => (
 							<ItemCard
-								size='8'
+								size={84}
 								item={similarAlbum}
 								caption={similarAlbum.Name ?? t('placeholders.unknownAlbum')}
 								subCaption={formatArtistNames(similarAlbum.Artists ?? [])}

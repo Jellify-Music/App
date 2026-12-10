@@ -1,16 +1,16 @@
 import React from 'react'
-import { View } from 'nitro-ui-renderer'
 import type { TrackItem } from 'nitro-ui-player'
 import { skip } from '../../../player/controls'
 import { removeItemFromQueue } from '../../../player/queuing'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
 import { usePlayerQueueStore } from '../../../stores/player/queue'
 import { useTapGesture } from '../../../hooks/gestures'
-import { spaceTokens } from '../../../theme/tokens'
 import { IconGlyph } from '../../Global/components/icon'
 import { getFontSize } from '../../../theme/helpers'
 import Track from '../../Global/components/Track'
 import { ReorderHandle } from '../../Global/components/Lists/reorderable-list'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 interface QueuedTrackProps {
 	item: TrackItem
@@ -35,18 +35,14 @@ export default function QueuedTrack({ item }: QueuedTrackProps): React.JSX.Eleme
 
 	return (
 		<View
-			className='bg-background'
+			style={themed.background('background')}
 			layout={{
 				flexDirection: 'row',
 				alignItems: 'center',
-				paddingHorizontal: spaceTokens['2'],
+				paddingHorizontal: 7,
 			}}>
-			<ReorderHandle hitSlop={HANDLE_HIT_SLOP} layout={{ marginRight: spaceTokens['2'] }}>
-				<IconGlyph
-					name='drag-horizontal-variant'
-					size={getFontSize('7')}
-					className='text-color'
-				/>
+			<ReorderHandle hitSlop={HANDLE_HIT_SLOP} layout={{ marginRight: 7 }}>
+				<IconGlyph name='drag-horizontal-variant' size={getFontSize('7')} color='color' />
 			</ReorderHandle>
 
 			<View layout={{ flex: 1 }}>
@@ -65,13 +61,9 @@ export default function QueuedTrack({ item }: QueuedTrackProps): React.JSX.Eleme
 			</View>
 
 			<View
-				layout={{ marginLeft: spaceTokens['2'], flexShrink: 1 }}
+				layout={{ marginLeft: 7, flexShrink: 1 }}
 				gestureRecognizers={removePress.recognizers}>
-				<IconGlyph
-					name='minus-circle-outline'
-					size={getFontSize('6')}
-					className='text-warning'
-				/>
+				<IconGlyph name='minus-circle-outline' size={getFontSize('6')} color='warning' />
 			</View>
 		</View>
 	)

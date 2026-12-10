@@ -3,7 +3,6 @@ import { View, type ViewRef } from 'nitro-ui-renderer'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import ItemCard from '../../../../Global/components/Card'
 import { ThemeProvider } from '../../../../../theme/ThemeProvider'
-import { sizeTokens } from '../../../../../theme/tokens'
 import {
 	longPress,
 	press,
@@ -34,20 +33,20 @@ async function frameOf(element: React.ReactNode) {
 afterEach(() => stopRecordingPresses())
 
 describe('ItemCard', () => {
-	for (const size of ['8', '10', '12'] as const) {
-		it(`lays out a ${sizeTokens[size]}pt card with a caption of the same width at size ${size}`, async () => {
+	for (const size of [84, 104, 144] as const) {
+		it(`lays out a ${size}pt card with a caption of the same width`, async () => {
 			const frame = await frameOf(
 				<ItemCard item={album} size={size} caption='Caption' subCaption='Sub' />,
 			)
-			expect(frame.width).toBeCloseTo(sizeTokens[size] + 4, 0)
-			expect(frame.height).toBeGreaterThan(sizeTokens[size] + 7)
+			expect(frame.width).toBeCloseTo(size + 4, 0)
+			expect(frame.height).toBeGreaterThan(size + 7)
 		})
 	}
 
-	it('uses size 10 by default and reserves the sub caption line without one', async () => {
+	it('uses size 104 by default and reserves the sub caption line without one', async () => {
 		const withSub = await frameOf(<ItemCard item={artist} caption='Caption' subCaption='Sub' />)
 		const without = await frameOf(<ItemCard item={artist} caption='Caption' />)
-		expect(withSub.width).toBeCloseTo(sizeTokens['10'] + 4, 0)
+		expect(withSub.width).toBeCloseTo(104 + 4, 0)
 		expect(without.height).toBeGreaterThan(0)
 		expect(Math.abs(withSub.height - without.height)).toBeLessThan(8)
 	})
@@ -55,7 +54,7 @@ describe('ItemCard', () => {
 	it('renders no caption block without a caption', async () => {
 		const captioned = await frameOf(<ItemCard item={album} caption='Caption' />)
 		const bare = await frameOf(<ItemCard item={album} />)
-		expect(bare.height).toBeCloseTo(sizeTokens['10'] + 7, 0)
+		expect(bare.height).toBeCloseTo(104 + 7, 0)
 		expect(captioned.height).toBeGreaterThan(bare.height)
 	})
 

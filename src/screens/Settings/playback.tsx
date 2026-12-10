@@ -1,4 +1,4 @@
-import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { useTranslation } from 'react-i18next'
 import LookaheadSettings from '../../components/Settings/components/settings/lookahead'
@@ -8,7 +8,9 @@ import { SwitchWithLabel } from '../../components/Global/utils/switch-with-label
 import { RadioGroupItemWithLabel } from '../../components/Global/utils/radio-group-item-with-label'
 import { usePlayerSettingsStore } from '../../stores/settings/player'
 import { StreamingQuality } from '../../enums/audio-quality'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { sizableTextMetrics } from '../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 export default function PlaybackScreen(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -25,20 +27,19 @@ export default function PlaybackScreen(): React.JSX.Element {
 	} = usePlayerSettingsStore()
 
 	return (
-		<View className='bg-background' layout={{ flex: 1 }} testID='settings-screen-playback'>
+		<View style={themed.screen} testID='settings-screen-playback'>
 			<ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
 				<ScrollViewContent layout={{ paddingBottom: Math.max(bottom, 16) + 16 }}>
 					<View
-						className='border-borderColor'
 						layout={{
-							borderWidth: spaceTokens['1'],
-							padding: spaceTokens['4'],
-							gap: spaceTokens['4'],
-							margin: spaceTokens['2'],
+							borderWidth: 2,
+							padding: 18,
+							gap: 18,
+							margin: 7,
 						}}
-						style={{ cornerRadius: radiusTokens['4'] }}>
-						<View layout={{ gap: spaceTokens['3'] }}>
-							<View layout={{ gap: spaceTokens['1'] }}>
+						style={[themed.border('borderColor'), { cornerRadius: 9 }]}>
+						<View layout={{ gap: 13 }}>
+							<View layout={{ gap: 2 }}>
 								<JText fontSize='3' {...sizableTextMetrics('3')} fontWeight='6'>
 									{t('settings.playback.streamingQuality')}
 								</JText>
@@ -54,7 +55,7 @@ export default function PlaybackScreen(): React.JSX.Element {
 								onValueChange={(value) =>
 									setStreamingQuality(value as StreamingQuality)
 								}
-								gap='3'>
+								gap={13}>
 								<RadioGroupItemWithLabel
 									size='3'
 									value={StreamingQuality.Original}

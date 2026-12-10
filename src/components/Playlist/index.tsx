@@ -16,7 +16,6 @@ import PlaylistTracklistHeader from './components/header'
 import { ITEM_ROW_HEIGHT } from '../../configs/styling/dimensions'
 import { ItemKeyExtractor } from '../../utils/parsing/key-extractor'
 import { fadeIn } from '../Global/utils/Animated'
-import { spaceTokens } from '../../theme/tokens'
 import navigationRef from '../../screens/navigation'
 import type { PlaylistProps } from '../../screens/types'
 
@@ -39,7 +38,7 @@ function PlaylistEditActions(): React.JSX.Element {
 		)
 
 	return (
-		<View ref={enterFadeIn} layout={{ flexDirection: 'row', gap: spaceTokens['2'] }}>
+		<View ref={enterFadeIn} layout={{ flexDirection: 'row', gap: 7 }}>
 			<Icon color='warning' name='delete-sweep-outline' onPress={onDelete} />
 			<Icon color='neutral' name='close-circle-outline' onPress={onCancelEditing} />
 		</View>
@@ -71,7 +70,7 @@ export function PlaylistHeaderRight(): React.JSX.Element {
 			: updatePlaylist({ playlist, tracks: playlistTracks ?? [], newName })
 
 	const downloadActions = (
-		<View layout={{ flexDirection: 'row', gap: spaceTokens['2'] }}>
+		<View layout={{ flexDirection: 'row', gap: 7 }}>
 			{playlistTracks &&
 				(isDownloaded ? (
 					<View key='broom' ref={enterFadeIn}>
@@ -90,10 +89,10 @@ export function PlaylistHeaderRight(): React.JSX.Element {
 	)
 
 	return (
-		<View layout={{ flexDirection: 'row', gap: spaceTokens['2'] }}>
+		<View layout={{ flexDirection: 'row', gap: 7 }}>
 			{playlistTracks && !editing && downloadActions}
 			{canEdit && (
-				<View layout={{ flexDirection: 'row', gap: spaceTokens['2'] }}>
+				<View layout={{ flexDirection: 'row', gap: 7 }}>
 					{editing ? (
 						<PlaylistEditActions />
 					) : isUpdatingPlaylist ? (

@@ -1,13 +1,11 @@
-import '../global.css'
+import './unistyles'
 import { createContext, useContext, useLayoutEffect, type ReactNode } from 'react'
 import { useColorScheme } from 'nitro-ui-renderer'
-import { Uniwind } from 'uniwind'
+import { UnistylesRuntime } from 'unistyles'
 import {
 	DEFAULT_THEME_NAME,
 	resolveThemeName,
-	themeCSSVariables,
 	themes,
-	uniwindThemes,
 	type ThemeName,
 	type ThemeValues,
 } from './resolve'
@@ -16,10 +14,6 @@ import { useColorPresetSetting, useThemeSetting } from './settings-source'
 interface ThemeContextValue {
 	name: ThemeName
 	values: ThemeValues
-}
-
-for (const [name, values] of Object.entries(uniwindThemes)) {
-	Uniwind.updateCSSVariables(name as keyof typeof uniwindThemes, themeCSSVariables(values))
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
@@ -34,7 +28,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 	const name = resolveThemeName(theme, colorPreset, systemScheme)
 	useLayoutEffect(() => {
-		Uniwind.setTheme(name)
+		UnistylesRuntime.setTheme(name)
 	}, [name])
 
 	const value = { name, values: themes[name] }

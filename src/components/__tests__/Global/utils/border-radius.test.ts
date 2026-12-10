@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import { clampRadius, getBorderRadius } from '../../../Global/utils/border-radius'
-import { sizeTokens } from '../../../../theme/tokens'
 
 describe('getBorderRadius', () => {
 	it('uses the width for circular numeric widths', () => {
@@ -33,7 +32,7 @@ describe('getBorderRadius', () => {
 
 describe('clampRadius', () => {
 	it('caps circular, elevated artwork at size 4 to half its size', () => {
-		const size = sizeTokens['4']
+		const size = 44
 		expect(clampRadius(getBorderRadius(true, '4'), size, size)).toBe(22)
 	})
 

@@ -1,13 +1,13 @@
 import React from 'react'
-import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import { usePlayerContext } from '../../../providers/Player'
 import { useWindowSafeAreaInsets } from '../../../providers/WindowSafeArea'
 import { ITEM_ROW_HEIGHT } from '../../../configs/styling/dimensions'
-import { radiusTokens, sizeTokens, spaceTokens } from '../../../theme/tokens'
 import Icon, { ICON_HIT_SLOP } from '../../Global/components/icon'
 import { getFontSize } from '../../../theme/helpers'
 import JText from '../../Global/components/text'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 const ICON_WIDTH = 24
 
@@ -24,12 +24,12 @@ export default function QueueListHeader(): React.JSX.Element {
 
 	return (
 		<View
-			className='bg-background'
+			style={themed.background('background')}
 			layout={{
 				flexDirection: 'row',
 				justifyContent: 'center',
-				paddingHorizontal: spaceTokens['2'],
-				paddingBottom: spaceTokens['1'],
+				paddingHorizontal: 7,
+				paddingBottom: 2,
 				height: ITEM_ROW_HEIGHT,
 				marginTop: top,
 			}}>
@@ -46,16 +46,15 @@ export default function QueueListHeader(): React.JSX.Element {
 				layout={{
 					flex: 1,
 					justifyContent: 'space-evenly',
-					paddingTop: spaceTokens['2'],
+					paddingTop: 7,
 				}}>
 				<View
-					className='bg-borderColor'
 					layout={{
-						width: sizeTokens['3'],
-						height: sizeTokens['0-5'],
+						width: 36,
+						height: 4,
 						alignSelf: 'center',
 					}}
-					style={{ opacity: 0.5, cornerRadius: radiusTokens['8'] }}
+					style={[themed.background('borderColor'), { opacity: 0.5, cornerRadius: 22 }]}
 				/>
 
 				<JText fontSize='3' fontWeight='6' textAlign='center'>
@@ -66,13 +65,13 @@ export default function QueueListHeader(): React.JSX.Element {
 			<View layout={{ width: ICON_WIDTH }} />
 
 			<View
-				className='bg-borderColor'
+				style={themed.background('borderColor')}
 				layout={{
 					position: 'absolute',
 					left: 0,
 					right: 0,
 					bottom: 0,
-					height: spaceTokens['1'],
+					height: 2,
 				}}
 			/>
 		</View>

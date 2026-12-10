@@ -1,15 +1,8 @@
 # Upstream notes
 
-## uniwind (vendored build)
-
-- Package: `uniwind` 1.14.0, built from https://github.com/uni-stack/uniwind at commit `647ba40343e61f073c97f63f7d82c3c4c8b717bf` (branch `nitro-ui`, built for NitroUI 0.4.0), packed with `bun pm pack` from `packages/uniwind` after `bun run build`.
-- Why: NitroUI support (`uniwind/nitro-ui` bundler plugin, `className` on NitroUI components) is alpha and not published to npm.
-- File: `vendor/uniwind-1.14.0-nitro-ui-647ba40.tgz`, depended on as `"uniwind": "file:vendor/uniwind-1.14.0-nitro-ui-647ba40.tgz"`.
-- Replace with the npm release: once a `uniwind` version ships the NitroUI plugin, set `"uniwind"` in `package.json` to that version, delete the tarball, and run `bun install`.
-
 ## nitro-ui-bundler, nitro-ui-cli, nitro-ui-harness: app bundler plugins (shipped)
 
-NitroUI 0.4.0 includes margelo/nitro-ui#927 (app.json `bundler.plugins` and the `nitro-ui` export condition), which Uniwind's NitroUI plugin needs. The backport that came from the uniwind repository is gone: `nitro-ui-cli` is no longer patched, and the bundler and harness patches keep only the entries below (browser resolve conditions, `import.meta.env` in the dev server, gzip, dev font modules).
+NitroUI 0.4.0 includes margelo/nitro-ui#927 (app.json `bundler.plugins` and the `nitro-ui` export condition), which the `unistyles/bundler` plugin needs. The backport that came from the uniwind repository is gone: `nitro-ui-cli` is no longer patched, and the bundler and harness patches keep only the entries below (browser resolve conditions, `import.meta.env` in the dev server, gzip, dev font modules).
 
 ## iOS status bar style (nitro-ui-renderer)
 
@@ -725,17 +718,17 @@ Remove: once NitroUI's edge-to-edge setup draws into the display cutout.
 
 Tracking issue: #588 (`upstream:nitro-ui`).
 
-## nitro-ui-renderer@0.4.0 and uniwind (white root view on a dark cold start, #627)
+## nitro-ui-renderer@0.4.0 (white root view on a dark cold start, #627)
 
-Patch files: `nitro-ui-renderer@0.4.0.patch` (same file as above) and `uniwind@1.14.0.patch` (applied to the vendored `uniwind` tarball, key `uniwind@vendor/uniwind-1.14.0-nitro-ui-647ba40.tgz` in `patchedDependencies`)
+Patch file: `nitro-ui-renderer@0.4.0.patch` (same file as above)
 
 Bug: NitroUI's `registerApp` painted the root view white (`controller.view.setBackgroundColor(0xffffffff)`) in every color scheme, and Uniwind's NitroUI bundler plugin, which resolves the app's `nitro-ui-renderer` imports to `uniwind/src/components/nitro-ui/index.ts`, ships a copy of it (`renderRoot.ts`) that does the same; that copy is the `registerApp` `src/index.tsx` actually calls. Until React's content covers it, the root is what the window shows, so with the system in dark mode a cold start showed a plain white screen between the splash and the dark Home (1-7 s on a loaded cloud emulator). React Native leaves the root to the platform: iOS's `RCTRootViewFactory` gives it `UIColor.systemBackgroundColor`, and Android's root is transparent over the Activity theme's `windowBackground`, so upstream stays dark.
 
-Fix: neither `registerApp` sets a root background. iOS: `HybridWindow(scene:rootViewController:)` gives a root view without a background `.systemBackground`. Android: the root is transparent, and the app theme (`android/app/src/main/res/values/styles.xml`) sets `android:windowBackground` to upstream's `Theme.AppCompat.DayNight` background (`#FAFAFA` light, `#303030` dark), which the Android 12+ splash also uses (it was Material 3's `#141218`).
+Fix: NitroUI's `registerApp` sets no root background. Unistyles' `registerApp`, which `src/index.tsx` calls, wraps NitroUI's and adds nothing to the root view. iOS: `HybridWindow(scene:rootViewController:)` gives a root view without a background `.systemBackground`. Android: the root is transparent, and the app theme (`android/app/src/main/res/values/styles.xml`) sets `android:windowBackground` to upstream's `Theme.AppCompat.DayNight` background (`#FAFAFA` light, `#303030` dark), which the Android 12+ splash also uses (it was Material 3's `#141218`).
 
-Verified by `src/__tests__/root-background.test.ts` (neither `registerApp` sets a root background) and cold-start recordings against upstream in `re-jellify-worktrees/evidence/issue-627/`. `Application.registerRoot` is a non-writable native static, so a harness test cannot intercept `registerApp` without replacing the harness's own root.
+Verified by `src/__tests__/root-background.test.ts` (neither NitroUI's nor Unistyles' `registerApp` sets a root background) and cold-start recordings against upstream in `re-jellify-worktrees/evidence/issue-627/`. `Application.registerRoot` is a non-writable native static, so a harness test cannot intercept `registerApp` without replacing the harness's own root.
 
-Remove: once NitroUI's default root follows the system color scheme and Uniwind's `registerApp` copy follows it.
+Remove: once NitroUI's default root follows the system color scheme.
 
 Tracking issue: #634 (`upstream:nitro-ui`).
 
@@ -849,3 +842,15 @@ Patch file: `nitro-ui-renderer@0.4.0.patch` (same file as above)
 NitroUI 0.4.0 added its own `List` `onScroll` (`ScrollEvent` with `contentOffset`, wired through `setOnScroll`). This patch already gave `List` an `onScroll` with `ListScrollEvent` (`offset`, `contentLength`, `viewportLength`) that the app's lists rely on. The patch keeps its `onScroll` on `List` and drops NitroUI's `onScroll` prop and `useOnScroll` from `List.tsx`. NitroUI's native `setOnScroll` stays. The patch's native `ListView` property is `onListScroll`: named `onScroll`, its setter had the same JVM signature as `setOnScroll` and the same name in the generated C++. NitroUI's `onScroll` field is renamed to `scrollEvent` in `HybridListView.kt` and `NativeListCollectionView.swift`, where it collided with the patch's own `onScroll`. The two iOS `scrollViewDidScroll` implementations are one method that does both.
 
 Remove: when the patch's list scroll events move to NitroUI's `setOnScroll`, or NitroUI reports content and viewport lengths.
+
+## unistyles@0.1.0 (Text drops letterSpacing, allowFontScaling and fontVariant)
+
+Patch file: `unistyles@0.1.0.patch`
+
+Gap: Unistyles' own Text host (`UnistylesText` in `src/host/views.ts`), which the `unistyles/bundler` plugin compiles `<Text>` from `unistyles` to, has setters for `text`, `numberOfLines`, `ellipsizeMode`, `iosRenderer` and `gestureRecognizers`, and writes the typography it resolves (`color`, `fontSize`, `fontWeight`, `font`, `textAlign`, `lineHeight`). Every other prop goes to NitroUI's shared `viewPropsSetters`, which have no setter for `letterSpacing`, `allowFontScaling` or `fontVariant`, so they were dropped. `JText`'s `letterSpacing={0}` (upstream's unkerned text) and `fontVariant={['tabular-nums']}`, and the icon glyphs' `allowFontScaling={false}`, had no effect.
+
+Fix: the three setters from NitroUI's `Text` (`components/Text.tsx`), `fontVariant` included as this repository's `nitro-ui-renderer` patch defines it (`Label.tabularNumbers`).
+
+Verified by `src/components/__tests__/Global/components/text.harness.tsx`: the kerned and unkerned widths of "Favorite" differ again on iOS.
+
+Remove: once Unistyles' Text forwards every NitroUI Text prop.

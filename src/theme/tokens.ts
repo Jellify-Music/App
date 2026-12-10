@@ -1,120 +1,6 @@
 import { getDisplayScaleSync } from 'app-deviceinfo'
 import { Platform } from 'nitro-ui-core'
 
-export const sizeTokens = {
-	'0': 0,
-	'1': 20,
-	'2': 28,
-	'3': 36,
-	'4': 44,
-	'5': 52,
-	'6': 64,
-	'7': 74,
-	'8': 84,
-	'9': 94,
-	'10': 104,
-	'11': 124,
-	'12': 144,
-	'13': 164,
-	'14': 184,
-	'15': 204,
-	'16': 224,
-	'17': 224,
-	'18': 244,
-	'19': 264,
-	'20': 284,
-	'0-25': 2,
-	'0-5': 4,
-	'0-75': 8,
-	'1-5': 24,
-	'2-5': 32,
-	'3-5': 40,
-	'4-5': 48,
-} as const
-
-export const spaceTokens = {
-	'0': 0,
-	'1': 2,
-	'2': 7,
-	'3': 13,
-	'4': 18,
-	'5': 24,
-	'6': 32,
-	'7': 39,
-	'8': 46,
-	'9': 53,
-	'10': 60,
-	'11': 74,
-	'12': 88,
-	'13': 102,
-	'14': 116,
-	'15': 130,
-	'16': 144,
-	'17': 144,
-	'18': 158,
-	'19': 172,
-	'20': 186,
-	'0-25': 0.5,
-	'0-5': 1,
-	'0-75': 1.5,
-	'1-5': 4,
-	'2-5': 10,
-	'3-5': 16,
-	'4-5': 21,
-	'-1': -2,
-	'-2': -7,
-	'-3': -13,
-	'-4': -18,
-	'-5': -24,
-	'-6': -32,
-	'-7': -39,
-	'-8': -46,
-	'-9': -53,
-	'-10': -60,
-	'-11': -74,
-	'-12': -88,
-	'-13': -102,
-	'-14': -116,
-	'-15': -130,
-	'-16': -144,
-	'-17': -144,
-	'-18': -158,
-	'-19': -172,
-	'-20': -186,
-	'-0-25': -0.5,
-	'-0-5': -1,
-	'-0-75': -1.5,
-	'-1-5': -4,
-	'-2-5': -10,
-	'-3-5': -16,
-	'-4-5': -21,
-} as const
-
-export const radiusTokens = {
-	'0': 0,
-	'1': 3,
-	'2': 5,
-	'3': 7,
-	'4': 9,
-	'5': 10,
-	'6': 16,
-	'7': 19,
-	'8': 22,
-	'9': 26,
-	'10': 34,
-	'11': 42,
-	'12': 50,
-} as const
-
-export const zIndexTokens = {
-	'0': 0,
-	'1': 100,
-	'2': 200,
-	'3': 300,
-	'4': 400,
-	'5': 500,
-} as const
-
 export const bodyLineHeights = {
 	'1': 16,
 	'2': 17,
@@ -361,9 +247,6 @@ export const colorTokens = {
 	darkTranslucent: 'rgba(0, 0, 0, 0.5)',
 } as const
 
-export type SizeToken = keyof typeof sizeTokens
-export type SpaceToken = keyof typeof spaceTokens
-export type RadiusToken = keyof typeof radiusTokens
 export type FontSizeToken = keyof typeof fontSizeTokens
 export type FontWeightToken = keyof typeof fontWeightTokens
 export type ColorToken = keyof typeof colorTokens

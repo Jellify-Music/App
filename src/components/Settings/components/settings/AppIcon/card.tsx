@@ -1,11 +1,12 @@
 import React from 'react'
-import { View } from 'nitro-ui-renderer'
 import Icon from '../../../../Global/components/icon'
 import JText from '../../../../Global/components/text'
 import type { AppIconConfig } from '../../../../../types/Artwork/icon'
 import AppIconPreview from './preview'
 import { usePressable } from '../../../../../theme/pressable'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../../../../theme/tokens'
+import { sizableTextMetrics } from '../../../../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../../../../theme/styles'
 
 interface AppIconCardProps {
 	appIcon: AppIconConfig
@@ -20,21 +21,18 @@ export default function AppIconCard({ appIcon, isSelected, onPress }: AppIconCar
 
 	return (
 		<View
-			className={
-				isSelected ? 'bg-background25 border-primary' : 'bg-background border-borderColor'
-			}
 			layout={{
 				flex: 1,
 				borderWidth: 1,
-				padding: spaceTokens['2-5'],
+				padding: 10,
 				alignItems: 'center',
-				gap: spaceTokens['2'],
+				gap: 7,
 			}}
-			style={{ cornerRadius: radiusTokens['4'] }}
+			style={[themed.selectable(isSelected), { cornerRadius: 9 }]}
 			gestureRecognizers={press}
 			testID={`app-icon-${appIcon.value}`}>
 			<AppIconPreview appIcon={appIcon} size={44} />
-			<View layout={{ flexDirection: 'row', alignItems: 'center', gap: spaceTokens['1'] }}>
+			<View layout={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
 				<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2')}>
 					{appIcon.label}
 				</JText>

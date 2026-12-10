@@ -14,7 +14,7 @@ import { pickRandomItemFromArray } from '../../utils/parsing/random'
 import { SEARCH_PLACEHOLDERS } from '../../configs/messaging/search'
 import { formatArtistName } from '../../utils/formatting/artist-names'
 import { ItemKeyExtractor } from '../../utils/parsing/key-extractor'
-import { sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { sizableTextMetrics } from '../../theme/tokens'
 import { groupSearchResults } from './utils'
 import type { SearchStackNavigation } from './types'
 
@@ -37,7 +37,7 @@ function SuggestionsHeader({ suggestions }: SuggestionsHeaderProps): React.JSX.E
 					artist: suggestedArtist,
 				})
 			}}
-			size='8'
+			size={84}
 			caption={formatArtistName(suggestedArtist.Name)}
 		/>
 	)
@@ -45,7 +45,7 @@ function SuggestionsHeader({ suggestions }: SuggestionsHeaderProps): React.JSX.E
 	return (
 		<View
 			accessibilityLabel={t('search.suggestedArtists')}
-			layout={{ marginTop: spaceTokens['2'], paddingHorizontal: spaceTokens['2'] }}>
+			layout={{ marginTop: 7, paddingHorizontal: 7 }}>
 			<JText fontWeight='6' fontSize='4' {...sizableTextMetrics('4')}>
 				{t('search.suggestions')}
 			</JText>
@@ -69,7 +69,7 @@ function EmptyState({ isFetching }: EmptyStateProps): React.JSX.Element {
 	const { t } = useTranslation()
 
 	return (
-		<View layout={{ alignItems: 'center', justifyContent: 'center', gap: spaceTokens['2'] }}>
+		<View layout={{ alignItems: 'center', justifyContent: 'center', gap: 7 }}>
 			<JText fontSize='3' textAlign='center' {...sizableTextMetrics('3')}>
 				{t(PLACEHOLDER)}
 			</JText>

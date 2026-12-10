@@ -26,9 +26,9 @@ export default function ActionChip({
 			backgroundColor={active ? 'success' : 'transparent'}
 			onPress={onPress}
 			borderColor={active ? 'success' : 'borderColor'}
-			padding='2'
+			padding={7}
 			size='xs'
-			borderRadius='0'
+			borderRadius={0}
 			icon={<Icon name={icon} color={active ? 'background' : 'color'} size='7' />}>
 			<JText
 				fontWeight='6'

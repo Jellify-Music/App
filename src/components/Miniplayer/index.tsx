@@ -17,7 +17,7 @@ import {
 } from '../../hooks/gestures'
 import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { useTheme } from '../../theme/ThemeProvider'
-import { fontSizeTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { fontSizeTokens, sizableTextMetrics } from '../../theme/tokens'
 import { PlayPauseIcon } from '../Player/components/buttons'
 import ItemImage from '../Global/components/image'
 import { ICON_HIT_SLOP } from '../Global/components/icon'
@@ -34,7 +34,7 @@ import MiniPlayerProgress from './progress'
 import { Platform } from 'nitro-ui-core'
 
 const PRESS_SPRING = { duration: 0.22, dampingRatio: 0.7 }
-const PLAY_PAUSE_WIDTH = spaceTokens['2'] + fontSizeTokens['8'] + ICON_HIT_SLOP
+const PLAY_PAUSE_WIDTH = 7 + fontSizeTokens['8'] + ICON_HIT_SLOP
 const textMetrics = sizableTextMetrics('2')
 const songInfoMetrics = sizableTextMetrics('2', {}, 18)
 
@@ -113,7 +113,7 @@ export default function Miniplayer({
 		return (
 			<View
 				layout={{
-					padding: spaceTokens['2'],
+					padding: 7,
 					alignItems: 'center',
 					justifyContent: 'center',
 				}}
@@ -140,10 +140,10 @@ export default function Miniplayer({
 					layout={{
 						flexDirection: 'row',
 						alignItems: 'center',
-						paddingHorizontal: spaceTokens['2'],
+						paddingHorizontal: 7,
 						paddingVertical: Platform.select({
 							ios: 0,
-							android: spaceTokens['2'],
+							android: 7,
 						}),
 					}}>
 					<View layout={{ justifyContent: 'center', alignItems: 'center' }}>
@@ -164,7 +164,7 @@ export default function Miniplayer({
 					<View
 						layout={{
 							justifyContent: 'center',
-							marginHorizontal: spaceTokens['2'],
+							marginHorizontal: 7,
 							flex: 1,
 						}}>
 						<FadeInView key={`${nowPlaying.id}-mini-player-song-info`}>

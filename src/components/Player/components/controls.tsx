@@ -6,7 +6,6 @@ import { useRepeatMode, useShuffle } from '../../../stores/player/queue'
 import { toggleRepeatMode } from '../../../player/controls/repeat-mode'
 import { toggleShuffle } from '../../../player/controls/shuffle'
 import { previous, skip } from '../../../player/controls'
-import { spaceTokens } from '../../../theme/tokens'
 
 export default function Controls({
 	onLyricsScreen,
@@ -71,10 +70,10 @@ function Spacer(): React.JSX.Element {
 	return (
 		<View
 			layout={{
-				width: spaceTokens['4'],
-				height: spaceTokens['4'],
-				minWidth: spaceTokens['4'],
-				minHeight: spaceTokens['4'],
+				width: 18,
+				height: 18,
+				minWidth: 18,
+				minHeight: 18,
 			}}
 		/>
 	)

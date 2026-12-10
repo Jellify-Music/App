@@ -10,7 +10,7 @@ import type { SearchStackNavigation } from './types'
 import type { SEARCH_PLACEHOLDERS } from '../../configs/messaging/search'
 import { formatArtistName } from '../../utils/formatting/artist-names'
 import { openContextSheet } from '../../stores/context'
-import { lineBoxMetrics, spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics } from '../../theme/tokens'
 
 interface SearchHeaderProps {
 	inputRef: RefObject<TextInputRef | null>
@@ -32,7 +32,7 @@ export function SearchHeader({
 	const { t } = useTranslation()
 
 	return (
-		<View layout={{ paddingHorizontal: spaceTokens['2'] }}>
+		<View layout={{ paddingHorizontal: 7 }}>
 			<Input
 				ref={inputRef}
 				placeholder={t(placeholder)}
@@ -78,7 +78,7 @@ function ArtistResults({
 								item: artistResult,
 							})
 						}}
-						size='10'
+						size={104}
 						caption={formatArtistName(artistResult.Name)}
 					/>
 				)}

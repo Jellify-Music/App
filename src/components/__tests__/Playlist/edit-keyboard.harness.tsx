@@ -14,7 +14,6 @@ import { Platform } from 'nitro-ui-core'
 import {
 	GestureRecognizerState,
 	Keyboard,
-	View,
 	useKeyboardInset,
 	type TapGestureRecognizer,
 } from 'nitro-ui-renderer'
@@ -32,6 +31,7 @@ import { lastTextInput } from '../../../__tests__/support/text-inputs'
 import {
 	pressedView,
 	propsOfType,
+	propsOfViews,
 	recognizerOfIcon,
 	recordPresses,
 	stopRecordingPresses,
@@ -68,7 +68,7 @@ function tapRemove() {
 	const recognizer = recognizerOfIcon('minus-circle-outline')
 	const tap = recognizer as unknown as Partial<TapGestureRecognizer>
 	if (tap.onTap) {
-		const props = propsOfType(View).findLast(
+		const props = propsOfViews().findLast(
 			(props) => (props.gestureRecognizers as unknown[] | undefined)?.[0] === recognizer,
 		)
 		tap.onTap(tap as TapGestureRecognizer, viewOfProps(props!)!)

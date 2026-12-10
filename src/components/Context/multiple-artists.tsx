@@ -4,7 +4,6 @@ import ItemRow from '../Global/components/item-row'
 import Sheet from '../Global/components/sheet'
 import navigationRef from '../../screens/navigation'
 import usePlayerStore, { useMultipleArtists } from '../../stores/player'
-import { spaceTokens } from '../../theme/tokens'
 
 /**
  * Sheet listing the artists on the current track. Mounted alongside the player
@@ -31,10 +30,10 @@ export default function MultipleArtistsSheet(): React.JSX.Element {
 			<Sheet.Container>
 				<View
 					layout={{
-						gap: spaceTokens['2'],
+						gap: 7,
 						marginBottom: bottom,
-						paddingBottom: spaceTokens['2'],
-						marginHorizontal: spaceTokens['2'],
+						paddingBottom: 7,
+						marginHorizontal: 7,
 					}}>
 					{artists?.map((artist) => (
 						<ItemRow

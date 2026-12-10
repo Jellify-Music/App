@@ -12,7 +12,6 @@ import JText from '../Global/components/text'
 import type LibraryStackParamList from '../../screens/Library/types'
 import type { NativeStackNavigationProp } from '../../screens/types'
 import { applyHapticFeedback } from '../../utils/haptics'
-import { spaceTokens } from '../../theme/tokens'
 
 const ROW_LAYOUT = {
 	flexDirection: 'row',
@@ -23,7 +22,7 @@ const ROW_LAYOUT = {
 const BUTTON_LAYOUT = {
 	flexGrow: 1,
 	height: 51,
-	paddingHorizontal: spaceTokens['3-5'],
+	paddingHorizontal: 16,
 	justifyContent: 'space-between',
 } as const
 
@@ -105,8 +104,8 @@ export default function Filters({ currentTab }: FiltersProps): React.JSX.Element
 	return (
 		<View
 			layout={{
-				padding: spaceTokens['4'],
-				gap: spaceTokens['4'],
+				padding: 18,
+				gap: 18,
 				marginBottom: bottom,
 			}}>
 			<View layout={ROW_LAYOUT}>

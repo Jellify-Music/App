@@ -18,7 +18,7 @@ import { useAlbumDiscs } from '../../api/queries/album'
 import { ItemKeyExtractor } from '../../utils/parsing/key-extractor'
 import AlbumSectionHeader from './section-header'
 import { useTheme } from '../../theme'
-import { sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { sizableTextMetrics } from '../../theme/tokens'
 
 /** `quick` {duration: 220, bounce: 0.3} from `@tamagui/animation-helpers@3.3.3`, converted like the Card's `bouncy`. */
 const QUICK: SpringPreset = { duration: 0.23, dampingRatio: 0.7 }
@@ -51,7 +51,7 @@ export function AlbumHeaderRight({
 		<View
 			layout={{
 				flexDirection: 'row',
-				gap: spaceTokens['2'],
+				gap: 7,
 				justifyContent: 'center',
 			}}>
 			{albumTrackList &&
@@ -135,7 +135,7 @@ export function Album({ album }: { album: BaseItemDto }): React.JSX.Element {
 			}}
 			ListFooterComponent={<AlbumTrackListFooter album={album} freeze={isPending} />}
 			ListEmptyComponent={
-				<View layout={{ margin: spaceTokens['4'] }}>
+				<View layout={{ margin: 18 }}>
 					{isPending ? null : (
 						<JText
 							fontSize='3'

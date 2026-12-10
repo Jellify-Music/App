@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { CommonActions } from '@react-navigation/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Uniwind, useUniwind } from 'uniwind'
+import { UnistylesRuntime, useUnistyles } from 'unistyles'
 import Root from '../..'
 import navigationRef from '../../navigation'
 import useJellifyStore from '../../../stores/auth'
@@ -30,12 +30,12 @@ const user = { id: 'user', name: 'demo', accessToken: 'token' }
 const themeLabels = ['Match Device', 'Light', 'Dark', 'OLED Black'] as const
 const presetLabels = ['Haze', 'Ocean', 'Forest', 'Sunset', 'Peanut'] as const
 
-let seen: { name?: string; uniwind?: string } = {}
+let seen: { name?: string; unistyles?: string } = {}
 
 function Probe() {
 	const name = useThemeName()
-	const { theme } = useUniwind()
-	seen = { name, uniwind: theme }
+	const { rt } = useUnistyles()
+	seen = { name, unistyles: rt.themeName }
 	return null
 }
 
@@ -79,7 +79,7 @@ afterEach(() => {
 		hideItemIndicators: false,
 	})
 	useJellifyStore.getState().setUser(undefined)
-	Uniwind.setTheme('system')
+	UnistylesRuntime.setTheme('haze_dark')
 })
 
 describe('Appearance settings', () => {
@@ -95,11 +95,11 @@ describe('Appearance settings', () => {
 		await waitFor(() => expect(seen.name).toBe('haze_dark'))
 
 		press('Ocean')
-		await waitFor(() => expect(seen.uniwind).toBe('ocean_dark'))
+		await waitFor(() => expect(seen.unistyles).toBe('ocean_dark'))
 		expect(useAppSettingsStore.getState().colorPreset).toBe('ocean')
 
 		press('Haze')
-		await waitFor(() => expect(seen.uniwind).toBe('haze_dark'))
+		await waitFor(() => expect(seen.unistyles).toBe('haze_dark'))
 		expect(persistedSettings()?.colorPreset).toBe('haze')
 	})
 
@@ -108,11 +108,11 @@ describe('Appearance settings', () => {
 		await openAppearance()
 
 		press('Light')
-		await waitFor(() => expect(seen.uniwind).toBe('forest_light'))
+		await waitFor(() => expect(seen.unistyles).toBe('forest_light'))
 		press('OLED Black')
-		await waitFor(() => expect(seen.uniwind).toBe('forest_oled'))
+		await waitFor(() => expect(seen.unistyles).toBe('forest_oled'))
 		press('Dark')
-		await waitFor(() => expect(seen.uniwind).toBe('forest_dark'))
+		await waitFor(() => expect(seen.unistyles).toBe('forest_dark'))
 		press('Match Device')
 		await waitFor(() => expect(useAppSettingsStore.getState().theme).toBe('system'))
 		expect(['forest_light', 'forest_dark']).toContain(seen.name)

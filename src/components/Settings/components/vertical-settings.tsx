@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { ScrollView, ScrollViewContent, useSafeAreaInsets, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent, useSafeAreaInsets } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../Global/components/icon'
@@ -15,17 +15,18 @@ import getUserImageUrl from '../../../api/queries/image/utils/avatar'
 import { useJellyfinServer } from '../../../hooks/auth/server'
 import HTTPS from '../../../constants/protocols'
 import { usePressable } from '../../../theme/pressable'
-import { bodyLineHeights, sizableTextMetrics, sizeTokens, spaceTokens } from '../../../theme/tokens'
+import { bodyLineHeights, sizableTextMetrics } from '../../../theme/tokens'
 import SettingsNavRow from './settings-nav-row'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
-const AVATAR_SIZE = sizeTokens['6']
+const AVATAR_SIZE = 64
 
 function UserAvatar({ url }: { url: string | undefined }): React.JSX.Element {
 	const [failedUrl, setFailedUrl] = useState<string>()
 
 	return (
 		<View
-			className='bg-background25'
 			layout={{
 				width: AVATAR_SIZE,
 				height: AVATAR_SIZE,
@@ -33,7 +34,7 @@ function UserAvatar({ url }: { url: string | undefined }): React.JSX.Element {
 				justifyContent: 'center',
 				overflow: 'hidden',
 			}}
-			style={{ cornerRadius: AVATAR_SIZE / 2 }}>
+			style={[themed.background('background25'), { cornerRadius: AVATAR_SIZE / 2 }]}>
 			<Icon name='account-music' color='background' />
 			{url && failedUrl !== url && (
 				<RemoteImage
@@ -73,8 +74,8 @@ export default function VerticalSettings(): React.JSX.Element {
 	})
 
 	return (
-		<View className='bg-background' layout={{ flex: 1 }} testID='settings-screen-root'>
-			<View className='bg-primary' layout={{ height: top }} />
+		<View style={themed.screen} testID='settings-screen-root'>
+			<View style={themed.background('primary')} layout={{ height: top }} />
 			<StatusBar invertColors />
 
 			<ScrollView
@@ -84,18 +85,18 @@ export default function VerticalSettings(): React.JSX.Element {
 				<ScrollViewContent layout={{ paddingBottom: 160 }}>
 					<View
 						testID='settings-profile-card'
-						className='bg-primary'
+						style={themed.background('primary')}
 						layout={{
-							paddingHorizontal: spaceTokens['4'],
-							paddingVertical: spaceTokens['4'],
-							marginBottom: spaceTokens['2'],
+							paddingHorizontal: 18,
+							paddingVertical: 18,
+							marginBottom: 7,
 						}}
 						gestureRecognizers={profilePress}>
 						<View
 							layout={{
 								flexDirection: 'row',
 								alignItems: 'center',
-								gap: spaceTokens['3'],
+								gap: 13,
 							}}>
 							<UserAvatar url={userAvatarUrl} />
 							<View layout={{ flex: 1 }}>
@@ -173,8 +174,8 @@ export default function VerticalSettings(): React.JSX.Element {
 
 					<View
 						layout={{
-							paddingHorizontal: spaceTokens['3'],
-							paddingVertical: spaceTokens['4'],
+							paddingHorizontal: 13,
+							paddingVertical: 18,
 						}}>
 						<Button
 							testID='settings-signout-button'

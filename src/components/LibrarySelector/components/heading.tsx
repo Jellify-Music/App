@@ -2,7 +2,7 @@ import { View, type ViewSpec } from 'nitro-ui-renderer'
 import JText from '../../Global/components/text'
 import { fadeInUp } from '../../Global/utils/Animated'
 import { useReducedMotion } from '../../../hooks/use-reduced-motion'
-import { lineBoxMetrics, spaceTokens } from '../../../theme/tokens'
+import { lineBoxMetrics } from '../../../theme/tokens'
 
 const titleMetrics = lineBoxMetrics(28, 34)
 
@@ -23,7 +23,7 @@ export default function Heading({ title }: HeadingProps): React.JSX.Element {
 			<JText
 				fontSize={28}
 				lineHeight={titleMetrics.lineHeight}
-				layout={{ ...titleMetrics.layout, marginBottom: spaceTokens['2'] }}
+				layout={{ ...titleMetrics.layout, marginBottom: 7 }}
 				fontWeight={800}
 				textAlign='center'
 				testID='library_selection_title'>

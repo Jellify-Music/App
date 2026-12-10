@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import JText from '../../components/Global/components/text'
 import { usePressable } from '../../theme/pressable'
 import { PRIVACY_POLICY_URL } from '../../configs/privacy.config'
-import { sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { sizableTextMetrics } from '../../theme/tokens'
 import type { PrivacyPolicyProps } from '../types'
 
 const LINK_PATTERN = /^(.*)<link>(.*)<\/link>(.*)$/s
@@ -52,10 +52,10 @@ export default function PrivacyPolicyScreen(_props: PrivacyPolicyProps): React.J
 			layout={{
 				alignItems: 'center',
 				justifyContent: 'center',
-				marginHorizontal: spaceTokens['2'],
+				marginHorizontal: 7,
 				marginTop: bottom,
 				marginBottom: sheetBottom,
-				gap: spaceTokens['4'],
+				gap: 18,
 			}}>
 			<JText fontSize='3' {...sizableTextMetrics('3')} textAlign='center' fontWeight='6'>
 				{t('privacy.intro')}

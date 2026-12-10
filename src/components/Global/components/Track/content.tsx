@@ -1,5 +1,5 @@
 import React from 'react'
-import { AnimationCurve, View, type ViewSpec } from 'nitro-ui-renderer'
+import { AnimationCurve, type ViewSpec } from 'nitro-ui-renderer'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import type { EventHandler } from '../../../../types/Events'
 import Icon from '../icon'
@@ -12,7 +12,9 @@ import { isExplicit } from '../../../../utils/audio/explicit'
 import { useFollowingRef } from '../../utils/Animated'
 import { usePressable } from '../../../../theme/pressable'
 import type { ThemeKey } from '../../../../theme/resolve'
-import { sizableTextMetrics, sizeTokens, spaceTokens } from '../../../../theme/tokens'
+import { sizableTextMetrics } from '../../../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../../../theme/styles'
 
 export interface TrackRowContentProps {
 	track: BaseItemDto
@@ -28,7 +30,7 @@ export interface TrackRowContentProps {
 	testID?: string | undefined
 }
 
-const ARTWORK_AREA_WIDTH = sizeTokens['4']
+const ARTWORK_AREA_WIDTH = 44
 const SLIDE_SECONDS = 0.3
 const numberMetrics = sizableTextMetrics('3')
 
@@ -82,18 +84,18 @@ export default function TrackRowContent({
 	return (
 		<View
 			testID={testID}
-			className='bg-background'
+			style={themed.background('background')}
 			layout={{
 				flexDirection: 'row',
 				alignItems: 'center',
 				flexGrow: 1,
 				flexShrink: 1,
-				gap: spaceTokens['2'],
-				padding: spaceTokens['2'],
+				gap: 7,
+				padding: 7,
 			}}
 			gestureRecognizers={pressable}>
 			{showArtwork ? (
-				<HideableArtwork item={track} marginRight='0' />
+				<HideableArtwork item={track} marginRight={0} />
 			) : (
 				<JText
 					key={`${track.Id}-number`}
@@ -102,7 +104,7 @@ export default function TrackRowContent({
 					fontVariant={['tabular-nums']}
 					fontSize='3'
 					lineHeight={numberMetrics.lineHeight}
-					layout={{ ...numberMetrics.layout, minWidth: sizeTokens['3'] }}>
+					layout={{ ...numberMetrics.layout, minWidth: 36 }}>
 					{indexNumber}
 				</JText>
 			)}
@@ -127,7 +129,7 @@ export default function TrackRowContent({
 						layout={{
 							flexDirection: 'row',
 							alignItems: 'center',
-							gap: spaceTokens['1'],
+							gap: 2,
 						}}>
 						<DownloadIndicator item={track} size='4' />
 						<JText
@@ -142,7 +144,7 @@ export default function TrackRowContent({
 							<View
 								layout={{
 									alignSelf: 'center',
-									paddingTop: spaceTokens['0-5'],
+									paddingTop: 1,
 								}}>
 								<Icon name='alpha-e-box-outline' color='borderColor' size='3' />
 							</View>
@@ -158,7 +160,7 @@ export default function TrackRowContent({
 					alignItems: 'center',
 					flexGrow: 0,
 					flexShrink: 1,
-					gap: spaceTokens['1'],
+					gap: 2,
 				}}>
 				<FavoriteIcon item={track} />
 				{runtimeComponent}

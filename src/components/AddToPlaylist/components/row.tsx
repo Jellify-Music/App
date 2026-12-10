@@ -12,7 +12,7 @@ import { Ticker } from '../../Global/utils/Animated/text'
 import { applyOpacity, useAnimatedValue, useBoundRef } from '../../Global/utils/Animated'
 import type { SpringPreset } from '../../Global/utils/sheet'
 import { usePressable } from '../../../theme/pressable'
-import { sizableTextMetrics, spaceTokens } from '../../../theme/tokens'
+import { sizableTextMetrics } from '../../../theme/tokens'
 
 /** `quick` {duration: 220, bounce: 0.3} from `@tamagui/animation-helpers@3.3.3`, converted like `bouncy` in Card. */
 const QUICK: SpringPreset = { duration: 0.23, dampingRatio: 0.7 }
@@ -71,8 +71,8 @@ export default function AddToPlaylistRow({
 			layout={{
 				flexDirection: 'row',
 				alignItems: 'center',
-				gap: spaceTokens['2'],
-				marginVertical: spaceTokens['2'],
+				gap: 7,
+				marginVertical: 7,
 			}}
 			gestureRecognizers={pressable}>
 			<ItemImage

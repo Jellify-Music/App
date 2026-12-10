@@ -15,7 +15,7 @@ import { formatArtistName } from '../../utils/formatting/artist-names'
 import { ICON_PRESS_STYLES } from '../../configs/styling/elements'
 import { loadNewQueue } from '../../player/queuing'
 import { usePressable } from '../../theme/pressable'
-import { lineBoxMetrics, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics, sizableTextMetrics } from '../../theme/tokens'
 
 /**
  * Renders a header for an Album's track list
@@ -55,7 +55,7 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 	})
 
 	return (
-		<View layout={{ margin: spaceTokens['2'] }}>
+		<View layout={{ margin: 7 }}>
 			<View layout={{ flexDirection: 'row', justifyContent: 'center' }}>
 				<ItemImage
 					item={album}
@@ -71,9 +71,9 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 
 			<View
 				layout={{
-					marginTop: spaceTokens['2'],
+					marginTop: 7,
 					justifyContent: 'center',
-					gap: spaceTokens['2'],
+					gap: 7,
 				}}>
 				<JText
 					fontSize={22}
@@ -101,8 +101,8 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 					layout={{
 						flexDirection: 'row',
 						justifyContent: 'center',
-						gap: spaceTokens['3'],
-						marginBottom: spaceTokens['2'],
+						gap: 13,
+						marginBottom: 7,
 					}}>
 					<View layout={{ flex: 1, justifyContent: 'center' }}>
 						{album.ProductionYear ? (
@@ -127,12 +127,12 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 					<View
 						layout={{
 							flexDirection: 'row',
-							gap: spaceTokens['2'],
-							marginHorizontal: spaceTokens['2'],
+							gap: 7,
+							marginHorizontal: 7,
 						}}>
 						<Button
 							icon={<Icon size='7' name='play' color='background' />}
-							borderRadius='2'
+							borderRadius={5}
 							backgroundColor='primary'
 							onPress={() => playAlbum(false)}
 							layout={{ flex: 1 }}>
@@ -143,9 +143,9 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 
 						<Button
 							icon={<Icon size='7' name='shuffle' color='primary' />}
-							borderRadius='2'
+							borderRadius={5}
 							borderColor='primary'
-							borderWidth='1'
+							borderWidth={2}
 							onPress={() => playAlbum(true)}
 							layout={{ flex: 1 }}>
 							<JText fontSize='2' fontWeight='6' color='primary'>

@@ -7,7 +7,7 @@ import { useArtistContext } from '../../providers/Artist'
 import ItemRow from '../Global/components/item-row'
 import JText from '../Global/components/text'
 import Spinner from '../Global/components/spinner'
-import { bodyLineHeights, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { bodyLineHeights, sizableTextMetrics } from '../../theme/tokens'
 
 const labelMetrics = sizableTextMetrics('3', undefined, bodyLineHeights['3'])
 
@@ -28,7 +28,7 @@ export default function SimilarArtists(): React.JSX.Element | null {
 				fontSize='3'
 				fontWeight='6'
 				lineHeight={labelMetrics.lineHeight}
-				layout={{ ...labelMetrics.layout, margin: spaceTokens['2'] }}>
+				layout={{ ...labelMetrics.layout, margin: 7 }}>
 				{t('artist.similarTo', {
 					name: artist.Name ?? t('placeholders.unknownArtist'),
 				})}

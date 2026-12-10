@@ -1,5 +1,5 @@
 import React from 'react'
-import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
 import { useTranslation } from 'react-i18next'
 import Icon from '../Global/components/icon'
@@ -16,7 +16,9 @@ import { useIsAudioMuseEnabled } from '../../api/queries/plugins'
 import { useJellifyLibrary, useJellifyUser } from '../../stores/auth'
 import HTTPS from '../../constants/protocols'
 import getUserImageUrl from '../../api/queries/image/utils/avatar'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { sizableTextMetrics } from '../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 export default function Account(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -34,21 +36,21 @@ export default function Account(): React.JSX.Element {
 	const userAvatarUrl = getUserImageUrl()
 
 	return (
-		<View className='bg-background' layout={{ flex: 1 }}>
+		<View style={themed.screen}>
 			<ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
 				<ScrollViewContent>
 					<View testID='settings-screen-account'>
 						<View
-							className='bg-primary'
+							style={themed.background('primary')}
 							layout={{
-								paddingHorizontal: spaceTokens['4'],
-								paddingVertical: spaceTokens['5'],
-								marginBottom: spaceTokens['2'],
+								paddingHorizontal: 18,
+								paddingVertical: 24,
+								marginBottom: 7,
 								alignItems: 'center',
-								gap: spaceTokens['3'],
+								gap: 13,
 							}}>
 							<AccountAvatar url={userAvatarUrl} />
-							<View layout={{ alignItems: 'center', gap: spaceTokens['1'] }}>
+							<View layout={{ alignItems: 'center', gap: 2 }}>
 								<JText
 									fontSize='3'
 									fontWeight='6'
@@ -73,24 +75,23 @@ export default function Account(): React.JSX.Element {
 									flexDirection: 'row',
 									alignItems: 'center',
 									justifyContent: 'space-between',
-									padding: spaceTokens['2'],
+									padding: 7,
 								}}>
 								<View
 									layout={{
 										flex: 1,
 										flexDirection: 'row',
 										alignItems: 'center',
-										gap: spaceTokens['3'],
+										gap: 13,
 									}}>
 									<View
-										className='bg-primary'
 										layout={{
 											width: 40,
 											height: 40,
 											alignItems: 'center',
 											justifyContent: 'center',
 										}}
-										style={{ cornerRadius: radiusTokens['2'] }}>
+										style={[themed.background('primary'), { cornerRadius: 5 }]}>
 										<Icon
 											name='music-box-multiple'
 											color='background'
@@ -119,7 +120,7 @@ export default function Account(): React.JSX.Element {
 									testID='account-change-library-button'
 									backgroundColor='transparent'
 									borderColor='borderColor'
-									padding='2'
+									padding={7}
 									onPress={() => navigation.navigate('LibrarySelection')}
 									icon={<Icon name='swap-horizontal' color='color' size='7' />}>
 									<JText fontSize='2' {...sizableTextMetrics('2')}>
@@ -135,22 +136,24 @@ export default function Account(): React.JSX.Element {
 							iconColor={isSecure ? 'success' : 'warning'}
 							defaultExpanded
 							collapsible={false}>
-							<View layout={{ gap: spaceTokens['3'] }}>
+							<View layout={{ gap: 13 }}>
 								<View
 									layout={{
 										flexDirection: 'row',
 										alignItems: 'center',
-										gap: spaceTokens['3'],
+										gap: 13,
 									}}>
 									<View
-										className={isSecure ? 'bg-success' : 'bg-warning'}
 										layout={{
 											width: 40,
 											height: 40,
 											alignItems: 'center',
 											justifyContent: 'center',
 										}}
-										style={{ cornerRadius: radiusTokens['2'] }}>
+										style={[
+											themed.background(isSecure ? 'success' : 'warning'),
+											{ cornerRadius: 5 },
+										]}>
 										<Icon name='server' color='background' size='7' />
 									</View>
 									<View layout={{ flex: 1 }}>
@@ -174,7 +177,7 @@ export default function Account(): React.JSX.Element {
 									layout={{
 										flexDirection: 'row',
 										flexWrap: 'wrap',
-										gap: spaceTokens['2'],
+										gap: 7,
 									}}>
 									<ServerInfoChip
 										label={t('account.version')}

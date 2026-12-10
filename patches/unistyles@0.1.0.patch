@@ -1,0 +1,20 @@
+diff --git a/src/host/views.ts b/src/host/views.ts
+index 6d08d296de8f7ffc86003c60407ac7eed2465b1a..8b99acc7d53242133ea4970ba001ff5500c676e9 100644
+--- a/src/host/views.ts
++++ b/src/host/views.ts
+@@ -34,6 +34,15 @@ export const TEXT_TYPE = register(
+         ellipsizeMode: (view, value) => {
+             view.ellipsizeMode = value ?? 'tail'
+         },
++        letterSpacing: (view, value) => {
++            view.letterSpacing = value
++        },
++        allowFontScaling: (view, value) => {
++            view.allowFontScaling = value ?? true
++        },
++        fontVariant: (view, value) => {
++            view.tabularNumbers = value?.includes('tabular-nums') ?? false
++        },
+         iosRenderer: (view, value) => {
+             if (__DEV__ && (value ?? 'label') !== view.iosRenderer) {
+                 throw new Error(

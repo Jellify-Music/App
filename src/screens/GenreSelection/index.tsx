@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigation } from '@react-navigation/core'
 import { Platform } from 'nitro-ui-core'
-import { Text, View } from 'nitro-ui-renderer'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { useTranslation } from 'react-i18next'
 import { useGenres } from '../../api/queries/genre'
@@ -17,7 +16,6 @@ import {
 	fontSizeTokens,
 	sizableTextLineBox,
 	sizableTextMetrics,
-	spaceTokens,
 	textMeasurementRounding,
 } from '../../theme/tokens'
 import useLibraryStore from '../../stores/library'
@@ -25,6 +23,8 @@ import { getItemName } from '../../utils/formatting/item-names'
 import { applyHapticFeedback } from '../../utils/haptics'
 import type LibraryStackParamList from '../Library/types'
 import type { NativeStackNavigationProp } from '../types'
+import { Text, View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 const BORDER_LAYOUT = { height: 1 } as const
 
@@ -32,11 +32,8 @@ const readLibraryFilters = () => useLibraryStore.getState().filters
 
 const buttonLayout = (lineBox: number) =>
 	({
-		height:
-			(Platform.OS === 'ios' ? textMeasurementRounding(lineBox) : lineBox) +
-			2 * spaceTokens['2'] +
-			2,
-		paddingHorizontal: spaceTokens['3'],
+		height: (Platform.OS === 'ios' ? textMeasurementRounding(lineBox) : lineBox) + 2 * 7 + 2,
+		paddingHorizontal: 13,
 	}) as const
 
 const HEADER_BUTTON_LAYOUT = buttonLayout(bodyLineHeights['3'])
@@ -53,7 +50,7 @@ const BUTTON_LABEL_LAYOUT = {
 function ButtonLabel({ children }: { children: string }) {
 	return (
 		<Text
-			className='text-color'
+			style={themed.text('color')}
 			fontSize={fontSizeTokens['3']}
 			fontWeight='semibold'
 			lineHeight={bodyLineHeights['3']}
@@ -77,8 +74,8 @@ function GenreRow({ genre, selected, onToggle }: GenreRowProps) {
 			layout={{
 				flexDirection: 'row',
 				alignItems: 'center',
-				padding: spaceTokens['3'],
-				gap: spaceTokens['3'],
+				padding: 13,
+				gap: 13,
 			}}
 			gestureRecognizers={press}>
 			<ItemImage item={genre} width='11' height='3' />
@@ -112,12 +109,12 @@ function SelectAllRow({ count, allSelected, onPress }: SelectAllRowProps) {
 
 	return (
 		<View
-			className='bg-background75'
+			style={themed.background('background75')}
 			layout={{
 				flexDirection: 'row',
 				alignItems: 'center',
-				padding: spaceTokens['3'],
-				gap: spaceTokens['3'],
+				padding: 13,
+				gap: 13,
 			}}
 			gestureRecognizers={press}>
 			<View layout={{ flex: 1 }}>
@@ -141,8 +138,8 @@ function SelectAllRow({ count, allSelected, onPress }: SelectAllRowProps) {
 function LetterHeader({ letter }: { letter: string }) {
 	return (
 		<View
-			className='bg-background75'
-			layout={{ paddingVertical: spaceTokens['2'], paddingHorizontal: spaceTokens['4'] }}>
+			style={themed.background('background75')}
+			layout={{ paddingVertical: 7, paddingHorizontal: 18 }}>
 			<JText
 				fontSize='5'
 				fontWeight='6'
@@ -244,13 +241,13 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 	}
 
 	return (
-		<View className='bg-background' layout={{ flex: 1 }}>
+		<View style={themed.screen}>
 			<View
 				layout={{
 					flexDirection: 'row',
 					justifyContent: 'space-between',
 					alignItems: 'center',
-					padding: spaceTokens['4'],
+					padding: 18,
 				}}>
 				<Button
 					variant='outlined'
@@ -271,11 +268,11 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 					layout={HEADER_BUTTON_LAYOUT}
 					onPress={handleClear}
 					disabled={selectedGenreIds.length === 0}
-					className={selectedGenreIds.length === 0 ? 'opacity-[0.35]' : undefined}>
+					style={selectedGenreIds.length === 0 && { opacity: 0.35 }}>
 					<ButtonLabel>{t('common.clear')}</ButtonLabel>
 				</Button>
 			</View>
-			<View className='bg-borderColor' layout={BORDER_LAYOUT} />
+			<View style={themed.background('borderColor')} layout={BORDER_LAYOUT} />
 
 			<RecycledList<BaseItemDto | string>
 				layout={{ flex: 1 }}
@@ -313,7 +310,7 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 						layout={{
 							alignItems: 'center',
 							justifyContent: 'center',
-							padding: spaceTokens['4'],
+							padding: 18,
 						}}>
 						<JText color='borderColor' {...sizableTextMetrics('3')}>
 							{t('genres.none')}
@@ -324,13 +321,13 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 
 			{selectedGenreIds.length > 0 && (
 				<>
-					<View className='bg-borderColor' layout={BORDER_LAYOUT} />
+					<View style={themed.background('borderColor')} layout={BORDER_LAYOUT} />
 					<View
 						layout={{
 							flexDirection: 'row',
 							justifyContent: 'space-evenly',
 							alignItems: 'center',
-							padding: spaceTokens['4'],
+							padding: 18,
 						}}>
 						<JText
 							fontWeight='6'

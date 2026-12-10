@@ -7,7 +7,7 @@ import type { NativeStackNavigationProp, RootStackParamList } from '../../../../
 import Icon from '../../../Global/components/icon'
 import JText from '../../../Global/components/text'
 import { usePressable } from '../../../../theme/pressable'
-import { sizableTextMetrics, spaceTokens } from '../../../../theme/tokens'
+import { sizableTextMetrics } from '../../../../theme/tokens'
 import { IS_FOSS_BUILD } from '../../../../configs/config'
 
 export default function SendMetricsAndCrashDataSetting(): React.JSX.Element | null {
@@ -37,7 +37,7 @@ function SendMetricsAndCrashDataToggle(): React.JSX.Element {
 				alignItems: 'center',
 				justifyContent: 'space-between',
 			}}>
-			<View layout={{ flex: 1, gap: spaceTokens['1'] }}>
+			<View layout={{ flex: 1, gap: 2 }}>
 				<JText fontSize='3' {...sizableTextMetrics('3')} fontWeight='6'>
 					{t('settings.analytics.title')}
 				</JText>

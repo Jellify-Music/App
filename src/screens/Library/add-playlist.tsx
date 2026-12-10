@@ -9,7 +9,7 @@ import Icon from '../../components/Global/components/icon'
 import JText from '../../components/Global/components/text'
 import Spinner from '../../components/Global/components/spinner'
 import { useAddPlaylist } from '../../api/mutations/playlist'
-import { bodyLineHeights, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { bodyLineHeights, sizableTextMetrics } from '../../theme/tokens'
 import type LibraryStackParamList from './types'
 import type { NativeStackNavigationProp } from '../types'
 
@@ -23,8 +23,8 @@ export default function AddPlaylist(): React.JSX.Element {
 	const addPlaylist = useAddPlaylist()
 
 	return (
-		<View layout={{ margin: spaceTokens['4'], gap: spaceTokens['4'] }}>
-			<View layout={{ gap: spaceTokens['2'] }}>
+		<View layout={{ margin: 18, gap: 18 }}>
+			<View layout={{ gap: 7 }}>
 				<JText
 					fontSize='2'
 					fontWeight='6'
@@ -37,14 +37,14 @@ export default function AddPlaylist(): React.JSX.Element {
 				layout={{
 					flexDirection: 'row',
 					justifyContent: 'space-evenly',
-					gap: spaceTokens['2'],
+					gap: 7,
 				}}>
 				<Button
 					danger
 					borderColor='borderColor'
 					onPress={() => libraryStackNavigation.goBack()}
 					layout={{ flex: 1 }}
-					borderWidth='1'
+					borderWidth={2}
 					icon={<Icon name='chevron-left' size='6' color='borderColor' />}>
 					<JText
 						fontSize='2'
@@ -57,7 +57,7 @@ export default function AddPlaylist(): React.JSX.Element {
 				<Button
 					onPress={() => addPlaylist.mutate({ name })}
 					layout={{ flex: 1 }}
-					borderWidth='1'
+					borderWidth={2}
 					borderColor='primary'
 					icon={
 						!addPlaylist.isPending ? (

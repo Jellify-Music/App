@@ -6,7 +6,7 @@ import Button from '../Global/utils/button'
 import Icon from '../Global/components/icon'
 import JText from '../Global/components/text'
 import { useSheetBottomInset } from '../../providers/WindowSafeArea'
-import { bodyLineHeights, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { bodyLineHeights, sizableTextMetrics } from '../../theme/tokens'
 
 interface OtaProps {
 	pullRequest?: boolean | undefined
@@ -22,12 +22,12 @@ export default function Ota({ pullRequest }: OtaProps): React.JSX.Element {
 	return (
 		<View
 			layout={{
-				gap: spaceTokens['4'],
+				gap: 18,
 				marginBottom: bottom,
-				marginHorizontal: spaceTokens['4'],
-				marginTop: spaceTokens['6'],
+				marginHorizontal: 18,
+				marginTop: 32,
 			}}>
-			<View layout={{ gap: spaceTokens['2'], alignItems: 'center' }}>
+			<View layout={{ gap: 7, alignItems: 'center' }}>
 				<JText
 					fontSize='6'
 					fontWeight='6'
@@ -43,12 +43,12 @@ export default function Ota({ pullRequest }: OtaProps): React.JSX.Element {
 				layout={{
 					flexDirection: 'row',
 					justifyContent: 'space-evenly',
-					gap: spaceTokens['2'],
+					gap: 7,
 				}}>
 				<Button
 					onPress={() => navigation.goBack()}
 					layout={{ flex: 1 }}
-					borderWidth='1'
+					borderWidth={2}
 					borderColor='borderColor'
 					icon={<Icon name='chevron-left' size='7' color='borderColor' />}>
 					<JText
@@ -62,7 +62,7 @@ export default function Ota({ pullRequest }: OtaProps): React.JSX.Element {
 				<Button
 					onPress={() => reloadApp()}
 					layout={{ flex: 1 }}
-					borderWidth='1'
+					borderWidth={2}
 					borderColor='primary'
 					icon={<Icon name='restart' size='7' color='primary' />}>
 					<JText fontSize='4' fontWeight='6' {...sizableTextMetrics('4')} color='primary'>

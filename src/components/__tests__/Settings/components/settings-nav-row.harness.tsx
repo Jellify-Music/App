@@ -4,7 +4,6 @@ import { NavigationContainer } from 'nitro-ui-navigation'
 import { View, type ViewRef } from 'nitro-ui-renderer'
 import SettingsNavRow from '../../../Settings/components/settings-nav-row'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
-import { spaceTokens } from '../../../../theme/tokens'
 import { device, displayScale } from '../../../../__tests__/support/row-height'
 
 const UPSTREAM_ROW_PIXELS: Record<string, number> = {
@@ -39,7 +38,7 @@ describe('SettingsNavRow', () => {
 		it("is as many pixels tall as upstream's settings row", async () => {
 			expect(UPSTREAM_ROW_PIXELS[device]).toBeDefined()
 			const frame = await rowFrame()
-			const row = frame.height - 2 * spaceTokens['1-5']
+			const row = frame.height - 2 * 4
 			expect(Math.round(row * displayScale)).toBe(UPSTREAM_ROW_PIXELS[device]!)
 		})
 	}

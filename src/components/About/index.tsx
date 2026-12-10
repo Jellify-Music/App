@@ -9,7 +9,7 @@ import React from 'react'
 import pkg from '../../../package.json'
 import { Linking } from 'nitro-ui-core'
 import { getStoredOtaVersion } from 'app-ota'
-import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import SupporterList from './components/supporter-list'
 import Icon, { type MaterialDesignIconsIconName } from '../Global/components/icon'
 import JText, { DecorativeTextContext } from '../Global/components/text'
@@ -17,20 +17,22 @@ import JellifyLogo from '../Branding/logo'
 import Separator, { separatorOverflow } from '../Global/components/separator'
 import { usePressable } from '../../theme/pressable'
 import type { ThemeKey } from '../../theme/resolve'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { sizableTextMetrics } from '../../theme/tokens'
 import { useTranslation } from 'react-i18next'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 const H4_FONT_SIZE = 24
 const H4_LINE_HEIGHT = 29
 
 const boxLayout = {
-	padding: spaceTokens['4'],
-	borderWidth: spaceTokens['1'],
+	padding: 18,
+	borderWidth: 2,
 } as const
 
 const linkRowLayout = {
 	flexDirection: 'row',
-	gap: spaceTokens['4'],
+	gap: 18,
 	flexWrap: 'wrap',
 } as const
 
@@ -51,7 +53,7 @@ function AboutLink({
 
 	return (
 		<View
-			layout={{ flexDirection: 'row', alignItems: 'center', gap: spaceTokens['1'] }}
+			layout={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}
 			gestureRecognizers={press}
 			testID={testID}>
 			<Icon name={icon} size='7' color={color} />
@@ -90,17 +92,16 @@ export default function About(): React.JSX.Element {
 
 	return (
 		<ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
-			<ScrollViewContent layout={{ padding: spaceTokens['2'] }}>
+			<ScrollViewContent layout={{ padding: 7 }}>
 				<View testID='settings-screen-about'>
 					<View
-						className='border-borderColor'
-						layout={{ ...boxLayout, gap: spaceTokens['2'] }}
-						style={{ cornerRadius: radiusTokens['2'] }}>
-						<View layout={{ gap: spaceTokens['2'] }}>
+						layout={{ ...boxLayout, gap: 7 }}
+						style={[themed.border('borderColor'), { cornerRadius: 5 }]}>
+						<View layout={{ gap: 7 }}>
 							<View
 								layout={{
 									flexDirection: 'row',
-									gap: spaceTokens['2'],
+									gap: 7,
 									alignItems: 'center',
 								}}
 								testID='jellify-version-text'>
@@ -108,7 +109,7 @@ export default function About(): React.JSX.Element {
 
 								<View
 									layout={{
-										gap: spaceTokens['1'],
+										gap: 2,
 										flex: 1,
 										justifyContent: 'center',
 									}}>
@@ -172,7 +173,7 @@ export default function About(): React.JSX.Element {
 							)}
 						</View>
 
-						<View layout={separatorOverflow({ gap: spaceTokens['2'] })}>
+						<View layout={separatorOverflow({ gap: 7 })}>
 							<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2')}>
 								{t('about.caughtABug')}
 							</JText>
@@ -199,12 +200,11 @@ export default function About(): React.JSX.Element {
 						</View>
 					</View>
 
-					<View layout={{ height: spaceTokens['4'] }} />
+					<View layout={{ height: 18 }} />
 
 					<View
-						className='border-borderColor'
-						layout={{ ...boxLayout, gap: spaceTokens['2'] }}
-						style={{ cornerRadius: radiusTokens['2'] }}
+						layout={{ ...boxLayout, gap: 7 }}
+						style={[themed.border('borderColor'), { cornerRadius: 5 }]}
 						testID='jellify-wall-of-fame'>
 						<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
 							{t('about.wallOfFame')}
@@ -241,13 +241,12 @@ export default function About(): React.JSX.Element {
 						<SupporterList patrons={patrons} />
 					</View>
 
-					<View layout={{ height: spaceTokens['4'] }} />
+					<View layout={{ height: 18 }} />
 
 					<View
-						className='border-borderColor'
-						layout={{ ...boxLayout, gap: spaceTokens['4'] }}
-						style={{ cornerRadius: radiusTokens['2'] }}>
-						<View layout={{ gap: spaceTokens['1'] }}>
+						layout={{ ...boxLayout, gap: 18 }}
+						style={[themed.border('borderColor'), { cornerRadius: 5 }]}>
+						<View layout={{ gap: 2 }}>
 							<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
 								{t('about.specialThanks')}
 							</JText>

@@ -26,7 +26,7 @@ export default function RecentlyAdded(): React.JSX.Element {
 		<ItemCard
 			caption={item.Name}
 			subCaption={`${item.Artists?.join(' • ')}`}
-			size='10'
+			size={104}
 			item={item}
 			onPress={() => {
 				navigation.navigate('Album', { album: item })

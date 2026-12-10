@@ -4,7 +4,7 @@ import useAppActive from '../../hooks/use-app-active'
 import { useMeasureOnLayout } from '../../hooks/use-measure-on-layout'
 import { useProgress } from '../../player'
 import { useTheme } from '../../theme/ThemeProvider'
-import { colorTokens, sizeTokens } from '../../theme/tokens'
+import { colorTokens } from '../../theme/tokens'
 import { supportedShadow } from '../../utils/shadows'
 import { Easing, useAnimatedValue, useBoundRef, type Apply } from '../Global/utils/Animated'
 
@@ -65,10 +65,7 @@ export default function MiniPlayerProgress(): React.JSX.Element {
 	const bindFill = useBoundRef(progressValue, applyProgress)
 
 	return (
-		<View
-			ref={track}
-			layout={{ height: sizeTokens['0-25'] }}
-			style={{ background: theme.borderColor }}>
+		<View ref={track} layout={{ height: 2 }} style={{ background: theme.borderColor }}>
 			<View
 				ref={bindFill}
 				layout={{ height: '100%' }}

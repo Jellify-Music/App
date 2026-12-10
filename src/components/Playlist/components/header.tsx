@@ -13,7 +13,7 @@ import { RunTimeTicks } from '../../Global/utils/time-codes'
 import { fadeInDown } from '../../Global/utils/Animated'
 import { loadNewQueue } from '../../../player/queuing'
 import { usePlaylistContext } from '../../../providers/Playlist'
-import { lineBoxMetrics, spaceTokens } from '../../../theme/tokens'
+import { lineBoxMetrics } from '../../../theme/tokens'
 
 const enterFadeInDown = (view: ViewSpec | null) => {
 	if (view) fadeInDown(view)
@@ -27,15 +27,15 @@ export default function PlaylistTracklistHeader(): React.JSX.Element {
 	return (
 		<View
 			layout={{
-				paddingTop: spaceTokens['1'],
-				margin: spaceTokens['2'],
-				gap: spaceTokens['2'],
+				paddingTop: 2,
+				margin: 7,
+				gap: 7,
 			}}>
 			<View
 				layout={{
 					flexDirection: 'row',
 					justifyContent: 'center',
-					padding: spaceTokens['2'],
+					padding: 7,
 				}}>
 				<ItemImage item={playlist} width='15' height='15' elevate />
 			</View>
@@ -50,12 +50,12 @@ export default function PlaylistTracklistHeader(): React.JSX.Element {
 						fontSize='8'
 						fontWeight='6'
 						clearButtonMode='while-editing'
-						marginHorizontal='4'
+						marginHorizontal={18}
 					/>
 				</View>
 			) : (
 				<View ref={enterFadeInDown}>
-					<View layout={{ alignItems: 'center', gap: spaceTokens['2'] }}>
+					<View layout={{ alignItems: 'center', gap: 7 }}>
 						<JText
 							fontSize={22}
 							{...lineBoxMetrics(22, 26)}
@@ -79,7 +79,7 @@ export default function PlaylistTracklistHeader(): React.JSX.Element {
 					/>
 				</View>
 			) : (
-				<View layout={{ width: spaceTokens['6'], height: spaceTokens['6'] }} />
+				<View layout={{ width: 32, height: 32 }} />
 			)}
 		</View>
 	)
@@ -111,7 +111,7 @@ function PlaylistHeaderControls({
 	}
 
 	return (
-		<View layout={{ flexDirection: 'row', justifyContent: 'center', gap: spaceTokens['2'] }}>
+		<View layout={{ flexDirection: 'row', justifyContent: 'center', gap: 7 }}>
 			<Button
 				layout={{ flex: 1 }}
 				backgroundColor='primary'
@@ -125,7 +125,7 @@ function PlaylistHeaderControls({
 			<Button
 				layout={{ flex: 1 }}
 				borderColor='primary'
-				borderWidth='1'
+				borderWidth={2}
 				onPress={async () => await playPlaylist(true)}
 				icon={<Icon name='shuffle' color='primary' size='7' />}>
 				<JText fontSize='2' fontWeight='6' color='primary'>

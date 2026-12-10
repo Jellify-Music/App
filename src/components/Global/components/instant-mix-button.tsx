@@ -37,7 +37,7 @@ export function InstantMixButton({
 
 	return (
 		<Button
-			borderRadius='2'
+			borderRadius={5}
 			icon={<Icon name='access-point' color='success' size='7' />}
 			onPress={() =>
 				navigation.dispatch(
@@ -48,7 +48,7 @@ export function InstantMixButton({
 			}
 			layout={{ flex: 1 }}
 			borderColor='success'
-			borderWidth='1'>
+			borderWidth={2}>
 			<JText fontSize='2' fontWeight='6' color='success'>
 				{t('common.mix')}
 			</JText>

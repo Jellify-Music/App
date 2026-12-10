@@ -15,7 +15,6 @@ import { queryClient } from '../../../api/client'
 import { LibrariesQuery } from '../../../api/queries/libraries/queries'
 import { MusicLibraryQueryKey } from '../../../api/queries/libraries/keys'
 import RecycledList from '../../Global/components/Lists/recycled-list'
-import { radiusTokens } from '../../../theme/tokens'
 import { DiscoverAlbumScreenType } from '../../../screens/Discover/types'
 import {
 	hasPress,
@@ -116,8 +115,8 @@ describe('Discover', () => {
 			)
 		await waitFor(() => expect(list()).toBeDefined())
 		expect(list()!.contentPadding).toEqual({
-			top: radiusTokens['4'],
-			bottom: radiusTokens['4'],
+			top: 9,
+			bottom: 9,
 		})
 	})
 

@@ -24,18 +24,7 @@ export function resolveThemeName(
 export function withInteractionStates(palette: ColorPresetPalette) {
 	return {
 		...palette,
-		'border-color': palette.borderColor,
-		'border-color-hover': palette.primary,
-		'border-color-press': palette.primary,
-		'border-color-focus': palette.primary,
-		'background-hover': palette.background75,
-		'background-press': palette.background,
 		'background-focus': palette.background75,
-		'color-hover': palette.color,
-		'color-press': palette.color,
-		'color-focus': palette.color,
-		'outline-color': palette.primary,
-		'placeholder-color': palette.neutral,
 		'shadow-color': palette.translucent,
 	}
 }
@@ -56,17 +45,4 @@ export const themeKeys = Object.keys(themes[DEFAULT_THEME_NAME]) as ThemeKey[]
 
 export function isThemeKey(key: string): key is ThemeKey {
 	return key in themes[DEFAULT_THEME_NAME]
-}
-
-export function themeCSSVariables(values: ThemeValues): Record<`--color-${ThemeKey}`, string> {
-	return Object.fromEntries(
-		Object.entries(values).map(([key, value]) => [`--color-${key}`, value]),
-	) as Record<`--color-${ThemeKey}`, string>
-}
-
-/** Uniwind's built-in `light` and `dark` themes, used while it follows the system scheme. */
-export const uniwindThemes: Record<ThemeName | 'light' | 'dark', ThemeValues> = {
-	...themes,
-	light: themes.haze_light,
-	dark: themes.haze_dark,
 }

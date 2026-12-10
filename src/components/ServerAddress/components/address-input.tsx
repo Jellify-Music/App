@@ -5,7 +5,6 @@ import SendMetricsAndCrashDataSetting from '../../Settings/components/settings/s
 import Input from '../../Global/utils/Input'
 import { IS_MAESTRO_BUILD } from '../../../configs/config'
 import { DEFAULT_SERVER_ADDRESS } from '../../../configs/defaults.config'
-import { spaceTokens } from '../../../theme/tokens'
 
 interface AddressInputProps {
 	setServerAddress: (address: string) => void
@@ -16,7 +15,7 @@ export default function AddressInput({ setServerAddress, connectWithAddress }: A
 	const { t } = useTranslation()
 
 	return (
-		<View layout={{ gap: spaceTokens['2'] }}>
+		<View layout={{ gap: 7 }}>
 			<Input
 				onChangeText={setServerAddress}
 				autoCapitalize='none'

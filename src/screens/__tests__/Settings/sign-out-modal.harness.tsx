@@ -8,7 +8,6 @@ import navigationRef from '../../navigation'
 import useJellifyStore from '../../../stores/auth'
 import { queryClient } from '../../../api/client'
 import { storage } from '../../../constants/storage'
-import { spaceTokens } from '../../../theme/tokens'
 import { canUseFormSheet } from '../../../utils/navigating/form-sheet'
 import {
 	hasText,
@@ -109,14 +108,12 @@ describe('Sign out sheet', () => {
 				const frame = cancel.getFrameInWindow()
 				return recordedWindowHeight() - frame.y - frame.height
 			}
-			await waitFor(() =>
-				expect(spaceBelow()).toBeCloseTo(spaceTokens['4'] + window.bottom, 0),
-			)
+			await waitFor(() => expect(spaceBelow()).toBeCloseTo(18 + window.bottom, 0))
 		} else if (Platform.OS === 'android') {
 			expect(window.top).toBeGreaterThan(0)
 			await waitFor(() =>
 				expect(cancel.getFrameInWindow().y).toBeCloseTo(
-					window.top + spaceTokens['4'] + TITLE_LINE_HEIGHT + spaceTokens['4'],
+					window.top + 18 + TITLE_LINE_HEIGHT + 18,
 					0,
 				),
 			)
