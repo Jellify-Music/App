@@ -1,5 +1,8 @@
 import React from 'react'
 import { View } from 'nitro-ui-renderer'
+import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import ItemImage from '../../Global/components/image'
 import Blurhash from '../../Global/components/blurhash'
 import useIsLightMode from '../../../hooks/use-is-light-mode'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
@@ -21,9 +24,45 @@ export default function BlurredBackground({
 	const currentTrack = useCurrentTrack()
 	const item = currentTrack && getTrackDto(currentTrack)
 
-	const theme = useTheme()
+	return (
+		<View layout={FILL}>
+			{item &&
+				(isLiquidGlassSupported ? (
+					<LiquidGlassBackgroundImage item={item} />
+				) : (
+					<BlurhashBackground item={item} />
+				))}
 
-	const blurhash = item && getBlurhashFromDto(item)
+			<BackgroundOverlay pageHeight={pageHeight} />
+		</View>
+	)
+}
+
+interface BackgroundProps {
+	item: BaseItemDto
+}
+
+function LiquidGlassBackgroundImage({ item }: BackgroundProps): React.JSX.Element {
+	return (
+		<View layout={FILL}>
+			<ItemImage item={item} cornered imageOptions={{ maxWidth: 800, maxHeight: 800 }} />
+			<LiquidGlassView effect='regular' interactive={false} layout={FILL} />
+		</View>
+	)
+}
+
+function BlurhashBackground({ item }: BackgroundProps): React.JSX.Element {
+	const blurhash = getBlurhashFromDto(item)
+
+	return blurhash ? <Blurhash blurhash={blurhash} layout={FILL} decodeAsync /> : <></>
+}
+
+interface BackgroundOverlayProps {
+	pageHeight: number
+}
+
+function BackgroundOverlay({ pageHeight }: BackgroundOverlayProps): React.JSX.Element {
+	const theme = useTheme()
 
 	const isLightMode = useIsLightMode()
 
@@ -38,21 +77,15 @@ export default function BlurredBackground({
 		colorTokens.black,
 	]
 
-	return (
-		<View layout={FILL}>
-			{blurhash && <Blurhash blurhash={blurhash} layout={FILL} decodeAsync />}
-
-			{isLightMode ? (
-				<View
-					layout={{ ...FILL, height: pageHeight }}
-					style={{ background: theme.background, opacity: 0.5 }}
-				/>
-			) : (
-				<View
-					layout={FILL}
-					style={{ background: { type: 'linear-gradient', colors: darkGradientColors } }}
-				/>
-			)}
-		</View>
+	return isLightMode ? (
+		<View
+			layout={{ ...FILL, height: pageHeight }}
+			style={{ background: theme.background, opacity: 0.5 }}
+		/>
+	) : (
+		<View
+			layout={FILL}
+			style={{ background: { type: 'linear-gradient', colors: darkGradientColors } }}
+		/>
 	)
 }

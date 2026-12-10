@@ -1,5 +1,4 @@
 import React from 'react'
-import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
 import type { BaseItemDto, MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
 import JText from '../../Global/components/text'
 import { formatContainerName } from '../../../utils/audio/quality-badge'
@@ -8,8 +7,6 @@ import { parseBitrateFromTranscodingUrl } from '../../../utils/audio/transcoding
 import { BUTTON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { useIsDownloaded } from '../../../hooks/downloads'
 import { usePressable } from '../../../theme/pressable'
-import { useTheme } from '../../../theme/ThemeProvider'
-import { glassTint } from '../../../utils/glass'
 import { sizableTextMetrics } from '../../../theme/tokens'
 import { View } from 'unistyles'
 import { themed } from '../../../theme/styles'
@@ -31,8 +28,6 @@ export default function QualityBadge({
 		: mediaSourceInfo.Bitrate
 
 	const isDownloaded = useIsDownloaded(item.Id)
-
-	const theme = useTheme()
 
 	const pressable = usePressable({
 		scale: BUTTON_PRESS_STYLES.press,
@@ -62,17 +57,7 @@ export default function QualityBadge({
 		</JText>
 	)
 
-	return isLiquidGlassSupported ? (
-		<LiquidGlassView
-			effect='regular'
-			interactive={false}
-			tintColor={glassTint(theme.primary)}
-			gestureRecognizers={pressable}
-			layout={layout}
-			style={style}>
-			{label}
-		</LiquidGlassView>
-	) : (
+	return (
 		<View
 			gestureRecognizers={pressable}
 			layout={layout}
