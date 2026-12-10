@@ -44,7 +44,7 @@
 		"app-statusbar": "workspace:*",
 		"app-vectorgraphics": "workspace:*",
 		"axios": "1.21.1",
-		"i18next": "27.2.10",
+		"i18next": "27.2.11",
 		"lodash": "4.18.1",
 		"nitro-mmkv": "0.3.0",
 		"nitro-ui-app-state": "0.1.2",
