@@ -27,7 +27,7 @@ export default function PublicPlaylists(): React.JSX.Element {
 		<ItemCard
 			caption={item.Name}
 			subCaption={`${item.Genres?.join(', ')}`}
-			size='8'
+			size={84}
 			item={item}
 			onPress={() => {
 				navigation.navigate('Playlist', { playlist: item, canEdit: false })

@@ -17,7 +17,7 @@ import navigationRef from '../../../screens/navigation'
 import usePlayerStore from '../../../stores/player'
 import { openContextSheet } from '../../../stores/context'
 import { usePressable } from '../../../theme/pressable'
-import { sizableTextMetrics, spaceTokens } from '../../../theme/tokens'
+import { sizableTextMetrics } from '../../../theme/tokens'
 
 const textMetrics = sizableTextMetrics('4')
 
@@ -83,7 +83,7 @@ export default function SongInfo(): React.JSX.Element {
 	return (
 		<View layout={{ flexDirection: 'row' }}>
 			<View layout={{ justifyContent: 'flex-start', flex: 1 }}>
-				<View layout={{ gap: spaceTokens['1'] }}>
+				<View layout={{ gap: 2 }}>
 					<FadeInView key={`${currentTrack?.id ?? 'unknown-track'}-song-info`}>
 						<Ticker key={`${currentTrack?.id ?? 'no-track'}-title`}>
 							<View gestureRecognizers={titlePressable}>
@@ -110,7 +110,7 @@ export default function SongInfo(): React.JSX.Element {
 									layout={{
 										alignSelf: 'center',
 										paddingTop: 5.3,
-										paddingLeft: spaceTokens['1'],
+										paddingLeft: 2,
 									}}>
 									<Icon name='alpha-e-box-outline' color='color' size='5' />
 								</View>
@@ -126,8 +126,8 @@ export default function SongInfo(): React.JSX.Element {
 					justifyContent: 'flex-end',
 					alignItems: 'center',
 					flexShrink: 1,
-					gap: spaceTokens['3'],
-					paddingLeft: spaceTokens['1'],
+					gap: 13,
+					paddingLeft: 2,
 				}}>
 				{currentTrack && item && <FavoriteButton item={item} />}
 

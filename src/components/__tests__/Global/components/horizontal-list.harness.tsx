@@ -4,7 +4,7 @@ import { View, type ViewRef } from 'nitro-ui-renderer'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import HorizontalCardList from '../../../Global/components/horizontal-list'
 import ItemCard from '../../../Global/components/Card'
-import type { CardSizeToken } from '../../../Global/components/Card/types'
+import type { CardSize } from '../../../Global/components/Card/types'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import { textMeasurementRounding } from '../../../../theme/tokens'
 import {
@@ -19,7 +19,7 @@ const artists: BaseItemDto[] = ['a', 'b', 'c'].map((id) => ({
 	Name: `Artist ${id}`,
 }))
 
-type Card = { size?: CardSizeToken; caption?: string; subCaption?: (index: number) => string }
+type Card = { size?: CardSize; caption?: string; subCaption?: (index: number) => string }
 
 async function frameOf(element: React.ReactNode, fill = false) {
 	let view: ViewRef | null = null
@@ -75,13 +75,13 @@ describe('HorizontalCardList', () => {
 		['size 10 without a subcaption', { caption: 'Name' }, 113 + line + 18],
 		[
 			'size 8 with a subcaption',
-			{ size: '8', caption: 'Name', subCaption: () => 'Genre' },
+			{ size: 84, caption: 'Name', subCaption: () => 'Genre' },
 			93 + 2 * line,
 		],
-		['size 8 without a subcaption', { size: '8', caption: 'Name' }, 93 + line + 18],
+		['size 8 without a subcaption', { size: 84, caption: 'Name' }, 93 + line + 18],
 		[
 			'size 12 with a subcaption',
-			{ size: '12', caption: 'Name', subCaption: () => 'Genre' },
+			{ size: 144, caption: 'Name', subCaption: () => 'Genre' },
 			153 + 2 * line,
 		],
 		['cards without a caption', {}, 111],
@@ -121,7 +121,7 @@ describe('HorizontalCardList', () => {
 							<ItemCard
 								testID={`card-${index}`}
 								item={item}
-								size='8'
+								size={84}
 								caption='Name'
 							/>
 						)}

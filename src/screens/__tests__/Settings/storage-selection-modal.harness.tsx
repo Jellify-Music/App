@@ -11,7 +11,6 @@ import {
 import { CommonActions } from '@react-navigation/core'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { DownloadManager, type DownloadedTrack } from 'nitro-ui-player'
-import { View } from 'nitro-ui-renderer'
 import { Platform } from 'nitro-ui-core'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication-api'
@@ -27,19 +26,17 @@ import { downloadItems } from '../../../hooks/downloads/functions'
 import { StorageProvider, useStorageContext } from '../../../providers/Storage'
 import i18n from '../../../i18n'
 import ALL_DOWNLOADS_KEY from '../../../hooks/downloads/keys'
-import { spaceTokens } from '../../../theme/tokens'
 import { SEPARATOR_HEIGHT } from '../../../components/Global/components/separator'
 import { displayScale } from '../../../__tests__/support/row-height'
 import {
 	hasPress,
 	hasText,
 	press,
-	propsOfType,
 	recordPresses,
 	resetPresses,
 	stopRecordingPresses,
-	viewOfProps,
 	viewOfText,
+	viewsColored,
 } from '../../../__tests__/support/press'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
@@ -201,12 +198,14 @@ describe('Storage selection review sheet against the local fixture server', () =
 		const first = viewOfText(savedAt)!.getFrameInWindow()
 		const second = viewOfText('Selected 2')!.getFrameInWindow()
 		const between = second.y - (first.y + first.height)
-		expect(Math.abs(between - 2 * spaceTokens['3']) * displayScale).toBeLessThanOrEqual(1)
-		const lines = propsOfType(View).filter((props) => props.className === 'bg-background-focus')
-		expect(new Set(lines.map((props) => viewOfProps(props))).size).toBe(1)
-		const line = viewOfProps(lines[0])!.getFrameInWindow()
-		const itemBottom = first.y + first.height + spaceTokens['3']
-		expect(lines[0].style).toEqual({ translateY: -0.5 })
+		expect(Math.abs(between - 2 * 13) * displayScale).toBeLessThanOrEqual(1)
+		const lines = viewsColored('backgroundColor', 'background-focus').filter(
+			(view) => Math.abs(view.getFrame().height - SEPARATOR_HEIGHT) * displayScale <= 1,
+		)
+		expect(lines).toHaveLength(1)
+		const line = lines[0]!.getFrameInWindow()
+		const itemBottom = first.y + first.height + 13
+		expect(lines[0]!.translation.y).toBe(-0.5)
 		expect(Math.abs(line.y - itemBottom)).toBeLessThanOrEqual(0.5 + 1 / displayScale)
 		expect(Math.abs(line.height - SEPARATOR_HEIGHT) * displayScale).toBeLessThanOrEqual(1)
 	})

@@ -8335,3 +8335,18 @@ index 3d8d7d63858db28294dc951e2e3a69b2173c8ffa..a96d976642f664b65fb6ba9ea7f2bdb8
    setGestureRecognizers(gestureRecognizers?: GestureRecognizer[]): void
    isUserInteractionEnabled: boolean
  
+diff --git a/Sources/NitroUIRenderer/KeyboardInsets.swift b/Sources/NitroUIRenderer/KeyboardInsets.swift
+index f695720..76a625c 100644
+--- a/Sources/NitroUIRenderer/KeyboardInsets.swift
++++ b/Sources/NitroUIRenderer/KeyboardInsets.swift
+@@ -36,7 +36,9 @@ final class KeyboardInsets: NSObject {
+   var inset: Double {
+     guard let root, root.window != nil else { return 0 }
+     let top: CGFloat
+-    if displayLink != nil, let layer = marker.layer.presentation() {
++    // The controller lays out against the end of a keyboard change before it is announced, so follow
++    // the marker's animation whenever it runs, not only once tracking starts.
++    if marker.layer.animationKeys()?.isEmpty == false, let layer = marker.layer.presentation() {
+       top = layer.position.y
+     } else {
+       let frame = root.keyboardLayoutGuide.layoutFrame

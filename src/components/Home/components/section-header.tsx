@@ -2,7 +2,7 @@ import { View } from 'nitro-ui-renderer'
 import Icon from '../../Global/components/icon'
 import JText from '../../Global/components/text'
 import { usePressable } from '../../../theme/pressable'
-import { lineBoxMetrics, spaceTokens } from '../../../theme/tokens'
+import { lineBoxMetrics } from '../../../theme/tokens'
 
 const TITLE_FONT_SIZE = 24
 const TITLE_LINE_HEIGHT = 29
@@ -24,7 +24,7 @@ export default function HomeSectionHeader({
 			layout={{
 				flexDirection: 'row',
 				alignItems: 'center',
-				marginHorizontal: spaceTokens['2'],
+				marginHorizontal: 7,
 			}}>
 			<JText
 				fontSize={TITLE_FONT_SIZE}

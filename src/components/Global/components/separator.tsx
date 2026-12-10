@@ -1,5 +1,7 @@
-import { View, type ViewProps } from 'nitro-ui-renderer'
+import { type ViewProps } from 'nitro-ui-renderer'
 import type { ThemeKey } from '../../../theme/resolve'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 type Layout = NonNullable<ViewProps['layout']>
 
@@ -23,14 +25,16 @@ export default function Separator({
 }: SeparatorProps): React.JSX.Element {
 	return (
 		<View
-			className={`bg-${borderColor}`}
 			layout={{
 				...(vertical
 					? { width: SEPARATOR_HEIGHT, alignSelf: 'stretch' }
 					: { height: SEPARATOR_HEIGHT }),
 				...layout,
 			}}
-			style={vertical ? { translateX: -0.5 } : { translateY: -0.5 }}
+			style={[
+				themed.background(borderColor),
+				vertical ? { translateX: -0.5 } : { translateY: -0.5 },
+			]}
 		/>
 	)
 }

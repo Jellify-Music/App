@@ -10,7 +10,7 @@ import { APP_ICONS } from '../../../../../configs/styling/icon'
 import { applyHapticFeedback } from '../../../../../utils/haptics'
 import { handleError } from '../../../../../utils/errors'
 import { LoggingContext } from '../../../../../utils/logging'
-import { sizableTextMetrics, spaceTokens } from '../../../../../theme/tokens'
+import { sizableTextMetrics } from '../../../../../theme/tokens'
 import AppIconCard from './card'
 import { findActiveIcon, selectAppIcon } from './selection'
 
@@ -52,7 +52,7 @@ export default function AppIconSettings(): React.JSX.Element {
 	}
 
 	return (
-		<View layout={{ gap: spaceTokens['3'] }}>
+		<View layout={{ gap: 13 }}>
 			<View>
 				<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
 					{t('settings.appIcon.title')}
@@ -63,7 +63,7 @@ export default function AppIconSettings(): React.JSX.Element {
 					</JText>
 				)}
 			</View>
-			<View layout={{ flexDirection: 'row', gap: spaceTokens['2'] }}>
+			<View layout={{ flexDirection: 'row', gap: 7 }}>
 				{APP_ICONS.map((appIcon) => (
 					<AppIconCard
 						key={appIcon.value}

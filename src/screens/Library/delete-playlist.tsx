@@ -7,7 +7,7 @@ import JText from '../../components/Global/components/text'
 import Spinner from '../../components/Global/components/spinner'
 import { useDeletePlaylist } from '../../api/mutations/playlist'
 import { useSheetBottomInset } from '../../providers/WindowSafeArea'
-import { sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { sizableTextMetrics } from '../../theme/tokens'
 import type LibraryStackParamList from './types'
 import type { LibraryDeletePlaylistProps } from './types'
 import type { NativeStackNavigationProp } from '../types'
@@ -24,8 +24,8 @@ export default function DeletePlaylist({ route }: LibraryDeletePlaylistProps): R
 	return (
 		<View
 			layout={{
-				margin: spaceTokens['4'],
-				gap: spaceTokens['4'],
+				margin: 18,
+				gap: 18,
 				justifyContent: 'space-between',
 				marginBottom: bottom,
 			}}>
@@ -38,12 +38,12 @@ export default function DeletePlaylist({ route }: LibraryDeletePlaylistProps): R
 				layout={{
 					flexDirection: 'row',
 					justifyContent: 'space-evenly',
-					gap: spaceTokens['2'],
+					gap: 7,
 				}}>
 				<Button
 					onPress={() => libraryStackNavigation.goBack()}
 					layout={{ flex: 1 }}
-					borderWidth='1'
+					borderWidth={2}
 					borderColor='borderColor'
 					icon={<Icon name='chevron-left' size='7' color='borderColor' />}>
 					<JText
@@ -57,7 +57,7 @@ export default function DeletePlaylist({ route }: LibraryDeletePlaylistProps): R
 				<Button
 					danger
 					layout={{ flex: 1 }}
-					borderWidth='1'
+					borderWidth={2}
 					borderColor='warning'
 					onPress={() => deletePlaylist.mutate(route.params.playlist)}
 					icon={

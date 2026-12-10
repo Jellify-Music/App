@@ -58,8 +58,7 @@
 		"react": "19.3.0",
 		"react-i18next": "18.0.3",
 		"react-native-uuid": "3.0.0",
-		"tailwindcss": "4.3.3",
-		"uniwind": "file:vendor/uniwind-1.14.0-nitro-ui-647ba40.tgz",
+		"unistyles": "0.1.0",
 		"zustand": "5.1.0"
 	},
 	"devDependencies": {
@@ -97,7 +96,7 @@
 		"nitro-ui-player@0.1.0": "patches/nitro-ui-player@0.1.0.patch",
 		"nitro-ui-renderer@0.4.0": "patches/nitro-ui-renderer@0.4.0.patch",
 		"nitro-ui-runtime@0.4.0": "patches/nitro-ui-runtime@0.4.0.patch",
-		"uniwind@vendor/uniwind-1.14.0-nitro-ui-647ba40.tgz": "patches/uniwind@1.14.0.patch"
+		"unistyles@0.1.0": "patches/unistyles@0.1.0.patch"
 	},
 	"lint-staged": {
 		"*.{js,jsx,ts,tsx}": [

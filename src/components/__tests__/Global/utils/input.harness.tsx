@@ -5,7 +5,6 @@ import { View, type TextInputRef, type ViewRef } from 'nitro-ui-renderer'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import Input from '../../../Global/utils/Input'
 import useControlledText from '../../../Global/utils/Input/use-controlled-text'
-import { spaceTokens } from '../../../../theme/tokens'
 import {
 	recordPresses,
 	stopRecordingPresses,
@@ -261,7 +260,7 @@ describe('Input', () => {
 					<Input
 						value='Sunday Chill'
 						onChangeText={() => {}}
-						marginHorizontal='4'
+						marginHorizontal={18}
 						ref={(node) => {
 							input = node
 						}}
@@ -272,13 +271,13 @@ describe('Input', () => {
 		await waitFor(() => expect(input!.getFrame().width).toBeGreaterThan(0))
 		const left = box!.getFrameInWindow().x
 		const field = input!.getFrameInWindow()
-		expect(field.x - left).toBeCloseTo(spaceTokens['4'], 0)
+		expect(field.x - left).toBeCloseTo(18, 0)
 		if (Platform.OS === 'android') {
 			const clear = viewOfTestID('input-clear-button')!.getFrameInWindow()
-			expect(clear.x - (field.x + field.width)).toBeCloseTo(spaceTokens['4'], 0)
+			expect(clear.x - (field.x + field.width)).toBeCloseTo(18, 0)
 			expect(clear.x + clear.width - left).toBeCloseTo(300, 0)
 		} else {
-			expect(field.width).toBeCloseTo(300 - 2 * spaceTokens['4'], 0)
+			expect(field.width).toBeCloseTo(300 - 2 * 18, 0)
 		}
 		stopRecordingPresses()
 	})

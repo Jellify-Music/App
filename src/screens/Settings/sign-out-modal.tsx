@@ -14,7 +14,7 @@ import navigationRef from '../navigation'
 import resetQueue from '../../player/queuing/reset'
 import { useSignOut } from '../../stores/auth'
 import { useSheetSafeAreaViewInsets } from '../../providers/WindowSafeArea'
-import { lineBoxMetrics, spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics } from '../../theme/tokens'
 
 export default function SignOutModal(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -63,15 +63,15 @@ export default function SignOutModal(): React.JSX.Element {
 				paddingBottom: bottom,
 				paddingLeft: left,
 			}}>
-			<View layout={{ margin: spaceTokens['4'], gap: spaceTokens['4'] }}>
+			<View layout={{ margin: 18, gap: 18 }}>
 				<JText fontSize={22} {...lineBoxMetrics(22, 26)} fontWeight={600}>
 					{`Sign out of ${server?.ServerName ?? 'Jellyfin'}?`}
 				</JText>
-				<View layout={{ flexDirection: 'row', gap: spaceTokens['2'] }}>
+				<View layout={{ flexDirection: 'row', gap: 7 }}>
 					<Button
 						testID='sign-out-cancel-button'
 						icon={<Icon name='chevron-left' size='7' color='borderColor' />}
-						borderWidth='1'
+						borderWidth={2}
 						borderColor='borderColor'
 						color='borderColor'
 						layout={{ flex: 1 }}

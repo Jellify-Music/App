@@ -1,12 +1,15 @@
 import type { ComponentProps } from 'react'
-import { View } from 'nitro-ui-renderer'
 import { usePressable } from '../../../theme/pressable'
-import { bodyLineHeights, sizableTextMetrics, sizeTokens, spaceTokens } from '../../../theme/tokens'
+import { bodyLineHeights, sizableTextMetrics } from '../../../theme/tokens'
 import { useRadioGroup } from '../components/radio-group'
 import JText from '../components/text'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
+
+const circleSizes = { '3': 36, '4': 44 } as const
 
 interface RadioGroupItemWithLabelProps {
-	size: keyof typeof bodyLineHeights
+	size: keyof typeof circleSizes
 	value: string
 	label: string
 	circleRef?: ComponentProps<typeof View>['ref']
@@ -22,7 +25,7 @@ export function RadioGroupItemWithLabel({
 }: RadioGroupItemWithLabelProps) {
 	const group = useRadioGroup()
 	const checked = group.value === value
-	const diameter = sizeTokens[size] / 2
+	const diameter = circleSizes[size] / 2
 
 	const select = () => group.onValueChange?.(value)
 	const circlePress = usePressable({ onPress: select })
@@ -33,12 +36,11 @@ export function RadioGroupItemWithLabel({
 			layout={{
 				flexDirection: 'row',
 				alignItems: 'center',
-				gap: spaceTokens['2'],
-				paddingVertical: spaceTokens['1-5'],
+				gap: 7,
+				paddingVertical: 4,
 			}}>
 			<View
 				ref={circleRef}
-				className='bg-background border border-borderColor'
 				layout={{
 					width: diameter,
 					height: diameter,
@@ -46,14 +48,18 @@ export function RadioGroupItemWithLabel({
 					alignItems: 'center',
 					justifyContent: 'center',
 				}}
-				style={{ cornerRadius: diameter / 2 }}
+				style={[
+					{ borderWidth: 1 },
+					themed.background('background'),
+					themed.border('borderColor'),
+					{ cornerRadius: diameter / 2 },
+				]}
 				accessibilityLabel={label}
 				gestureRecognizers={circlePress}>
 				{checked ? (
 					<View
-						className='bg-primary'
 						layout={{ width: diameter / 2, height: diameter / 2 }}
-						style={{ cornerRadius: diameter / 4 }}
+						style={[themed.background('primary'), { cornerRadius: diameter / 4 }]}
 					/>
 				) : null}
 			</View>

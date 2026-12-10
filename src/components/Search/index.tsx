@@ -12,7 +12,7 @@ import RecycledList from '../Global/components/Lists/recycled-list'
 import { closeAllSwipeableRows } from '../Global/components/SwipeableRow/registery'
 import { registerKeyboardInput } from '../../theme/keyboard-taps'
 import useSearchResults from '../../api/queries/search'
-import { lineBoxMetrics, sizableParagraphMetrics, spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics, sizableParagraphMetrics } from '../../theme/tokens'
 import { SearchHeader } from './header'
 import Suggestions from './suggestions'
 import { usesNativeSearchField } from './native-search-field'
@@ -136,7 +136,7 @@ function SearchEmpty({
 				layout={{
 					alignItems: 'center',
 					justifyContent: 'center',
-					marginTop: spaceTokens['4'],
+					marginTop: 18,
 				}}>
 				<Spinner />
 			</View>
@@ -149,9 +149,9 @@ function SearchEmpty({
 				layout={{
 					alignItems: 'center',
 					justifyContent: 'center',
-					marginTop: spaceTokens['8'],
-					gap: spaceTokens['3'],
-					paddingHorizontal: spaceTokens['4'],
+					marginTop: 46,
+					gap: 13,
+					paddingHorizontal: 18,
 				}}>
 				<JText fontSize={22} {...lineBoxMetrics(22, 26)} fontWeight={600}>
 					{t('search.noResults')}

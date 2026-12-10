@@ -22,7 +22,7 @@ export function LoginContainer({ children }: LoginContainerProps) {
 				paddingBottom: bottom,
 				paddingLeft: left,
 			}}>
-			<View layout={{ flex: 1, marginBottom: keyboard > 0 ? keyboard + bottom : 0 }}>
+			<View layout={{ flex: 1, marginBottom: keyboard + Math.min(keyboard, bottom) }}>
 				{children}
 			</View>
 		</View>

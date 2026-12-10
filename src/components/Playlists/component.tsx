@@ -1,5 +1,4 @@
 import React from 'react'
-import { View } from 'nitro-ui-renderer'
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +8,7 @@ import List from '../Global/components/Lists/utils'
 import JText from '../Global/components/text'
 import { useTheme } from '../../theme'
 import { sizableTextMetrics } from '../../theme/tokens'
+import { View } from 'unistyles'
 
 export interface PlaylistsProps {
 	query: UseQueryResult<BaseItemDto[], unknown>
@@ -37,11 +37,11 @@ export default function Playlists({ query }: PlaylistsProps): React.JSX.Element 
 			renderItem={renderItem}
 			onScrollBeginDrag={closeAllSwipeableRows}
 			ListEmptyComponent={
-				<View className='justify-center items-center'>
+				<View style={{ justifyContent: 'center', alignItems: 'center' }}>
 					<JText
 						fontSize='4'
 						{...sizableTextMetrics('4')}
-						className='my-auto'
+						style={{ marginVertical: 'auto' }}
 						color='borderColor'>
 						{t('playlist.none')}
 					</JText>

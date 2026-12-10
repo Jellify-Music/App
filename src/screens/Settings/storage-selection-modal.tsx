@@ -1,4 +1,4 @@
-import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
 import { useTranslation } from 'react-i18next'
 import Button from '../../components/Global/utils/button'
@@ -11,10 +11,12 @@ import { useStorageContext } from '../../providers/Storage'
 import { useSheetBottomInset } from '../../providers/WindowSafeArea'
 import { formatBytes } from '../../utils/formatting/bytes'
 import { useDeletionToast } from '../../utils/toasts/deletion-toast'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { sizableTextMetrics } from '../../theme/tokens'
 import i18n from '../../i18n'
 import type { NativeStackNavigationProp } from '../types'
 import type { SettingsStackParamList } from './types'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 const formatSavedAt = (timestamp: number) => {
 	const parsedDate = new Date(timestamp)
@@ -26,7 +28,7 @@ const formatSavedAt = (timestamp: number) => {
 }
 
 const CARD_LAYOUT = { borderWidth: 1 } as const
-const CARD_STYLE = { cornerRadius: radiusTokens['6'] } as const
+const CARD_STYLE = { cornerRadius: 16 } as const
 const textMetrics = sizableTextMetrics('2')
 
 function Card({
@@ -40,13 +42,12 @@ function Card({
 }): React.JSX.Element {
 	return (
 		<View
-			className='bg-background border-borderColor'
 			layout={{
 				...CARD_LAYOUT,
 				...(flex === undefined ? {} : { flex }),
 				...(padding === undefined ? {} : { padding }),
 			}}
-			style={CARD_STYLE}>
+			style={[themed.background('background'), themed.border('borderColor'), CARD_STYLE]}>
 			{children}
 		</View>
 	)
@@ -84,12 +85,12 @@ export default function StorageSelectionModal(): React.JSX.Element {
 
 	return (
 		<View
-			className='bg-background'
+			style={themed.background('background')}
 			layout={{
 				flex: 1,
-				padding: spaceTokens['4'],
+				padding: 18,
 				paddingBottom: bottom + 16,
-				gap: spaceTokens['4'],
+				gap: 18,
 			}}>
 			<View
 				layout={{
@@ -116,8 +117,8 @@ export default function StorageSelectionModal(): React.JSX.Element {
 			</View>
 
 			{hasSelection ? (
-				<View layout={{ gap: spaceTokens['4'], flex: 1 }}>
-					<Card padding={spaceTokens['4']}>
+				<View layout={{ gap: 18, flex: 1 }}>
+					<Card padding={18}>
 						<JText fontSize='2' fontWeight='6' {...textMetrics}>
 							{formatBytes(selectedBytes)}
 						</JText>
@@ -133,8 +134,8 @@ export default function StorageSelectionModal(): React.JSX.Element {
 									<View key={download.trackId}>
 										<View
 											layout={{
-												padding: spaceTokens['3'],
-												gap: spaceTokens['1'],
+												padding: 13,
+												gap: 2,
 											}}>
 											<JText fontSize='2' fontWeight='6' {...textMetrics}>
 												{download.originalTrack.title ??
@@ -178,7 +179,7 @@ export default function StorageSelectionModal(): React.JSX.Element {
 					</Button>
 				</View>
 			) : (
-				<Card padding={spaceTokens['4']}>
+				<Card padding={18}>
 					<JText fontSize='2' fontWeight='6' {...textMetrics}>
 						{t('storage.noneSelected')}
 					</JText>

@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react'
 import type { ColorValue, TextInputProps, TextInputRef } from 'nitro-ui-renderer'
-import type { FontSizeToken, FontWeightToken, SpaceToken } from '../../../../theme/tokens'
+import type { FontSizeToken, FontWeightToken } from '../../../../theme/tokens'
 
 /**
  * Props for the custom Input component.
@@ -47,7 +47,7 @@ export type InputProps = Pick<
 
 	fontWeight?: FontWeightToken | undefined
 
-	marginHorizontal?: SpaceToken | undefined
+	marginHorizontal?: number | undefined
 
 	style?: { backgroundColor?: ColorValue | undefined; color?: ColorValue | undefined } | undefined
 

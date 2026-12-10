@@ -1,3 +1,4 @@
+import 'unistyles'
 import { beforeEach } from 'nitro-ui-harness'
 import { registerView } from 'nitro-ui-renderer'
 import { Label } from 'nitro-ui-renderer/hybrids'
@@ -9,6 +10,16 @@ registerView('Text', () => {
 	created.push(label)
 	return label
 })
+
+/** Unistyles' Text, which the bundler plugin compiles `Text` from `unistyles` to. */
+registerView(
+	'UnistylesText' as 'Text',
+	((props: { iosRenderer?: 'core-text' }) => {
+		const label = new Label(props.iosRenderer)
+		created.push(label)
+		return label
+	}) as unknown as () => Label,
+)
 
 beforeEach(() => {
 	created = []

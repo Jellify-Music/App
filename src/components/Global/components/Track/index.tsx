@@ -20,7 +20,6 @@ import { useTranslation } from 'react-i18next'
 import { openContextSheet } from '../../../../stores/context'
 import { openAddToPlaylistSheet } from '../../../../stores/add-to-playlist'
 import { RunTimeTicks } from '../../utils/time-codes'
-import { getTokenValue } from '../../../../theme/helpers'
 import { getTrackSubtitle, getTrackTextColor } from './utils'
 
 export interface TrackProps {
@@ -161,7 +160,7 @@ export default function Track({
 		<RunTimeTicks
 			key={`${track.Id}-runtime`}
 			textAlign='end'
-			layout={{ minWidth: getTokenValue('10')!, alignSelf: 'center' }}>
+			layout={{ minWidth: 34, alignSelf: 'center' }}>
 			{track.RunTimeTicks}
 		</RunTimeTicks>
 	)

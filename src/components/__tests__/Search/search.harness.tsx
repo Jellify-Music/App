@@ -405,7 +405,7 @@ describe('Search', () => {
 		seedSuggestions(client, [artist, album])
 		await renderSearch(client)
 		await waitFor(() => expect(suggestedArtistCard).toBeDefined())
-		const row = itemCardHeight({ size: '8', caption: 'Bowie' })
+		const row = itemCardHeight({ size: 84, caption: 'Bowie' })
 		await waitFor(() =>
 			expect(
 				Math.abs(suggestedArtistsView!.getFrame().height - titleOnly - row) * displayScale,

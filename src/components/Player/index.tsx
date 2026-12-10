@@ -2,7 +2,6 @@ import React from 'react'
 import { View } from 'nitro-ui-renderer'
 import { PlayerProvider, usePlayerContext } from '../../providers/Player'
 import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
-import { spaceTokens } from '../../theme/tokens'
 import Scrubber from './components/scrubber'
 import Controls from './components/controls'
 import Footer from './components/footer'
@@ -15,9 +14,9 @@ import PlayerHeading from './components/heading'
 import BlurredBackground from './components/blurred-background'
 
 const controlsInset = {
-	marginTop: spaceTokens['4'],
-	paddingHorizontal: spaceTokens['4'],
-	paddingBottom: spaceTokens['4'],
+	marginTop: 18,
+	paddingHorizontal: 18,
+	paddingBottom: 18,
 }
 
 export default function PlayerScreen(): React.JSX.Element {
@@ -58,7 +57,7 @@ export function Player(): React.JSX.Element {
 				<View
 					layout={{
 						flexShrink: 1,
-						gap: spaceTokens['4'],
+						gap: 18,
 						justifyContent: 'flex-start',
 						...controlsInset,
 					}}>

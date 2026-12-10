@@ -1,43 +1,37 @@
 import { cloneElement, isValidElement, type ComponentProps, type ReactNode } from 'react'
 import { View, type ColorValue, type ViewProps } from 'nitro-ui-renderer'
+import { StyleSheet, View as StyledView, type StyleProp } from 'unistyles'
 import { BUTTON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { usePressable } from '../../../theme/pressable'
 import type { ThemeKey } from '../../../theme/resolve'
-import {
-	defaultSizing,
-	spaceTokens,
-	type RadiusToken,
-	type SpaceToken,
-} from '../../../theme/tokens'
+import { FULL_RADIUS, themed } from '../../../theme/styles'
+import { defaultSizing } from '../../../theme/tokens'
 import Icon from '../components/icon'
 import JText, { themeKeyOf, type JTextProps } from '../components/text'
 import Spinner from '../components/spinner'
 
 type ButtonSize = keyof typeof defaultSizing.sizes
 
-const heightClass: Record<ButtonSize, string> = {
-	xs: 'min-h-[26px]',
-	sm: 'h-[34px]',
-	md: 'h-[38px]',
-	lg: 'h-[42px]',
-	xl: 'h-[50px]',
+const sizeLayout = {
+	xs: { minHeight: 26, gap: 4 },
+	sm: { height: 34, gap: 7 },
+	md: { height: 38, gap: 7 },
+	lg: { height: 42, gap: 7 },
+	xl: { height: 50, gap: 7 },
+} as const satisfies Record<ButtonSize, object>
+
+const circularWidth: Record<ButtonSize, number> = {
+	xs: 26,
+	sm: 34,
+	md: 38,
+	lg: 42,
+	xl: 50,
 }
 
-const gapClass: Record<ButtonSize, string> = {
-	xs: 'gap-1-5',
-	sm: 'gap-2',
-	md: 'gap-2',
-	lg: 'gap-2',
-	xl: 'gap-2',
-}
-
-const widthClass: Record<ButtonSize, string> = {
-	xs: 'w-[26px]',
-	sm: 'w-[34px]',
-	md: 'w-[38px]',
-	lg: 'w-[42px]',
-	xl: 'w-[50px]',
-}
+const styles = StyleSheet.create({
+	button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+	disabled: { opacity: 0.5 },
+})
 
 interface ButtonProps {
 	children?: ReactNode
@@ -50,15 +44,15 @@ interface ButtonProps {
 	icon?: ReactNode
 	backgroundColor?: ThemeKey | ColorValue | undefined
 	borderColor?: ThemeKey | ColorValue | undefined
-	borderWidth?: SpaceToken | undefined
+	borderWidth?: number | undefined
 	variant?: 'outlined' | undefined
 	color?: JTextProps['color']
-	borderRadius?: RadiusToken | undefined
-	padding?: SpaceToken | undefined
+	borderRadius?: number | undefined
+	padding?: number | undefined
 	opacity?: number | undefined
 	scale?: number | undefined
 	hitSlop?: number | undefined
-	className?: string
+	style?: StyleProp
 	layout?: ViewProps['layout']
 	testID?: string | undefined
 	accessibilityLabel?: string | undefined
@@ -82,7 +76,7 @@ export default function Button({
 	opacity,
 	scale,
 	hitSlop,
-	className,
+	style,
 	layout,
 	testID,
 	accessibilityLabel,
@@ -111,35 +105,28 @@ export default function Button({
 	const borderKey = themeKeyOf(
 		borderColor ?? (variant === 'outlined' ? 'borderColor' : 'transparent'),
 	)
-	const borderWidthPoints = borderWidth === undefined ? 1 : spaceTokens[borderWidth]
-	const radiusStyle = circular ? 'rounded-full' : `rounded-${borderRadius ?? '2'}`
-	const rawStyle = {
-		...(backgroundKey === undefined ? { background: backgroundColor as ColorValue } : {}),
-		...(borderKey === undefined
-			? { borderColor: (borderColor ?? 'transparent') as ColorValue }
-			: {}),
-	}
+	const borderWidthPoints = borderWidth ?? 1
+	const cornerRadius = circular ? FULL_RADIUS : (borderRadius ?? 5)
 
 	const button = (
-		<View
-			className={[
-				'flex-row items-center justify-center',
-				gapClass[resolvedSize],
-				`p-${padding ?? '1'}`,
-				heightClass[resolvedSize],
-				circular ? widthClass[resolvedSize] : undefined,
-				radiusStyle,
-				`bg-${backgroundKey ?? 'background'}`,
-				`border-${borderKey ?? 'borderColor'}`,
-				disabled ? 'opacity-50' : undefined,
-				className,
-			]
-				.filter(Boolean)
-				.join(' ')}
+		<StyledView
+			style={[
+				styles.button,
+				sizeLayout[resolvedSize],
+				{ padding: padding ?? 2, cornerRadius },
+				circular && { width: circularWidth[resolvedSize] },
+				backgroundKey === undefined
+					? { background: backgroundColor as ColorValue }
+					: themed.background(backgroundKey),
+				borderKey === undefined
+					? { borderColor: (borderColor ?? 'transparent') as ColorValue }
+					: themed.border(borderKey),
+				disabled && styles.disabled,
+				style,
+			]}
 			layout={{ ...layout, borderWidth: borderWidthPoints }}
 			testID={testID}
 			accessibilityLabel={accessibilityLabel}
-			style={rawStyle}
 			gestureRecognizers={hitSlop ? undefined : pressable}>
 			{sizedIcon}
 			{pending ? (
@@ -151,7 +138,7 @@ export default function Button({
 			) : (
 				children
 			)}
-		</View>
+		</StyledView>
 	)
 
 	if (!hitSlop) return button

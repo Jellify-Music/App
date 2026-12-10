@@ -1,14 +1,29 @@
 import { Platform } from 'nitro-ui-core'
 import {
 	GestureRecognizerState,
+	processColor,
 	Text,
 	View,
 	type LongPressGestureRecognizer,
 	type TapGestureRecognizer,
 	type ViewRef,
 } from 'nitro-ui-renderer'
+import { Text as StyledText, UnistylesRuntime, View as StyledView } from 'unistyles'
 import jsxRuntime from 'react/jsx-runtime'
 import JText from '../../components/Global/components/text'
+import { themes, type ThemeKey, type ThemeName } from '../../theme/resolve'
+
+/** NitroUI's views, Unistyles' and the host types the Unistyles bundler plugin compiles them to. */
+const viewTypes = new Set<unknown>([
+	View,
+	Text,
+	StyledView,
+	StyledText,
+	'UnistylesView',
+	'UnistylesText',
+])
+
+type RefCallback = (view: ViewRef | null) => unknown
 
 type PressHandler = (
 	event: { state: GestureRecognizerState; numberOfTouches: number },
@@ -27,6 +42,7 @@ const texts = new Set<string>()
 const textProps = new Map<string, Record<string, unknown>>()
 const testIDs = new Set<string>()
 const typeProps = new Map<unknown, Record<string, unknown>[]>()
+const viewProps: Record<string, unknown>[] = []
 const views = new Map<string, ViewRef>()
 const viewsOfProps = new Map<object, ViewRef>()
 const textViews = new Map<string, ViewRef>()
@@ -59,6 +75,7 @@ function record(args: unknown[]) {
 		const rendered = typeProps.get(args[0])
 		if (rendered) rendered.push(props)
 		else typeProps.set(args[0], [props])
+		if (viewTypes.has(args[0])) viewProps.push(props)
 	}
 	const recognizer = props?.gestureRecognizers?.[0]
 	if (!recognizer) return
@@ -78,6 +95,7 @@ function clearRecorded() {
 	textProps.clear()
 	testIDs.clear()
 	typeProps.clear()
+	viewProps.length = 0
 }
 
 function withViewRef(args: unknown[]) {
@@ -89,12 +107,20 @@ function withViewRef(args: unknown[]) {
 		}
 		return [args[0], { ...props, ref }, ...args.slice(2)]
 	}
-	if ((args[0] !== View && args[0] !== Text) || !props || props.ref) return args
+	if (!viewTypes.has(args[0]) || !props) return args
+	const compiled = typeof args[0] === 'string'
+	if (props.ref && !compiled) return args
+	const own = compiled
+		? (props.ref as RefCallback | { current: ViewRef | null } | undefined)
+		: undefined
 	const testID = props.testID
 	const ref = (view: ViewRef | null) => {
-		if (!view) return
-		viewsOfProps.set(props, view)
-		if (testID) views.set(testID, view)
+		if (view) {
+			viewsOfProps.set(props, view)
+			if (testID) views.set(testID, view)
+		}
+		if (typeof own === 'function') return own(view)
+		if (own) own.current = view
 	}
 	return [args[0], { ...props, ref }, ...args.slice(2)]
 }
@@ -308,4 +334,29 @@ export async function hold(view: ViewRef, holdMs: number) {
 			)
 		else if (r.onTap && (Platform.OS === 'android' || !longPressed)) r.onTap(r as never, view)
 	}
+}
+
+/** Every mounted view recorded since the last reset. */
+export function mountedViews(): ViewRef[] {
+	return [...new Set(viewsOfProps.values())]
+}
+
+/** The active theme's colour for this key, as NitroUI stores it on a view. */
+export function themeColor(key: ThemeKey): number {
+	return processColor(themes[UnistylesRuntime.themeName as ThemeName][key])
+}
+
+/** Mounted views whose background, or visible border, is the active theme's colour for this key. */
+export function viewsColored(property: 'backgroundColor' | 'borderColor', key: ThemeKey) {
+	const color = themeColor(key)
+	return mountedViews().filter(
+		(view) =>
+			view[property] === color &&
+			(property === 'backgroundColor' || (view.borderWidth ?? 0) > 0),
+	)
+}
+
+/** Props of every NitroUI or Unistyles view rendered since the last reset, in render order. */
+export function propsOfViews() {
+	return viewProps
 }

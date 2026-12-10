@@ -6,7 +6,6 @@ import JText from '../../Global/components/text'
 import CircularProgressIndicator from '../../Global/components/DownloadIndicator/circular-progress-indicator'
 import { Ticker } from '../../Global/utils/Animated/text'
 import { usePressable } from '../../../theme/pressable'
-import { sizeTokens, spaceTokens } from '../../../theme/tokens'
 import type { ContextMenuRowImageProp, ContextMenuRowProps } from './types'
 
 export default function ContextMenuRow({
@@ -25,15 +24,15 @@ export default function ContextMenuRow({
 				alignItems: 'center',
 				justifyContent: 'flex-start',
 				width: '100%',
-				gap: spaceTokens['2'],
-				paddingHorizontal: spaceTokens['3'],
-				paddingVertical: spaceTokens['2'],
+				gap: 7,
+				paddingHorizontal: 13,
+				paddingVertical: 7,
 			}}
 			style={disabled ? { opacity: 0.5 } : undefined}
 			gestureRecognizers={pressable}>
 			<View
 				layout={{
-					width: sizeTokens['6'],
+					width: 64,
 					justifyContent: 'center',
 					alignItems: 'center',
 				}}>

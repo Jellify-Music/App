@@ -123,15 +123,15 @@ describe('Button', () => {
 		expect(outlined.borderColor).not.toBe(0)
 	})
 
-	it('resolves borderWidth through the space tokens', async () => {
-		const button = await renderButton({ borderWidth: '1', borderColor: 'primary' })
+	it('takes borderWidth in points', async () => {
+		const button = await renderButton({ borderWidth: 2, borderColor: 'primary' })
 		expect(button.borderWidth).toBe(2)
 		expect(button.borderColor).not.toBe(0)
 	})
 
 	it('keeps the box size when the border widens', async () => {
 		const thin = await frameOf(<Button>Submit</Button>)
-		const wide = await frameOf(<Button borderWidth='1'>Submit</Button>)
+		const wide = await frameOf(<Button borderWidth={2}>Submit</Button>)
 		expect(wide.height).toBeCloseTo(thin.height, 0)
 	})
 

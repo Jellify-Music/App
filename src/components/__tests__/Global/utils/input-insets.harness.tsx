@@ -4,7 +4,6 @@ import { Platform } from 'nitro-ui-core'
 import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { TextInput } from 'nitro-ui-renderer'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
-import { spaceTokens } from '../../../../theme/tokens'
 import Input from '../../../Global/utils/Input'
 
 const scale = getDisplayScaleSync()
@@ -34,7 +33,7 @@ describe('Bordered text input insets', () => {
 				<Input testID='insets-input' placeholder='Server' />
 			</ThemeProvider>,
 		)
-		await expectInsets('insets-input', 1 + spaceTokens['4'], 1 + spaceTokens['2'])
+		await expectInsets('insets-input', 1 + 18, 1 + 7)
 	})
 
 	if (Platform.OS === 'android') {

@@ -28,10 +28,9 @@ import { ThemeProvider } from '../../../theme/ThemeProvider'
 import { AlbumHeaderRight } from '../../Album'
 import { calculateRunTimeFromTicks } from '../../Global/utils/time-codes'
 import { SEPARATOR_HEIGHT } from '../../Global/components/separator'
-import { spaceTokens } from '../../../theme/tokens'
 import { displayScale } from '../../../__tests__/support/row-height'
 import {
-	propsOfType,
+	viewsColored,
 	recordPresses,
 	stopRecordingPresses,
 	viewOfText,
@@ -148,17 +147,15 @@ describe('Album screen against the local fixture server', () => {
 		)
 		const year = viewOfText(yearText)!.getFrameInWindow()
 		const runtime = viewOfText(runtimeText)!.getFrameInWindow()
-		const lines = propsOfType(View).filter(
-			(props) =>
-				props.className === 'bg-borderColor' &&
-				(props.layout as { width?: number } | undefined)?.width === SEPARATOR_HEIGHT,
+		const lines = viewsColored('backgroundColor', 'borderColor').filter(
+			(view) => Math.abs(view.getFrame().width - SEPARATOR_HEIGHT) * displayScale <= 1,
 		)
 
 		const between = runtime.x - (year.x + year.width)
-		const upstream = 2 * spaceTokens['3'] + SEPARATOR_HEIGHT
+		const upstream = 2 * 13 + SEPARATOR_HEIGHT
 		expect(Math.abs(between - upstream) * displayScale).toBeLessThanOrEqual(1)
 		expect(lines.length).toBeGreaterThan(0)
-		expect(lines[0].style).toEqual({ translateX: -0.5 })
+		expect(lines[0]!.translation.x).toBe(-0.5)
 	})
 
 	it('groups a multi-disc album into disc sections in track order', async () => {

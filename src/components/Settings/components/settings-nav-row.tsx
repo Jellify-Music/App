@@ -1,5 +1,4 @@
 import React from 'react'
-import { View } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
 import Icon, { type MaterialDesignIconsIconName } from '../../Global/components/icon'
 import JText from '../../Global/components/text'
@@ -7,7 +6,9 @@ import type { SettingsStackParamList } from '../../../screens/Settings/types'
 import type { NativeStackNavigationProp } from '../../../screens/types'
 import type { ThemeKey } from '../../../theme/resolve'
 import { usePressable } from '../../../theme/pressable'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../../theme/tokens'
+import { sizableTextMetrics } from '../../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 interface SettingsNavRowProps {
 	title: string
@@ -33,28 +34,31 @@ export default function SettingsNavRow({
 	return (
 		<View
 			testID={testID}
-			className='bg-background border-borderColor'
 			layout={{
-				marginHorizontal: spaceTokens['3'],
-				marginVertical: spaceTokens['1-5'],
-				borderWidth: spaceTokens['1'],
+				marginHorizontal: 13,
+				marginVertical: 4,
+				borderWidth: 2,
 			}}
-			style={{ cornerRadius: radiusTokens['4'] }}
+			style={[
+				themed.background('background'),
+				themed.border('borderColor'),
+				{ cornerRadius: 9 },
+			]}
 			gestureRecognizers={press}>
 			<View
 				layout={{
 					flexDirection: 'row',
 					alignItems: 'center',
 					justifyContent: 'space-between',
-					paddingHorizontal: spaceTokens['3'],
-					paddingVertical: spaceTokens['3'],
+					paddingHorizontal: 13,
+					paddingVertical: 13,
 				}}>
 				<View
 					layout={{
 						flex: 1,
 						flexDirection: 'row',
 						alignItems: 'center',
-						gap: spaceTokens['3'],
+						gap: 13,
 					}}>
 					<Icon name={icon} color={iconColor} />
 					<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>

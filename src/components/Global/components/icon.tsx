@@ -1,14 +1,16 @@
 import { getDisplayScaleSync } from 'app-deviceinfo'
 import { Platform } from 'nitro-ui-core'
-import { Text, View, type ViewProps } from 'nitro-ui-renderer'
+import { View, type ViewProps } from 'nitro-ui-renderer'
+import { Text } from 'unistyles'
 import { resolveGlyph, type MaterialDesignIconsIconName } from '../../../theme/icon-glyph'
 import mdiFont from '../../../../assets/fonts/MaterialDesignIcons.ttf'
 import { usePressable } from '../../../theme/pressable'
 import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
 import type { ThemeKey } from '../../../theme/resolve'
 import { getFontSize } from '../../../theme/helpers'
-import { spaceTokens, type FontSizeToken, type SpaceToken } from '../../../theme/tokens'
+import type { FontSizeToken } from '../../../theme/tokens'
 import { iconLineBox } from '../../../theme/icon-line-box'
+import { themed } from '../../../theme/styles'
 import { themeKeyOf } from './text'
 
 export type { MaterialDesignIconsIconName }
@@ -19,7 +21,7 @@ const platform = Platform.OS === 'ios' ? 'ios' : 'android'
 
 interface IconProps {
 	name: MaterialDesignIconsIconName
-	margin?: SpaceToken | number | undefined
+	margin?: number | undefined
 	size?: FontSizeToken | number
 	disabled?: boolean
 	color?: ThemeKey | `$${ThemeKey}` | undefined
@@ -52,8 +54,8 @@ export default function Icon({
 		opacity: onPress || onPressIn ? ICON_PRESS_STYLES.press : undefined,
 	})
 
-	const colorClass = disabled ? 'text-neutral' : `text-${themeKeyOf(color) ?? 'color'}`
-	const marginValue = typeof margin === 'number' ? margin : margin ? spaceTokens[margin] : 0
+	const colorKey = disabled ? 'neutral' : (themeKeyOf(color) ?? 'color')
+	const marginValue = margin ?? 0
 	const slop = pressable ? ICON_HIT_SLOP : 0
 	const fontSize = getFontSize(size)
 
@@ -69,7 +71,7 @@ export default function Icon({
 			}}
 			accessibilityLabel={accessibilityLabel}
 			gestureRecognizers={pressable}>
-			<IconGlyph name={name} size={fontSize} className={colorClass} testID={testID} />
+			<IconGlyph name={name} size={fontSize} color={colorKey} testID={testID} />
 		</View>
 	)
 }
@@ -85,14 +87,12 @@ export function iconGlyphSize(size: number): { width: number; height: number } {
 export function IconGlyph({
 	name,
 	size,
-	className,
-	color,
+	color = 'color',
 	testID,
 }: {
 	name: MaterialDesignIconsIconName
 	size: number
-	className?: string
-	color?: string
+	color?: ThemeKey
 	testID?: string | undefined
 }) {
 	const box = iconLineBox(size, platform, displayScale)
@@ -105,8 +105,7 @@ export function IconGlyph({
 				alignItems: platform === 'ios' ? 'flex-start' : 'center',
 			}}>
 			<Text
-				className={className}
-				{...(color === undefined ? {} : { color })}
+				style={themed.text(color)}
 				testID={testID}
 				font={mdiFont}
 				allowFontScaling={false}

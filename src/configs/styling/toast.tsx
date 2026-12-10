@@ -4,7 +4,6 @@ import Icon, { type MaterialDesignIconsIconName } from '../../components/Global/
 import JText from '../../components/Global/components/text'
 import type { ToastConfig, ToastProps } from '../../components/Toast/types'
 import type { ThemeValues } from '../../theme/resolve'
-import { space } from '../../theme/helpers'
 import { applyHapticFeedback } from '../../utils/haptics'
 import { supportedShadow } from '../../utils/shadows'
 
@@ -51,7 +50,7 @@ function JellifyToast({ theme, icon, accent, text1, text2, onPress }: JellifyToa
 				gestureRecognizers={press}>
 				<View
 					layout={{
-						paddingLeft: space('3'),
+						paddingLeft: 13,
 						alignItems: 'center',
 						justifyContent: 'center',
 					}}>

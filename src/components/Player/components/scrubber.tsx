@@ -14,8 +14,7 @@ import useAppActive from '../../../hooks/use-app-active'
 import seekTo from '../../../player/controls/seek'
 import JText from '../../Global/components/text'
 import { useTheme } from '../../../theme/ThemeProvider'
-import { getTokenValue } from '../../../theme/helpers'
-import { sizableTextMetrics, spaceTokens } from '../../../theme/tokens'
+import { sizableTextMetrics } from '../../../theme/tokens'
 
 interface ScrubberProps {
 	onSeekComplete?: (position: number) => void
@@ -83,7 +82,7 @@ export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.
 		<View
 			layout={{
 				alignItems: 'stretch',
-				gap: spaceTokens['4'],
+				gap: 18,
 				...sliderSlopBox,
 			}}>
 			<Slider
@@ -92,8 +91,8 @@ export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.
 				backgroundColor={theme.neutral}
 				color={theme.primary}
 				onValueChange={handleValueChange}
-				thumbWidth={getTokenValue('3')!}
-				trackHeight={getTokenValue('2')!}
+				thumbWidth={7}
+				trackHeight={5}
 				gestureActiveRef={isSeeking}
 				thumbShadowColor='black'
 			/>

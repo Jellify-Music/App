@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { afterEach, describe, expect, it, render, spyOn, waitFor } from 'nitro-ui-harness'
-import { View, type ViewRef } from 'nitro-ui-renderer'
-import { Uniwind, useResolveClassNames, useUniwind } from 'uniwind'
+import { processColor, View, type ViewRef } from 'nitro-ui-renderer'
+import { UnistylesRuntime, useUnistyles, View as StyledView } from 'unistyles'
 import type { Appearance } from '../../types/theme'
 import { setThemeSettingsSource } from '../settings-source'
 import { ThemeProvider, useTheme, useThemeName } from '../ThemeProvider'
 import { themes } from '../resolve'
+import { themed } from '../styles'
 import Button from '../../components/Global/utils/button'
 import IconButton from '../../components/Global/utils/icon-button'
 import Icon from '../../components/Global/components/icon'
@@ -19,29 +20,30 @@ const defaultSource = {
 
 afterEach(() => {
 	setThemeSettingsSource(defaultSource)
-	Uniwind.setTheme('system')
+	UnistylesRuntime.setTheme('haze_dark')
 })
 
-let seen: {
-	name?: string
-	primary?: string
-	uniwind?: string
-	bgPrimary?: unknown
-	bgExpected?: unknown
-} = {}
+let seen: { name?: string; primary?: string; unistyles?: string } = {}
+let swatch: ViewRef | null = null
 
 function Probe() {
 	const name = useThemeName()
 	const theme = useTheme()
-	const { theme: uniwindTheme } = useUniwind()
-	const bgPrimary = useResolveClassNames('bg-primary').background
-	const bgExpected = useResolveClassNames('bg-[#4FC3F7]').background
-	seen = { name, primary: theme.primary, uniwind: uniwindTheme, bgPrimary, bgExpected }
-	return null
+	const { rt } = useUnistyles()
+	seen = { name, primary: theme.primary, unistyles: rt.themeName }
+	return (
+		<StyledView
+			ref={(node) => {
+				swatch = node
+			}}
+			style={themed.background('primary')}
+			layout={{ width: 1, height: 1 }}
+		/>
+	)
 }
 
 describe('theme provider', () => {
-	it('resolves the persisted settings and drives the Uniwind theme', async () => {
+	it('resolves the persisted settings and drives the Unistyles theme', async () => {
 		setThemeSettingsSource({
 			useThemeSetting: () => ['oled'],
 			useColorPresetSetting: () => ['ocean'],
@@ -51,14 +53,13 @@ describe('theme provider', () => {
 				<Probe />
 			</ThemeProvider>,
 		)
-		await waitFor(() => expect(seen.uniwind).toBe('ocean_oled'))
+		await waitFor(() => expect(seen.unistyles).toBe('ocean_oled'))
 		expect(seen.name).toBe('ocean_oled')
 		expect(seen.primary).toBe(themes.ocean_oled.primary)
-		expect(seen.bgPrimary).toBeDefined()
-		expect(seen.bgPrimary).toEqual(seen.bgExpected)
+		await waitFor(() => expect(swatch!.backgroundColor).toBe(processColor('#4FC3F7')))
 	})
 
-	it('switches the Uniwind theme without updates from an insertion effect', async () => {
+	it('switches the Unistyles theme without updates from an insertion effect', async () => {
 		let switchTheme: (theme: Appearance) => void = () => {}
 		setThemeSettingsSource({
 			useThemeSetting: () => {
@@ -75,9 +76,12 @@ describe('theme provider', () => {
 					<Probe />
 				</ThemeProvider>,
 			)
-			await waitFor(() => expect(seen.uniwind).toBe('haze_light'))
+			await waitFor(() => expect(seen.unistyles).toBe('haze_light'))
 			switchTheme('dark')
-			await waitFor(() => expect(seen.uniwind).toBe('haze_dark'))
+			await waitFor(() => expect(seen.unistyles).toBe('haze_dark'))
+			await waitFor(() =>
+				expect(swatch!.backgroundColor).toBe(processColor(themes.haze_dark.primary)),
+			)
 			expect(seen.name).toBe('haze_dark')
 			expect(seen.primary).toBe(themes.haze_dark.primary)
 			expect(errors.mock.calls.map(([message]) => String(message))).not.toContain(

@@ -2,13 +2,13 @@ import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import AnimatedJellifyLogo from '../../Branding/animated-logo'
 import JText from '../../Global/components/text'
-import { lineBoxMetrics, spaceTokens } from '../../../theme/tokens'
+import { lineBoxMetrics } from '../../../theme/tokens'
 
 export default function Heading(): React.JSX.Element {
 	const { t } = useTranslation()
 
 	return (
-		<View layout={{ flexGrow: 1, gap: spaceTokens['2'] }}>
+		<View layout={{ flexGrow: 1, gap: 7 }}>
 			<AnimatedJellifyLogo rotateColor />
 			<JText
 				fontSize={28}

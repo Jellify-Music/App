@@ -20,7 +20,7 @@ import { BUTTON_PRESS_STYLES, ICON_PRESS_STYLES } from '../../configs/styling/el
 import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { applyHapticFeedback } from '../../utils/haptics'
 import { usePressable } from '../../theme/pressable'
-import { lineBoxMetrics, spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics } from '../../theme/tokens'
 
 const titleMetrics = lineBoxMetrics(28, 34)
 
@@ -91,7 +91,7 @@ function QuickConnectDisplay({
 		<View
 			layout={{
 				flex: 1,
-				gap: spaceTokens['4'],
+				gap: 18,
 				justifyContent: 'center',
 			}}>
 			<View
@@ -100,7 +100,7 @@ function QuickConnectDisplay({
 					alignItems: 'center',
 					justifyContent: 'center',
 					flexShrink: 1,
-					gap: spaceTokens['1'],
+					gap: 2,
 				}}
 				gestureRecognizers={pressable}>
 				<Icon size='7' name={copyIconName} color='primary' />
@@ -112,7 +112,7 @@ function QuickConnectDisplay({
 			{isAuthenticating ? (
 				<Spinner color='primary' />
 			) : (
-				<View layout={{ width: spaceTokens['4'], height: spaceTokens['4'] }} />
+				<View layout={{ width: 18, height: 18 }} />
 			)}
 		</View>
 	)
@@ -169,8 +169,8 @@ export default function QuickConnectInitiator() {
 			<View
 				layout={{
 					flex: 1,
-					marginHorizontal: spaceTokens['4'],
-					gap: spaceTokens['3'],
+					marginHorizontal: 18,
+					gap: 13,
 					justifyContent: 'center',
 				}}>
 				<AnimatedJellifyLogo rotateColor />
@@ -180,7 +180,7 @@ export default function QuickConnectInitiator() {
 					<JText
 						fontSize={28}
 						lineHeight={titleMetrics.lineHeight}
-						layout={{ ...titleMetrics.layout, marginHorizontal: spaceTokens['2'] }}
+						layout={{ ...titleMetrics.layout, marginHorizontal: 7 }}
 						fontWeight={800}
 						textAlign='center'
 						testID='quick_connect_title'>
@@ -196,7 +196,7 @@ export default function QuickConnectInitiator() {
 					</JText>
 				</View>
 
-				<View layout={{ flex: 2, justifyContent: 'center', gap: spaceTokens['4'] }}>
+				<View layout={{ flex: 2, justifyContent: 'center', gap: 18 }}>
 					{isInitiating ? (
 						<Spinner color='primary' />
 					) : quickConnectData?.data.Secret && quickConnectData?.data.Code ? (

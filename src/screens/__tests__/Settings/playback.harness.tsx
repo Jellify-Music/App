@@ -12,7 +12,6 @@ import { getDeviceProfile } from '../../../utils/audio/device-profiles'
 import { StreamingQuality } from '../../../enums/audio-quality'
 import { DEFAULT_PLAYER_LOOKAHEAD } from '../../../configs/player/index.config'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
-import { spaceTokens } from '../../../theme/tokens'
 import {
 	hasPress,
 	press,
@@ -39,7 +38,7 @@ const NORMALIZATION_SWITCH = 4
 const QUALITY_BADGE_SWITCH = 5
 const LOOKAHEAD_SLIDER = 6
 const WIDTH = 400
-const TRACK_WIDTH = WIDTH - 2 * (spaceTokens['2'] + spaceTokens['4'] + spaceTokens['1'])
+const TRACK_WIDTH = WIDTH - 2 * (7 + 18 + 2)
 
 const defaults = usePlayerSettingsStore.getState()
 

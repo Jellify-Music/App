@@ -1,6 +1,5 @@
 import { createContext, useContext, useState, type Dispatch, type SetStateAction } from 'react'
 import { useRootContext } from 'nitro-ui-renderer'
-import { sizeTokens } from '../../theme/tokens'
 
 interface DisplayContext {
 	numberOfColumns: number
@@ -16,7 +15,7 @@ const DisplayContextInitializer = () => {
 
 	const [width] = useState(() => viewController.view.getFrame().width)
 
-	const [numberOfColumns] = useState<number>(Math.floor(width / sizeTokens['12']))
+	const [numberOfColumns] = useState<number>(Math.floor(width / 144))
 
 	const [display, setDisplay] = useState<'grid' | 'list'>('grid')
 

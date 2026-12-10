@@ -1,5 +1,4 @@
 import React, { useState } from 'react'
-import { View } from 'nitro-ui-renderer'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useTranslation } from 'react-i18next'
 import type { EventHandler } from '../../types/Events'
@@ -11,11 +10,13 @@ import { useJellifyLibrary } from '../../stores/auth'
 import { useLibraries } from '../../api/queries/libraries'
 import { BUTTON_PRESS_STYLES } from '../../configs/styling/elements'
 import { usePressable } from '../../theme/pressable'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { sizableTextMetrics } from '../../theme/tokens'
 import OneLibraryMessage from './components/one-library'
 import Heading from './components/heading'
 import NoLibrariesMessage from './components/no-libraries'
 import LoadErrorMessage from './components/loading-error'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 const TOGGLE_ITEM_HEIGHT = 38
 
@@ -58,9 +59,6 @@ function LibraryToggleItem({
 
 	return (
 		<View
-			className={
-				isSelected ? 'bg-primary border-primary' : 'bg-background border-borderColor'
-			}
 			layout={{
 				width: '100%',
 				height: TOGGLE_ITEM_HEIGHT,
@@ -68,7 +66,11 @@ function LibraryToggleItem({
 				justifyContent: 'center',
 				borderWidth: hasMultipleLibraries ? 1 : 0,
 			}}
-			style={{ cornerRadius: radiusTokens['2'] }}
+			style={[
+				themed.background(isSelected ? 'primary' : 'background'),
+				themed.border(isSelected ? 'primary' : 'borderColor'),
+				{ cornerRadius: 5 },
+			]}
 			accessibilityLabel={library.Name!}
 			gestureRecognizers={press}>
 			<JText
@@ -135,7 +137,7 @@ export default function LibrarySelector({
 
 	return (
 		<View
-			layout={{ flex: 1, margin: spaceTokens['4'], justifyContent: 'flex-end' }}
+			layout={{ flex: 1, margin: 18, justifyContent: 'flex-end' }}
 			testID='library_selection_screen'>
 			<Heading title={title ?? t('librarySelector.title')} />
 
@@ -147,7 +149,7 @@ export default function LibrarySelector({
 					color='borderColor'
 					textAlign='center'
 					lineHeight={hintMetrics.lineHeight}
-					layout={{ ...hintMetrics.layout, marginBottom: spaceTokens['4'] }}
+					layout={{ ...hintMetrics.layout, marginBottom: 18 }}
 					testID='library_filter_hint'>
 					{!selectedLibraryId
 						? t('librarySelector.showingAll')
@@ -165,9 +167,7 @@ export default function LibrarySelector({
 				) : libraries.length === 0 ? (
 					<NoLibrariesMessage />
 				) : (
-					<View
-						layout={{ marginVertical: spaceTokens['4'] }}
-						style={{ cornerRadius: radiusTokens['2'] }}>
+					<View layout={{ marginVertical: 18 }} style={{ cornerRadius: 5 }}>
 						{libraryToggleItems}
 					</View>
 				)}
@@ -177,7 +177,7 @@ export default function LibrarySelector({
 						flexDirection: 'row',
 						flexShrink: 1,
 						alignItems: 'flex-end',
-						gap: spaceTokens['3'],
+						gap: 13,
 					}}>
 					{showCancelButton && (
 						<Button
@@ -186,7 +186,7 @@ export default function LibrarySelector({
 							icon={<Icon name={cancelButtonIcon} size='7' />}
 							onPress={onCancel}
 							layout={{ flex: 1 }}
-							borderWidth='1'>
+							borderWidth={2}>
 							{cancelButtonText}
 						</Button>
 					)}
@@ -199,7 +199,7 @@ export default function LibrarySelector({
 						onPress={handleLibrarySelection}
 						testID='let_s_go_button'
 						layout={{ flex: 1 }}
-						borderWidth='1'>
+						borderWidth={2}>
 						<JText
 							color='primary'
 							fontWeight='6'
