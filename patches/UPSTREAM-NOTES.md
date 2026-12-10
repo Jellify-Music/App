@@ -896,3 +896,15 @@ App side: `src/components/Search/native-search-field.ts` (`isLiquidGlassSupporte
 Tracking issue: #704 (`upstream:nitro-ui`).
 
 Remove: once `nitro-ui-navigation` has a search tab and a native search field.
+
+## nitro-ui-renderer@0.5.0 (List draw extent loop, #720)
+
+Patch file: `nitro-ui-renderer@0.5.0.patch` (same file as above)
+
+Gap: on iOS, `NativeListCollectionView.updateDrawExtent()` sets `contentInset` before `frame`. When the draw-ahead shrinks near the end of a list, the inset briefly shrinks the scroll range, UIKit clamps the offset, and `scrollViewDidScroll` calls `updateDrawExtent()` again with a different draw-ahead, without end. The player's Queue page, scrolled to a current track near the end of a long queue, locked the main thread and the player never opened.
+
+Fix: `updateDrawExtent()` doesn't re-enter itself, and after setting the inset and frame it restores the offset it computed the draw-ahead for, clamped to the final scroll range.
+
+Remove: once NitroUI's `updateDrawExtent()` can't loop through its own offset clamp.
+
+Tracking issue: #719 (`upstream:nitro-ui`).
