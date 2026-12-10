@@ -36,4 +36,8 @@ screenshots:
     - path: search/*
       reason: The search input placeholder is "Search" and the empty suggestions text is "No items" instead of a random line from upstream's SEARCH_PLACEHOLDERS (parity deviation)
       issue: https://github.com/Jellify-Music/Re-Jellify/issues/701
+    - path: quick_actions/*
+      platform: ios
+      reason: Track row swipe action backgrounds and quick action buttons are action-tinted Liquid Glass on iOS 26+ (parity deviation approved by the maintainer); identical to upstream on iOS < 26 and Android
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/714
 requests: []
