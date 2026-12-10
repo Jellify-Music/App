@@ -1,21 +1,9 @@
 import { describe, expect, mock, test } from 'bun:test'
-import type { FinalizeEvent } from '../../gestures/types'
 
-let tapOptions: { onDeactivate: (e: FinalizeEvent) => void } | undefined
-
-mock.module('../../gestures/press', () => ({
-	usePressGesture: (options: typeof tapOptions) => {
-		tapOptions = options
-		return { recognizers: [], node: {} }
-	},
-	useLongPressGesture: () => ({ recognizers: [], node: {} }),
-}))
 mock.module('../../gestures/pan', () => ({ usePanGesture: () => ({ recognizers: [], node: {} }) }))
-mock.module('../../gestures/compose', () => ({ useCompetingGestures: () => ({}) }))
 mock.module('../../../components/Global/utils/Animated', () => ({
 	AnimatedValue: class {},
 	Easing: { bounce: 0, out: () => 0, cubic: 0 },
-	useAnimatedValue: () => ({ timing: () => {} }),
 }))
 mock.module('../../../utils/haptics', () => ({ applyHapticFeedback: () => {} }))
 
@@ -25,7 +13,7 @@ const { leftUnderlayOpacity, rightUnderlayOpacity, useSwipeableRowGesture } =
 const tapRow = (isMenuOpen: boolean) => {
 	const onPress = mock()
 	const close = mock()
-	useSwipeableRowGesture({
+	const { press } = useSwipeableRowGesture({
 		tx: {} as never,
 		maxLeft: 0,
 		maxRight: 0,
@@ -37,7 +25,7 @@ const tapRow = (isMenuOpen: boolean) => {
 		close,
 		syncClosedState: () => {},
 	})
-	tapOptions!.onDeactivate({ canceled: false } as FinalizeEvent)
+	press.onPress?.()
 	return { onPress, close }
 }
 

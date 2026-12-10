@@ -17,7 +17,6 @@ import type { SwipeAction, QuickAction } from '../../../../hooks/gestures/types'
 import {
 	AnimatedValue,
 	Easing,
-	applyOpacity,
 	applyTranslateX,
 	useBoundRef,
 	type Apply,
@@ -40,7 +39,6 @@ type SwipeableRowProps = {
 
 const ACTION_SIZE = 48
 const ICON_SIZE = 34
-const TRAILING_CONTROL_WIDTH = 64
 const FILL = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const
 
 function QuickActionButton({
@@ -139,7 +137,7 @@ export default function SwipeableRow({
 		}
 	}, [rowId])
 
-	const { panRecognizers, pressRecognizers, fgOpacity } = useSwipeableRowGesture({
+	const { panRecognizers, press } = useSwipeableRowGesture({
 		tx: translation,
 		maxLeft,
 		maxRight,
@@ -165,11 +163,10 @@ export default function SwipeableRow({
 		view.opacity = rightUnderlayOpacity(value, maxRight)
 	}
 
+	const pressable = usePressable(press)
 	const closePress = usePressable({ onPress: () => closeRef.current() })
 
 	const fgRef = useBoundRef(translation, applyTranslateX)
-	const fgOpacityRef = useBoundRef(fgOpacity, applyOpacity)
-	const overlayRef = useBoundRef(translation, applyTranslateX)
 	const closeOverlayRef = useBoundRef(translation, applyTranslateX)
 	const leftSingleRef = useBoundRef(translation, applyLeftOpacity)
 	const leftMenuRef = useBoundRef(translation, applyLeftOpacity)
@@ -291,27 +288,13 @@ export default function SwipeableRow({
 					rightWidth: Math.abs(measuredRightWidth),
 				}}>
 				<View
-					ref={(view) => {
-						fgRef(view)
-						fgOpacityRef(view)
-					}}
+					ref={fgRef}
 					isUserInteractionEnabled={!isMenuOpen}
-					accessible={false}>
+					accessible={false}
+					gestureRecognizers={pressable}>
 					{children}
 				</View>
 			</SwipeableRowProvider>
-
-			<View
-				ref={overlayRef}
-				layout={{
-					position: 'absolute',
-					left: 0,
-					top: 0,
-					bottom: 0,
-					right: isMenuOpen ? 0 : TRAILING_CONTROL_WIDTH,
-				}}
-				gestureRecognizers={pressRecognizers}
-			/>
 
 			<View ref={closeOverlayRef} layout={FILL} isUserInteractionEnabled={isMenuOpen}>
 				<View
