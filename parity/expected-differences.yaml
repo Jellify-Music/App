@@ -31,6 +31,9 @@ screenshots:
       issue: https://github.com/Jellify-Music/Re-Jellify/issues/694
     - path: search/*
       platform: ios
-      reason: The search field is UIKit's search tab field in the tab bar on iOS 26+ (parity deviation); identical to upstream on iOS < 26 and Android
+      reason: The search field is UIKit's search tab field in the tab bar on iOS 26+ (parity deviation)
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/701
+    - path: search/*
+      reason: The search input placeholder is "Search" and the empty suggestions text is "No items" instead of a random line from upstream's SEARCH_PLACEHOLDERS (parity deviation)
       issue: https://github.com/Jellify-Music/Re-Jellify/issues/701
 requests: []

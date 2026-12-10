@@ -25,7 +25,6 @@ import { QueryKeys } from '../../../enums/query-keys'
 import { SuggestionQueryKeys } from '../../../api/queries/suggestions/keys'
 import { ALL_MUSIC_LIBRARIES } from '../../../api/queries/libraries/keys'
 import { Haptics } from '../../../configs/haptics.config'
-import { SEARCH_PLACEHOLDERS } from '../../../configs/messaging/search'
 import i18n from '../../../i18n'
 import Spinner from '../../Global/components/spinner'
 import Track from '../../Global/components/Track'
@@ -167,7 +166,7 @@ function watchElements() {
 	}
 }
 
-const placeholderShown = () => SEARCH_PLACEHOLDERS.some((key) => hasText(i18n.t(key)))
+const placeholderShown = () => hasText(i18n.t('common.noItems'))
 
 const originalInfo = Haptics.info
 let hapticCalls = 0

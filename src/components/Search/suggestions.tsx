@@ -10,8 +10,6 @@ import Track from '../Global/components/Track'
 import Spinner from '../Global/components/spinner'
 import JText from '../Global/components/text'
 import { useSearchSuggestions } from '../../api/queries/suggestions'
-import { pickRandomItemFromArray } from '../../utils/parsing/random'
-import { SEARCH_PLACEHOLDERS } from '../../configs/messaging/search'
 import { formatArtistName } from '../../utils/formatting/artist-names'
 import { ItemKeyExtractor } from '../../utils/parsing/key-extractor'
 import { sizableTextMetrics } from '../../theme/tokens'
@@ -59,19 +57,13 @@ interface EmptyStateProps {
 	isFetching: boolean
 }
 
-/**
- * Picked once at module load so the placeholder is stable across renders and
- * across the lifetime of the screen.
- */
-const PLACEHOLDER = pickRandomItemFromArray(SEARCH_PLACEHOLDERS)
-
 function EmptyState({ isFetching }: EmptyStateProps): React.JSX.Element {
 	const { t } = useTranslation()
 
 	return (
 		<View layout={{ alignItems: 'center', justifyContent: 'center', gap: 7 }}>
 			<JText fontSize='3' textAlign='center' {...sizableTextMetrics('3')}>
-				{t(PLACEHOLDER)}
+				{t('common.noItems')}
 			</JText>
 			{isFetching && <Spinner color='primary' />}
 		</View>

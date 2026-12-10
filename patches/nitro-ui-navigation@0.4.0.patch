@@ -1,4 +1,10 @@
+diff --git a/node_modules/nitro-ui-navigation/.bun-tag-2dd282484ecd7f20 b/.bun-tag-2dd282484ecd7f20
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 diff --git a/node_modules/nitro-ui-navigation/.bun-tag-bd5e11cf38571452 b/.bun-tag-bd5e11cf38571452
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/node_modules/nitro-ui-navigation/.bun-tag-d02a7c03a31a298d b/.bun-tag-d02a7c03a31a298d
 new file mode 100644
 index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 diff --git a/node_modules/nitro-ui-navigation/Sources/NitroUINavigation/HeaderFonts.swift b/Sources/NitroUINavigation/HeaderFonts.swift
@@ -75,7 +81,7 @@ index 0000000000000000000000000000000000000000..82fb166c72382a45ba834dfdaf752d9e
 +  override var intrinsicContentSize: CGSize { contentSize }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..7ef739b8cfff58c1fb7af10cb7a3df4ee35c145f 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..d514cb57a986f4061c4d557d4a96331269928746 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -40,15 +40,47 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -127,7 +133,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..7ef739b8cfff58c1fb7af10cb7a3df4e
    /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
    private(set) var headerTint: UIColor?
    private var needsHeaderTintUpdate = false
-@@ -69,21 +101,123 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -69,21 +101,136 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      didSet { needsTabBarIconUpdate = true }
    }
  
@@ -138,20 +144,34 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..7ef739b8cfff58c1fb7af10cb7a3df4e
    private var needsTabBarIconUpdate = false
  
 +  var tabBarButtonTestID: String? {
-+    get { return viewController.viewController.tabBarItem.accessibilityIdentifier }
-+    set {
-+      viewController.viewController.tabBarItem.accessibilityIdentifier = newValue
++    didSet {
++      viewController.viewController.tabBarItem.accessibilityIdentifier = tabBarButtonTestID
 +      onTabBarItemChanged?()
 +    }
 +  }
 +
    var tabBarBadge: String? {
-     get { return viewController.viewController.tabBarItem.badgeValue }
+-    get { return viewController.viewController.tabBarItem.badgeValue }
 -    set { viewController.viewController.tabBarItem.badgeValue = newValue }
-+    set {
-+      viewController.viewController.tabBarItem.badgeValue = newValue
++    didSet {
++      viewController.viewController.tabBarItem.badgeValue = tabBarBadge
 +      onTabBarItemChanged?()
 +    }
++  }
++
++  /// The loaded tab bar images. A `UITab` copies them from here: once a tab controller uses `tabs`, UIKit
++  /// gives the screen's controller another `tabBarItem`, so reading them back from it loses them.
++  private(set) var tabImage: UIImage?
++  private(set) var tabSelectedImage: UIImage?
++
++  private func setTabImage(_ image: UIImage?) {
++    tabImage = image
++    viewController.viewController.tabBarItem.image = image
++  }
++
++  private func setTabSelectedImage(_ image: UIImage?) {
++    tabSelectedImage = image
++    viewController.viewController.tabBarItem.selectedImage = image
 +  }
 +
 +  var searchBarEnabled = false {
@@ -252,7 +272,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..7ef739b8cfff58c1fb7af10cb7a3df4e
    var sheetGrabberVisible: Bool? {
      didSet { needsSheetUpdate = true }
    }
-@@ -106,30 +240,60 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -106,30 +253,60 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      if needsTabBarIconUpdate {
        needsTabBarIconUpdate = false
        try updateTabBarIcon()
@@ -322,7 +342,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..7ef739b8cfff58c1fb7af10cb7a3df4e
    /// The sheet's heights, where an empty list means the system's default, like no list.
    private var sheetDetents: [Double]? {
      guard let detents = sheetAllowedDetents, detents.isEmpty == false else { return nil }
-@@ -154,7 +318,24 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -154,7 +331,24 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    /// Sets the sheet's heights, grabber and corners.
    func applySheetOptions(to sheet: UISheetPresentationController) {
@@ -348,7 +368,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..7ef739b8cfff58c1fb7af10cb7a3df4e
        var detents: [UISheetPresentationController.Detent] = []
        for (index, fraction) in fractions.enumerated() {
          detents.append(.custom(identifier: detentIdentifier(index)) { context in context.maximumDetentValue * fraction })
-@@ -169,6 +350,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -169,6 +363,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    /// The height the sheet opens at.
    func initialSheetDetent() -> UISheetPresentationController.Detent.Identifier? {
@@ -356,37 +376,45 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..7ef739b8cfff58c1fb7af10cb7a3df4e
      guard let fractions = sheetDetents else { return nil }
      let index = Int(sheetInitialDetentIndex ?? 0)
      return detentIdentifier(index == -1 ? fractions.count - 1 : index)
-@@ -180,6 +362,18 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -179,31 +374,45 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+   }
  
    private func updateTabBarIcon() throws {
-     let item: UITabBarItem = viewController.viewController.tabBarItem
+-    let item: UITabBarItem = viewController.viewController.tabBarItem
 +    switch tabBarSelectedImage {
 +    case .first(let image):
-+      item.selectedImage = image.uiImage
++      setTabSelectedImage(image.uiImage)
 +    case .second(let loader):
 +      try loadTabBarIcon(from: loader) { [weak self] image in
 +        guard let self, case .second(let current) = self.tabBarSelectedImage, current === loader else { return }
-+        item.selectedImage = image
++        self.setTabSelectedImage(image)
 +        self.onTabBarItemChanged?()
 +      }
 +    case nil:
-+      item.selectedImage = nil
++      setTabSelectedImage(nil)
 +    }
      if let symbol = tabBarSFSymbol {
        guard let image = UIImage(systemName: symbol) else {
          throw RuntimeError("No SF Symbol named \"\(symbol)\" found.")
-@@ -191,19 +385,22 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+       }
+-      item.image = image
++      setTabImage(image)
+       return
+     }
+     switch tabBarImage {
      case .first(let image):
-       item.image = image.uiImage
+-      item.image = image.uiImage
++      setTabImage(image.uiImage)
      case .second(let loader):
 -      try loadTabBarIcon(from: loader, into: item)
 +      try loadTabBarIcon(from: loader) { [weak self] image in
 +        guard let self, self.isTabBarIcon(loader) else { return }
-+        item.image = image
++        self.setTabImage(image)
 +        self.onTabBarItemChanged?()
 +      }
      case nil:
-       item.image = nil
+-      item.image = nil
++      setTabImage(nil)
      }
    }
  
@@ -403,7 +431,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..7ef739b8cfff58c1fb7af10cb7a3df4e
        } catch {
          UIErrorHandler.report(error)
        }
-@@ -244,4 +441,69 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -244,4 +453,69 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
    func setFrame(frame: Frame) throws {
      // UIKit positions the screen root during transitions. The layout engine positions its children.
    }
@@ -507,10 +535,10 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..b9f461bffbd00b255a07fa854305441b
      let removedCount = expectedCount - count
      expectedCount = count
 diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..674a4e741d33710613dadc10c67b74adcec439df 100644
+index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..4ce982c681055a250f5adf5f8f3316c048959ec0 100644
 --- a/Sources/NitroUINavigation/HybridNavigationTabs.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-@@ -4,26 +4,61 @@ internal import NitroUIRenderer
+@@ -4,26 +4,62 @@ internal import NitroUIRenderer
  internal import UIKit
  
  final class HybridNavigationTabs: HybridNavigationTabsSpec {
@@ -557,10 +585,11 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..674a4e741d33710613dadc10c67b74ad
 +    didSet { if searchTabIndex != oldValue { updateControllers() } }
 +  }
 +
-+  /// Whether the controller shows its screens as `UITab`s, which a search tab needs.
++  /// Whether the controller shows its screens as `UITab`s, which a search tab needs. It does from the first
++  /// screen on: a controller UIKit showed through `setViewControllers` shows no image in a `UITab` later.
 +  private var usesTabs: Bool {
 +    guard #available(iOS 26, *) else { return false }
-+    return searchTabIndex >= 0 && Int(searchTabIndex) < screens.count
++    return searchTabIndex >= 0
 +  }
 +
    override init() throws {
@@ -575,7 +604,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..674a4e741d33710613dadc10c67b74ad
    }
  
    func attachTo(parent: any HybridViewControllerSpec) throws {
-@@ -31,7 +66,7 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -31,7 +67,7 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      parentController.addChild(tabBarController)
      tabBarController.view.frame = view.bounds
      tabBarController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -584,7 +613,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..674a4e741d33710613dadc10c67b74ad
      tabBarController.didMove(toParent: parentController)
    }
  
-@@ -42,8 +77,9 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -42,8 +78,9 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
    }
  
    func appendChild(child: any HybridViewSpec) throws {
@@ -595,7 +624,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..674a4e741d33710613dadc10c67b74ad
      }
      screens.removeAll { $0 === screen }
      screens.append(screen)
-@@ -53,11 +89,12 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -53,11 +90,12 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
  
    func insertBefore(child: any HybridViewSpec, beforeChild: any HybridViewSpec) throws {
      if child === beforeChild { return }
@@ -610,7 +639,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..674a4e741d33710613dadc10c67b74ad
        throw RuntimeError("The screen to insert before is not in these tabs.")
      }
      screens.insert(screen, at: index)
-@@ -66,12 +103,19 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -66,12 +104,19 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
    }
  
    func removeChild(child: any HybridViewSpec) throws {
@@ -632,7 +661,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..674a4e741d33710613dadc10c67b74ad
      let id = UUID()
      listeners[id] = listener
      let remove: any Callback<(), Void> = .native { [weak self] in
-@@ -80,22 +124,111 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -80,22 +125,110 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      return ListenerSubscription(remove: remove)
    }
  
@@ -690,16 +719,15 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..674a4e741d33710613dadc10c67b74ad
 +    applyItem(of: screen, to: tab)
 +  }
 +
-+  /// Copies the screen's tab bar item to its tab. A search tab keeps UIKit's own title and symbol.
++  /// Copies the screen's tab bar title, images, badge and test ID to its tab. A search tab keeps UIKit's own symbol.
 +  @available(iOS 26, *)
 +  private func applyItem(of screen: HybridNavigationScreen, to tab: UITab) {
-+    let item = screen.viewController.viewController.tabBarItem!
-+    tab.accessibilityIdentifier = item.accessibilityIdentifier
-+    tab.badgeValue = item.badgeValue
++    tab.accessibilityIdentifier = screen.tabBarButtonTestID
++    tab.badgeValue = screen.tabBarBadge
 +    guard !(tab is UISearchTab) else { return }
 +    tab.title = screen.viewController.viewController.title ?? ""
-+    tab.image = item.image
-+    if #available(iOS 26.1, *) { tab.selectedImage = item.selectedImage }
++    tab.image = screen.tabImage
++    if #available(iOS 26.1, *) { tab.selectedImage = screen.tabSelectedImage }
    }
  
    private func updateSelection() {
