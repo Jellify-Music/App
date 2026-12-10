@@ -1,10 +1,9 @@
-import { AnimatedValue, Easing, useAnimatedValue } from '../../components/Global/utils/Animated'
+import { AnimatedValue, Easing } from '../../components/Global/utils/Animated'
 import { applyHapticFeedback } from '../../utils/haptics'
 import type { EventHandler } from '../../types/Events'
-import { useCompetingGestures } from './compose'
 import { usePanGesture } from './pan'
-import { useLongPressGesture, usePressGesture } from './press'
 import type { QuickAction, SwipeAction } from './types'
+import type { PressableOptions } from '../../theme/pressable'
 
 // Distance a row must be swiped before it opens quick actions or triggers its action
 export const SWIPE_THRESHOLD = 80
@@ -48,11 +47,10 @@ type SwipeableRowGestureOptions = {
 }
 
 /**
- * Pan, long press and tap gestures for the shared {@link SwipeableRow}.
+ * Pan gesture and press options for the shared {@link SwipeableRow}.
  *
- * Returns the pan recognizers for the row and the long press and tap recognizers for the
- * press overlay, which stops short of the trailing edge so row controls keep their own presses,
- * along with the foreground opacity driven by press feedback.
+ * Returns the pan recognizers for the row and the `usePressable` options for its foreground,
+ * where row controls keep their own presses as the innermost pressable.
  */
 export const useSwipeableRowGesture = ({
 	tx,
@@ -72,9 +70,6 @@ export const useSwipeableRowGesture = ({
 	close,
 	syncClosedState,
 }: SwipeableRowGestureOptions) => {
-	const fgOpacity = useAnimatedValue(1.0)
-	const setFgOpacity = (to: number) => fgOpacity.timing(to, { easing: Easing.bounce })
-
 	const snapOpen = (to: number) => {
 		applyHapticFeedback('info')
 		tx.timing(to, { duration: 140, easing: Easing.out(Easing.cubic) })
@@ -87,46 +82,26 @@ export const useSwipeableRowGesture = ({
 		close()
 	}
 
-	const tapGesture = usePressGesture({
-		onBegin: () => {
-			setFgOpacity(PRESSED_OPACITY)
-		},
-		onDeactivate: (e) => {
-			if (e.canceled) return
+	const press: PressableOptions = {
+		onPress: () => {
 			if (isMenuOpen) return
 			if (onPress) {
 				applyHapticFeedback('info')
 				onPress()
 			}
 		},
-		onFinalize: () => {
-			setFgOpacity(1.0)
-		},
-	})
-
-	const longPressGesture = useLongPressGesture({
-		onBegin: () => {
-			setFgOpacity(PRESSED_OPACITY)
-		},
-		onActivate: () => {
+		onLongPress: () => {
 			if (onLongPress) {
 				applyHapticFeedback('info')
 				onLongPress()
 			}
-			setFgOpacity(1.0)
 		},
-		onTouchesCancel: () => {
-			setFgOpacity(1.0)
-		},
-	})
+		opacity: PRESSED_OPACITY,
+	}
 
 	const panGesture = usePanGesture({
 		activeOffsetX: [-15, 15],
 		failOffsetY: [-8, 8],
-		onBegin: () => {
-			if (disabled) return
-			setFgOpacity(1.0)
-		},
 		onUpdate: (e) => {
 			if (disabled) return
 			tx.set(Math.max(Math.min(e.translationX, maxLeft), maxRight))
@@ -156,11 +131,5 @@ export const useSwipeableRowGesture = ({
 		},
 	})
 
-	useCompetingGestures(panGesture, longPressGesture, tapGesture)
-
-	return {
-		panRecognizers: panGesture.recognizers,
-		pressRecognizers: [...longPressGesture.recognizers, ...tapGesture.recognizers],
-		fgOpacity,
-	}
+	return { panRecognizers: panGesture.recognizers, press }
 }

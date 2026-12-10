@@ -17,7 +17,6 @@ import type { SwipeAction, QuickAction } from '../../../../hooks/gestures/types'
 import {
 	AnimatedValue,
 	Easing,
-	applyOpacity,
 	applyTranslateX,
 	useBoundRef,
 	type Apply,
@@ -25,6 +24,11 @@ import {
 import { usePressable } from '../../../../theme/pressable'
 import { View } from 'unistyles'
 import { themed } from '../../../../theme/styles'
+import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
+import type { ViewProps } from 'nitro-ui-renderer'
+import { useTheme } from '../../../../theme/ThemeProvider'
+import type { ThemeKey } from '../../../../theme/resolve'
+import { glassTint } from '../../../../utils/glass'
 
 type SwipeableRowProps = {
 	children: React.ReactNode
@@ -40,8 +44,42 @@ type SwipeableRowProps = {
 
 const ACTION_SIZE = 48
 const ICON_SIZE = 34
-const TRAILING_CONTROL_WIDTH = 64
 const FILL = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const
+
+function ActionBackground({
+	color,
+	layout,
+	gestureRecognizers,
+	children,
+	...props
+}: {
+	color: ThemeKey
+	layout: ViewProps['layout']
+	gestureRecognizers?: ViewProps['gestureRecognizers']
+	children: React.ReactNode
+	testID?: string
+	accessible?: boolean
+	accessibilityLabel?: string
+}) {
+	const theme = useTheme()
+	return isLiquidGlassSupported ? (
+		<LiquidGlassView
+			{...props}
+			tintColor={glassTint(theme[color])}
+			layout={layout}
+			gestureRecognizers={gestureRecognizers}>
+			{children}
+		</LiquidGlassView>
+	) : (
+		<View
+			{...props}
+			style={themed.background(color)}
+			layout={layout}
+			gestureRecognizers={gestureRecognizers}>
+			{children}
+		</View>
+	)
+}
 
 function QuickActionButton({
 	testID,
@@ -54,11 +92,11 @@ function QuickActionButton({
 }) {
 	const pressable = usePressable({ onPress, opacity: 0.8 })
 	return (
-		<View
+		<ActionBackground
 			testID={testID}
 			accessible
 			accessibilityLabel={action.label}
-			style={themed.background(action.color)}
+			color={action.color}
 			layout={{
 				width: ACTION_SIZE,
 				height: ACTION_SIZE,
@@ -67,7 +105,7 @@ function QuickActionButton({
 			}}
 			gestureRecognizers={pressable}>
 			<Icon name={action.icon} color='background' size={ICON_SIZE} />
-		</View>
+		</ActionBackground>
 	)
 }
 
@@ -139,7 +177,7 @@ export default function SwipeableRow({
 		}
 	}, [rowId])
 
-	const { panRecognizers, pressRecognizers, fgOpacity } = useSwipeableRowGesture({
+	const { panRecognizers, press } = useSwipeableRowGesture({
 		tx: translation,
 		maxLeft,
 		maxRight,
@@ -165,11 +203,10 @@ export default function SwipeableRow({
 		view.opacity = rightUnderlayOpacity(value, maxRight)
 	}
 
+	const pressable = usePressable(press)
 	const closePress = usePressable({ onPress: () => closeRef.current() })
 
 	const fgRef = useBoundRef(translation, applyTranslateX)
-	const fgOpacityRef = useBoundRef(fgOpacity, applyOpacity)
-	const overlayRef = useBoundRef(translation, applyTranslateX)
 	const closeOverlayRef = useBoundRef(translation, applyTranslateX)
 	const leftSingleRef = useBoundRef(translation, applyLeftOpacity)
 	const leftMenuRef = useBoundRef(translation, applyLeftOpacity)
@@ -187,8 +224,8 @@ export default function SwipeableRow({
 			gestureRecognizers={panRecognizers}>
 			{leftAction && !leftActions && (
 				<View ref={leftSingleRef} layout={FILL} isUserInteractionEnabled={false}>
-					<View
-						style={themed.background(leftAction.color)}
+					<ActionBackground
+						color={leftAction.color}
 						layout={{
 							flex: 1,
 							flexDirection: 'row',
@@ -196,7 +233,7 @@ export default function SwipeableRow({
 							paddingLeft: 7,
 						}}>
 						<Icon name={leftAction.icon} color='background' size={ICON_SIZE} />
-					</View>
+					</ActionBackground>
 				</View>
 			)}
 
@@ -236,8 +273,8 @@ export default function SwipeableRow({
 
 			{rightAction && !rightActions && (
 				<View ref={rightSingleRef} layout={FILL} isUserInteractionEnabled={false}>
-					<View
-						style={themed.background(rightAction.color)}
+					<ActionBackground
+						color={rightAction.color}
 						layout={{
 							flex: 1,
 							flexDirection: 'row',
@@ -246,7 +283,7 @@ export default function SwipeableRow({
 							paddingRight: 7,
 						}}>
 						<Icon name={rightAction.icon} color='background' size={ICON_SIZE} />
-					</View>
+					</ActionBackground>
 				</View>
 			)}
 
@@ -291,27 +328,13 @@ export default function SwipeableRow({
 					rightWidth: Math.abs(measuredRightWidth),
 				}}>
 				<View
-					ref={(view) => {
-						fgRef(view)
-						fgOpacityRef(view)
-					}}
+					ref={fgRef}
 					isUserInteractionEnabled={!isMenuOpen}
-					accessible={false}>
+					accessible={false}
+					gestureRecognizers={pressable}>
 					{children}
 				</View>
 			</SwipeableRowProvider>
-
-			<View
-				ref={overlayRef}
-				layout={{
-					position: 'absolute',
-					left: 0,
-					top: 0,
-					bottom: 0,
-					right: isMenuOpen ? 0 : TRAILING_CONTROL_WIDTH,
-				}}
-				gestureRecognizers={pressRecognizers}
-			/>
 
 			<View ref={closeOverlayRef} layout={FILL} isUserInteractionEnabled={isMenuOpen}>
 				<View

@@ -126,12 +126,16 @@ export default function ItemRow({
 			})
 		: {}
 
-	const pressable = usePressable({
-		opacity: 0.5,
-		onPress: onPressCallback,
-		onPressIn,
-		onLongPress: onLongPressCallback,
-	})
+	const pressable = usePressable(
+		isAudio
+			? {}
+			: {
+					opacity: 0.5,
+					onPress: onPressCallback,
+					onPressIn,
+					onLongPress: onLongPressCallback,
+				},
+	)
 
 	const row = (
 		<View

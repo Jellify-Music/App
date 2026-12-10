@@ -1,8 +1,8 @@
 diff --git a/src/buildOptions.ts b/src/buildOptions.ts
-index 48cbc3f816d057d02d5f5dddfac12bb4a4dda3a2..e1c93be3ba3579d3bf65ed71402f8fc788d88e10 100644
+index 932a2f383a4e67f6a5b16d36219a86f4fc567382..a01b9c5bc48e87e335ee59d321612603e7ee292e 100644
 --- a/src/buildOptions.ts
 +++ b/src/buildOptions.ts
-@@ -17,7 +17,8 @@ export function buildOptions(entry: string, options: BundleOptions): InputOption
+@@ -37,10 +37,16 @@ export function buildOptions(entry: string, options: BundleOptions): InputOption
      plugins: [appPlugins(options.appPlugins, options.platform, mode), ...plugins, ...compiler, removeRuntimeImports()],
      platform: 'neutral',
      resolve: {
@@ -11,20 +11,21 @@ index 48cbc3f816d057d02d5f5dddfac12bb4a4dda3a2..e1c93be3ba3579d3bf65ed71402f8fc7
 +      aliasFields: [['browser']],
        mainFields: ['module', 'main'],
      },
-     transform: {
-@@ -25,6 +26,7 @@ export function buildOptions(entry: string, options: BundleOptions): InputOption
-       define: {
-         __DEV__: mode === 'development' ? 'true' : 'false',
-         'process.env.NODE_ENV': JSON.stringify(mode),
+-    transform: { define: define(mode) },
++    transform: {
++      define: {
++        ...define(mode),
 +        'import.meta.env': JSON.stringify({ MODE: mode, DEV: mode === 'development', PROD: mode === 'production' }),
-       },
-     },
++      },
++    },
      onLog(level, log, handler) {
+       // Rolldown would otherwise turn it into a missing global at runtime.
+       handler(log.code === 'UNRESOLVED_IMPORT' ? 'error' : level, log)
 diff --git a/src/dev.ts b/src/dev.ts
-index e64660afcff6bd71a5b6608aa767fa07b3b7ca8b..473d863700b81ff04a1012d8ce6bd5e8d2fabc49 100644
+index 673c705ec588a61de507361d66cc731c2594216a..bb0beaacd46fd3ff84be34defce136af92604800 100644
 --- a/src/dev.ts
 +++ b/src/dev.ts
-@@ -44,6 +44,13 @@ const assets: DevServerAssets = { images: new Map() }
+@@ -45,6 +45,13 @@ const assets: DevServerAssets = { images: new Map() }
  // Each platform gets its own bundle, so `Platform.select` keeps only that platform's value.
  const bundles = new Map<BundlePlatform, PlatformBundle>()
  const fullReload: Update = { type: 'FullReload' }
@@ -38,7 +39,7 @@ index e64660afcff6bd71a5b6608aa767fa07b3b7ca8b..473d863700b81ff04a1012d8ce6bd5e8
  
  // Queue patches until the client has finished loading its first bundle.
  function sendUpdate(socket: ServerWebSocket<Client>, update: Update) {
-@@ -78,14 +85,15 @@ const startEngine = async (platform: BundlePlatform, bundle: BundleState) => {
+@@ -79,14 +86,15 @@ const startEngine = async (platform: BundlePlatform, bundle: BundleState) => {
      ],
      platform: 'neutral',
      resolve: {
@@ -51,12 +52,12 @@ index e64660afcff6bd71a5b6608aa767fa07b3b7ca8b..473d863700b81ff04a1012d8ce6bd5e8
        // Rolldown would otherwise turn it into a missing global at runtime.
        handler(log.code === 'UNRESOLVED_IMPORT' ? 'error' : level, log)
      },
--    transform: { define: { __DEV__: 'true', 'process.env.NODE_ENV': '"development"' } },
-+    transform: { define: { __DEV__: 'true', 'process.env.NODE_ENV': '"development"', 'import.meta.env': '{"MODE":"development","DEV":true,"PROD":false}' } },
+-    transform: { define: devServerDefine },
++    transform: { define: { 'import.meta.env': '{"MODE":"development","DEV":true,"PROD":false}', ...devServerDefine } },
      preserveEntrySignatures: false,
      experimental: {
        devMode: {
-@@ -220,9 +228,10 @@ const server = serve<Client>({
+@@ -221,9 +229,10 @@ const server = serve<Client>({
        await engine.ensureLatestBuildOutput()
        const code = bundle.code
        if (typeof code !== 'string') return Response.json(await code, { status: 500 })

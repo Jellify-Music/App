@@ -79,7 +79,7 @@ export default function TrackRowContent({
 	onPress,
 	testID,
 }: TrackRowContentProps): React.JSX.Element {
-	const pressable = usePressable({ opacity: 0.5, onPress })
+	const pressable = usePressable(onPress ? { opacity: 0.5, onPress } : {})
 
 	return (
 		<View

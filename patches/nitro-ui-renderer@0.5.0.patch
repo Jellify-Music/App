@@ -1,5 +1,5 @@
 diff --git a/Sources/NitroUIRenderer/Components/HybridLabel.swift b/Sources/NitroUIRenderer/Components/HybridLabel.swift
-index 8611e516aa50d44ced89d17766fe27c7658810d7..de9fcadd2b973f14065292f992357f0ff1728f27 100644
+index a1e022a6178ed7a443aef77c4b223dcad689a020..edb9d693763ae436091e7dbc6dddd23298e2e660 100644
 --- a/Sources/NitroUIRenderer/Components/HybridLabel.swift
 +++ b/Sources/NitroUIRenderer/Components/HybridLabel.swift
 @@ -1,5 +1,6 @@
@@ -118,7 +118,7 @@ index 8611e516aa50d44ced89d17766fe27c7658810d7..de9fcadd2b973f14065292f992357f0f
 +      }
        view.attributedText = attributedText
 +      view.singleLineHeight = lines == 1 ? .greatestFiniteMagnitude : (lineHeight.map { CGFloat($0) } ?? resolvedFont.lineHeight)
-       NLMarkDirty(layoutNode.ref)
+       layoutNode.markDirty()
      case .coreText:
        let style = TextLine.Style(font: resolvedFont,
 diff --git a/Sources/NitroUIRenderer/Components/LabelView.swift b/Sources/NitroUIRenderer/Components/LabelView.swift
@@ -836,10 +836,10 @@ index 319f86ae33bfeeb8761694c72f39cda1e48763de..dc0e3d0a17538074eb4b42d2b8f41861
    }
  }
 diff --git a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
-index edebe69e2cb526c9875b52378b84704e6a03b10b..1a1dbf2ad0e14da6805b21711cb7c5acdc3f777e 100644
+index 488f9a524a938d3a452fba0e9b4253ba7b8a9249..545e2b78dce1982d5b120a3b3add56aa183732bd 100644
 --- a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
 +++ b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
-@@ -12,13 +12,13 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+@@ -11,13 +11,13 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
    var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
    let multiline: Bool
  
@@ -854,7 +854,7 @@ index edebe69e2cb526c9875b52378b84704e6a03b10b..1a1dbf2ad0e14da6805b21711cb7c5ac
    private var selectionListeners: [UUID: any Callback<TextInputChange, Void>] = [:]
  
    init(view: InputView, multiline: Bool) throws {
-@@ -33,6 +33,110 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+@@ -32,6 +32,110 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
        return self?.shouldChangeText(in: range, replacement: replacement) ?? true
      }
      view.observeChanges { [weak self] in self?.didChange() }
@@ -965,7 +965,7 @@ index edebe69e2cb526c9875b52378b84704e6a03b10b..1a1dbf2ad0e14da6805b21711cb7c5ac
    }
  
    var text: String {
-@@ -61,15 +165,7 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+@@ -60,15 +164,7 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
    }
  
    func setText(text: String) throws {
@@ -982,7 +982,7 @@ index edebe69e2cb526c9875b52378b84704e6a03b10b..1a1dbf2ad0e14da6805b21711cb7c5ac
      compositionStartText = nil
      replaceText(text: text)
      lastChange = Self.getChange(for: view)
-@@ -224,13 +320,6 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+@@ -223,13 +319,6 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
      if change.text != previousChange.text {
        invalidateLayout()
      }
@@ -1117,7 +1117,7 @@ index fd36617c9fa4bdc6e3f8da75e3ac8ac0936f8957..2cdd6416beafa68a535aaa9d51ac9fa5
      onChange?()
    }
 diff --git a/Sources/NitroUIRenderer/Components/View.swift b/Sources/NitroUIRenderer/Components/View.swift
-index a33af5723376a633dfe3ec16b48227fc13ef1091..dc0f442b296467fc727526d3e3e9eba60db84e86 100644
+index f43e28c6fcfc503971c019b0bcb711be26c1b35e..77cc68b722fa01b137b32353ffdf0cb7e09a6733 100644
 --- a/Sources/NitroUIRenderer/Components/View.swift
 +++ b/Sources/NitroUIRenderer/Components/View.swift
 @@ -8,6 +8,8 @@
@@ -1126,10 +1126,10 @@ index a33af5723376a633dfe3ec16b48227fc13ef1091..dc0f442b296467fc727526d3e3e9eba6
  
 +private nonisolated(unsafe) var initialAccessibleKey: UInt8 = 0
 +
- public protocol View: AnyObject {
-   associatedtype ViewType: UIView
-   associatedtype AllowedChildrenType
-@@ -58,6 +60,28 @@ public extension View {
+ // Decomposes and edits a view's transform with Core Animation's transform key paths. Main thread only.
+ private let transformLayer = CALayer()
+ 
+@@ -61,6 +63,28 @@ public extension View {
      view.backgroundColor = UIColor(rgba: rgba)
    }
  
@@ -1287,26 +1287,45 @@ index 05f3d37b9bafe11c3ad60bf49ebf8317f3c95c0a..2c8d612c5b01098187f5e05a453c6888
      self.init(window: window)
    }
    
+diff --git a/Sources/NitroUIRenderer/KeyboardInsets.swift b/Sources/NitroUIRenderer/KeyboardInsets.swift
+index f6957208068da0b1cabcc879ae484be5bc60c1e6..76a625cb4f2ad292650be1fddea44ec10be4f9c4 100644
+--- a/Sources/NitroUIRenderer/KeyboardInsets.swift
++++ b/Sources/NitroUIRenderer/KeyboardInsets.swift
+@@ -36,7 +36,9 @@ final class KeyboardInsets: NSObject {
+   var inset: Double {
+     guard let root, root.window != nil else { return 0 }
+     let top: CGFloat
+-    if displayLink != nil, let layer = marker.layer.presentation() {
++    // The controller lays out against the end of a keyboard change before it is announced, so follow
++    // the marker's animation whenever it runs, not only once tracking starts.
++    if marker.layer.animationKeys()?.isEmpty == false, let layer = marker.layer.presentation() {
+       top = layer.position.y
+     } else {
+       let frame = root.keyboardLayoutGuide.layoutFrame
 diff --git a/Sources/NitroUIRenderer/LayoutNode.swift b/Sources/NitroUIRenderer/LayoutNode.swift
-index 1c075ed8dc27589bc2a3c042033b4b62fc47e843..84878dbae136a381d7f5a603051bb82f0c7e3eb3 100644
+index c38d6cb2d170fb8373386cb39a436bb7cb123b5d..48bc65fda5baa1f315a2aa47984fe4694b09d556 100644
 --- a/Sources/NitroUIRenderer/LayoutNode.swift
 +++ b/Sources/NitroUIRenderer/LayoutNode.swift
-@@ -4,16 +4,18 @@ internal import UIKit
- public struct LayoutNode: ~Copyable {
-   typealias MeasureFunction = (Float, NLConstraintMode, Float, NLConstraintMode) -> NLSize
+@@ -12,12 +12,14 @@ public struct LayoutNode: ~Copyable {
+     _ width: Float, _ widthMode: NLConstraintMode, _ height: Float, _ heightMode: NLConstraintMode
+   ) -> NLSize
  
 +  private static let pixelsPerPoint = Float(UIScreen.main.scale)
 +
    public let ref: NLNodeRef
    private let measureContext: MeasureContext?
  
+   /// Creates a node that takes its size from the `layout` prop and its children.
    public init() {
 -    ref = NLCreate(1)
 +    ref = NLCreate(LayoutNode.pixelsPerPoint)
      measureContext = nil
    }
  
-   init(measure: @escaping MeasureFunction) {
+@@ -27,7 +29,7 @@ public struct LayoutNode: ~Copyable {
+   /// and keeps the result until ``markDirty()``. The node holds `measure` for as long as it lives. Capture the
+   /// UIKit view in it, not the hybrid view that owns the node.
+   public init(measure: @escaping MeasureFunction) {
 -    ref = NLCreate(1)
 +    ref = NLCreate(LayoutNode.pixelsPerPoint)
      let context = MeasureContext(measure: measure)
@@ -2770,7 +2789,7 @@ index 9e2056a41d689dff7f87ca548b23fae99a4fac16..ac9b37e73c831d17202ce5c79ee88f03
      return handled || observeTouch != null
    }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
-index d465380c57630e4480d2844a2f46eded33b1f394..8392ae36dec06daff67834d9ecde9e8629455b2d 100644
+index 9c19fa457adbb6ff2e27626e3dcfc452bde84bb6..3cf680800fadb990a69c90fc7e05f1e97bd529e0 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
 @@ -1,7 +1,12 @@
@@ -2786,7 +2805,7 @@ index d465380c57630e4480d2844a2f46eded33b1f394..8392ae36dec06daff67834d9ecde9e86
  
  internal fun textMeasure(label: TextView): LayoutNode.Measure =
    LayoutNode.Measure { width, widthMode, height, heightMode ->
-@@ -15,7 +20,7 @@ internal fun textMeasure(label: TextView): LayoutNode.Measure =
+@@ -15,12 +20,17 @@ internal fun textMeasure(label: TextView): LayoutNode.Measure =
      val bottom = label.paddingBottom
      label.setPadding(0, 0, 0, 0)
      label.measure(widthSpec, heightSpec)
@@ -2794,9 +2813,7 @@ index d465380c57630e4480d2844a2f46eded33b1f394..8392ae36dec06daff67834d9ecde9e86
 +    val measuredWidth = if (label.measuredWidth == 0) 0f else (label.measuredWidth + WIDTH_SLACK_PX) / density
      val measuredHeight = label.measuredHeight / density
      label.setPadding(left, top, right, bottom)
-     val rawWidth = measuredWidth.toRawBits()
-@@ -25,6 +30,11 @@ internal fun textMeasure(label: TextView): LayoutNode.Measure =
-     (widthBits shl 32) or heightBits
+     LayoutNode.measuredSize(measuredWidth, measuredHeight)
    }
  
 +internal const val STYLED_TEXT_FLAGS = Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG
@@ -2806,7 +2823,7 @@ index d465380c57630e4480d2844a2f46eded33b1f394..8392ae36dec06daff67834d9ecde9e86
 +
  private fun measureSpec(value: Float, mode: Int, density: Float): Int {
    val pixels: Int
-   if (mode == 0) pixels = 0
+   if (mode == LayoutNode.MEASURE_UNDEFINED) pixels = 0
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
 index 32997eac56cd649211ed1aa58df823604f77b448..ecfde5db699351a3aa12cf5135247b86674cf464 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
@@ -8335,18 +8352,3 @@ index 3d8d7d63858db28294dc951e2e3a69b2173c8ffa..a96d976642f664b65fb6ba9ea7f2bdb8
    setGestureRecognizers(gestureRecognizers?: GestureRecognizer[]): void
    isUserInteractionEnabled: boolean
  
-diff --git a/Sources/NitroUIRenderer/KeyboardInsets.swift b/Sources/NitroUIRenderer/KeyboardInsets.swift
-index f695720..76a625c 100644
---- a/Sources/NitroUIRenderer/KeyboardInsets.swift
-+++ b/Sources/NitroUIRenderer/KeyboardInsets.swift
-@@ -36,7 +36,9 @@ final class KeyboardInsets: NSObject {
-   var inset: Double {
-     guard let root, root.window != nil else { return 0 }
-     let top: CGFloat
--    if displayLink != nil, let layer = marker.layer.presentation() {
-+    // The controller lays out against the end of a keyboard change before it is announced, so follow
-+    // the marker's animation whenever it runs, not only once tracking starts.
-+    if marker.layer.animationKeys()?.isEmpty == false, let layer = marker.layer.presentation() {
-       top = layer.position.y
-     } else {
-       let frame = root.keyboardLayoutGuide.layoutFrame
