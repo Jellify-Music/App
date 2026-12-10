@@ -153,8 +153,12 @@ export default function RecycledList<T>({
 	const hasEmpty = !!ListEmptyComponent
 
 	// On iOS a tab's content reaches under the tab bar, so the last row scrolls up clear of it.
+	// The inset shrinks while the iOS 26 tab bar is minimized. Shrinking the list end with it pulls a list
+	// scrolled to the end back up, which expands the bar again and repeats every frame, so it keeps its tallest height.
 	const tabBarContextHeight = use(BottomTabBarHeightContext) ?? 0
-	const tabBarHeight = props.horizontal ? 0 : tabBarContextHeight
+	const [tallestTabBarHeight, setTallestTabBarHeight] = useState(tabBarContextHeight)
+	if (tabBarContextHeight > tallestTabBarHeight) setTallestTabBarHeight(tabBarContextHeight)
+	const tabBarHeight = props.horizontal ? 0 : Math.max(tabBarContextHeight, tallestTabBarHeight)
 	const tabBarInset = tabBarHeight > 0 ? <View layout={{ height: tabBarHeight }} /> : null
 
 	const rows = (() => {
