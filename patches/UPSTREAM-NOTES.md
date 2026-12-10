@@ -26,6 +26,20 @@ Not covered yet: `accessibilityRole` and `accessibilityState`.
 
 Tracking issue: #196 (`upstream:nitro-ui`).
 
+## nitro-ui-renderer@0.4.0: keyboard inset on iOS
+
+Patch file: `nitro-ui-renderer@0.4.0.patch` (`Sources/NitroUIRenderer/KeyboardInsets.swift`)
+
+Gap: `useKeyboardInset()` reports the end of a keyboard change for one frame, then animates from the start (`0, 294, 17, 60, …` opening). The controller's `viewDidLayoutSubviews` emits the inset when UIKit lays out against the keyboard guide's end position, before `keyboardWillChangeFrameNotification` starts the display link, so it reads the guide instead of the marker's animation.
+
+Fix: read the marker's presentation layer whenever its layer has an animation, not only while the display link runs.
+
+Verified by recording the sign-in screen: the form moves monotonically both ways.
+
+Remove: once NitroUI follows the keyboard animation from the first layout.
+
+Tracking issue: #707 (`upstream:nitro-ui`).
+
 ## nitro-ui-renderer@0.4.0: list scrolling, sticky rows and tap/pan touch location
 
 Patch file: `nitro-ui-renderer@0.4.0.patch` (same file as the testID entry above).
