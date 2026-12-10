@@ -1,5 +1,4 @@
 import { useEffect, type RefObject } from 'react'
-import type { TextInputRef } from 'nitro-ui-renderer'
 import type { NavigationProp } from '@react-navigation/core'
 import type TabParamList from '../../screens/Tabs/types'
 import type { NativeStackNavigationProp } from '../../screens/types'
@@ -15,7 +14,7 @@ type TabNavigation = NavigationProp<
 	{ tabPress: { data: undefined; canPreventDefault: true } }
 >
 
-export type InputRefObject = RefObject<TextInputRef | null>
+export type InputRefObject = RefObject<{ focus: () => unknown } | null>
 
 interface UseSearchInputParams {
 	inputRef: InputRefObject

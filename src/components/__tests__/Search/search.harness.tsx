@@ -12,6 +12,8 @@ import {
 } from 'nitro-ui-harness'
 import { Platform } from 'nitro-ui-core'
 import type { TextInputRef, ViewRef } from 'nitro-ui-renderer'
+import type { HeaderSearchBarOptions, SearchBarCommands } from 'nitro-ui-navigation'
+import type { RefObject } from 'react'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import jsxRuntime from 'react/jsx-runtime'
 import AXIOS_INSTANCE from '../../../configs/networking/axios.config'
@@ -40,8 +42,11 @@ import {
 } from '../../../__tests__/support/press'
 import { device, displayScale } from '../../../__tests__/support/row-height'
 import { labelWithText } from '../../../__tests__/support/labels'
+import { usesNativeSearchField } from '../../Search/native-search-field'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
+
+const itWithInput = usesNativeSearchField ? it.skip : it
 
 const UPSTREAM_NO_RESULTS: Record<
 	string,
@@ -73,6 +78,7 @@ type InputProps = {
 	testID?: string
 	onTextChanged?: (change: TextChange) => void
 	ref?: (node: TextInputRef | null) => void
+	headerSearchBarOptions?: HeaderSearchBarOptions
 }
 
 const runtime = jsxRuntime as unknown as Runtime
@@ -80,12 +86,18 @@ const originals = { jsx: runtime.jsx, jsxs: runtime.jsxs }
 
 let typeText: (text: string) => void = () => {}
 let input: TextInputRef | null = null
+let searchBarOptions: HeaderSearchBarOptions | undefined
 
 function watchInput() {
 	for (const name of ['jsx', 'jsxs'] as const) {
 		const next = runtime[name]
 		runtime[name] = (...args: unknown[]) => {
 			const props = args[1] as InputProps | undefined
+			const options = props?.headerSearchBarOptions
+			if (options?.testID === 'search-input') {
+				searchBarOptions = options
+				typeText = (text) => options.onChangeText?.(text)
+			}
 			if (props?.testID === 'search-input' && props.onTextChanged) {
 				const onTextChanged = props.onTextChanged
 				typeText = (text) => onTextChanged({ text })
@@ -163,6 +175,7 @@ let hapticCalls = 0
 async function renderSearch(client: QueryClient) {
 	useJellifyStore.getState().setUser(user)
 	input = null
+	searchBarOptions = undefined
 	hapticCalls = 0
 	Haptics.info = (() => {
 		hapticCalls += 1
@@ -180,8 +193,16 @@ async function renderSearch(client: QueryClient) {
 	await waitFor(() => expect(currentRouteName()).toBe('HomeScreen'))
 	navigationRef.dispatch(CommonActions.navigate('SearchTab'))
 	await waitFor(() => expect(currentRouteName()).toBe('SearchScreen'))
-	await waitFor(() => expect(hasTestID('search-input')).toBe(true))
+	await waitFor(() =>
+		expect(
+			usesNativeSearchField ? searchBarOptions !== undefined : hasTestID('search-input'),
+		).toBe(true),
+	)
 }
+
+/** On iOS 26 and later the search tab focuses its field, and a tap with the keyboard up only closes it. */
+const closeSearchKeyboard = () =>
+	(searchBarOptions?.ref as RefObject<SearchBarCommands | null> | undefined)?.current?.blur()
 
 const seed = (client: QueryClient, searchString: string, items: BaseItemDto[]) =>
 	client.setQueryData([QueryKeys.Search, ALL_MUSIC_LIBRARIES, searchString], items)
@@ -289,6 +310,7 @@ describe('Search', () => {
 		await renderSearch(client)
 		typeText('bowie')
 		await waitFor(() => recognizerOfTestID('artist-search-result-0'), { timeout: 3000 })
+		closeSearchKeyboard()
 
 		pressTestID('artist-search-result-0')
 
@@ -301,25 +323,39 @@ describe('Search', () => {
 		await renderSearch(client)
 		typeText('bowie')
 		await waitFor(() => expect(hasTestID('item-row-album-1')).toBe(true), { timeout: 3000 })
+		closeSearchKeyboard()
 
 		pressTestID('item-row-album-1')
 
 		await waitFor(() => expect(currentRouteName()).toBe('Album'))
 	})
 
-	it('focuses the input with a haptic when the search tab is pressed again on the root', async () => {
+	it('puts the search field in the tab bar on iOS 26 and later', async () => {
 		const client = new QueryClient()
 		await renderSearch(client)
-		await waitFor(() => expect(input).not.toBeNull())
-		expect(input!.isFocused).toBe(false)
 
-		pressTestID('search-tab-button')
-
-		await waitFor(() => expect(input!.isFocused).toBe(true))
-		expect(hapticCalls).toBe(1)
+		expect(hasTestID('search-input')).toBe(!usesNativeSearchField)
+		expect(searchBarOptions !== undefined).toBe(usesNativeSearchField)
+		if (searchBarOptions === undefined) return
+		expect(searchBarOptions.placeholder).toBe('Search')
 	})
 
-	it('does not focus the input when a pushed screen is on top', async () => {
+	itWithInput(
+		'focuses the input with a haptic when the search tab is pressed again on the root',
+		async () => {
+			const client = new QueryClient()
+			await renderSearch(client)
+			await waitFor(() => expect(input).not.toBeNull())
+			expect(input!.isFocused).toBe(false)
+
+			pressTestID('search-tab-button')
+
+			await waitFor(() => expect(input!.isFocused).toBe(true))
+			expect(hapticCalls).toBe(1)
+		},
+	)
+
+	itWithInput('does not focus the input when a pushed screen is on top', async () => {
 		const client = new QueryClient()
 		seed(client, 'bowie', [artist])
 		await renderSearch(client)

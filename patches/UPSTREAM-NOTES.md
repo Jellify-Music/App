@@ -849,3 +849,22 @@ Patch file: `nitro-ui-renderer@0.4.0.patch` (same file as above)
 NitroUI 0.4.0 added its own `List` `onScroll` (`ScrollEvent` with `contentOffset`, wired through `setOnScroll`). This patch already gave `List` an `onScroll` with `ListScrollEvent` (`offset`, `contentLength`, `viewportLength`) that the app's lists rely on. The patch keeps its `onScroll` on `List` and drops NitroUI's `onScroll` prop and `useOnScroll` from `List.tsx`. NitroUI's native `setOnScroll` stays. The patch's native `ListView` property is `onListScroll`: named `onScroll`, its setter had the same JVM signature as `setOnScroll` and the same name in the generated C++. NitroUI's `onScroll` field is renamed to `scrollEvent` in `HybridListView.kt` and `NativeListCollectionView.swift`, where it collided with the patch's own `onScroll`. The two iOS `scrollViewDidScroll` implementations are one method that does both.
 
 Remove: when the patch's list scroll events move to NitroUI's `setOnScroll`, or NitroUI reports content and viewport lengths.
+
+## nitro-ui-navigation@0.4.0 (iOS search tab and native search field, #701)
+
+Patch file: `nitro-ui-navigation@0.4.0.patch` (same file as above)
+
+Gap: no search tab and no native search field. The parity deviation #701 moves the Search field into the tab bar on iOS 26 and later, which needs UIKit's `UISearchTab` and a `UISearchController`.
+
+Fix (specs changed, nitrogen regenerated):
+
+- Tab option `role: 'search'` sets `NavigationTabs.searchTabIndex`. On iOS 26 and later the tab controller then uses `UITabBarController.tabs` in place of `setViewControllers`: the search tab is a `UISearchTab` with `automaticallyActivatesSearch`, the others are `UITab`s that copy the screen's title, image, selected image (iOS 26.1+), badge and test ID (`UITab.accessibilityIdentifier`) whenever the screen's tab bar item changes (`HybridNavigationScreen.onTabBarItemChanged`). Presses still go to `tabPress` first, through `tabBarController(_:shouldSelectTab:)`. `NavigationTabs.addOnSelectedIndexChangeListener` reports the tab UIKit selects without a press, when the search field's close button returns to the previous tab, and `createBottomTabNavigator` navigates there without a `tabPress`. Without a search tab, or before iOS 26, nothing changes.
+- Stack option `headerSearchBarOptions: { placeholder, testID, onChangeText, ref }` (named after `@react-navigation/native-stack`'s), with `SearchBarCommands` (`focus`, `blur`, `setText`, `isFocused`) on the ref. iOS sets a `UISearchController` on the screen's `navigationItem`; Return closes the keyboard. Android ignores it (no-op members).
+- UIKit only moves the field into the tab bar when `automaticallyActivatesSearch` is on, and only from the `navigationItem` of the root screen of the search tab's navigation controller, which may be nested in the tab's controller as NitroUI nests a stack. A lazy tab renders that screen after UIKit tried to activate search, so the screen activates the field itself when it is the root of the selected search tab.
+- `UISearchTab` is placed at the trailing end of the bar, apart from the other tabs, whatever its index.
+
+App side: `src/components/Search/native-search-field.ts` (`isLiquidGlassSupported`) turns on the search tab and the screen's native field and hides the in-list input. `registerKeyboardInput` in `src/theme/keyboard-taps.ts` lets the first tap on a result close the native field's keyboard, as it does for the in-list input (#568).
+
+Tracking issue: #704 (`upstream:nitro-ui`).
+
+Remove: once `nitro-ui-navigation` has a search tab and a native search field.

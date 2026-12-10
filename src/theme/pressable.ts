@@ -12,6 +12,7 @@ import {
 	KeyboardTapsContext,
 	dismissKeyboard,
 	isOnTextInput,
+	isTextInput,
 	useDismissibleTextInput,
 	useKeyboardShouldPersistTaps,
 	useScrollViewRelease,
@@ -170,7 +171,8 @@ export function useScrollViewKeyboardTaps(own?: KeyboardShouldPersistTaps) {
 	tap.gestureRecognizerShouldBegin = (recognizer) => {
 		if (keyboardShouldPersistTaps === 'always' || responder !== undefined) return false
 		const input = dismissibleTextInput()
-		return input !== undefined && !isOnTextInput(input, recognizer.location(input))
+		if (input === undefined) return false
+		return !isTextInput(input) || !isOnTextInput(input, recognizer.location(input))
 	}
 	tap.onTap = () => {
 		const input = dismissibleTextInput()

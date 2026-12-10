@@ -7,14 +7,13 @@ import HorizontalCardList from '../Global/components/horizontal-list'
 import ItemCard from '../Global/components/Card'
 import JText from '../Global/components/text'
 import type { SearchStackNavigation } from './types'
-import type { SEARCH_PLACEHOLDERS } from '../../configs/messaging/search'
 import { formatArtistName } from '../../utils/formatting/artist-names'
 import { openContextSheet } from '../../stores/context'
 import { lineBoxMetrics, spaceTokens } from '../../theme/tokens'
 
 interface SearchHeaderProps {
+	showInput: boolean
 	inputRef: RefObject<TextInputRef | null>
-	placeholder: (typeof SEARCH_PLACEHOLDERS)[number]
 	inputValue: string | undefined
 	onChangeText: (value: string | undefined) => void
 	artistResults: BaseItemDto[] | undefined
@@ -22,8 +21,8 @@ interface SearchHeaderProps {
 }
 
 export function SearchHeader({
+	showInput,
 	inputRef,
-	placeholder,
 	inputValue,
 	onChangeText,
 	artistResults,
@@ -33,15 +32,17 @@ export function SearchHeader({
 
 	return (
 		<View layout={{ paddingHorizontal: spaceTokens['2'] }}>
-			<Input
-				ref={inputRef}
-				placeholder={t(placeholder)}
-				onChangeText={onChangeText}
-				value={inputValue}
-				testID='search-input'
-				accessibilityLabel={t('search.inputLabel')}
-				clearButtonMode='always'
-			/>
+			{showInput ? (
+				<Input
+					ref={inputRef}
+					placeholder={t('navigation.search')}
+					onChangeText={onChangeText}
+					value={inputValue}
+					testID='search-input'
+					accessibilityLabel={t('search.inputLabel')}
+					clearButtonMode='always'
+				/>
+			) : null}
 			{artistResults?.length ? (
 				<ArtistResults artistResults={artistResults} navigation={navigation} />
 			) : null}

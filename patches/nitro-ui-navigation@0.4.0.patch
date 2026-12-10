@@ -1,4 +1,7 @@
-diff --git a/Sources/NitroUINavigation/HeaderFonts.swift b/Sources/NitroUINavigation/HeaderFonts.swift
+diff --git a/node_modules/nitro-ui-navigation/.bun-tag-bd5e11cf38571452 b/.bun-tag-bd5e11cf38571452
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/node_modules/nitro-ui-navigation/Sources/NitroUINavigation/HeaderFonts.swift b/Sources/NitroUINavigation/HeaderFonts.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..c21cdf4a30190df8278d650608cb46985cebdd5a
 --- /dev/null
@@ -26,7 +29,7 @@ index 0000000000000000000000000000000000000000..c21cdf4a30190df8278d650608cb4698
 +    return CTFontCreateWithFontDescriptor(descriptor, size, nil) as UIFont
 +  }
 +}
-diff --git a/Sources/NitroUINavigation/HybridNavigationHeaderItem.swift b/Sources/NitroUINavigation/HybridNavigationHeaderItem.swift
+diff --git a/node_modules/nitro-ui-navigation/Sources/NitroUINavigation/HybridNavigationHeaderItem.swift b/Sources/NitroUINavigation/HybridNavigationHeaderItem.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..82fb166c72382a45ba834dfdaf752d9e3bdae2a0
 --- /dev/null
@@ -72,10 +75,10 @@ index 0000000000000000000000000000000000000000..82fb166c72382a45ba834dfdaf752d9e
 +  override var intrinsicContentSize: CGSize { contentSize }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..310b38058a557bee29a0d53b246e46d3c3ea134c 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..7ef739b8cfff58c1fb7af10cb7a3df4ee35c145f 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-@@ -40,15 +40,43 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -40,15 +40,47 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    var presentation: ScreenPresentation = .card
  
@@ -104,9 +107,13 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..310b38058a557bee29a0d53b246e46d3
 +    set {
 +      viewController.viewController.title = newValue
 +      viewController.viewController.navigationItem.backButtonTitle = newValue
++      onTabBarItemChanged?()
 +    }
    }
  
++  /// Called when the tab bar item's title, images, badge or test ID change, for tabs that mirror it in a `UITab`.
++  var onTabBarItemChanged: (() -> Void)?
++
    var headerTintColor: Double? {
      didSet { needsHeaderTintUpdate = true }
    }
@@ -120,7 +127,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..310b38058a557bee29a0d53b246e46d3
    /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
    private(set) var headerTint: UIColor?
    private var needsHeaderTintUpdate = false
-@@ -69,8 +97,17 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -69,21 +101,123 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      didSet { needsTabBarIconUpdate = true }
    }
  
@@ -132,13 +139,103 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..310b38058a557bee29a0d53b246e46d3
  
 +  var tabBarButtonTestID: String? {
 +    get { return viewController.viewController.tabBarItem.accessibilityIdentifier }
-+    set { viewController.viewController.tabBarItem.accessibilityIdentifier = newValue }
++    set {
++      viewController.viewController.tabBarItem.accessibilityIdentifier = newValue
++      onTabBarItemChanged?()
++    }
 +  }
 +
    var tabBarBadge: String? {
      get { return viewController.viewController.tabBarItem.badgeValue }
-     set { viewController.viewController.tabBarItem.badgeValue = newValue }
-@@ -80,10 +117,16 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+-    set { viewController.viewController.tabBarItem.badgeValue = newValue }
++    set {
++      viewController.viewController.tabBarItem.badgeValue = newValue
++      onTabBarItemChanged?()
++    }
++  }
++
++  var searchBarEnabled = false {
++    didSet { if searchBarEnabled != oldValue { updateSearchBar() } }
++  }
++
++  var searchBarPlaceholder: String? {
++    didSet { searchController?.searchBar.placeholder = searchBarPlaceholder }
++  }
++
++  var searchBarTestID: String? {
++    didSet { searchController?.searchBar.searchTextField.accessibilityIdentifier = searchBarTestID }
++  }
++
++  var searchBarText: String {
++    get { return searchController?.searchBar.text ?? "" }
++    set {
++      searchBarDelegate.text = newValue
++      searchController?.searchBar.text = newValue
++    }
++  }
++
++  var isSearchBarFocused: Bool {
++    return searchController?.searchBar.searchTextField.isFirstResponder ?? false
++  }
++
++  private var searchController: UISearchController?
++  private let searchBarDelegate = SearchBarDelegate()
++
++  func focusSearchBar() throws {
++    guard let searchController else { return }
++    searchController.isActive = true
++    searchController.searchBar.becomeFirstResponder()
++  }
++
++  func blurSearchBar() throws {
++    searchController?.searchBar.resignFirstResponder()
++  }
++
++  func addOnSearchBarTextChangeListener(listener: any Callback<String, Void>) throws -> ListenerSubscription {
++    let id = UUID()
++    searchBarDelegate.listeners[id] = listener
++    let remove: any Callback<(), Void> = .native { [weak self] in
++      self?.searchBarDelegate.listeners.removeValue(forKey: id)
++    }
++    return ListenerSubscription(remove: remove)
++  }
++
++  private func updateSearchBar() {
++    let item = viewController.viewController.navigationItem
++    guard searchBarEnabled else {
++      searchController = nil
++      item.searchController = nil
++      return
++    }
++    let search = UISearchController(searchResultsController: nil)
++    search.searchResultsUpdater = searchBarDelegate
++    search.searchBar.delegate = searchBarDelegate
++    search.obscuresBackgroundDuringPresentation = false
++    search.searchBar.placeholder = searchBarPlaceholder
++    search.searchBar.text = searchBarDelegate.text
++    search.searchBar.searchTextField.accessibilityIdentifier = searchBarTestID
++    searchController = search
++    item.searchController = search
++    item.hidesSearchBarWhenScrolling = false
++    activateInSelectedSearchTab()
++  }
++
++  /// UIKit activates a search tab's field when the tab is selected, which happens before a lazy tab renders
++  /// the screen that owns the field.
++  private func activateInSelectedSearchTab() {
++    guard #available(iOS 26, *) else { return }
++    DispatchQueue.main.async { [weak self] in
++      guard let self, let search = self.searchController, !search.isActive else { return }
++      let controller = self.viewController.viewController
++      guard let tabs = controller.tabBarController,
++            let tab = tabs.selectedTab as? UISearchTab, tab.automaticallyActivatesSearch,
++            let selected = tab.viewController, controller.isDescendant(of: selected) else { return }
++      search.isActive = true
++      search.searchBar.becomeFirstResponder()
++    }
+   }
+ 
+   var sheetAllowedDetents: [Double]? {
      didSet { needsSheetUpdate = true }
    }
  
@@ -155,7 +252,13 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..310b38058a557bee29a0d53b246e46d3
    var sheetGrabberVisible: Bool? {
      didSet { needsSheetUpdate = true }
    }
-@@ -111,25 +154,54 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -106,30 +240,60 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+     if needsTabBarIconUpdate {
+       needsTabBarIconUpdate = false
+       try updateTabBarIcon()
++      onTabBarItemChanged?()
+     }
+   }
  
    private func updateHeaderTint() throws {
      let controller = viewController.viewController
@@ -219,7 +322,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..310b38058a557bee29a0d53b246e46d3
    /// The sheet's heights, where an empty list means the system's default, like no list.
    private var sheetDetents: [Double]? {
      guard let detents = sheetAllowedDetents, detents.isEmpty == false else { return nil }
-@@ -154,7 +226,24 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -154,7 +318,24 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    /// Sets the sheet's heights, grabber and corners.
    func applySheetOptions(to sheet: UISheetPresentationController) {
@@ -245,7 +348,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..310b38058a557bee29a0d53b246e46d3
        var detents: [UISheetPresentationController.Detent] = []
        for (index, fraction) in fractions.enumerated() {
          detents.append(.custom(identifier: detentIdentifier(index)) { context in context.maximumDetentValue * fraction })
-@@ -169,6 +258,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -169,6 +350,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    /// The height the sheet opens at.
    func initialSheetDetent() -> UISheetPresentationController.Detent.Identifier? {
@@ -253,7 +356,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..310b38058a557bee29a0d53b246e46d3
      guard let fractions = sheetDetents else { return nil }
      let index = Int(sheetInitialDetentIndex ?? 0)
      return detentIdentifier(index == -1 ? fractions.count - 1 : index)
-@@ -180,6 +270,17 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -180,6 +362,18 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    private func updateTabBarIcon() throws {
      let item: UITabBarItem = viewController.viewController.tabBarItem
@@ -264,6 +367,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..310b38058a557bee29a0d53b246e46d3
 +      try loadTabBarIcon(from: loader) { [weak self] image in
 +        guard let self, case .second(let current) = self.tabBarSelectedImage, current === loader else { return }
 +        item.selectedImage = image
++        self.onTabBarItemChanged?()
 +      }
 +    case nil:
 +      item.selectedImage = nil
@@ -271,7 +375,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..310b38058a557bee29a0d53b246e46d3
      if let symbol = tabBarSFSymbol {
        guard let image = UIImage(systemName: symbol) else {
          throw RuntimeError("No SF Symbol named \"\(symbol)\" found.")
-@@ -191,19 +292,21 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -191,19 +385,22 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      case .first(let image):
        item.image = image.uiImage
      case .second(let loader):
@@ -279,6 +383,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..310b38058a557bee29a0d53b246e46d3
 +      try loadTabBarIcon(from: loader) { [weak self] image in
 +        guard let self, self.isTabBarIcon(loader) else { return }
 +        item.image = image
++        self.onTabBarItemChanged?()
 +      }
      case nil:
        item.image = nil
@@ -298,7 +403,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..310b38058a557bee29a0d53b246e46d3
        } catch {
          UIErrorHandler.report(error)
        }
-@@ -244,4 +347,35 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -244,4 +441,69 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
    func setFrame(frame: Frame) throws {
      // UIKit positions the screen root during transitions. The layout engine positions its children.
    }
@@ -332,6 +437,40 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..310b38058a557bee29a0d53b246e46d3
 +    headerRight = item
 +    item.parentReference = self
 +    viewController.viewController.navigationItem.rightBarButtonItem = item.barButtonItem
++  }
++}
++
++/// Reports the user's edits of a screen's search field. Return closes the keyboard, as it does for a text input.
++private final class SearchBarDelegate: NSObject, UISearchResultsUpdating, UISearchBarDelegate {
++  var listeners: [UUID: any Callback<String, Void>] = [:]
++  var text = ""
++
++  func updateSearchResults(for searchController: UISearchController) {
++    let next = searchController.searchBar.text ?? ""
++    guard next != text else { return }
++    text = next
++    for listener in Array(listeners.values) {
++      do {
++        try listener.callSync(next)
++      } catch {
++        UIErrorHandler.report(error)
++      }
++    }
++  }
++
++  func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
++    searchBar.resignFirstResponder()
++  }
++}
++
++private extension UIViewController {
++  func isDescendant(of ancestor: UIViewController) -> Bool {
++    var current: UIViewController? = self
++    while let controller = current {
++      if controller === ancestor { return true }
++      current = controller.parent
++    }
++    return false
 +  }
  }
 diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/NitroUINavigation/HybridNavigationStack.swift
@@ -368,10 +507,10 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..b9f461bffbd00b255a07fa854305441b
      let removedCount = expectedCount - count
      expectedCount = count
 diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..7238d893b227f38eb7eedce82365adda074744c2 100644
+index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..674a4e741d33710613dadc10c67b74adcec439df 100644
 --- a/Sources/NitroUINavigation/HybridNavigationTabs.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-@@ -4,26 +4,46 @@ internal import NitroUIRenderer
+@@ -4,26 +4,61 @@ internal import NitroUIRenderer
  internal import UIKit
  
  final class HybridNavigationTabs: HybridNavigationTabsSpec {
@@ -390,6 +529,9 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..7238d893b227f38eb7eedce82365adda
    private var screens: [HybridNavigationScreen] = []
 +  private var accessory: HybridNavigationTabsAccessory?
    private var listeners: [UUID: any Callback<Double, Void>] = [:]
++  private var selectionListeners: [UUID: any Callback<Double, Void>] = [:]
++  /// The `UITab` of each screen while the controller uses tabs for a search tab, keyed by screen.
++  private var tabsByScreen: [ObjectIdentifier: AnyObject] = [:]
  
    var selectedIndex: Double = 0 {
      didSet { updateSelection() }
@@ -411,17 +553,29 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..7238d893b227f38eb7eedce82365adda
 +    didSet { updateMinimizeBehavior() }
 +  }
 +
++  var searchTabIndex: Double = -1 {
++    didSet { if searchTabIndex != oldValue { updateControllers() } }
++  }
++
++  /// Whether the controller shows its screens as `UITab`s, which a search tab needs.
++  private var usesTabs: Bool {
++    guard #available(iOS 26, *) else { return false }
++    return searchTabIndex >= 0 && Int(searchTabIndex) < screens.count
++  }
++
    override init() throws {
      try super.init()
      tabBarController.delegate = delegate
 -    delegate.onDidSelect = { [weak self] controller in self?.didSelect(controller) }
 +    delegate.onShouldSelect = { [weak self] controller in self?.shouldSelect(controller) ?? true }
++    delegate.onShouldSelectIndex = { [weak self] index in self?.shouldSelect(index: index) ?? true }
++    delegate.onDidSelectIndex = { [weak self] index in self?.didSelect(index: index) }
 +    view.onLayout = { [weak self] in self?.layoutAccessory() }
 +    scrollTracker.install(in: tabBarController.view)
    }
  
    func attachTo(parent: any HybridViewControllerSpec) throws {
-@@ -31,7 +51,7 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -31,7 +66,7 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      parentController.addChild(tabBarController)
      tabBarController.view.frame = view.bounds
      tabBarController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -430,7 +584,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..7238d893b227f38eb7eedce82365adda
      tabBarController.didMove(toParent: parentController)
    }
  
-@@ -42,8 +62,9 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -42,8 +77,9 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
    }
  
    func appendChild(child: any HybridViewSpec) throws {
@@ -441,7 +595,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..7238d893b227f38eb7eedce82365adda
      }
      screens.removeAll { $0 === screen }
      screens.append(screen)
-@@ -53,11 +74,12 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -53,11 +89,12 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
  
    func insertBefore(child: any HybridViewSpec, beforeChild: any HybridViewSpec) throws {
      if child === beforeChild { return }
@@ -456,7 +610,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..7238d893b227f38eb7eedce82365adda
        throw RuntimeError("The screen to insert before is not in these tabs.")
      }
      screens.insert(screen, at: index)
-@@ -66,12 +88,18 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -66,12 +103,19 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
    }
  
    func removeChild(child: any HybridViewSpec) throws {
@@ -468,6 +622,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..7238d893b227f38eb7eedce82365adda
 +      updateAccessory()
 +      return
 +    }
++    if let screen = child as? HybridNavigationScreen { screen.onTabBarItemChanged = nil }
 +    screens.removeAll { $0 === child }
      updateControllers()
    }
@@ -477,35 +632,129 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..7238d893b227f38eb7eedce82365adda
      let id = UUID()
      listeners[id] = listener
      let remove: any Callback<(), Void> = .native { [weak self] in
-@@ -84,23 +112,166 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
-     let controllers = screens.map { $0.viewController.viewController }
-     tabBarController.setViewControllers(controllers, animated: false)
+@@ -80,22 +124,111 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+     return ListenerSubscription(remove: remove)
+   }
+ 
++  func addOnSelectedIndexChangeListener(listener: any Callback<Double, Void>) throws -> ListenerSubscription {
++    let id = UUID()
++    selectionListeners[id] = listener
++    let remove: any Callback<(), Void> = .native { [weak self] in
++      self?.selectionListeners.removeValue(forKey: id)
++    }
++    return ListenerSubscription(remove: remove)
++  }
++
+   private func updateControllers() {
+-    let controllers = screens.map { $0.viewController.viewController }
+-    tabBarController.setViewControllers(controllers, animated: false)
++    for screen in screens {
++      screen.onTabBarItemChanged = { [weak self, weak screen] in
++        guard let self, let screen else { return }
++        self.updateTab(of: screen)
++      }
++    }
++    if #available(iOS 26, *), usesTabs {
++      tabBarController.tabs = screens.enumerated().map { index, screen in tab(for: screen, isSearch: index == Int(searchTabIndex)) }
++    } else {
++      tabsByScreen = [:]
++      let controllers = screens.map { $0.viewController.viewController }
++      tabBarController.setViewControllers(controllers, animated: false)
++    }
      updateSelection()
 +    layoutAccessory()
++  }
++
++  @available(iOS 26, *)
++  private func tab(for screen: HybridNavigationScreen, isSearch: Bool) -> UITab {
++    let key = ObjectIdentifier(screen)
++    if let existing = tabsByScreen[key] as? UITab, (existing is UISearchTab) == isSearch {
++      return existing
++    }
++    let controller = screen.viewController.viewController
++    let tab: UITab
++    if isSearch {
++      let search = UISearchTab { _ in controller }
++      search.automaticallyActivatesSearch = true
++      tab = search
++    } else {
++      tab = UITab(title: "", image: nil, identifier: "\(key.hashValue)") { _ in controller }
++    }
++    tabsByScreen[key] = tab
++    applyItem(of: screen, to: tab)
++    return tab
++  }
++
++  private func updateTab(of screen: HybridNavigationScreen) {
++    guard #available(iOS 26, *), let tab = tabsByScreen[ObjectIdentifier(screen)] as? UITab else { return }
++    applyItem(of: screen, to: tab)
++  }
++
++  /// Copies the screen's tab bar item to its tab. A search tab keeps UIKit's own title and symbol.
++  @available(iOS 26, *)
++  private func applyItem(of screen: HybridNavigationScreen, to tab: UITab) {
++    let item = screen.viewController.viewController.tabBarItem!
++    tab.accessibilityIdentifier = item.accessibilityIdentifier
++    tab.badgeValue = item.badgeValue
++    guard !(tab is UISearchTab) else { return }
++    tab.title = screen.viewController.viewController.title ?? ""
++    tab.image = item.image
++    if #available(iOS 26.1, *) { tab.selectedImage = item.selectedImage }
    }
  
    private func updateSelection() {
-     tabBarController.selectedIndex = Int(selectedIndex)
+-    tabBarController.selectedIndex = Int(selectedIndex)
++    let index = Int(selectedIndex)
++    if #available(iOS 26, *), usesTabs {
++      let tabs = tabBarController.tabs
++      guard tabs.indices.contains(index) else { return }
++      if tabBarController.selectedTab !== tabs[index] { tabBarController.selectedTab = tabs[index] }
++      return
++    }
++    tabBarController.selectedIndex = index
    }
  
 -  private func didSelect(_ controller: UIViewController) {
++  private func shouldSelect(index: Int) -> Bool {
++    guard usesTabs else { return true }
++    emitTabPress(index)
++    return false
++  }
++
++  // UIKit selects a tab without a press when the search tab's field closes.
++  private func didSelect(index: Int) {
++    guard usesTabs, Double(index) != selectedIndex else { return }
++    for listener in Array(selectionListeners.values) {
++      do {
++        try listener.callSync(Double(index))
++      } catch {
++        UIErrorHandler.report(error)
++      }
++    }
++  }
++
 +  // The navigator selects the pressed tab, unless a tabPress listener prevents it.
 +  private func shouldSelect(_ controller: UIViewController) -> Bool {
++    if usesTabs { return true }
      // UIKit's More tab, shown past five tabs, is not one of the screens.
 -    guard let index = tabBarController.viewControllers?.firstIndex(of: controller) else { return }
 -    let currentListeners = Array(listeners.values)
 +    guard let index = tabBarController.viewControllers?.firstIndex(of: controller) else { return true }
++    emitTabPress(index)
++    return false
++  }
++
++  private func emitTabPress(_ index: Int) {
      let indexValue = Double(index)
 -    for listener in currentListeners {
 +    for listener in Array(listeners.values) {
        do {
          try listener.callSync(indexValue)
        } catch {
-         UIErrorHandler.report(error)
+@@ -103,4 +236,145 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
        }
      }
-+    return false
-+  }
+   }
 +
 +  private func updateAppearance() {
 +    let bar = tabBarController.tabBar
@@ -646,9 +895,9 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..7238d893b227f38eb7eedce82365adda
 +  override func layoutSubviews() {
 +    super.layoutSubviews()
 +    onLayout?()
-   }
++  }
  }
-diff --git a/Sources/NitroUINavigation/HybridNavigationTabsAccessory.swift b/Sources/NitroUINavigation/HybridNavigationTabsAccessory.swift
+diff --git a/node_modules/nitro-ui-navigation/Sources/NitroUINavigation/HybridNavigationTabsAccessory.swift b/Sources/NitroUINavigation/HybridNavigationTabsAccessory.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..1e3d5a5ae27a4d5033d808bc3eb595492cd6f553
 --- /dev/null
@@ -766,24 +1015,38 @@ index 82709f769c271c43722ffd8314903b335d21bef2..d4829fdcf2ddd689d3a18a0630498057
      guard controller.isNavigationBarHidden else {
        restorePopGestures()
 diff --git a/Sources/NitroUINavigation/TabBarControllerDelegate.swift b/Sources/NitroUINavigation/TabBarControllerDelegate.swift
-index 9e39f1949944bed3e819cda9196c84540c69ef84..032f1d5a87b916f548cf824a897e6cb10c4d96c9 100644
+index 9e39f1949944bed3e819cda9196c84540c69ef84..7357f58d2bb767a8c60f1ff8578bfdf5b21d8764 100644
 --- a/Sources/NitroUINavigation/TabBarControllerDelegate.swift
 +++ b/Sources/NitroUINavigation/TabBarControllerDelegate.swift
-@@ -1,10 +1,10 @@
+@@ -1,10 +1,24 @@
  internal import UIKit
  
  final class TabBarControllerDelegate: NSObject, UITabBarControllerDelegate {
 -  var onDidSelect: ((UIViewController) -> Void)?
 +  var onShouldSelect: ((UIViewController) -> Bool)?
++  var onShouldSelectIndex: ((Int) -> Bool)?
++  var onDidSelectIndex: ((Int) -> Void)?
  
    func tabBarController(_ tabBarController: UITabBarController,
 -                        didSelect viewController: UIViewController) {
 -    onDidSelect?(viewController)
 +                        shouldSelect viewController: UIViewController) -> Bool {
 +    return onShouldSelect?(viewController) ?? true
++  }
++
++  @available(iOS 18, *)
++  func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
++    guard let index = tabBarController.tabs.firstIndex(where: { $0 === tab }) else { return true }
++    return onShouldSelectIndex?(index) ?? true
++  }
++
++  @available(iOS 18, *)
++  func tabBarController(_ tabBarController: UITabBarController, didSelectTab selectedTab: UITab, previousTab: UITab?) {
++    guard let index = tabBarController.tabs.firstIndex(where: { $0 === selectedTab }) else { return }
++    onDidSelectIndex?(index)
    }
  }
-diff --git a/android/src/main/java/com/margelo/nitro/navigation/HeaderFonts.kt b/android/src/main/java/com/margelo/nitro/navigation/HeaderFonts.kt
+diff --git a/node_modules/nitro-ui-navigation/android/src/main/java/com/margelo/nitro/navigation/HeaderFonts.kt b/android/src/main/java/com/margelo/nitro/navigation/HeaderFonts.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..f24d8847b3b3b99e98c930a696a3e7b682859325
 --- /dev/null
@@ -802,7 +1065,7 @@ index 0000000000000000000000000000000000000000..f24d8847b3b3b99e98c930a696a3e7b6
 +    return resources.getFont(id)
 +  }
 +}
-diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationHeaderItem.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationHeaderItem.kt
+diff --git a/node_modules/nitro-ui-navigation/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationHeaderItem.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationHeaderItem.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..b058822076a2aa379983b9591c08888b35cb1248
 --- /dev/null
@@ -875,7 +1138,7 @@ index 0000000000000000000000000000000000000000..b058822076a2aa379983b9591c08888b
 +
 +private const val HEADER_RIGHT_INSET_DP = 16f
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..622b1c05f6db7c6e2bb0fee9a965a351e6c2f532 100644
+index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..73862c00b1da92fee986a79669d9a4e24fe58430 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
 @@ -2,6 +2,7 @@ package com.margelo.nitro.navigation
@@ -938,7 +1201,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..622b1c05f6db7c6e2bb0fee9a965a351
    internal var onOptionsChanged: (() -> Unit)? = null
  
    override var tabBarImage: TabBarImage? = null
-@@ -76,9 +115,25 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -76,9 +115,41 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
        field = value
      }
  
@@ -955,6 +1218,22 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..622b1c05f6db7c6e2bb0fee9a965a351
 +  private var unselectedIcon: Drawable? = null
 +  private var selectedIcon: Drawable? = null
 +
++  override var searchBarEnabled: Boolean = false
++  override var searchBarPlaceholder: String? = null
++  override var searchBarTestID: String? = null
++  override var searchBarText: String = ""
++  override val isSearchBarFocused: Boolean
++    get() = false
++
++  override fun focusSearchBar() {}
++
++  override fun blurSearchBar() {}
++
++  override fun addOnSearchBarTextChangeListener(listener: Callback<(String) -> Unit>): ListenerSubscription {
++    val remove: Callback<() -> Unit> = Callback.native { Unit }
++    return ListenerSubscription(remove)
++  }
++
 +  override var tabBarButtonTestID: String? = null
 +    set(value) {
 +      field = value
@@ -964,7 +1243,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..622b1c05f6db7c6e2bb0fee9a965a351
    override var tabBarBadge: String? = null
      set(value) {
        field = value
-@@ -126,12 +181,48 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -126,12 +197,48 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
      nativeState.layoutFrame = frame
    }
  
@@ -1013,7 +1292,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..622b1c05f6db7c6e2bb0fee9a965a351
    override var sheetInitialDetentIndex: Double? = null
      set(value) {
        field = value
-@@ -165,24 +256,26 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -165,24 +272,26 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
    }
  
    private fun updateTabBarIcon() {
@@ -1055,7 +1334,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..622b1c05f6db7c6e2bb0fee9a965a351
      }
    }
  
-@@ -190,11 +283,16 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -190,11 +299,16 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
      handler.post { RuntimeResources.whenActive(action) }
    }
  
@@ -1101,7 +1380,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..0ac555d713e37f84f4c0f995aa6d2b25
        transaction.commitNow()
        displayedScreen = next
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9229e5668bd6e404ec9b5dcb1b18a30d27c4b518 100644
+index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e09265a783d9053cdbf8653dcdac789931d901cb 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 @@ -1,11 +1,15 @@
@@ -1228,7 +1507,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9229e5668bd6e404ec9b5dcb1b18a30d
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
-@@ -168,7 +206,17 @@ private constructor(
+@@ -168,7 +206,24 @@ private constructor(
      updateScreens()
    }
  
@@ -1243,11 +1522,18 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9229e5668bd6e404ec9b5dcb1b18a30d
 +    container.addView(next.view, container.indexOfChild(bar), params)
 +  }
 +
++  override var searchTabIndex: Double = -1.0
++
++  override fun addOnSelectedIndexChangeListener(listener: Callback<(Double) -> Unit>): ListenerSubscription {
++    val remove: Callback<() -> Unit> = Callback.native { Unit }
++    return ListenerSubscription(remove)
++  }
++
 +  override fun addOnTabPressListener(listener: Callback<(Double) -> Unit>): ListenerSubscription {
      listeners.add(listener)
      val remove: Callback<() -> Unit> =
        Callback.native {
-@@ -191,6 +239,43 @@ private constructor(
+@@ -191,6 +246,43 @@ private constructor(
        updateBadge(index, screen.tabBarBadge)
      }
      updateBarSelection()
@@ -1291,7 +1577,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9229e5668bd6e404ec9b5dcb1b18a30d
    }
  
    private fun updateBadge(itemId: Int, badge: String?) {
-@@ -228,6 +313,7 @@ private constructor(
+@@ -228,6 +320,7 @@ private constructor(
        }
      }
      transaction.setPrimaryNavigationFragment(active)
@@ -1299,7 +1585,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9229e5668bd6e404ec9b5dcb1b18a30d
      transaction.commitNow()
    }
  
-diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabsAccessory.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabsAccessory.kt
+diff --git a/node_modules/nitro-ui-navigation/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabsAccessory.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabsAccessory.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..9aff28d71580c8706a6c440a824dff52c6d3fab7
 --- /dev/null
@@ -1555,7 +1841,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..6564e82770c59226f62ff3571a243aed
  }
 +
 +private const val HEADER_ELEVATION_DP = 4f
-diff --git a/android/src/main/java/com/margelo/nitro/navigation/ScreenKeyboard.kt b/android/src/main/java/com/margelo/nitro/navigation/ScreenKeyboard.kt
+diff --git a/node_modules/nitro-ui-navigation/android/src/main/java/com/margelo/nitro/navigation/ScreenKeyboard.kt b/android/src/main/java/com/margelo/nitro/navigation/ScreenKeyboard.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..d1472231e45b052a5fa5d80372e1d5aadb67eaa9
 --- /dev/null
@@ -1575,7 +1861,7 @@ index 0000000000000000000000000000000000000000..d1472231e45b052a5fa5d80372e1d5aa
 +  (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
 +    ?.hideSoftInputFromWindow(windowToken, InputMethodManager.HIDE_NOT_ALWAYS)
 +}
-diff --git a/android/src/main/java/com/margelo/nitro/navigation/ToolbarTitle.kt b/android/src/main/java/com/margelo/nitro/navigation/ToolbarTitle.kt
+diff --git a/node_modules/nitro-ui-navigation/android/src/main/java/com/margelo/nitro/navigation/ToolbarTitle.kt b/android/src/main/java/com/margelo/nitro/navigation/ToolbarTitle.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..cad1ebab6992bd1b902aab10fef03349e29c515f
 --- /dev/null
@@ -1630,10 +1916,10 @@ index 0000000000000000000000000000000000000000..cad1ebab6992bd1b902aab10fef03349
 +  }
 +}
 diff --git a/nitrogen/generated/android/NitroUINavigation+autolinking.cmake b/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
-index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..8f31722741ba2ae5b2ad5c45815b89d9a0a63cd5 100644
+index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..ff365fb722c1c82e92b0ab9f27915aa228cf92e7 100644
 --- a/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
 +++ b/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
-@@ -17,21 +17,26 @@ target_sources(NitroUINavigation PRIVATE
+@@ -17,21 +17,27 @@ target_sources(NitroUINavigation PRIVATE
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackTransitionFrame.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackTransitionInput.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackTransitionStyle.cpp"
@@ -1643,6 +1929,7 @@ index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..8f31722741ba2ae5b2ad5c45815b89d9
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_SplitDisplayMode.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_bool.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__string.cpp"
 +  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHeaderTitleAlign.cpp"
 +  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationHeaderItemSpec.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationScreenSpec.cpp"
@@ -1661,10 +1948,10 @@ index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..8f31722741ba2ae5b2ad5c45815b89d9
  )
  
 diff --git a/nitrogen/generated/android/NitroUINavigationOnLoad.cpp b/nitrogen/generated/android/NitroUINavigationOnLoad.cpp
-index a8991da0113e7bd31c5e213ba484c395bf73c660..775a876ac5785a064f69be7c6a0aec0aa4a79d70 100644
+index a8991da0113e7bd31c5e213ba484c395bf73c660..6c934c0d338193268085cdac7f3bef7d43a815af 100644
 --- a/nitrogen/generated/android/NitroUINavigationOnLoad.cpp
 +++ b/nitrogen/generated/android/NitroUINavigationOnLoad.cpp
-@@ -7,6 +7,7 @@
+@@ -7,9 +7,11 @@
  
  #include <NitroUINavigation/private/NitroUINavigationOnLoad.hpp>
  #include <NitroModules/HybridClassRegistry.hpp>
@@ -1672,7 +1959,11 @@ index a8991da0113e7bd31c5e213ba484c395bf73c660..775a876ac5785a064f69be7c6a0aec0a
  #include <NitroUINavigation/private/JHybridNavigationScreenSpec.hpp>
  #include <NitroUINavigation/private/JCallback_void.hpp>
  #include <NitroUINavigation/private/JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput.hpp>
-@@ -17,9 +18,11 @@
++#include <NitroUINavigation/private/JCallback_void_std__string.hpp>
+ #include <NitroUINavigation/private/JHybridNavigationSharedElementSpec.hpp>
+ #include <NitroUINavigation/private/JHybridNavigationSplitSpec.hpp>
+ #include <NitroUINavigation/private/JCallback_void_bool.hpp>
+@@ -17,12 +19,15 @@
  #include <NitroUINavigation/private/JCallback_void_SplitDisplayMode.hpp>
  #include <NitroUINavigation/private/JHybridNavigationStackSpec.hpp>
  #include <NitroUINavigation/private/JHybridNavigationTabsSpec.hpp>
@@ -1684,7 +1975,11 @@ index a8991da0113e7bd31c5e213ba484c395bf73c660..775a876ac5785a064f69be7c6a0aec0a
      margelo::nitro::navigation::JHybridNavigationScreenSpec::CxxPart::registerNatives();
      margelo::nitro::navigation::JCallback_void::registerNatives();
      margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::registerNatives();
-@@ -30,11 +33,14 @@ namespace margelo::nitro::navigation {
++    margelo::nitro::navigation::JCallback_void_std__string::registerNatives();
+     margelo::nitro::navigation::JHybridNavigationSharedElementSpec::CxxPart::registerNatives();
+     margelo::nitro::navigation::JHybridNavigationSplitSpec::CxxPart::registerNatives();
+     margelo::nitro::navigation::JCallback_void_bool::registerNatives();
+@@ -30,11 +35,14 @@ namespace margelo::nitro::navigation {
      margelo::nitro::navigation::JCallback_void_SplitDisplayMode::registerNatives();
      margelo::nitro::navigation::JHybridNavigationStackSpec::CxxPart::registerNatives();
      margelo::nitro::navigation::JHybridNavigationTabsSpec::CxxPart::registerNatives();
@@ -1699,7 +1994,7 @@ index a8991da0113e7bd31c5e213ba484c395bf73c660..775a876ac5785a064f69be7c6a0aec0a
 +    HybridClassRegistry::registerHybridClass("navigation.NavigationTabsAccessory", JHybridNavigationTabsAccessorySpec::Class::get());
    }
  }
-diff --git a/nitrogen/generated/android/c++/JBackButtonDisplayMode.cpp b/nitrogen/generated/android/c++/JBackButtonDisplayMode.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/JBackButtonDisplayMode.cpp b/nitrogen/generated/android/c++/JBackButtonDisplayMode.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..3334a8202244af52de8297fde54b33b0f9678752
 --- /dev/null
@@ -1798,7 +2093,69 @@ index 89683212c59ef830e84205f5104113ba641e0b0f..c59eae887946192656b363c43b8f717e
    }
  
    JCallback_void_double::CallbackType JCallback_void_double::fromKotlin(jni::alias_ref<JCallback<JavaPart>> callback) {
-diff --git a/nitrogen/generated/android/c++/JHeaderTitleAlign.cpp b/nitrogen/generated/android/c++/JHeaderTitleAlign.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/JCallback_void_std__string.cpp b/nitrogen/generated/android/c++/JCallback_void_std__string.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..b85aa5351eb036162923054f49fcd4f63a63f7ae
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JCallback_void_std__string.cpp
+@@ -0,0 +1,56 @@
++///
++/// JCallback_void_std__string.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JCallback_void_std__string.hpp>
++#include <NitroModules/JNIConverter+Promise.hpp>
++#include <NitroModules/JSIConverter+JTypedPromise.hpp>
++#include <NitroModules/JNIConverter+String.hpp>
++#include <NitroModules/JSIConverter+JString.hpp>
++
++namespace margelo::nitro::navigation {
++
++  jni::local_ref<JCallback_void_std__string::JFunction_cxx> JCallback_void_std__string::JFunction_cxx::create(jni::alias_ref<JCallback<JavaPart>> callback) {
++    return newInstance(callback);
++  }
++
++  JNIRetainedValue<void>::Type JCallback_void_std__string::JFunction_cxx::invoke(JNIRetainedValue<jni::local_ref<jni::JString>>::Type text) const {
++    static const auto __method = javaClassStatic()->getMethod<void(jni::alias_ref<jni::JString>)>("call");
++    __method(self(), JNIRetainedValue<jni::local_ref<jni::JString>>::borrow(text));
++  }
++
++  jni::local_ref<JCallback_void_std__string::JavaPart> JCallback_void_std__string::create(CallbackType callback) {
++    return newObjectCxxArgs(std::move(callback));
++  }
++
++  void JCallback_void_std__string::callSync_cxx(jni::alias_ref<jni::JString> text) {
++    return callSync(text);
++  }
++
++  jni::local_ref<JTypedPromise<void>> JCallback_void_std__string::callAsync_cxx(jni::alias_ref<jni::JString> text) {
++    return callAsync<JTypedPromise<void>>(text);
++  }
++
++  void JCallback_void_std__string::callAndForget_cxx(jni::alias_ref<jni::JString> text) {
++    callAndForget(text);
++  }
++
++  JCallback_void_std__string::CallbackType JCallback_void_std__string::fromKotlin(jni::alias_ref<JCallback<JavaPart>> callback) {
++    auto function = JFunction_cxx::create(callback);
++    return CallbackType::make(JNICallable<JFunction_cxx, NativeSignature>(jni::make_global(function)));
++  }
++
++  void JCallback_void_std__string::registerNatives() {
++    registerHybrid({
++      makeNativeMethod("callSync_cxx", JCallback_void_std__string::callSync_cxx),
++      makeNativeMethod("callAsync_cxx", JCallback_void_std__string::callAsync_cxx),
++      makeNativeMethod("callAndForget_cxx", JCallback_void_std__string::callAndForget_cxx),
++    });
++  }
++
++  JCallback_void_std__string::JCallback_void_std__string(CallbackType callback) : HybridBase(std::move(callback)) {}
++
++} // namespace margelo::nitro::navigation
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/JHeaderTitleAlign.cpp b/nitrogen/generated/android/c++/JHeaderTitleAlign.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..1c106bada19a34b74ceeb6f0a85f7483f2d8af64
 --- /dev/null
@@ -1856,7 +2213,7 @@ index 0000000000000000000000000000000000000000..1c106bada19a34b74ceeb6f0a85f7483
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/android/c++/JHybridNavigationHeaderItemSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationHeaderItemSpec.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/JHybridNavigationHeaderItemSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationHeaderItemSpec.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..81b3c10ace81bd6b3459c146f41e654baafaeb6d
 --- /dev/null
@@ -1931,10 +2288,10 @@ index 0000000000000000000000000000000000000000..81b3c10ace81bd6b3459c146f41e654b
 +
 +} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
-index c26c8fcfee272ff60c705de7b02c7f89d820495d..0e5fe736e823adfb8dcc406d4d1ec75f3c1e69ca 100644
+index c26c8fcfee272ff60c705de7b02c7f89d820495d..9cc773b26338a35194dbd1e97611fd87e1aa4844 100644
 --- a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
-@@ -21,6 +21,8 @@
+@@ -21,11 +21,15 @@
  #include <NitroUINavigation/private/JAndroidBackTransitionInput.hpp>
  #include <NitroModules/JNIConverter+String.hpp>
  #include <NitroModules/JSIConverter+JString.hpp>
@@ -1943,7 +2300,14 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..0e5fe736e823adfb8dcc406d4d1ec75f
  #include <NitroUINavigation/private/JTabBarImage.hpp>
  #include <NitroUIRenderer/private/JHybridImageSpec.hpp>
  #include <NitroUIRenderer/private/JHybridImageLoaderSpec.hpp>
-@@ -47,11 +49,21 @@ namespace margelo::nitro::navigation {
+ #include <NitroModules/JNIConverter+Array.hpp>
+ #include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
++#include <NitroUINavigation/private/JListenerSubscription.hpp>
++#include <NitroUINavigation/private/JCallback_void_std__string.hpp>
+ #include <memory>
+ 
+ namespace margelo::nitro::navigation {
+@@ -47,14 +51,32 @@ namespace margelo::nitro::navigation {
        clazz.registerHybridProperty("androidBackTransition", &JHybridNavigationScreenSpec::getAndroidBackTransition, &JHybridNavigationScreenSpec::setAndroidBackTransition);
        clazz.registerHybridProperty("title", &JHybridNavigationScreenSpec::getTitle, &JHybridNavigationScreenSpec::setTitle);
        clazz.registerHybridProperty("headerTintColor", &JHybridNavigationScreenSpec::getHeaderTintColor, &JHybridNavigationScreenSpec::setHeaderTintColor);
@@ -1960,12 +2324,23 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..0e5fe736e823adfb8dcc406d4d1ec75f
        clazz.registerHybridProperty("tabBarBadge", &JHybridNavigationScreenSpec::getTabBarBadge, &JHybridNavigationScreenSpec::setTabBarBadge);
 +      clazz.registerHybridProperty("tabBarSelectedImage", &JHybridNavigationScreenSpec::getTabBarSelectedImage, &JHybridNavigationScreenSpec::setTabBarSelectedImage);
 +      clazz.registerHybridProperty("tabBarButtonTestID", &JHybridNavigationScreenSpec::getTabBarButtonTestID, &JHybridNavigationScreenSpec::setTabBarButtonTestID);
++      clazz.registerHybridProperty("searchBarEnabled", &JHybridNavigationScreenSpec::getSearchBarEnabled, &JHybridNavigationScreenSpec::setSearchBarEnabled);
++      clazz.registerHybridProperty("searchBarPlaceholder", &JHybridNavigationScreenSpec::getSearchBarPlaceholder, &JHybridNavigationScreenSpec::setSearchBarPlaceholder);
++      clazz.registerHybridProperty("searchBarTestID", &JHybridNavigationScreenSpec::getSearchBarTestID, &JHybridNavigationScreenSpec::setSearchBarTestID);
++      clazz.registerHybridProperty("searchBarText", &JHybridNavigationScreenSpec::getSearchBarText, &JHybridNavigationScreenSpec::setSearchBarText);
++      clazz.registerHybridProperty("isSearchBarFocused", &JHybridNavigationScreenSpec::getIsSearchBarFocused);
        clazz.registerHybridProperty("sheetAllowedDetents", &JHybridNavigationScreenSpec::getSheetAllowedDetents, &JHybridNavigationScreenSpec::setSheetAllowedDetents);
 +      clazz.registerHybridProperty("sheetFitToContents", &JHybridNavigationScreenSpec::getSheetFitToContents, &JHybridNavigationScreenSpec::setSheetFitToContents);
        clazz.registerHybridProperty("sheetInitialDetentIndex", &JHybridNavigationScreenSpec::getSheetInitialDetentIndex, &JHybridNavigationScreenSpec::setSheetInitialDetentIndex);
        clazz.registerHybridProperty("sheetGrabberVisible", &JHybridNavigationScreenSpec::getSheetGrabberVisible, &JHybridNavigationScreenSpec::setSheetGrabberVisible);
        clazz.registerHybridProperty("sheetCornerRadius", &JHybridNavigationScreenSpec::getSheetCornerRadius, &JHybridNavigationScreenSpec::setSheetCornerRadius);
-@@ -153,6 +165,69 @@ namespace margelo::nitro::navigation {
++      clazz.registerHybridMethod("focusSearchBar", &JHybridNavigationScreenSpec::focusSearchBar);
++      clazz.registerHybridMethod("blurSearchBar", &JHybridNavigationScreenSpec::blurSearchBar);
++      clazz.registerHybridMethod("addOnSearchBarTextChangeListener", &JHybridNavigationScreenSpec::addOnSearchBarTextChangeListener);
+       clazz.registerHybridConstructor(&JHybridNavigationScreenSpec::constructor);
+     });
+     return hybridClass;
+@@ -153,6 +175,69 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* headerTintColor */)>("setHeaderTintColor");
      __method(_javaPart, CxxPart::getClass(), headerTintColor);
    }
@@ -2035,7 +2410,7 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..0e5fe736e823adfb8dcc406d4d1ec75f
    jni::local_ref<JOptional<jni::JString>> JHybridNavigationScreenSpec::getSharedElementId() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JString>>()>("getSharedElementId");
      auto __result = __method(_javaPart, CxxPart::getClass());
-@@ -189,6 +264,24 @@ namespace margelo::nitro::navigation {
+@@ -189,6 +274,65 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* tabBarBadge */)>("setTabBarBadge");
      __method(_javaPart, CxxPart::getClass(), tabBarBadge);
    }
@@ -2057,10 +2432,51 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..0e5fe736e823adfb8dcc406d4d1ec75f
 +    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* tabBarButtonTestID */)>("setTabBarButtonTestID");
 +    __method(_javaPart, CxxPart::getClass(), tabBarButtonTestID);
 +  }
++  jboolean JHybridNavigationScreenSpec::getSearchBarEnabled() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getSearchBarEnabled");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setSearchBarEnabled(jboolean searchBarEnabled) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* searchBarEnabled */)>("setSearchBarEnabled");
++    __method(_javaPart, CxxPart::getClass(), searchBarEnabled);
++  }
++  jni::local_ref<JOptional<jni::JString>> JHybridNavigationScreenSpec::getSearchBarPlaceholder() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JString>>()>("getSearchBarPlaceholder");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setSearchBarPlaceholder(const jni::local_ref<JOptional<jni::JString>>& searchBarPlaceholder) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* searchBarPlaceholder */)>("setSearchBarPlaceholder");
++    __method(_javaPart, CxxPart::getClass(), searchBarPlaceholder);
++  }
++  jni::local_ref<JOptional<jni::JString>> JHybridNavigationScreenSpec::getSearchBarTestID() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JString>>()>("getSearchBarTestID");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setSearchBarTestID(const jni::local_ref<JOptional<jni::JString>>& searchBarTestID) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* searchBarTestID */)>("setSearchBarTestID");
++    __method(_javaPart, CxxPart::getClass(), searchBarTestID);
++  }
++  jni::local_ref<jni::JString> JHybridNavigationScreenSpec::getSearchBarText() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getSearchBarText");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setSearchBarText(const jni::local_ref<jni::JString>& searchBarText) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* searchBarText */)>("setSearchBarText");
++    __method(_javaPart, CxxPart::getClass(), searchBarText);
++  }
++  jboolean JHybridNavigationScreenSpec::getIsSearchBarFocused() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("isSearchBarFocused");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
    jni::local_ref<JOptional<jni::JArrayDouble>> JHybridNavigationScreenSpec::getSheetAllowedDetents() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JArrayDouble>>()>("getSheetAllowedDetents");
      auto __result = __method(_javaPart, CxxPart::getClass());
-@@ -198,6 +291,15 @@ namespace margelo::nitro::navigation {
+@@ -198,6 +342,15 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JArrayDouble>> /* sheetAllowedDetents */)>("setSheetAllowedDetents");
      __method(_javaPart, CxxPart::getClass(), sheetAllowedDetents);
    }
@@ -2076,7 +2492,27 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..0e5fe736e823adfb8dcc406d4d1ec75f
    jni::local_ref<JOptional<jni::JDouble>> JHybridNavigationScreenSpec::getSheetInitialDetentIndex() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JDouble>>()>("getSheetInitialDetentIndex");
      auto __result = __method(_javaPart, CxxPart::getClass());
-diff --git a/nitrogen/generated/android/c++/JHybridNavigationTabsAccessorySpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationTabsAccessorySpec.cpp
+@@ -227,6 +380,18 @@ namespace margelo::nitro::navigation {
+   }
+ 
+   // Methods
+-
++  void JHybridNavigationScreenSpec::focusSearchBar() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("focusSearchBar");
++    __method(_javaPart, CxxPart::getClass());
++  }
++  void JHybridNavigationScreenSpec::blurSearchBar() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("blurSearchBar");
++    __method(_javaPart, CxxPart::getClass());
++  }
++  jni::local_ref<JListenerSubscription> JHybridNavigationScreenSpec::addOnSearchBarTextChangeListener(const jni::local_ref<JCallback<margelo::nitro::navigation::JCallback_void_std__string::JavaPart>>& listener) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JCallback<margelo::nitro::navigation::JCallback_void_std__string::JavaPart>> /* listener */)>("addOnSearchBarTextChangeListener");
++    auto __result = __method(_javaPart, CxxPart::getClass(), listener);
++    return __result;
++  }
+ 
+ } // namespace margelo::nitro::navigation
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/JHybridNavigationTabsAccessorySpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationTabsAccessorySpec.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..626db54c7cce358e9dd50dad5f2388c291da0e3b
 --- /dev/null
@@ -2184,7 +2620,7 @@ index 0000000000000000000000000000000000000000..626db54c7cce358e9dd50dad5f2388c2
 +
 +} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/JHybridNavigationTabsSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationTabsSpec.cpp
-index 472af3671771c56d4135e07e15eef4cbe2ce8c1a..44a606d6c75107236f1ab30cd70beacc9c78b3cc 100644
+index 472af3671771c56d4135e07e15eef4cbe2ce8c1a..1f687947e7f027f6e91ae216999018c5e8619ec3 100644
 --- a/nitrogen/generated/android/c++/JHybridNavigationTabsSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridNavigationTabsSpec.cpp
 @@ -8,6 +8,9 @@
@@ -2197,7 +2633,7 @@ index 472af3671771c56d4135e07e15eef4cbe2ce8c1a..44a606d6c75107236f1ab30cd70beacc
  #include <NitroUINavigation/private/JListenerSubscription.hpp>
  #include <NitroUIRenderer/private/JHybridViewControllerSpec.hpp>
  #include <NitroModules/JNIConverter+HybridObject.hpp>
-@@ -29,9 +32,13 @@ namespace margelo::nitro::navigation {
+@@ -29,9 +32,15 @@ namespace margelo::nitro::navigation {
    const std::shared_ptr<const HybridClass>& JHybridNavigationTabsSpec::Class::get() {
      static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
        clazz.registerHybridProperty("selectedIndex", &JHybridNavigationTabsSpec::getSelectedIndex, &JHybridNavigationTabsSpec::setSelectedIndex);
@@ -2205,14 +2641,16 @@ index 472af3671771c56d4135e07e15eef4cbe2ce8c1a..44a606d6c75107236f1ab30cd70beacc
 +      clazz.registerHybridProperty("tabBarInactiveTintColor", &JHybridNavigationTabsSpec::getTabBarInactiveTintColor, &JHybridNavigationTabsSpec::setTabBarInactiveTintColor);
 +      clazz.registerHybridProperty("tabBarBackgroundColor", &JHybridNavigationTabsSpec::getTabBarBackgroundColor, &JHybridNavigationTabsSpec::setTabBarBackgroundColor);
 +      clazz.registerHybridProperty("tabBarMinimizeBehavior", &JHybridNavigationTabsSpec::getTabBarMinimizeBehavior, &JHybridNavigationTabsSpec::setTabBarMinimizeBehavior);
++      clazz.registerHybridProperty("searchTabIndex", &JHybridNavigationTabsSpec::getSearchTabIndex, &JHybridNavigationTabsSpec::setSearchTabIndex);
        clazz.registerHybridMethod("attachTo", &JHybridNavigationTabsSpec::attachTo);
        clazz.registerHybridMethod("removeFromParent", &JHybridNavigationTabsSpec::removeFromParent);
 -      clazz.registerHybridMethod("addOnTabSelectedListener", &JHybridNavigationTabsSpec::addOnTabSelectedListener);
++      clazz.registerHybridMethod("addOnSelectedIndexChangeListener", &JHybridNavigationTabsSpec::addOnSelectedIndexChangeListener);
 +      clazz.registerHybridMethod("addOnTabPressListener", &JHybridNavigationTabsSpec::addOnTabPressListener);
        clazz.registerHybridConstructor(&JHybridNavigationTabsSpec::constructor);
      });
      return hybridClass;
-@@ -80,6 +87,42 @@ namespace margelo::nitro::navigation {
+@@ -80,6 +89,51 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* selectedIndex */)>("setSelectedIndex");
      __method(_javaPart, CxxPart::getClass(), selectedIndex);
    }
@@ -2252,21 +2690,35 @@ index 472af3671771c56d4135e07e15eef4cbe2ce8c1a..44a606d6c75107236f1ab30cd70beacc
 +    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JTabBarMinimizeBehavior> /* tabBarMinimizeBehavior */)>("setTabBarMinimizeBehavior");
 +    __method(_javaPart, CxxPart::getClass(), tabBarMinimizeBehavior);
 +  }
++  jdouble JHybridNavigationTabsSpec::getSearchTabIndex() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getSearchTabIndex");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationTabsSpec::setSearchTabIndex(jdouble searchTabIndex) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* searchTabIndex */)>("setSearchTabIndex");
++    __method(_javaPart, CxxPart::getClass(), searchTabIndex);
++  }
  
    // Methods
    void JHybridNavigationTabsSpec::attachTo(const jni::local_ref<margelo::nitro::renderer::JHybridViewControllerSpecJavaPart>& parent) {
-@@ -90,8 +133,8 @@ namespace margelo::nitro::navigation {
+@@ -90,8 +144,13 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("removeFromParent");
      __method(_javaPart, CxxPart::getClass());
    }
 -  jni::local_ref<JListenerSubscription> JHybridNavigationTabsSpec::addOnTabSelectedListener(const jni::local_ref<JCallback<margelo::nitro::navigation::JCallback_void_double::JavaPart>>& listener) {
 -    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JCallback<margelo::nitro::navigation::JCallback_void_double::JavaPart>> /* listener */)>("addOnTabSelectedListener");
++  jni::local_ref<JListenerSubscription> JHybridNavigationTabsSpec::addOnSelectedIndexChangeListener(const jni::local_ref<JCallback<margelo::nitro::navigation::JCallback_void_double::JavaPart>>& listener) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JCallback<margelo::nitro::navigation::JCallback_void_double::JavaPart>> /* listener */)>("addOnSelectedIndexChangeListener");
++    auto __result = __method(_javaPart, CxxPart::getClass(), listener);
++    return __result;
++  }
 +  jni::local_ref<JListenerSubscription> JHybridNavigationTabsSpec::addOnTabPressListener(const jni::local_ref<JCallback<margelo::nitro::navigation::JCallback_void_double::JavaPart>>& listener) {
 +    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JCallback<margelo::nitro::navigation::JCallback_void_double::JavaPart>> /* listener */)>("addOnTabPressListener");
      auto __result = __method(_javaPart, CxxPart::getClass(), listener);
      return __result;
    }
-diff --git a/nitrogen/generated/android/c++/JTabBarMinimizeBehavior.cpp b/nitrogen/generated/android/c++/JTabBarMinimizeBehavior.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/JTabBarMinimizeBehavior.cpp b/nitrogen/generated/android/c++/JTabBarMinimizeBehavior.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..151733c3920ea1577c5723bf916e59d0b2ed8741
 --- /dev/null
@@ -2330,7 +2782,7 @@ index 0000000000000000000000000000000000000000..151733c3920ea1577c5723bf916e59d0
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBackButtonDisplayMode.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBackButtonDisplayMode.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBackButtonDisplayMode.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBackButtonDisplayMode.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..23910978851386de0f9303212733145363f060f7
 --- /dev/null
@@ -2439,7 +2891,68 @@ index b73e8d24a6048144eec536f18e69c2e1c20fcdc2..93636cfb316d8e25abc35ec813e8c9a6
  
    private:
      friend HybridBase;
-diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderTitleAlign.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderTitleAlign.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JCallback_void_std__string.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JCallback_void_std__string.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..4b02dda282bb5248901cc72b1acb59c5b97deef1
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JCallback_void_std__string.hpp
+@@ -0,0 +1,55 @@
++///
++/// JCallback_void_std__string.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JCallback.hpp>
++#include <NitroModules/JNICallable.hpp>
++#include <NitroModules/JNICallback.hpp>
++#include <NitroModules/JSIConverter+JCallback.hpp>
++#include <NitroModules/JNIConverter+Promise.hpp>
++#include <NitroModules/JSIConverter+JTypedPromise.hpp>
++#include <NitroModules/JNIConverter+String.hpp>
++#include <NitroModules/JSIConverter+JString.hpp>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  /**
++   * The C++ part of the Kotlin `Callback_void_std__string`, which holds a `Callback<...>` in `JNICallback`.
++   */
++  class JCallback_void_std__string final : public jni::HybridClass<JCallback_void_std__string, JNICallback<void(jni::local_ref<jni::JString>)>> {
++  public:
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/Callback_void_std__string;";
++
++    /**
++     * The Kotlin `Callback_void_std__string.Function_cxx`, which calls a Kotlin callback.
++     */
++    struct JFunction_cxx : jni::JavaClass<JFunction_cxx> {
++      static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/Callback_void_std__string$Function_cxx;";
++      static jni::local_ref<JFunction_cxx> create(jni::alias_ref<JCallback<JavaPart>> callback);
++      JNIRetainedValue<void>::Type invoke(JNIRetainedValue<jni::local_ref<jni::JString>>::Type text) const;
++    };
++
++  public:
++    static jni::local_ref<JavaPart> create(CallbackType callback);
++    /** Wraps a callback implemented in Kotlin in a C++ `Callback<...>`. */
++    static CallbackType fromKotlin(jni::alias_ref<JCallback<JavaPart>> callback);
++    static void registerNatives();
++
++  private:
++    void callSync_cxx(jni::alias_ref<jni::JString> text);
++    jni::local_ref<JTypedPromise<void>> callAsync_cxx(jni::alias_ref<jni::JString> text);
++    void callAndForget_cxx(jni::alias_ref<jni::JString> text);
++
++  private:
++    friend HybridBase;
++    explicit JCallback_void_std__string(CallbackType callback);
++  };
++
++} // namespace margelo::nitro::navigation
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderTitleAlign.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderTitleAlign.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..af91a232a408da2955b3f69ea7e7af3d1136fdab
 --- /dev/null
@@ -2517,7 +3030,7 @@ index 0000000000000000000000000000000000000000..af91a232a408da2955b3f69ea7e7af3d
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpec.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpec.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..21dac14f7052ec146681e0bce30061f406594665
 --- /dev/null
@@ -2608,7 +3121,7 @@ index 0000000000000000000000000000000000000000..21dac14f7052ec146681e0bce30061f4
 +  };
 +
 +} // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpecJavaPart.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpecJavaPart.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpecJavaPart.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpecJavaPart.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..697598dd0977505eadb556ca2cff0b8c39be91b0
 --- /dev/null
@@ -2642,10 +3155,10 @@ index 0000000000000000000000000000000000000000..697598dd0977505eadb556ca2cff0b8c
 +
 +} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
-index 32fad4470599418f12490fa86bd71fc170933c30..6f879327085f20888903a951b8f8a59319c68066 100644
+index 32fad4470599418f12490fa86bd71fc170933c30..eb5b36bb5f62fff55070539655ae37e558a4d330 100644
 --- a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
-@@ -27,6 +27,8 @@
+@@ -27,11 +27,15 @@
  #include <NitroUINavigation/private/JAndroidBackTransitionInput.hpp>
  #include <NitroModules/JNIConverter+String.hpp>
  #include <NitroModules/JSIConverter+JString.hpp>
@@ -2654,7 +3167,14 @@ index 32fad4470599418f12490fa86bd71fc170933c30..6f879327085f20888903a951b8f8a593
  #include <NitroUINavigation/private/JTabBarImage.hpp>
  #include <NitroUIRenderer/private/JHybridImageSpecJavaPart.hpp>
  #include <NitroUIRenderer/private/JHybridImageLoaderSpecJavaPart.hpp>
-@@ -95,6 +97,20 @@ namespace margelo::nitro::navigation {
+ #include <NitroModules/JNIConverter+Array.hpp>
+ #include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
++#include <NitroUINavigation/private/JListenerSubscription.hpp>
++#include <NitroUINavigation/private/JCallback_void_std__string.hpp>
+ #include <NitroUINavigation/private/JHybridNavigationScreenSpec.hpp>
+ #include <memory>
+ // Forward declaration of `JHybridNavigationScreenSpec` to properly resolve imports.
+@@ -95,6 +99,20 @@ namespace margelo::nitro::navigation {
      void setTitle(const jni::local_ref<JOptional<jni::JString>>& title);
      jni::local_ref<JOptional<jni::JDouble>> getHeaderTintColor();
      void setHeaderTintColor(const jni::local_ref<JOptional<jni::JDouble>>& headerTintColor);
@@ -2675,7 +3195,7 @@ index 32fad4470599418f12490fa86bd71fc170933c30..6f879327085f20888903a951b8f8a593
      jni::local_ref<JOptional<jni::JString>> getSharedElementId();
      void setSharedElementId(const jni::local_ref<JOptional<jni::JString>>& sharedElementId);
      jni::local_ref<JOptional<JTabBarImage>> getTabBarImage();
-@@ -103,8 +119,14 @@ namespace margelo::nitro::navigation {
+@@ -103,8 +121,23 @@ namespace margelo::nitro::navigation {
      void setTabBarSFSymbol(const jni::local_ref<JOptional<jni::JString>>& tabBarSFSymbol);
      jni::local_ref<JOptional<jni::JString>> getTabBarBadge();
      void setTabBarBadge(const jni::local_ref<JOptional<jni::JString>>& tabBarBadge);
@@ -2683,6 +3203,15 @@ index 32fad4470599418f12490fa86bd71fc170933c30..6f879327085f20888903a951b8f8a593
 +    void setTabBarSelectedImage(const jni::local_ref<JOptional<JTabBarImage>>& tabBarSelectedImage);
 +    jni::local_ref<JOptional<jni::JString>> getTabBarButtonTestID();
 +    void setTabBarButtonTestID(const jni::local_ref<JOptional<jni::JString>>& tabBarButtonTestID);
++    jboolean getSearchBarEnabled();
++    void setSearchBarEnabled(jboolean searchBarEnabled);
++    jni::local_ref<JOptional<jni::JString>> getSearchBarPlaceholder();
++    void setSearchBarPlaceholder(const jni::local_ref<JOptional<jni::JString>>& searchBarPlaceholder);
++    jni::local_ref<JOptional<jni::JString>> getSearchBarTestID();
++    void setSearchBarTestID(const jni::local_ref<JOptional<jni::JString>>& searchBarTestID);
++    jni::local_ref<jni::JString> getSearchBarText();
++    void setSearchBarText(const jni::local_ref<jni::JString>& searchBarText);
++    jboolean getIsSearchBarFocused();
      jni::local_ref<JOptional<jni::JArrayDouble>> getSheetAllowedDetents();
      void setSheetAllowedDetents(const jni::local_ref<JOptional<jni::JArrayDouble>>& sheetAllowedDetents);
 +    jni::local_ref<JOptional<jni::JBoolean>> getSheetFitToContents();
@@ -2690,7 +3219,18 @@ index 32fad4470599418f12490fa86bd71fc170933c30..6f879327085f20888903a951b8f8a593
      jni::local_ref<JOptional<jni::JDouble>> getSheetInitialDetentIndex();
      void setSheetInitialDetentIndex(const jni::local_ref<JOptional<jni::JDouble>>& sheetInitialDetentIndex);
      jni::local_ref<JOptional<jni::JBoolean>> getSheetGrabberVisible();
-diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpec.hpp
+@@ -114,7 +147,9 @@ namespace margelo::nitro::navigation {
+ 
+   public:
+     // Methods
+-
++    void focusSearchBar();
++    void blurSearchBar();
++    jni::local_ref<JListenerSubscription> addOnSearchBarTextChangeListener(const jni::local_ref<JCallback<margelo::nitro::navigation::JCallback_void_std__string::JavaPart>>& listener);
+ 
+   public:
+     // Constructor and static members
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpec.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..073607b5ecae9706f68e34c4330961a4e3294478
 --- /dev/null
@@ -2789,7 +3329,7 @@ index 0000000000000000000000000000000000000000..073607b5ecae9706f68e34c4330961a4
 +  };
 +
 +} // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpecJavaPart.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpecJavaPart.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpecJavaPart.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpecJavaPart.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..cb6c054cb535e88b603f23840d948a69269fb9f7
 --- /dev/null
@@ -2823,7 +3363,7 @@ index 0000000000000000000000000000000000000000..cb6c054cb535e88b603f23840d948a69
 +
 +} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsSpec.hpp
-index 236fd49b67e6170e73187ff144c4c9a7b49ddc7c..622e89ae017e687ca36f9e5ed0be265997f252c3 100644
+index 236fd49b67e6170e73187ff144c4c9a7b49ddc7c..e56c4afc3459d3b945108ca2e663850daaba9a75 100644
 --- a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsSpec.hpp
 @@ -14,6 +14,9 @@
@@ -2836,7 +3376,7 @@ index 236fd49b67e6170e73187ff144c4c9a7b49ddc7c..622e89ae017e687ca36f9e5ed0be2659
  #include <NitroUINavigation/private/JListenerSubscription.hpp>
  #include <NitroUIRenderer/private/JHybridViewControllerSpecJavaPart.hpp>
  #include <NitroModules/JNIConverter+HybridObject.hpp>
-@@ -72,12 +75,20 @@ namespace margelo::nitro::navigation {
+@@ -72,12 +75,23 @@ namespace margelo::nitro::navigation {
      // Properties
      jdouble getSelectedIndex();
      void setSelectedIndex(jdouble selectedIndex);
@@ -2848,17 +3388,20 @@ index 236fd49b67e6170e73187ff144c4c9a7b49ddc7c..622e89ae017e687ca36f9e5ed0be2659
 +    void setTabBarBackgroundColor(const jni::local_ref<JOptional<jni::JDouble>>& tabBarBackgroundColor);
 +    jni::local_ref<JTabBarMinimizeBehavior> getTabBarMinimizeBehavior();
 +    void setTabBarMinimizeBehavior(const jni::local_ref<JTabBarMinimizeBehavior>& tabBarMinimizeBehavior);
++    jdouble getSearchTabIndex();
++    void setSearchTabIndex(jdouble searchTabIndex);
  
    public:
      // Methods
      void attachTo(const jni::local_ref<margelo::nitro::renderer::JHybridViewControllerSpecJavaPart>& parent);
      void removeFromParent();
 -    jni::local_ref<JListenerSubscription> addOnTabSelectedListener(const jni::local_ref<JCallback<margelo::nitro::navigation::JCallback_void_double::JavaPart>>& listener);
++    jni::local_ref<JListenerSubscription> addOnSelectedIndexChangeListener(const jni::local_ref<JCallback<margelo::nitro::navigation::JCallback_void_double::JavaPart>>& listener);
 +    jni::local_ref<JListenerSubscription> addOnTabPressListener(const jni::local_ref<JCallback<margelo::nitro::navigation::JCallback_void_double::JavaPart>>& listener);
  
    public:
      // Constructor and static members
-diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JTabBarMinimizeBehavior.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JTabBarMinimizeBehavior.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JTabBarMinimizeBehavior.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JTabBarMinimizeBehavior.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..4a2f6816f85900e0845e4f8addf22ca0989dd554
 --- /dev/null
@@ -2946,7 +3489,7 @@ index 0000000000000000000000000000000000000000..4a2f6816f85900e0845e4f8addf22ca0
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BackButtonDisplayMode.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BackButtonDisplayMode.kt
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BackButtonDisplayMode.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BackButtonDisplayMode.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..1126406fcfd7c54f3b38b105dcf12b26bcc89184
 --- /dev/null
@@ -3070,7 +3613,82 @@ index 1996d3f58310a143796a407220304de221f657ec..6f957afd7d2bdbceb59957abc81af28f
 -  private external fun callAndForget_cxx(index: Double): Unit
 +  private external fun callAndForget_cxx(width: Double): Unit
  }
-diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderTitleAlign.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderTitleAlign.kt
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/Callback_void_std__string.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/Callback_void_std__string.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..4886838e4d9e96652aa2f4ee252096d4a9b7a57c
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/Callback_void_std__string.kt
+@@ -0,0 +1,69 @@
++///
++/// Callback_void_std__string.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.jni.HybridData
++import com.facebook.proguard.annotations.DoNotStrip
++import com.margelo.nitro.core.Callback
++import com.margelo.nitro.core.Promise
++import com.margelo.nitro.core.CxxCallback
++import com.margelo.nitro.core.callSync
++
++/**
++ * The JNI representation of `Callback<(text: String) -> Unit>`, for the JavaScript callback `(text: string) => void`.
++ * It holds a C++ `Callback<...>`, which calls either a JS function or a native function.
++ * Use `Callback<(text: String) -> Unit>` instead of this class in your code.
++ */
++@DoNotStrip
++@Keep
++@Suppress(
++  "KotlinJniMissingFunction", "unused",
++  "RedundantSuppression", "RedundantUnitReturnType", "FunctionName",
++  "ConvertSecondaryConstructorToPrimary", "ClassName", "LocalVariableName",
++  "PARAMETER_NAME_CHANGED_ON_OVERRIDE",
++)
++class Callback_void_std__string @DoNotStrip @Keep private constructor(hybridData: HybridData): CxxCallback(hybridData), Callback.Arity1<String, Unit> {
++  override fun callSync(text: String): Unit {
++    callSync_cxx(text)
++  }
++
++  override fun callAsync(text: String): Promise<Unit> {
++    return callAsync_cxx(text)
++  }
++
++  override fun callAndForget(text: String): Unit {
++    callAndForget_cxx(text)
++  }
++
++  /**
++   * Lets C++ call a callback implemented in Kotlin through a JNI entry point.
++   * C++ creates it when such a callback crosses JNI.
++   */
++  @DoNotStrip
++  @Keep
++  private class Function_cxx(private val callback: Callback<(text: String) -> Unit>) {
++    @DoNotStrip
++    @Keep
++    fun call(text: String): Unit {
++      this.callback.callSync(text)
++    }
++  }
++
++  @DoNotStrip
++  @Keep
++  private external fun callSync_cxx(text: String): Unit
++
++  @DoNotStrip
++  @Keep
++  private external fun callAsync_cxx(text: String): Promise<Unit>
++
++  @DoNotStrip
++  @Keep
++  private external fun callAndForget_cxx(text: String): Unit
++}
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderTitleAlign.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderTitleAlign.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..1badafa20f313595a0afa2ddcc783e826472ae65
 --- /dev/null
@@ -3122,7 +3740,7 @@ index 0000000000000000000000000000000000000000..1badafa20f313595a0afa2ddcc783e82
 +      }
 +  }
 +}
-diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationHeaderItemSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationHeaderItemSpec.kt
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationHeaderItemSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationHeaderItemSpec.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..082f20f77a4b540be070c8a69843ac20511b51f7
 --- /dev/null
@@ -3212,7 +3830,7 @@ index 0000000000000000000000000000000000000000..082f20f77a4b540be070c8a69843ac20
 +  }
 +}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
-index 0467de1121167d8e41bb96bb2586d4455703af75..cd243d0b1ff2d2b365748fd95e2bb6183fb1ec37 100644
+index 0467de1121167d8e41bb96bb2586d4455703af75..54150c0184ab8b3a6d99a30342199221192cbc57 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
 @@ -72,6 +72,48 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
@@ -3264,7 +3882,7 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..cd243d0b1ff2d2b365748fd95e2bb618
    @get:DoNotStrip
    @get:Keep
    @set:DoNotStrip
-@@ -96,12 +138,30 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+@@ -96,12 +138,58 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
    @set:Keep
    abstract var tabBarBadge: String?
  
@@ -3279,6 +3897,34 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..cd243d0b1ff2d2b365748fd95e2bb618
 +  @set:DoNotStrip
 +  @set:Keep
 +  abstract var tabBarButtonTestID: String?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var searchBarEnabled: Boolean
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var searchBarPlaceholder: String?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var searchBarTestID: String?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var searchBarText: String
++
++  @get:DoNotStrip
++  @get:Keep
++  abstract val isSearchBarFocused: Boolean
 +
    @get:DoNotStrip
    @get:Keep
@@ -3295,7 +3941,25 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..cd243d0b1ff2d2b365748fd95e2bb618
    @get:DoNotStrip
    @get:Keep
    @set:DoNotStrip
-diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsAccessorySpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsAccessorySpec.kt
+@@ -121,7 +209,17 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+   abstract var sheetCornerRadius: Double?
+ 
+   // Methods
++  @DoNotStrip
++  @Keep
++  abstract fun focusSearchBar(): Unit
+ 
++  @DoNotStrip
++  @Keep
++  abstract fun blurSearchBar(): Unit
++
++  @DoNotStrip
++  @Keep
++  abstract fun addOnSearchBarTextChangeListener(listener: Callback<(text: String) -> Unit>): ListenerSubscription
+ 
+   // Default implementation of `HybridObject.toString()`
+   override fun toString(): String {
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsAccessorySpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsAccessorySpec.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..d567ac928700deda7ef842af41b86021c2ec077c
 --- /dev/null
@@ -3402,10 +4066,10 @@ index 0000000000000000000000000000000000000000..d567ac928700deda7ef842af41b86021
 +  }
 +}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsSpec.kt
-index b1b5466db48ff57f9502d75dc56d7b3eeb249ff5..25949b73f50cf87a76431f86f028df63d604f689 100644
+index b1b5466db48ff57f9502d75dc56d7b3eeb249ff5..601053e969947fdb9da994392814c33104dd1301 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsSpec.kt
-@@ -36,6 +36,30 @@ abstract class HybridNavigationTabsSpec: com.margelo.nitro.renderer.HybridViewSp
+@@ -36,6 +36,36 @@ abstract class HybridNavigationTabsSpec: com.margelo.nitro.renderer.HybridViewSp
    @set:Keep
    abstract var selectedIndex: Double
  
@@ -3433,19 +4097,29 @@ index b1b5466db48ff57f9502d75dc56d7b3eeb249ff5..25949b73f50cf87a76431f86f028df63
 +  @set:Keep
 +  abstract var tabBarMinimizeBehavior: TabBarMinimizeBehavior
 +
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var searchTabIndex: Double
++
    // Methods
    @DoNotStrip
    @Keep
-@@ -47,7 +71,7 @@ abstract class HybridNavigationTabsSpec: com.margelo.nitro.renderer.HybridViewSp
+@@ -47,7 +77,11 @@ abstract class HybridNavigationTabsSpec: com.margelo.nitro.renderer.HybridViewSp
  
    @DoNotStrip
    @Keep
 -  abstract fun addOnTabSelectedListener(listener: Callback<(index: Double) -> Unit>): ListenerSubscription
++  abstract fun addOnSelectedIndexChangeListener(listener: Callback<(index: Double) -> Unit>): ListenerSubscription
++
++  @DoNotStrip
++  @Keep
 +  abstract fun addOnTabPressListener(listener: Callback<(index: Double) -> Unit>): ListenerSubscription
  
    // Default implementation of `HybridObject.toString()`
    override fun toString(): String {
-diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/TabBarMinimizeBehavior.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/TabBarMinimizeBehavior.kt
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/TabBarMinimizeBehavior.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/TabBarMinimizeBehavior.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..8ecf5b1a54840079356c41ee2ce0d14e21bf2995
 --- /dev/null
@@ -3504,7 +4178,7 @@ index 0000000000000000000000000000000000000000..8ecf5b1a54840079356c41ee2ce0d14e
 +  }
 +}
 diff --git a/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp b/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp
-index 4627e3ff4b7685b7db623368f6d6ae55b92b5e15..3fe73ddb56191a62f6cbce9534fa0a94e28eb3da 100644
+index 4627e3ff4b7685b7db623368f6d6ae55b92b5e15..5f35d8e28fd6457071fcdb1623f49cdd6b3b3cec 100644
 --- a/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp
 +++ b/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp
 @@ -6,6 +6,7 @@
@@ -3515,7 +4189,14 @@ index 4627e3ff4b7685b7db623368f6d6ae55b92b5e15..3fe73ddb56191a62f6cbce9534fa0a94
  #include <NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp>
  #include <NitroModules/Callback.hpp>
  #include <NitroModules/JSIConverter+SwiftOptional.hpp>
-@@ -21,6 +22,7 @@
+@@ -16,11 +17,14 @@
+ #include <NitroUINavigation/private/AndroidBackSwipeEdge-Swift.hpp>
+ #include <NitroUINavigation/private/AndroidBackTransitionInput-Swift.hpp>
+ #include <NitroModules/SwiftResult.hpp>
++#include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/JSIConverter+SwiftString.hpp>
+ #include <NitroUINavigation/private/HybridNavigationSharedElementSpecSwift.hpp>
+ #include <NitroUINavigation/private/HybridNavigationSplitSpecSwift.hpp>
  #include <NitroUINavigation/private/SplitDisplayMode-Swift.hpp>
  #include <NitroUINavigation/private/HybridNavigationStackSpecSwift.hpp>
  #include <NitroUINavigation/private/HybridNavigationTabsSpecSwift.hpp>
@@ -3523,7 +4204,7 @@ index 4627e3ff4b7685b7db623368f6d6ae55b92b5e15..3fe73ddb56191a62f6cbce9534fa0a94
  
  namespace margelo::nitro::navigation::swift_bridge {
    std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_(void* NON_NULL pointer) {
-@@ -47,6 +49,20 @@ namespace margelo::nitro::navigation::swift_bridge {
+@@ -47,6 +51,20 @@ namespace margelo::nitro::navigation::swift_bridge {
      return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(value);
    }
  
@@ -3544,7 +4225,42 @@ index 4627e3ff4b7685b7db623368f6d6ae55b92b5e15..3fe73ddb56191a62f6cbce9534fa0a94
    std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_ create_std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_(void* NON_NULL pointer) {
      return std::make_shared<margelo::nitro::navigation::HybridNavigationScreenSpecSwift>(::NitroUINavigation::HybridNavigationScreenSpec_cxx::fromUnsafe(pointer));
    }
-@@ -271,4 +287,18 @@ namespace margelo::nitro::navigation::swift_bridge {
+@@ -152,6 +170,34 @@ namespace margelo::nitro::navigation::swift_bridge {
+     return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_(value);
+   }
+ 
++  Result<void, margelo::nitro::navigation::swift_bridge::ResultTag> callSync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) noexcept {
++    try {
++      callback.callSync(NitroModules::copySwiftValue<swift::String>(param0));
++      return Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>::withValue();
++    } catch (...) {
++      return Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>::withError(std::current_exception());
++    }
++  }
++
++  Promise<void> callAsync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) {
++    return callback.callAsync(NitroModules::copySwiftValue<swift::String>(param0));
++  }
++
++  void callAndForget_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) {
++    callback.callAndForget(NitroModules::copySwiftValue<swift::String>(param0));
++  }
++
++  Callback_void_swift__String create_Callback_void_swift__String(std::function<Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
++    return Callback_void_swift__String::make([closure = std::move(closure)](const swift::String& param0) -> void {
++      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
++        return closure(param0);
++      });
++      if (__result.hasError()) [[unlikely]] {
++        std::rethrow_exception(__result.error());
++      }
++    });
++  }
++
+   std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_ create_std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_(void* NON_NULL pointer) {
+     return std::make_shared<margelo::nitro::navigation::HybridNavigationSharedElementSpecSwift>(::NitroUINavigation::HybridNavigationSharedElementSpec_cxx::fromUnsafe(pointer));
+   }
+@@ -271,4 +317,18 @@ namespace margelo::nitro::navigation::swift_bridge {
    std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_NavigationTabs_to_View(const std__shared_ptr_margelo__nitro__navigation__HybridNavigationTabsSpec_& value) {
      return value;
    }
@@ -3564,7 +4280,7 @@ index 4627e3ff4b7685b7db623368f6d6ae55b92b5e15..3fe73ddb56191a62f6cbce9534fa0a94
 +  }
  } // namespace margelo::nitro::navigation::swift_bridge
 diff --git a/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h b/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
-index 324ffd73abfd7b069387d6042fab04bb209a6f69..dc362154c1a1a2eae520b303e80335779b811464 100644
+index 324ffd73abfd7b069387d6042fab04bb209a6f69..80412b78d6a1a4d801ad8367d80124c53bcf95e4 100644
 --- a/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
 +++ b/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
 @@ -26,6 +26,7 @@ namespace swift { template <class T> class Array; }
@@ -3584,7 +4300,7 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..dc362154c1a1a2eae520b303e8033577
  // Forward declaration of `HybridNavigationScreenSpec_cxx` to properly resolve imports.
  namespace NitroUINavigation { class HybridNavigationScreenSpec_cxx; }
  // Forward declaration of `HybridViewControllerSpec_cxx` to properly resolve imports.
-@@ -50,7 +53,10 @@ namespace NitroUINavigation { class AndroidBackTransitionFrame; }
+@@ -50,13 +53,18 @@ namespace NitroUINavigation { class AndroidBackTransitionFrame; }
  namespace NitroUINavigation { class AndroidBackSwipeEdge; }
  // Forward declaration of `AndroidBackTransitionInput` to properly resolve imports.
  namespace NitroUINavigation { class AndroidBackTransitionInput; }
@@ -3596,7 +4312,21 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..dc362154c1a1a2eae520b303e8033577
  // Forward declaration of `HybridImageSpec_cxx` to properly resolve imports.
  namespace NitroUIRenderer { class HybridImageSpec_cxx; }
  // Forward declaration of `HybridImageLoaderSpec_cxx` to properly resolve imports.
-@@ -71,6 +77,10 @@ namespace NitroUINavigation { class ListenerSubscription; }
+ namespace NitroUIRenderer { class HybridImageLoaderSpec_cxx; }
+ // Forward declaration of `TabBarImage_cxx` to properly resolve imports.
+ namespace NitroUINavigation { class TabBarImage_cxx; }
++// Forward declaration of `ListenerSubscription` to properly resolve imports.
++namespace NitroUINavigation { class ListenerSubscription; }
+ // Forward declaration of `HybridNavigationSharedElementSpec_cxx` to properly resolve imports.
+ namespace NitroUINavigation { class HybridNavigationSharedElementSpec_cxx; }
+ // Forward declaration of `HybridNavigationSplitSpec_cxx` to properly resolve imports.
+@@ -65,12 +73,14 @@ namespace NitroUINavigation { class HybridNavigationSplitSpec_cxx; }
+ namespace NitroUINavigation { class SplitDisplayMode; }
+ // Forward declaration of `SplitBehavior` to properly resolve imports.
+ namespace NitroUINavigation { class SplitBehavior; }
+-// Forward declaration of `ListenerSubscription` to properly resolve imports.
+-namespace NitroUINavigation { class ListenerSubscription; }
+ // Forward declaration of `HybridNavigationStackSpec_cxx` to properly resolve imports.
  namespace NitroUINavigation { class HybridNavigationStackSpec_cxx; }
  // Forward declaration of `HybridNavigationTabsSpec_cxx` to properly resolve imports.
  namespace NitroUINavigation { class HybridNavigationTabsSpec_cxx; }
@@ -3652,15 +4382,20 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..dc362154c1a1a2eae520b303e8033577
    using Result_void = Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>;
    using Callback_void = Callback<void()>;
    Result<void, margelo::nitro::navigation::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept;
-@@ -166,7 +189,6 @@ namespace margelo::nitro::navigation::swift_bridge {
+@@ -166,7 +189,11 @@ namespace margelo::nitro::navigation::swift_bridge {
    }
    std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_(const std::shared_ptr<HybridObject>& value);
 -  using Result_void_ = Result<void*, margelo::nitro::navigation::swift_bridge::ResultTag>;
++  using Callback_void_swift__String = Callback<void(const swift::String&)>;
++  Result<void, margelo::nitro::navigation::swift_bridge::ResultTag> callSync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) noexcept;
++  Promise<void> callAsync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0);
++  void callAndForget_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0);
++  Callback_void_swift__String create_Callback_void_swift__String(std::function<Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
    using std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_ = std::shared_ptr<margelo::nitro::navigation::HybridNavigationSharedElementSpecSwift>;
    using std__weak_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_ = std::weak_ptr<margelo::nitro::navigation::HybridNavigationSharedElementSpecSwift>;
    inline std__weak_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_ weakify_std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_(const std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_& value) {
-@@ -210,4 +232,12 @@ namespace margelo::nitro::navigation::swift_bridge {
+@@ -210,4 +237,12 @@ namespace margelo::nitro::navigation::swift_bridge {
    std__shared_ptr_margelo__nitro__navigation__HybridNavigationTabsSpec_ create_std__shared_ptr_margelo__nitro__navigation__HybridNavigationTabsSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__navigation__HybridNavigationTabsSpec_(const std::shared_ptr<HybridObject>& value);
    std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_NavigationTabs_to_View(const std__shared_ptr_margelo__nitro__navigation__HybridNavigationTabsSpec_& value);
@@ -3703,7 +4438,7 @@ index aac2b332ea49538f467e15846c788a4fd78857cb..bb76f5bc9e993acb609184f14c0a6f78
 +    HybridClassRegistry::registerHybridClass("navigation.NavigationTabsAccessory", HybridNavigationTabsAccessorySpecSwift::Class::get());
    }
  } // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/apple/c++/BackButtonDisplayMode-Swift.cpp b/nitrogen/generated/apple/c++/BackButtonDisplayMode-Swift.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/BackButtonDisplayMode-Swift.cpp b/nitrogen/generated/apple/c++/BackButtonDisplayMode-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..fe204587b28740138ba81a77b4083dc63405a538
 --- /dev/null
@@ -3758,7 +4493,7 @@ index 0000000000000000000000000000000000000000..fe204587b28740138ba81a77b4083dc6
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/apple/c++/HeaderTitleAlign-Swift.cpp b/nitrogen/generated/apple/c++/HeaderTitleAlign-Swift.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/HeaderTitleAlign-Swift.cpp b/nitrogen/generated/apple/c++/HeaderTitleAlign-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..e3157857f3ba33887970c4feca97e2e71672b6cd
 --- /dev/null
@@ -3810,7 +4545,7 @@ index 0000000000000000000000000000000000000000..e3157857f3ba33887970c4feca97e2e7
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpecSwift.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpecSwift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..b7f53c048791d298cf3952aea5bb2fef7639c28e
 --- /dev/null
@@ -3856,7 +4591,7 @@ index 0000000000000000000000000000000000000000..b7f53c048791d298cf3952aea5bb2fef
 +  }
 +
 +} // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpec_cxx-Swift.cpp b/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpec_cxx-Swift.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpec_cxx-Swift.cpp b/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpec_cxx-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..afbde67de98906fbf5b1349b85443b5194c851c8
 --- /dev/null
@@ -3891,7 +4626,7 @@ index 0000000000000000000000000000000000000000..afbde67de98906fbf5b1349b85443b51
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
-index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..e200092261260d7b5da83125dcf7139746c0079a 100644
+index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..b1ad46c6b2c13bffc72202e285645d9d59f7e6b0 100644
 --- a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
 @@ -70,6 +70,62 @@ namespace margelo::nitro::navigation {
@@ -3957,7 +4692,7 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..e200092261260d7b5da83125dcf71397
    swift::Optional<swift::String> HybridNavigationScreenSpecSwift::getSharedElementId() {
      return _swiftPart.getSharedElementId();
    }
-@@ -102,6 +158,22 @@ namespace margelo::nitro::navigation {
+@@ -102,6 +158,58 @@ namespace margelo::nitro::navigation {
      return _swiftPart.setTabBarBadge(tabBarBadge);
    }
  
@@ -3977,10 +4712,46 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..e200092261260d7b5da83125dcf71397
 +    return _swiftPart.setTabBarButtonTestID(tabBarButtonTestID);
 +  }
 +
++  bool HybridNavigationScreenSpecSwift::getSearchBarEnabled() {
++    return _swiftPart.getSearchBarEnabled();
++  }
++
++  void HybridNavigationScreenSpecSwift::setSearchBarEnabled(bool searchBarEnabled) {
++    return _swiftPart.setSearchBarEnabled(searchBarEnabled);
++  }
++
++  swift::Optional<swift::String> HybridNavigationScreenSpecSwift::getSearchBarPlaceholder() {
++    return _swiftPart.getSearchBarPlaceholder();
++  }
++
++  void HybridNavigationScreenSpecSwift::setSearchBarPlaceholder(const swift::Optional<swift::String>& searchBarPlaceholder) {
++    return _swiftPart.setSearchBarPlaceholder(searchBarPlaceholder);
++  }
++
++  swift::Optional<swift::String> HybridNavigationScreenSpecSwift::getSearchBarTestID() {
++    return _swiftPart.getSearchBarTestID();
++  }
++
++  void HybridNavigationScreenSpecSwift::setSearchBarTestID(const swift::Optional<swift::String>& searchBarTestID) {
++    return _swiftPart.setSearchBarTestID(searchBarTestID);
++  }
++
++  swift::String HybridNavigationScreenSpecSwift::getSearchBarText() {
++    return _swiftPart.getSearchBarText();
++  }
++
++  void HybridNavigationScreenSpecSwift::setSearchBarText(const swift::String& searchBarText) {
++    return _swiftPart.setSearchBarText(searchBarText);
++  }
++
++  bool HybridNavigationScreenSpecSwift::getIsSearchBarFocused() {
++    return _swiftPart.getIsSearchBarFocused();
++  }
++
    swift::Optional<swift::Array<double>> HybridNavigationScreenSpecSwift::getSheetAllowedDetents() {
      return _swiftPart.getSheetAllowedDetents();
    }
-@@ -110,6 +182,14 @@ namespace margelo::nitro::navigation {
+@@ -110,6 +218,14 @@ namespace margelo::nitro::navigation {
      return _swiftPart.setSheetAllowedDetents(sheetAllowedDetents);
    }
  
@@ -3995,7 +4766,40 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..e200092261260d7b5da83125dcf71397
    swift::Optional<double> HybridNavigationScreenSpecSwift::getSheetInitialDetentIndex() {
      return _swiftPart.getSheetInitialDetentIndex();
    }
-@@ -155,11 +235,21 @@ namespace margelo::nitro::navigation {
+@@ -136,6 +252,32 @@ namespace margelo::nitro::navigation {
+ 
+   // Methods
+ 
++  void HybridNavigationScreenSpecSwift::focusSearchBar() {
++    auto __result = _swiftPart.focusSearchBar();
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++  }
++
++  void HybridNavigationScreenSpecSwift::blurSearchBar() {
++    auto __result = _swiftPart.blurSearchBar();
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++  }
++
++  ::NitroUINavigation::ListenerSubscription HybridNavigationScreenSpecSwift::addOnSearchBarTextChangeListener(const Callback<void(const swift::String&)>& listener) {
++    auto __result = ([&](const void* listener) {
++      return receiveSwiftResult<::NitroUINavigation::ListenerSubscription>([&](const void* __onResult) {
++        return _swiftPart.addOnSearchBarTextChangeListener(listener, __onResult);
++      });
++    })(std::addressof(listener));
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++    return std::move(__result.value());
++  }
++
+   // Constructor
+ 
+   ::NitroUINavigation::HybridNavigationScreenSpec_cxx HybridNavigationScreenSpecSwift::constructor() {
+@@ -155,14 +297,32 @@ namespace margelo::nitro::navigation {
        clazz.registerHybridProperty("androidBackTransition", &HybridNavigationScreenSpecSwift::getAndroidBackTransition, &HybridNavigationScreenSpecSwift::setAndroidBackTransition);
        clazz.registerHybridProperty("title", &HybridNavigationScreenSpecSwift::getTitle, &HybridNavigationScreenSpecSwift::setTitle);
        clazz.registerHybridProperty("headerTintColor", &HybridNavigationScreenSpecSwift::getHeaderTintColor, &HybridNavigationScreenSpecSwift::setHeaderTintColor);
@@ -4012,12 +4816,23 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..e200092261260d7b5da83125dcf71397
        clazz.registerHybridProperty("tabBarBadge", &HybridNavigationScreenSpecSwift::getTabBarBadge, &HybridNavigationScreenSpecSwift::setTabBarBadge);
 +      clazz.registerHybridProperty("tabBarSelectedImage", &HybridNavigationScreenSpecSwift::getTabBarSelectedImage, &HybridNavigationScreenSpecSwift::setTabBarSelectedImage);
 +      clazz.registerHybridProperty("tabBarButtonTestID", &HybridNavigationScreenSpecSwift::getTabBarButtonTestID, &HybridNavigationScreenSpecSwift::setTabBarButtonTestID);
++      clazz.registerHybridProperty("searchBarEnabled", &HybridNavigationScreenSpecSwift::getSearchBarEnabled, &HybridNavigationScreenSpecSwift::setSearchBarEnabled);
++      clazz.registerHybridProperty("searchBarPlaceholder", &HybridNavigationScreenSpecSwift::getSearchBarPlaceholder, &HybridNavigationScreenSpecSwift::setSearchBarPlaceholder);
++      clazz.registerHybridProperty("searchBarTestID", &HybridNavigationScreenSpecSwift::getSearchBarTestID, &HybridNavigationScreenSpecSwift::setSearchBarTestID);
++      clazz.registerHybridProperty("searchBarText", &HybridNavigationScreenSpecSwift::getSearchBarText, &HybridNavigationScreenSpecSwift::setSearchBarText);
++      clazz.registerHybridProperty("isSearchBarFocused", &HybridNavigationScreenSpecSwift::getIsSearchBarFocused);
        clazz.registerHybridProperty("sheetAllowedDetents", &HybridNavigationScreenSpecSwift::getSheetAllowedDetents, &HybridNavigationScreenSpecSwift::setSheetAllowedDetents);
 +      clazz.registerHybridProperty("sheetFitToContents", &HybridNavigationScreenSpecSwift::getSheetFitToContents, &HybridNavigationScreenSpecSwift::setSheetFitToContents);
        clazz.registerHybridProperty("sheetInitialDetentIndex", &HybridNavigationScreenSpecSwift::getSheetInitialDetentIndex, &HybridNavigationScreenSpecSwift::setSheetInitialDetentIndex);
        clazz.registerHybridProperty("sheetGrabberVisible", &HybridNavigationScreenSpecSwift::getSheetGrabberVisible, &HybridNavigationScreenSpecSwift::setSheetGrabberVisible);
        clazz.registerHybridProperty("sheetCornerRadius", &HybridNavigationScreenSpecSwift::getSheetCornerRadius, &HybridNavigationScreenSpecSwift::setSheetCornerRadius);
-diff --git a/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpecSwift.cpp
++      clazz.registerHybridMethod("focusSearchBar", &HybridNavigationScreenSpecSwift::focusSearchBar);
++      clazz.registerHybridMethod("blurSearchBar", &HybridNavigationScreenSpecSwift::blurSearchBar);
++      clazz.registerHybridMethod("addOnSearchBarTextChangeListener", &HybridNavigationScreenSpecSwift::addOnSearchBarTextChangeListener);
+       clazz.registerHybridConstructor(&HybridNavigationScreenSpecSwift::constructor);
+     });
+     return hybridClass;
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpecSwift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..49b47e7dac88d9fc20fdcd7e3bab424a60d67a24
 --- /dev/null
@@ -4096,7 +4911,7 @@ index 0000000000000000000000000000000000000000..49b47e7dac88d9fc20fdcd7e3bab424a
 +  }
 +
 +} // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpec_cxx-Swift.cpp b/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpec_cxx-Swift.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpec_cxx-Swift.cpp b/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpec_cxx-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..2f0e3148cf1233a92dc6b425f150af74622fddc5
 --- /dev/null
@@ -4131,10 +4946,10 @@ index 0000000000000000000000000000000000000000..2f0e3148cf1233a92dc6b425f150af74
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/HybridNavigationTabsSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationTabsSpecSwift.cpp
-index 03f4d97f2208590d801d65dac447cda0140f9802..2b360ad8727f0c0b33429b8353a945d4c4830550 100644
+index 03f4d97f2208590d801d65dac447cda0140f9802..b8ad7ec381c0910981849b57c024aa0aad8baacc 100644
 --- a/nitrogen/generated/apple/c++/HybridNavigationTabsSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridNavigationTabsSpecSwift.cpp
-@@ -26,6 +26,38 @@ namespace margelo::nitro::navigation {
+@@ -26,6 +26,46 @@ namespace margelo::nitro::navigation {
      return _swiftPart.setSelectedIndex(selectedIndex);
    }
  
@@ -4170,14 +4985,34 @@ index 03f4d97f2208590d801d65dac447cda0140f9802..2b360ad8727f0c0b33429b8353a945d4
 +    return _swiftPart.setTabBarMinimizeBehavior(tabBarMinimizeBehavior);
 +  }
 +
++  double HybridNavigationTabsSpecSwift::getSearchTabIndex() {
++    return _swiftPart.getSearchTabIndex();
++  }
++
++  void HybridNavigationTabsSpecSwift::setSearchTabIndex(double searchTabIndex) {
++    return _swiftPart.setSearchTabIndex(searchTabIndex);
++  }
++
    // Methods
  
    void HybridNavigationTabsSpecSwift::attachTo(const ::NitroUIRenderer::HybridViewControllerSpec_cxx& parent) {
-@@ -42,10 +74,10 @@ namespace margelo::nitro::navigation {
+@@ -42,10 +82,22 @@ namespace margelo::nitro::navigation {
      }
    }
  
 -  ::NitroUINavigation::ListenerSubscription HybridNavigationTabsSpecSwift::addOnTabSelectedListener(const Callback<void(double)>& listener) {
++  ::NitroUINavigation::ListenerSubscription HybridNavigationTabsSpecSwift::addOnSelectedIndexChangeListener(const Callback<void(double)>& listener) {
++    auto __result = ([&](const void* listener) {
++      return receiveSwiftResult<::NitroUINavigation::ListenerSubscription>([&](const void* __onResult) {
++        return _swiftPart.addOnSelectedIndexChangeListener(listener, __onResult);
++      });
++    })(std::addressof(listener));
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++    return std::move(__result.value());
++  }
++
 +  ::NitroUINavigation::ListenerSubscription HybridNavigationTabsSpecSwift::addOnTabPressListener(const Callback<void(double)>& listener) {
      auto __result = ([&](const void* listener) {
        return receiveSwiftResult<::NitroUINavigation::ListenerSubscription>([&](const void* __onResult) {
@@ -4186,7 +5021,7 @@ index 03f4d97f2208590d801d65dac447cda0140f9802..2b360ad8727f0c0b33429b8353a945d4
        });
      })(std::addressof(listener));
      if (__result.hasError()) [[unlikely]] {
-@@ -67,9 +99,13 @@ namespace margelo::nitro::navigation {
+@@ -67,9 +119,15 @@ namespace margelo::nitro::navigation {
    const std::shared_ptr<const HybridClass>& HybridNavigationTabsSpecSwift::Class::get() {
      static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
        clazz.registerHybridProperty("selectedIndex", &HybridNavigationTabsSpecSwift::getSelectedIndex, &HybridNavigationTabsSpecSwift::setSelectedIndex);
@@ -4194,14 +5029,16 @@ index 03f4d97f2208590d801d65dac447cda0140f9802..2b360ad8727f0c0b33429b8353a945d4
 +      clazz.registerHybridProperty("tabBarInactiveTintColor", &HybridNavigationTabsSpecSwift::getTabBarInactiveTintColor, &HybridNavigationTabsSpecSwift::setTabBarInactiveTintColor);
 +      clazz.registerHybridProperty("tabBarBackgroundColor", &HybridNavigationTabsSpecSwift::getTabBarBackgroundColor, &HybridNavigationTabsSpecSwift::setTabBarBackgroundColor);
 +      clazz.registerHybridProperty("tabBarMinimizeBehavior", &HybridNavigationTabsSpecSwift::getTabBarMinimizeBehavior, &HybridNavigationTabsSpecSwift::setTabBarMinimizeBehavior);
++      clazz.registerHybridProperty("searchTabIndex", &HybridNavigationTabsSpecSwift::getSearchTabIndex, &HybridNavigationTabsSpecSwift::setSearchTabIndex);
        clazz.registerHybridMethod("attachTo", &HybridNavigationTabsSpecSwift::attachTo);
        clazz.registerHybridMethod("removeFromParent", &HybridNavigationTabsSpecSwift::removeFromParent);
 -      clazz.registerHybridMethod("addOnTabSelectedListener", &HybridNavigationTabsSpecSwift::addOnTabSelectedListener);
++      clazz.registerHybridMethod("addOnSelectedIndexChangeListener", &HybridNavigationTabsSpecSwift::addOnSelectedIndexChangeListener);
 +      clazz.registerHybridMethod("addOnTabPressListener", &HybridNavigationTabsSpecSwift::addOnTabPressListener);
        clazz.registerHybridConstructor(&HybridNavigationTabsSpecSwift::constructor);
      });
      return hybridClass;
-diff --git a/nitrogen/generated/apple/c++/TabBarMinimizeBehavior-Swift.cpp b/nitrogen/generated/apple/c++/TabBarMinimizeBehavior-Swift.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/TabBarMinimizeBehavior-Swift.cpp b/nitrogen/generated/apple/c++/TabBarMinimizeBehavior-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..cba0d88628e27cf28943eb614ceead521a28cfa0
 --- /dev/null
@@ -4259,7 +5096,7 @@ index 0000000000000000000000000000000000000000..cba0d88628e27cf28943eb614ceead52
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BackButtonDisplayMode-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BackButtonDisplayMode-Swift.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BackButtonDisplayMode-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BackButtonDisplayMode-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..5f1243b407b908b989efef0cad028979b98dc6a3
 --- /dev/null
@@ -4288,7 +5125,7 @@ index 0000000000000000000000000000000000000000..5f1243b407b908b989efef0cad028979
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderTitleAlign-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderTitleAlign-Swift.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderTitleAlign-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderTitleAlign-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..28656cea447e7e50d90183e3e5a37cc8c42eeca2
 --- /dev/null
@@ -4317,7 +5154,7 @@ index 0000000000000000000000000000000000000000..28656cea447e7e50d90183e3e5a37cc8
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpecSwift.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpecSwift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..3c4b18d8228e7007b39f9a030441d25899b9db13
 --- /dev/null
@@ -4395,7 +5232,7 @@ index 0000000000000000000000000000000000000000..3c4b18d8228e7007b39f9a030441d258
 +  };
 +
 +} // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpec_cxx-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpec_cxx-Swift.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpec_cxx-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpec_cxx-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..e5264aefe36c581128bb8747cb55a863a2b581de
 --- /dev/null
@@ -4425,7 +5262,7 @@ index 0000000000000000000000000000000000000000..e5264aefe36c581128bb8747cb55a863
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
-index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..24a6c995721670afb22cc9a0a904bda81075749d 100644
+index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..289037a86273e0b08a952cf2565068bc5c92c07e 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
 @@ -69,6 +69,20 @@ namespace margelo::nitro::navigation {
@@ -4449,7 +5286,7 @@ index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..24a6c995721670afb22cc9a0a904bda8
      swift::Optional<swift::String> getSharedElementId();
      void setSharedElementId(const swift::Optional<swift::String>& sharedElementId);
      swift::Optional<::NitroUINavigation::TabBarImage_cxx> getTabBarImage();
-@@ -77,8 +91,14 @@ namespace margelo::nitro::navigation {
+@@ -77,8 +91,23 @@ namespace margelo::nitro::navigation {
      void setTabBarSFSymbol(const swift::Optional<swift::String>& tabBarSFSymbol);
      swift::Optional<swift::String> getTabBarBadge();
      void setTabBarBadge(const swift::Optional<swift::String>& tabBarBadge);
@@ -4457,6 +5294,15 @@ index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..24a6c995721670afb22cc9a0a904bda8
 +    void setTabBarSelectedImage(const swift::Optional<::NitroUINavigation::TabBarImage_cxx>& tabBarSelectedImage);
 +    swift::Optional<swift::String> getTabBarButtonTestID();
 +    void setTabBarButtonTestID(const swift::Optional<swift::String>& tabBarButtonTestID);
++    bool getSearchBarEnabled();
++    void setSearchBarEnabled(bool searchBarEnabled);
++    swift::Optional<swift::String> getSearchBarPlaceholder();
++    void setSearchBarPlaceholder(const swift::Optional<swift::String>& searchBarPlaceholder);
++    swift::Optional<swift::String> getSearchBarTestID();
++    void setSearchBarTestID(const swift::Optional<swift::String>& searchBarTestID);
++    swift::String getSearchBarText();
++    void setSearchBarText(const swift::String& searchBarText);
++    bool getIsSearchBarFocused();
      swift::Optional<swift::Array<double>> getSheetAllowedDetents();
      void setSheetAllowedDetents(const swift::Optional<swift::Array<double>>& sheetAllowedDetents);
 +    swift::Optional<bool> getSheetFitToContents();
@@ -4464,7 +5310,17 @@ index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..24a6c995721670afb22cc9a0a904bda8
      swift::Optional<double> getSheetInitialDetentIndex();
      void setSheetInitialDetentIndex(const swift::Optional<double>& sheetInitialDetentIndex);
      swift::Optional<bool> getSheetGrabberVisible();
-diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpecSwift.hpp
+@@ -86,6 +115,9 @@ namespace margelo::nitro::navigation {
+     swift::Optional<double> getSheetCornerRadius();
+     void setSheetCornerRadius(const swift::Optional<double>& sheetCornerRadius);
+     // Methods
++    void focusSearchBar();
++    void blurSearchBar();
++    ::NitroUINavigation::ListenerSubscription addOnSearchBarTextChangeListener(const Callback<void(const swift::String&)>& listener);
+     // Constructor
+     static ::NitroUINavigation::HybridNavigationScreenSpec_cxx constructor();
+ 
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpecSwift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..05cdd3bcc9e3c081e9bd10f4df2b90c02a2ab7ad
 --- /dev/null
@@ -4547,7 +5403,7 @@ index 0000000000000000000000000000000000000000..05cdd3bcc9e3c081e9bd10f4df2b90c0
 +  };
 +
 +} // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpec_cxx-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpec_cxx-Swift.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpec_cxx-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpec_cxx-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..53134e4fe95eb4c99c6c2febf0dedef4885dbf94
 --- /dev/null
@@ -4577,10 +5433,10 @@ index 0000000000000000000000000000000000000000..53134e4fe95eb4c99c6c2febf0dedef4
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsSpecSwift.hpp
-index b4379b9ab81e3bca7b1dde342af094227dcc67d1..120a99cd17fc9eecee3a800801da590c84698598 100644
+index b4379b9ab81e3bca7b1dde342af094227dcc67d1..7ac13ee32a4ce3bd298cec504841957582f55847 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsSpecSwift.hpp
-@@ -58,10 +58,18 @@ namespace margelo::nitro::navigation {
+@@ -58,10 +58,21 @@ namespace margelo::nitro::navigation {
      // Properties
      double getSelectedIndex();
      void setSelectedIndex(double selectedIndex);
@@ -4592,16 +5448,19 @@ index b4379b9ab81e3bca7b1dde342af094227dcc67d1..120a99cd17fc9eecee3a800801da590c
 +    void setTabBarBackgroundColor(const swift::Optional<double>& tabBarBackgroundColor);
 +    ::NitroUINavigation::TabBarMinimizeBehavior getTabBarMinimizeBehavior();
 +    void setTabBarMinimizeBehavior(::NitroUINavigation::TabBarMinimizeBehavior tabBarMinimizeBehavior);
++    double getSearchTabIndex();
++    void setSearchTabIndex(double searchTabIndex);
      // Methods
      void attachTo(const ::NitroUIRenderer::HybridViewControllerSpec_cxx& parent);
      void removeFromParent();
 -    ::NitroUINavigation::ListenerSubscription addOnTabSelectedListener(const Callback<void(double)>& listener);
++    ::NitroUINavigation::ListenerSubscription addOnSelectedIndexChangeListener(const Callback<void(double)>& listener);
 +    ::NitroUINavigation::ListenerSubscription addOnTabPressListener(const Callback<void(double)>& listener);
      // Constructor
      static ::NitroUINavigation::HybridNavigationTabsSpec_cxx constructor();
  
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
-index c3199d78e5d343ff3c21ce849b167f55cf2a4940..ad4d68027367f0e75a23f03c56caf1c1e31c3d55 100644
+index c3199d78e5d343ff3c21ce849b167f55cf2a4940..a9bd1f3cd1f1fb9406b4c2d112d3d0c5faf12157 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
 @@ -42,12 +42,15 @@
@@ -4620,7 +5479,7 @@ index c3199d78e5d343ff3c21ce849b167f55cf2a4940..ad4d68027367f0e75a23f03c56caf1c1
  #include <NitroUINavigation/private/HybridNavigationScreenSpec_cxx-Swift.hpp>
  #include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
  #include <NitroUINavigation/private/ScreenPresentation-Swift.hpp>
-@@ -55,8 +58,8 @@
+@@ -55,15 +58,17 @@
  #include <NitroUINavigation/private/AndroidBackTransitionFrame-Swift.hpp>
  #include <NitroUINavigation/private/AndroidBackSwipeEdge-Swift.hpp>
  #include <NitroUINavigation/private/AndroidBackTransitionInput-Swift.hpp>
@@ -4631,13 +5490,17 @@ index c3199d78e5d343ff3c21ce849b167f55cf2a4940..ad4d68027367f0e75a23f03c56caf1c1
  #include <NitroUIRenderer/private/HybridImageSpec_cxx-Swift.hpp>
  #include <NitroUIRenderer/private/HybridImageLoaderSpec_cxx-Swift.hpp>
  #include <NitroUINavigation/private/TabBarImage-Swift.hpp>
-@@ -67,3 +70,5 @@
- #include <NitroUINavigation/private/ListenerSubscription-Swift.hpp>
++#include <NitroUINavigation/private/ListenerSubscription-Swift.hpp>
+ #include <NitroUINavigation/private/HybridNavigationSharedElementSpec_cxx-Swift.hpp>
+ #include <NitroUINavigation/private/HybridNavigationSplitSpec_cxx-Swift.hpp>
+ #include <NitroUINavigation/private/SplitDisplayMode-Swift.hpp>
+ #include <NitroUINavigation/private/SplitBehavior-Swift.hpp>
+-#include <NitroUINavigation/private/ListenerSubscription-Swift.hpp>
  #include <NitroUINavigation/private/HybridNavigationStackSpec_cxx-Swift.hpp>
  #include <NitroUINavigation/private/HybridNavigationTabsSpec_cxx-Swift.hpp>
 +#include <NitroUINavigation/private/TabBarMinimizeBehavior-Swift.hpp>
 +#include <NitroUINavigation/private/HybridNavigationTabsAccessorySpec_cxx-Swift.hpp>
-diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/TabBarMinimizeBehavior-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/TabBarMinimizeBehavior-Swift.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/include/NitroUINavigation/private/TabBarMinimizeBehavior-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/TabBarMinimizeBehavior-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..52020140e7d8f16b82605fc70b98d9dec48627c3
 --- /dev/null
@@ -4666,7 +5529,7 @@ index 0000000000000000000000000000000000000000..52020140e7d8f16b82605fc70b98d9de
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/apple/swift/BackButtonDisplayMode.swift b/nitrogen/generated/apple/swift/BackButtonDisplayMode.swift
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/BackButtonDisplayMode.swift b/nitrogen/generated/apple/swift/BackButtonDisplayMode.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..77d91b693f1dfab9fa9c498b50cd72087daae3d2
 --- /dev/null
@@ -4731,7 +5594,79 @@ index 0000000000000000000000000000000000000000..77d91b693f1dfab9fa9c498b50cd7208
 +    return stringValue
 +  }
 +}
-diff --git a/nitrogen/generated/apple/swift/HeaderTitleAlign.swift b/nitrogen/generated/apple/swift/HeaderTitleAlign.swift
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/Callback_void_swift__String.swift b/nitrogen/generated/apple/swift/Callback_void_swift__String.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..31ecc80dfb2e48a87ef8345116499cf267d6878e
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/Callback_void_swift__String.swift
+@@ -0,0 +1,66 @@
++///
++/// Callback_void_swift__String.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++public import NitroModules
++internal import CxxStdlib
++internal import NitroUINavigationAppleCxx
++
++public typealias Callback_void_swift__String = margelo.nitro.navigation.swift_bridge.Callback_void_swift__String
++
++extension Callback_void_swift__String {
++  public typealias Arguments = (String)
++  public typealias Return = Void
++  public typealias AsyncResult = margelo.nitro.navigation.swift_bridge.Promise_void
++  private typealias bridge = margelo.nitro.navigation.swift_bridge
++
++  public func __nitroCallSync(_ arguments: Arguments) throws -> Return {
++    return try withUnsafePointer(to: arguments) { (param0: UnsafePointer<String>) -> Return in
++      let __result = bridge.callSync_Callback_void_swift__String(self, param0)
++      if __result.hasError() {
++        throw RuntimeError.from(cppError: __result.error())
++      }
++    }
++  }
++  public func __nitroCallAsync(_ arguments: Arguments) -> AsyncResult {
++    return withUnsafePointer(to: arguments) { (param0: UnsafePointer<String>) -> AsyncResult in
++      return bridge.callAsync_Callback_void_swift__String(self, param0)
++    }
++  }
++  public func __nitroCallAndForget(_ arguments: Arguments) {
++    return withUnsafePointer(to: arguments) { (param0: UnsafePointer<String>) -> Void in
++      bridge.callAndForget_Callback_void_swift__String(self, param0)
++    }
++  }
++  public init(_ closure: @escaping @Sendable (String) throws -> Return) {
++    self = bridge.create_Callback_void_swift__String(.init { (param0: UnsafeRawPointer!) -> bridge.Result_void in
++      do {
++        try closure(param0.load(as: String.self))
++        return bridge.Result_void.withValue()
++      } catch {
++        return bridge.Result_void.withError(error.toCpp())
++      }
++    })
++  }
++}
++
++extension Callback<(String), Void> where Self == Callback_void_swift__String {
++  /// Creates a native callback from an escaping Swift closure.
++  public static func native(_ closure: @escaping @Sendable (String) throws -> Void) -> Self {
++    return Self(closure)
++  }
++}
++
++extension Callback<(String), Void> {
++  func toCpp() -> Callback_void_swift__String {
++    if let value = self as? Callback_void_swift__String {
++      return value
++    }
++    return Callback_void_swift__String { (param0: String) -> Void in
++      try self.callSync((param0))
++    }
++  }
++}
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/HeaderTitleAlign.swift b/nitrogen/generated/apple/swift/HeaderTitleAlign.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..5c52a9f2f1a87e28ff437fa6159408dd8927fbff
 --- /dev/null
@@ -4791,7 +5726,7 @@ index 0000000000000000000000000000000000000000..5c52a9f2f1a87e28ff437fa6159408dd
 +    return stringValue
 +  }
 +}
-diff --git a/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec.swift
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..f0eb7c497a48506ba7efaca3b6e5e0d9922b2e66
 --- /dev/null
@@ -4864,7 +5799,7 @@ index 0000000000000000000000000000000000000000..f0eb7c497a48506ba7efaca3b6e5e0d9
 + * ```
 + */
 +public typealias HybridNavigationHeaderItemSpec = HybridNavigationHeaderItemSpec_protocol & HybridNavigationHeaderItemSpec_base
-diff --git a/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec_cxx.swift
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec_cxx.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..67fcc7c6babada6a7055c6834f355ec753374948
 --- /dev/null
@@ -5020,10 +5955,10 @@ index 0000000000000000000000000000000000000000..67fcc7c6babada6a7055c6834f355ec7
 +  }
 +}
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
-index c2e97a40e4d13761a46fae99cd33636673a23e15..721f23d687e3ddfef592ab486d2adb8c307bcc20 100644
+index c2e97a40e4d13761a46fae99cd33636673a23e15..89f8cf446a54f8fb63f96b035512ba5f40a10d44 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
-@@ -21,11 +21,21 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
+@@ -21,17 +21,34 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
    var androidBackTransition: (any Callback<(/* input */ AndroidBackTransitionInput), AndroidBackTransitionFrame>)? { get set }
    var title: String? { get set }
    var headerTintColor: Double? { get set }
@@ -5040,16 +5975,38 @@ index c2e97a40e4d13761a46fae99cd33636673a23e15..721f23d687e3ddfef592ab486d2adb8c
    var tabBarBadge: String? { get set }
 +  var tabBarSelectedImage: TabBarImage? { get set }
 +  var tabBarButtonTestID: String? { get set }
++  var searchBarEnabled: Bool { get set }
++  var searchBarPlaceholder: String? { get set }
++  var searchBarTestID: String? { get set }
++  var searchBarText: String { get set }
++  var isSearchBarFocused: Bool { get }
    var sheetAllowedDetents: [Double]? { get set }
 +  var sheetFitToContents: Bool? { get set }
    var sheetInitialDetentIndex: Double? { get set }
    var sheetGrabberVisible: Bool? { get set }
    var sheetCornerRadius: Double? { get set }
+ 
+   // Methods
+-
++  func focusSearchBar() throws -> Void
++  func blurSearchBar() throws -> Void
++  func addOnSearchBarTextChangeListener(listener: any Callback<(/* text */ String), Void>) throws -> ListenerSubscription
+ 
+   // Static Properties
+ 
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
-index 1b21520dc0b39f7f1023052eedfb82fbe291c693..b47f0aa6176e5fc5df1042b5784883e58aefa7c5 100644
+index 1b21520dc0b39f7f1023052eedfb82fbe291c693..f2340b755e76c73856c42ded772667f8e1a93faf 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
-@@ -193,6 +193,69 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+@@ -8,6 +8,7 @@ internal import NitroModules
+ internal import CxxStdlib
+ internal import NitroUINavigationAppleCxx
+ public import NitroUIRenderer
++internal import NitroModulesAppleCxx
+ 
+ /**
+  * A class implementation that bridges HybridNavigationScreenSpec over to C++.
+@@ -193,6 +194,69 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
      __implementation.headerTintColor = headerTintColor
    }
  
@@ -5119,7 +6076,7 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..b47f0aa6176e5fc5df1042b5784883e5
    public final func getSharedElementId() -> String? {
      let value = __implementation.sharedElementId
      return value
-@@ -229,6 +292,24 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+@@ -229,6 +293,65 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
      __implementation.tabBarBadge = tabBarBadge
    }
  
@@ -5141,10 +6098,51 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..b47f0aa6176e5fc5df1042b5784883e5
 +    __implementation.tabBarButtonTestID = tabBarButtonTestID
 +  }
 +
++  public final func getSearchBarEnabled() -> Bool {
++    let value = __implementation.searchBarEnabled
++    return value
++  }
++
++  public final func setSearchBarEnabled(searchBarEnabled: Bool) -> Void {
++    __implementation.searchBarEnabled = searchBarEnabled
++  }
++
++  public final func getSearchBarPlaceholder() -> String? {
++    let value = __implementation.searchBarPlaceholder
++    return value
++  }
++
++  public final func setSearchBarPlaceholder(searchBarPlaceholder: String?) -> Void {
++    __implementation.searchBarPlaceholder = searchBarPlaceholder
++  }
++
++  public final func getSearchBarTestID() -> String? {
++    let value = __implementation.searchBarTestID
++    return value
++  }
++
++  public final func setSearchBarTestID(searchBarTestID: String?) -> Void {
++    __implementation.searchBarTestID = searchBarTestID
++  }
++
++  public final func getSearchBarText() -> String {
++    let value = __implementation.searchBarText
++    return value
++  }
++
++  public final func setSearchBarText(searchBarText: String) -> Void {
++    __implementation.searchBarText = searchBarText
++  }
++
++  public final func getIsSearchBarFocused() -> Bool {
++    let value = __implementation.isSearchBarFocused
++    return value
++  }
++
    public final func getSheetAllowedDetents() -> [Double]? {
      let value = __implementation.sheetAllowedDetents
      return value
-@@ -238,6 +319,15 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+@@ -238,6 +361,15 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
      __implementation.sheetAllowedDetents = sheetAllowedDetents
    }
  
@@ -5160,7 +6158,44 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..b47f0aa6176e5fc5df1042b5784883e5
    public final func getSheetInitialDetentIndex() -> Double? {
      let value = __implementation.sheetInitialDetentIndex
      return value
-diff --git a/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec.swift b/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec.swift
+@@ -267,6 +399,36 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+ 
+   // Methods
+ 
++  public final func focusSearchBar() -> bridge.Result_void {
++    do {
++      try __implementation.focusSearchBar()
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
++  public final func blurSearchBar() -> bridge.Result_void {
++    do {
++      try __implementation.blurSearchBar()
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
++  public final func addOnSearchBarTextChangeListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
++    do {
++      let value = try __implementation.addOnSearchBarTextChangeListener(listener: listener.load(as: margelo.nitro.navigation.swift_bridge.Callback_void_swift__String.self))
++      withUnsafePointer(to: value) { pointer in
++        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
++      }
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
+   // Constructor
+ 
+   public class func constructor() -> bridge.Result_void_ {
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec.swift b/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..f2f9f3ffaed9d0be9408d414502008c40c6c8cd0
 --- /dev/null
@@ -5236,7 +6271,7 @@ index 0000000000000000000000000000000000000000..f2f9f3ffaed9d0be9408d414502008c4
 + * ```
 + */
 +public typealias HybridNavigationTabsAccessorySpec = HybridNavigationTabsAccessorySpec_protocol & HybridNavigationTabsAccessorySpec_base
-diff --git a/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec_cxx.swift
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec_cxx.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..2e47b51177c72544ac4642c1fd18bc3ec21b42c2
 --- /dev/null
@@ -5425,10 +6460,10 @@ index 0000000000000000000000000000000000000000..2e47b51177c72544ac4642c1fd18bc3e
 +  }
 +}
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationTabsSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationTabsSpec.swift
-index 6a5502f9b05ad9d3e14bf0b6b198445d00ba41b3..365b451a4ba7d056697ad94fe4ae8792868b5557 100644
+index 6a5502f9b05ad9d3e14bf0b6b198445d00ba41b3..cbe5ca1ab901dc7f2b3ba2d6649704bca886296a 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationTabsSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationTabsSpec.swift
-@@ -15,11 +15,15 @@ public protocol HybridNavigationTabsSpec_protocol: HybridNavigationTabsSpec_base
+@@ -15,11 +15,17 @@ public protocol HybridNavigationTabsSpec_protocol: HybridNavigationTabsSpec_base
  
    // Properties
    var selectedIndex: Double { get set }
@@ -5436,20 +6471,22 @@ index 6a5502f9b05ad9d3e14bf0b6b198445d00ba41b3..365b451a4ba7d056697ad94fe4ae8792
 +  var tabBarInactiveTintColor: Double? { get set }
 +  var tabBarBackgroundColor: Double? { get set }
 +  var tabBarMinimizeBehavior: TabBarMinimizeBehavior { get set }
++  var searchTabIndex: Double { get set }
  
    // Methods
    func attachTo(parent: (any HybridViewControllerSpec)) throws -> Void
    func removeFromParent() throws -> Void
 -  func addOnTabSelectedListener(listener: any Callback<(/* index */ Double), Void>) throws -> ListenerSubscription
++  func addOnSelectedIndexChangeListener(listener: any Callback<(/* index */ Double), Void>) throws -> ListenerSubscription
 +  func addOnTabPressListener(listener: any Callback<(/* index */ Double), Void>) throws -> ListenerSubscription
  
    // Static Properties
  
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationTabsSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationTabsSpec_cxx.swift
-index a4ccfd85b925963200561f77a02b932c46ff704d..0d458689200b53360f9f48b30ed8f8b7f704417d 100644
+index a4ccfd85b925963200561f77a02b932c46ff704d..f0e506ed883c0d619a5eced11bf241f283f72af8 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationTabsSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationTabsSpec_cxx.swift
-@@ -144,6 +144,42 @@ public final class HybridNavigationTabsSpec_cxx: HybridViewSpec_cxx {
+@@ -144,6 +144,51 @@ public final class HybridNavigationTabsSpec_cxx: HybridViewSpec_cxx {
      __implementation.selectedIndex = selectedIndex
    }
  
@@ -5489,14 +6526,35 @@ index a4ccfd85b925963200561f77a02b932c46ff704d..0d458689200b53360f9f48b30ed8f8b7
 +    __implementation.tabBarMinimizeBehavior = tabBarMinimizeBehavior
 +  }
 +
++  public final func getSearchTabIndex() -> Double {
++    let value = __implementation.searchTabIndex
++    return value
++  }
++
++  public final func setSearchTabIndex(searchTabIndex: Double) -> Void {
++    __implementation.searchTabIndex = searchTabIndex
++  }
++
    // Methods
  
    public final func attachTo(parent: HybridViewControllerSpec_cxx) -> bridge.Result_void {
-@@ -164,9 +200,9 @@ public final class HybridNavigationTabsSpec_cxx: HybridViewSpec_cxx {
+@@ -164,9 +209,21 @@ public final class HybridNavigationTabsSpec_cxx: HybridViewSpec_cxx {
      }
    }
  
 -  public final func addOnTabSelectedListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
++  public final func addOnSelectedIndexChangeListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
++    do {
++      let value = try __implementation.addOnSelectedIndexChangeListener(listener: listener.load(as: margelo.nitro.navigation.swift_bridge.Callback_void_double.self))
++      withUnsafePointer(to: value) { pointer in
++        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
++      }
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
 +  public final func addOnTabPressListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
      do {
 -      let value = try __implementation.addOnTabSelectedListener(listener: listener.load(as: margelo.nitro.navigation.swift_bridge.Callback_void_double.self))
@@ -5504,7 +6562,7 @@ index a4ccfd85b925963200561f77a02b932c46ff704d..0d458689200b53360f9f48b30ed8f8b7
        withUnsafePointer(to: value) { pointer in
          margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
        }
-diff --git a/nitrogen/generated/apple/swift/TabBarMinimizeBehavior.swift b/nitrogen/generated/apple/swift/TabBarMinimizeBehavior.swift
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/TabBarMinimizeBehavior.swift b/nitrogen/generated/apple/swift/TabBarMinimizeBehavior.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..531c5b549556dfb373cf47b0ee5fab5a418f8bbb
 --- /dev/null
@@ -5620,7 +6678,7 @@ index c9dc3c6f830769b7bb7fdc7d7449736336299a52..6fa50b9da0569c510ebb02e1efe83a72
      }
    }
  }
-diff --git a/nitrogen/generated/shared/javascript/NavigationHeaderItem.cjs b/nitrogen/generated/shared/javascript/NavigationHeaderItem.cjs
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/shared/javascript/NavigationHeaderItem.cjs b/nitrogen/generated/shared/javascript/NavigationHeaderItem.cjs
 new file mode 100644
 index 0000000000000000000000000000000000000000..8eee46ea7e2adc82c6bd1da0375bf05b21a08bcb
 --- /dev/null
@@ -5645,7 +6703,7 @@ index 0000000000000000000000000000000000000000..8eee46ea7e2adc82c6bd1da0375bf05b
 +    return hybridClass
 +  },
 +}
-diff --git a/nitrogen/generated/shared/javascript/NavigationHeaderItem.d.cts b/nitrogen/generated/shared/javascript/NavigationHeaderItem.d.cts
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/shared/javascript/NavigationHeaderItem.d.cts b/nitrogen/generated/shared/javascript/NavigationHeaderItem.d.cts
 new file mode 100644
 index 0000000000000000000000000000000000000000..3caefe923eca1424e03890fe53f67a7a4d471ba3
 --- /dev/null
@@ -5660,7 +6718,7 @@ index 0000000000000000000000000000000000000000..3caefe923eca1424e03890fe53f67a7a
 +
 +// The spec's `export declare class NavigationHeaderItem` types this runtime export.
 +export {}
-diff --git a/nitrogen/generated/shared/javascript/NavigationTabsAccessory.cjs b/nitrogen/generated/shared/javascript/NavigationTabsAccessory.cjs
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/shared/javascript/NavigationTabsAccessory.cjs b/nitrogen/generated/shared/javascript/NavigationTabsAccessory.cjs
 new file mode 100644
 index 0000000000000000000000000000000000000000..add1fb91f71fd21e36db2086214032bfd40926f1
 --- /dev/null
@@ -5685,7 +6743,7 @@ index 0000000000000000000000000000000000000000..add1fb91f71fd21e36db2086214032bf
 +    return hybridClass
 +  },
 +}
-diff --git a/nitrogen/generated/shared/javascript/NavigationTabsAccessory.d.cts b/nitrogen/generated/shared/javascript/NavigationTabsAccessory.d.cts
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/shared/javascript/NavigationTabsAccessory.d.cts b/nitrogen/generated/shared/javascript/NavigationTabsAccessory.d.cts
 new file mode 100644
 index 0000000000000000000000000000000000000000..0644c7674fb095900c7e05a607adea18264a8f45
 --- /dev/null
@@ -5700,7 +6758,7 @@ index 0000000000000000000000000000000000000000..0644c7674fb095900c7e05a607adea18
 +
 +// The spec's `export declare class NavigationTabsAccessory` types this runtime export.
 +export {}
-diff --git a/src/BottomTabBarHeight.ts b/src/BottomTabBarHeight.ts
+diff --git a/node_modules/nitro-ui-navigation/src/BottomTabBarHeight.ts b/src/BottomTabBarHeight.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..bb046d9f09fff485898918b10522d4f491b630af
 --- /dev/null
@@ -5723,7 +6781,7 @@ index 0000000000000000000000000000000000000000..bb046d9f09fff485898918b10522d4f4
 +  }
 +  return height
 +}
-diff --git a/src/NativeHeaderItemHost.ts b/src/NativeHeaderItemHost.ts
+diff --git a/node_modules/nitro-ui-navigation/src/NativeHeaderItemHost.ts b/src/NativeHeaderItemHost.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..64b77b556a53f6e7ac7358d80adbe021d9088d5c
 --- /dev/null
@@ -5740,7 +6798,7 @@ index 0000000000000000000000000000000000000000..64b77b556a53f6e7ac7358d80adbe021
 +
 +export const NativeHeaderItemHost = registerView('NavigationHeaderItem', () => new NavigationHeaderItem(), viewPropsSetters)
 diff --git a/src/NativeScreenHost.ts b/src/NativeScreenHost.ts
-index bfc34cec265e52fca63765d7d64ede23c871f290..52b0492dd4548b35a387337be7a240be6cdbe1d4 100644
+index bfc34cec265e52fca63765d7d64ede23c871f290..4e843c33a0f8e04837c4e46766b6b24406187621 100644
 --- a/src/NativeScreenHost.ts
 +++ b/src/NativeScreenHost.ts
 @@ -1,5 +1,5 @@
@@ -5750,7 +6808,7 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..52b0492dd4548b35a387337be7a240be
  
  interface NativeScreenHostProps extends SharedViewProps {
    screen: NavigationScreen
-@@ -7,14 +7,24 @@ interface NativeScreenHostProps extends SharedViewProps {
+@@ -7,14 +7,27 @@ interface NativeScreenHostProps extends SharedViewProps {
    headerShown: boolean
    headerTintColor: ColorValue | undefined
    presentation: ScreenPresentation
@@ -5772,10 +6830,13 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..52b0492dd4548b35a387337be7a240be
    tabBarBadge: string | undefined
 +  tabBarSelectedImage: TabBarImage | undefined
 +  tabBarButtonTestID: string | undefined
++  searchBarEnabled: boolean
++  searchBarPlaceholder: string | undefined
++  searchBarTestID: string | undefined
  }
  
  declare module 'nitro-ui-renderer' {
-@@ -29,12 +39,22 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
+@@ -29,12 +42,25 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
    presentation: (screen, presentation) => { screen.presentation = presentation },
    title: (screen, title) => { screen.title = title },
    headerTintColor: (screen, color) => { screen.headerTintColor = color === undefined ? undefined : processColor(color) },
@@ -5797,8 +6858,11 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..52b0492dd4548b35a387337be7a240be
    tabBarBadge: (screen, badge) => { screen.tabBarBadge = badge },
 +  tabBarSelectedImage: (screen, image) => { screen.tabBarSelectedImage = image },
 +  tabBarButtonTestID: (screen, testID) => { screen.tabBarButtonTestID = testID },
++  searchBarEnabled: (screen, enabled) => { screen.searchBarEnabled = enabled },
++  searchBarPlaceholder: (screen, placeholder) => { screen.searchBarPlaceholder = placeholder },
++  searchBarTestID: (screen, testID) => { screen.searchBarTestID = testID },
  })
-diff --git a/src/NativeTabsAccessoryHost.ts b/src/NativeTabsAccessoryHost.ts
+diff --git a/node_modules/nitro-ui-navigation/src/NativeTabsAccessoryHost.ts b/src/NativeTabsAccessoryHost.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..c968dcbab4e15968cc5043dd2af55924f3a25000
 --- /dev/null
@@ -5819,10 +6883,10 @@ index 0000000000000000000000000000000000000000..c968dcbab4e15968cc5043dd2af55924
 +
 +export const NativeTabsAccessoryHost = registerView('NavigationTabsAccessory', (props) => props.accessory, viewPropsSetters)
 diff --git a/src/NativeTabsHost.ts b/src/NativeTabsHost.ts
-index b3b4fd3e3c455c7dee227a577ced34f34f687469..d4105f8d01009a7a5659020d3d640180013e01b6 100644
+index b3b4fd3e3c455c7dee227a577ced34f34f687469..311fbe2e5fd79c6dab80cbec051d553cc55766cc 100644
 --- a/src/NativeTabsHost.ts
 +++ b/src/NativeTabsHost.ts
-@@ -1,9 +1,13 @@
+@@ -1,9 +1,14 @@
 -import { registerView, viewPropsSetters, type SharedViewProps } from 'nitro-ui-renderer'
 -import type { NavigationTabs } from './specs/NavigationTabs.nitro'
 +import { processColor, registerView, viewPropsSetters, type ColorValue, type SharedViewProps } from 'nitro-ui-renderer'
@@ -5835,10 +6899,11 @@ index b3b4fd3e3c455c7dee227a577ced34f34f687469..d4105f8d01009a7a5659020d3d640180
 +  tabBarInactiveTintColor: ColorValue | undefined
 +  tabBarBackgroundColor: ColorValue | undefined
 +  tabBarMinimizeBehavior: TabBarMinimizeBehavior | undefined
++  searchTabIndex: number
  }
  
  declare module 'nitro-ui-renderer' {
-@@ -15,4 +19,8 @@ declare module 'nitro-ui-renderer' {
+@@ -15,4 +20,9 @@ declare module 'nitro-ui-renderer' {
  export const NativeTabsHost = registerView('NavigationTabs', (props) => props.tabs, {
    ...viewPropsSetters,
    selectedIndex: (tabs, index) => { tabs.selectedIndex = index },
@@ -5846,24 +6911,49 @@ index b3b4fd3e3c455c7dee227a577ced34f34f687469..d4105f8d01009a7a5659020d3d640180
 +  tabBarInactiveTintColor: (tabs, color) => { tabs.tabBarInactiveTintColor = color === undefined ? undefined : processColor(color) },
 +  tabBarBackgroundColor: (tabs, color) => { tabs.tabBarBackgroundColor = color === undefined ? undefined : processColor(color) },
 +  tabBarMinimizeBehavior: (tabs, behavior) => { tabs.tabBarMinimizeBehavior = behavior ?? 'automatic' },
++  searchTabIndex: (tabs, index) => { tabs.searchTabIndex = index },
  })
 diff --git a/src/StackNavigationOptions.ts b/src/StackNavigationOptions.ts
-index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..14af1b3a847124e824b9f95a2fd0d1dbf2405148 100644
+index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..efd67b158b1ea4918c5df8b12081401464d0605a 100644
 --- a/src/StackNavigationOptions.ts
 +++ b/src/StackNavigationOptions.ts
-@@ -1,8 +1,9 @@
+@@ -1,8 +1,33 @@
 -import type { ColorValue } from 'nitro-ui-renderer'
-+import type { ReactNode } from 'react'
++import type { ReactNode, Ref } from 'react'
 +import type { ColorValue, FontAsset } from 'nitro-ui-renderer'
  import type { createStackNavigator } from './createStackNavigator'
  import type { SharedElement } from './SharedElement'
  import type { AndroidBackTransition } from './specs/AndroidBackTransition'
 -import type { ScreenPresentation } from './specs/NavigationScreen.nitro'
 +import type { BackButtonDisplayMode, HeaderTitleAlign, ScreenPresentation } from './specs/NavigationScreen.nitro'
++
++/** Controls a screen's native search field. */
++export interface SearchBarCommands {
++  /** Activates the search field and gives it the keyboard focus. */
++  focus: () => void
++  /** Takes the keyboard focus from the search field. */
++  blur: () => void
++  /** Replaces the search field's text without calling `onChangeText`. */
++  setText: (text: string) => void
++  /** Whether the search field has the keyboard focus. */
++  readonly isFocused: boolean
++}
++
++/** A native search field (`UISearchController`) on the screen. iOS only. */
++export interface HeaderSearchBarOptions {
++  /** The search field's placeholder. */
++  placeholder?: string
++  /** The ID UI tests find the search field by. */
++  testID?: string
++  /** Called with the text whenever the user edits it, including clearing it by closing the field. */
++  onChangeText?: (text: string) => void
++  /** Receives the commands that control the search field. */
++  ref?: Ref<SearchBarCommands>
++}
  
  /** Screen options accepted by {@link createStackNavigator}. */
  export interface StackNavigationOptions {
-@@ -16,12 +17,26 @@ export interface StackNavigationOptions {
+@@ -16,12 +41,31 @@ export interface StackNavigationOptions {
    title?: string
    /** The color of the native navigation bar title and back button. Defaults to the system color, which follows light and dark mode. */
    headerTintColor?: ColorValue
@@ -5877,6 +6967,11 @@ index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..14af1b3a847124e824b9f95a2fd0d1db
 +  headerStyle?: { backgroundColor?: ColorValue }
 +  /** Renders the element shown at the end of the native navigation bar, sized to its content. */
 +  headerRight?: (props: { tintColor?: ColorValue; canGoBack: boolean }) => ReactNode
++  /**
++   * Shows a native search field on iOS: in the navigation bar, or in the tab bar on iOS 26 and later when the
++   * screen is the root of a search tab's stack (see the tab option `role`). Ignored on Android.
++   */
++  headerSearchBarOptions?: HeaderSearchBarOptions
 +  /** Whether the iOS swipe-back gesture can pop this screen. Defaults to true. */
 +  gestureEnabled?: boolean
 +  /** How the iOS back button shows the previous screen's title. `minimal` shows the chevron only. Defaults to `default`. */
@@ -5893,18 +6988,20 @@ index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..14af1b3a847124e824b9f95a2fd0d1db
    sheetInitialDetentIndex?: number | 'last'
    /** Whether a `modal` sheet shows a grabber at its top edge. Defaults to hidden on iOS and shown on Android. */
 diff --git a/src/StackScreen.tsx b/src/StackScreen.tsx
-index b645789f3f12e4e4c5ec070b6e9013dc6f855643..3f0320d600a0a48529b5333e6801afccc638eb9f 100644
+index b645789f3f12e4e4c5ec070b6e9013dc6f855643..85a734cf8147d7f35c88ea305b53311f081379a0 100644
 --- a/src/StackScreen.tsx
 +++ b/src/StackScreen.tsx
-@@ -1,9 +1,12 @@
- import { useLayoutEffect, useState, type ReactNode } from 'react'
+@@ -1,9 +1,13 @@
+-import { useLayoutEffect, useState, type ReactNode } from 'react'
 -import { ViewControllerContext, type ColorValue } from 'nitro-ui-renderer'
++import { useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 +import { Platform } from 'nitro-ui-core'
 +import { View, ViewControllerContext, type ColorValue } from 'nitro-ui-renderer'
 +import { NativeHeaderItemHost } from './NativeHeaderItemHost'
 +import { BottomTabBarHeightContext } from './BottomTabBarHeight'
  import { NativeScreenHost } from './NativeScreenHost'
 -import { useViewControllerSize } from './useViewControllerSize'
++import type { HeaderSearchBarOptions, SearchBarCommands } from './StackNavigationOptions'
 +import { useViewControllerBottomInset, useViewControllerSize, useViewControllerTopInset } from './useViewControllerSize'
  import type { AndroidBackTransition } from './specs/AndroidBackTransition'
 -import { NavigationScreen, type ScreenPresentation, type TabBarImage } from './specs/NavigationScreen.nitro'
@@ -5912,7 +7009,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..3f0320d600a0a48529b5333e6801afcc
  
  export function StackScreen({
    children,
-@@ -11,35 +14,63 @@ export function StackScreen({
+@@ -11,40 +15,82 @@ export function StackScreen({
    headerShown,
    headerTintColor,
    presentation,
@@ -5938,6 +7035,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..3f0320d600a0a48529b5333e6801afcc
 +  tabBarSelectedImage,
 +  tabBarButtonTestID,
 +  tabScene,
++  headerSearchBarOptions,
  }: {
    children: ReactNode
    title: string
@@ -5967,6 +7065,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..3f0320d600a0a48529b5333e6801afcc
 +  tabBarButtonTestID?: string | undefined
 +  /** Lays a tab's content out on this background and provides how far the tab bar covers it. */
 +  tabScene?: { backgroundColor: ColorValue | undefined }
++  headerSearchBarOptions?: HeaderSearchBarOptions
  }) {
    const [screen] = useState(() => new NavigationScreen())
    const size = useViewControllerSize(screen.viewController)
@@ -5976,7 +7075,24 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..3f0320d600a0a48529b5333e6801afcc
    useLayoutEffect(() => {
      if (onAndroidBackPress === undefined) return
      screen.onAndroidBackPress = onAndroidBackPress
-@@ -58,17 +89,28 @@ export function StackScreen({
+     return () => { screen.onAndroidBackPress = undefined }
+   }, [screen, onAndroidBackPress])
++  const onChangeSearchText = useRef(headerSearchBarOptions?.onChangeText)
++  onChangeSearchText.current = headerSearchBarOptions?.onChangeText
++  useLayoutEffect(() => {
++    const subscription = screen.addOnSearchBarTextChangeListener((text) => onChangeSearchText.current?.(text))
++    return () => subscription.remove()
++  }, [screen])
++  useImperativeHandle(headerSearchBarOptions?.ref, (): SearchBarCommands => ({
++    focus: () => screen.focusSearchBar(),
++    blur: () => screen.blurSearchBar(),
++    setText: (text) => { screen.searchBarText = text },
++    get isFocused() { return screen.isSearchBarFocused },
++  }), [screen])
+   useLayoutEffect(() => {
+     if (androidBackTransition === undefined) return
+     screen.androidBackTransition = androidBackTransition
+@@ -58,17 +104,31 @@ export function StackScreen({
          headerShown={headerShown}
          headerTintColor={headerTintColor}
          presentation={presentation}
@@ -5998,6 +7114,9 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..3f0320d600a0a48529b5333e6801afcc
          tabBarBadge={tabBarBadge}
 +        tabBarSelectedImage={tabBarSelectedImage}
 +        tabBarButtonTestID={tabBarButtonTestID}
++        searchBarEnabled={Platform.OS === 'ios' && headerSearchBarOptions !== undefined}
++        searchBarPlaceholder={headerSearchBarOptions?.placeholder}
++        searchBarTestID={headerSearchBarOptions?.testID}
          layout={{ position: 'absolute', top: 0, left: 0, width: size.width, height: size.height }}
        >
 -        {children}
@@ -6007,7 +7126,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..3f0320d600a0a48529b5333e6801afcc
      </ViewControllerContext.Provider>
    )
 diff --git a/src/TabNavigationOptions.ts b/src/TabNavigationOptions.ts
-index 7c7203e9ae22fbbaaddebea7a838c5ac0c4e82c9..96368a8a65cae0ee3bf4e07ca92bf7505b05edca 100644
+index 7c7203e9ae22fbbaaddebea7a838c5ac0c4e82c9..a3d86c4d245ecd82f1bab1f6dafb5e42d881a32b 100644
 --- a/src/TabNavigationOptions.ts
 +++ b/src/TabNavigationOptions.ts
 @@ -1,6 +1,8 @@
@@ -6019,7 +7138,7 @@ index 7c7203e9ae22fbbaaddebea7a838c5ac0c4e82c9..96368a8a65cae0ee3bf4e07ca92bf750
  
  /** An SF Symbol shown in the native tab bar. iOS only. */
  export interface TabBarSymbol {
-@@ -20,8 +22,26 @@ export interface TabNavigationOptions {
+@@ -20,8 +22,32 @@ export interface TabNavigationOptions {
    title?: string
    /** The native tab bar icon. */
    tabBarIcon?: TabBarIcon
@@ -6043,14 +7162,20 @@ index 7c7203e9ae22fbbaaddebea7a838c5ac0c4e82c9..96368a8a65cae0ee3bf4e07ca92bf750
 +   * Ignored elsewhere. Defaults to `automatic`.
 +   */
 +  tabBarMinimizeBehavior?: TabBarMinimizeBehavior
++  /**
++   * `search` shows the tab as UIKit's search tab on iOS 26 and later: set apart at the end of the tab bar,
++   * which turns into the search field of the screen at the root of the tab's stack while it is selected
++   * (see the stack option `headerSearchBarOptions`). Ignored elsewhere.
++   */
++  role?: 'search'
    /** Whether the screen renders only when its tab is first opened. Defaults to `true`. */
    lazy?: boolean
  }
 diff --git a/src/createBottomTabNavigator.tsx b/src/createBottomTabNavigator.tsx
-index ea6b201786e676361f5487b98fa5b15f3289ccb3..94ea40495f6fc3a142bf3be0a271da58ba7d9a27 100644
+index ea6b201786e676361f5487b98fa5b15f3289ccb3..bbe36e6a88c3e9e658fbdc503194fe2d323f53b1 100644
 --- a/src/createBottomTabNavigator.tsx
 +++ b/src/createBottomTabNavigator.tsx
-@@ -1,43 +1,68 @@
+@@ -1,46 +1,78 @@
  import {
 +  CommonActions,
    createNavigatorFactory,
@@ -6130,10 +7255,20 @@ index ea6b201786e676361f5487b98fa5b15f3289ccb3..94ea40495f6fc3a142bf3be0a271da58
 +      if (index !== current.index && !event.defaultPrevented) {
 +        navigation.dispatch({ ...CommonActions.navigate(route.name, route.params), target: current.key })
 +      }
++    })
++    const selection = tabs.addOnSelectedIndexChangeListener((index) => {
++      const current = currentState.current
++      const route = current.routes[index]
++      if (route === undefined || index === current.index) return
++      navigation.dispatch({ ...CommonActions.navigate(route.name, route.params), target: current.key })
      })
      return () => {
        subscription.remove()
-@@ -53,29 +78,74 @@ function BottomTabNavigator(props: NavigatorProps) {
++      selection.remove()
+       tabs.removeFromParent()
+     }
+   }, [tabs, parent, navigation])
+@@ -53,29 +85,75 @@ function BottomTabNavigator(props: NavigatorProps) {
    if (!loaded.includes(focusedRoute.key)) {
      setLoaded([...loaded, focusedRoute.key])
    }
@@ -6175,6 +7310,7 @@ index ea6b201786e676361f5487b98fa5b15f3289ccb3..94ea40495f6fc3a142bf3be0a271da58
 +      tabBarInactiveTintColor={focusedOptions.tabBarInactiveTintColor}
 +      tabBarBackgroundColor={focusedOptions.tabBarStyle?.backgroundColor}
 +      tabBarMinimizeBehavior={focusedOptions.tabBarMinimizeBehavior}
++      searchTabIndex={state.routes.findIndex((route) => descriptors[route.key]?.options.role === 'search')}
 +      layout={{ flex: 1 }}
 +    >
 +      {screens}
@@ -6215,7 +7351,7 @@ index ea6b201786e676361f5487b98fa5b15f3289ccb3..94ea40495f6fc3a142bf3be0a271da58
  }
  
  type TabTypeBag<ParamList extends ParamListBase> = {
-@@ -83,7 +153,7 @@ type TabTypeBag<ParamList extends ParamListBase> = {
+@@ -83,7 +161,7 @@ type TabTypeBag<ParamList extends ParamListBase> = {
    NavigatorID: undefined
    State: TabNavigationState<ParamList>
    ScreenOptions: TabNavigationOptions
@@ -6225,7 +7361,7 @@ index ea6b201786e676361f5487b98fa5b15f3289ccb3..94ea40495f6fc3a142bf3be0a271da58
    Navigator: typeof BottomTabNavigator
  }
 diff --git a/src/createStackNavigator.tsx b/src/createStackNavigator.tsx
-index af85a3259746e4daf4203f4604b1dd98328448df..b706c28424e0da35d55956c25f4fff329f83fb58 100644
+index af85a3259746e4daf4203f4604b1dd98328448df..676d22cebc04addc5ca1d341ca3f8c9edd187d02 100644
 --- a/src/createStackNavigator.tsx
 +++ b/src/createStackNavigator.tsx
 @@ -1,12 +1,16 @@
@@ -6274,7 +7410,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..b706c28424e0da35d55956c25f4fff32
      const descriptor = descriptors[route.key]
      if (descriptor === undefined) {
        throw new Error(`Missing descriptor for ${route.name}`)
-@@ -48,22 +64,39 @@ function StackNavigator(props: NavigatorProps) {
+@@ -48,25 +64,43 @@ function StackNavigator(props: NavigatorProps) {
      const title = descriptor.options.title ?? route.name
      const headerShown = descriptor.options.headerShown ?? true
      const presentation = descriptor.options.presentation ?? 'card'
@@ -6316,8 +7452,12 @@ index af85a3259746e4daf4203f4604b1dd98328448df..b706c28424e0da35d55956c25f4fff32
          sheetInitialDetentIndex={sheetInitialDetentIndex}
          sheetGrabberVisible={sheetGrabberVisible}
          sheetCornerRadius={sheetCornerRadius}
++        headerSearchBarOptions={descriptor.options.headerSearchBarOptions}
+         tabBarImage={undefined}
+         tabBarSFSymbol={undefined}
+         tabBarBadge={undefined}
 diff --git a/src/index.ts b/src/index.ts
-index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..70f96d0ceb9c0aeb3e0324fb6dd212fa1fa50fbd 100644
+index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..564e167782cc35df4c869fac0132d9436611328c 100644
 --- a/src/index.ts
 +++ b/src/index.ts
 @@ -1,5 +1,7 @@
@@ -6329,16 +7469,19 @@ index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..70f96d0ceb9c0aeb3e0324fb6dd212fa
  export { createSplitNavigator } from './createSplitNavigator'
  export { createStackNavigator } from './createStackNavigator'
  export { defaultBackTransition, zoomBackTransition } from './androidBackTransitions'
-@@ -15,7 +17,7 @@ export type { SplitNavigationOptions } from './SplitNavigationOptions'
+@@ -13,9 +15,9 @@ export {
+ export { SharedElement, type SharedElementProps } from './SharedElement'
+ export type { SplitNavigationOptions } from './SplitNavigationOptions'
  export type { SplitNavigationProp } from './SplitNavigationProp'
- export type { StackNavigationOptions } from './StackNavigationOptions'
+-export type { StackNavigationOptions } from './StackNavigationOptions'
++export type { HeaderSearchBarOptions, SearchBarCommands, StackNavigationOptions } from './StackNavigationOptions'
  export type { StackNavigationProp } from './StackNavigationProp'
 -export type { ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
 +export type { HeaderTitleAlign, ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
  export type { SplitBehavior, SplitDisplayMode } from './specs/NavigationSplit.nitro'
  export type { TabBarIcon, TabBarSymbol, TabNavigationOptions } from './TabNavigationOptions'
  export type { TabNavigationProp } from './TabNavigationProp'
-diff --git a/src/specs/NavigationHeaderItem.nitro.ts b/src/specs/NavigationHeaderItem.nitro.ts
+diff --git a/node_modules/nitro-ui-navigation/src/specs/NavigationHeaderItem.nitro.ts b/src/specs/NavigationHeaderItem.nitro.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..a11e96f372ec36228594a731fa6508ac79c09139
 --- /dev/null
@@ -6362,10 +7505,17 @@ index 0000000000000000000000000000000000000000..a11e96f372ec36228594a731fa6508ac
 +  public constructor()
 +}
 diff --git a/src/specs/NavigationScreen.nitro.ts b/src/specs/NavigationScreen.nitro.ts
-index a159b886476e7025df44a3a4501dd12d22fc0fbb..809ac063a7cff6d493ace4b9a3cc3a66abb7333a 100644
+index a159b886476e7025df44a3a4501dd12d22fc0fbb..cd0efa67da6e5b98b54f9663233f4701972190fe 100644
 --- a/src/specs/NavigationScreen.nitro.ts
 +++ b/src/specs/NavigationScreen.nitro.ts
-@@ -10,6 +10,12 @@ export type TabBarImage = Image | ImageLoader
+@@ -1,5 +1,6 @@
+ import { Android, iOS } from 'nitro-core'
+ import type { Image, ImageLoader, View, ViewController } from 'nitro-ui-renderer/hybrids'
++import type { ListenerSubscription } from 'nitro-ui-renderer'
+ import type { AndroidBackTransition } from './AndroidBackTransition'
+ 
+ export * from '#nitro/NavigationScreen'
+@@ -10,6 +11,12 @@ export type TabBarImage = Image | ImageLoader
  /** How a stack shows a screen: pushed onto it, or presented as a sheet over the screens below. */
  export type ScreenPresentation = 'card' | 'modal'
  
@@ -6378,7 +7528,7 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..809ac063a7cff6d493ace4b9a3cc3a66
  /** A React host view whose native placement is managed by the stack controller. */
  @Android({
    language: 'kotlin',
-@@ -35,6 +41,20 @@ export declare class NavigationScreen extends View {
+@@ -35,6 +42,20 @@ export declare class NavigationScreen extends View {
    title: string | undefined
    /** The color of the navigation bar title and back button as an unsigned 32-bit 0xRRGGBBAA sRGB number. Defaults to the system color. */
    headerTintColor: number | undefined
@@ -6399,7 +7549,7 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..809ac063a7cff6d493ace4b9a3cc3a66
    /** Identifies the view pair used when entering and leaving this screen. */
    sharedElementId: string | undefined
    /** The native tab bar image. */
-@@ -43,8 +63,14 @@ export declare class NavigationScreen extends View {
+@@ -43,8 +64,33 @@ export declare class NavigationScreen extends View {
    tabBarSFSymbol: string | undefined
    /** Text shown in a badge on the native tab bar icon. */
    tabBarBadge: string | undefined
@@ -6407,6 +7557,25 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..809ac063a7cff6d493ace4b9a3cc3a66
 +  tabBarSelectedImage: TabBarImage | undefined
 +  /** The ID UI tests find this screen's tab bar button by: its iOS accessibility identifier and Android resource ID. */
 +  tabBarButtonTestID: string | undefined
++  /**
++   * Whether the screen shows a native search field (`UISearchController`): in the navigation bar, or in the
++   * tab bar at the root of a search tab's stack on iOS 26 and later. iOS only.
++   */
++  searchBarEnabled: boolean
++  /** The search field's placeholder. */
++  searchBarPlaceholder: string | undefined
++  /** The ID UI tests find the search field by: its iOS accessibility identifier. */
++  searchBarTestID: string | undefined
++  /** The search field's text. */
++  searchBarText: string
++  /** Whether the search field has the keyboard focus. */
++  readonly isSearchBarFocused: boolean
++  /** Activates the search field and gives it the keyboard focus. */
++  focusSearchBar(): void
++  /** Takes the keyboard focus from the search field. */
++  blurSearchBar(): void
++  /** Observes the user editing the search field's text, including clearing it by closing the field. */
++  addOnSearchBarTextChangeListener(listener: (text: string) => void): ListenerSubscription
    /** Heights a modal sheet can rest at, as fractions of the screen height, from lowest to highest. Android allows at most 3. */
    sheetAllowedDetents: number[] | undefined
 +  /** Whether a modal sheet rests at the height of the screen's first child, in place of {@linkcode sheetAllowedDetents}. */
@@ -6415,7 +7584,7 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..809ac063a7cff6d493ace4b9a3cc3a66
    sheetInitialDetentIndex: number | undefined
    /** Whether a modal sheet shows a grabber at its top edge. */
 diff --git a/src/specs/NavigationTabs.nitro.ts b/src/specs/NavigationTabs.nitro.ts
-index a3adc1bc2f19fe2048e1f9ddde9dd7d4f1b1e9c1..2284284a41d85f509341e870780bf767cf4f3dbc 100644
+index a3adc1bc2f19fe2048e1f9ddde9dd7d4f1b1e9c1..027a72f61b40036ad53a6fa202b96d05cd88aa8f 100644
 --- a/src/specs/NavigationTabs.nitro.ts
 +++ b/src/specs/NavigationTabs.nitro.ts
 @@ -4,6 +4,9 @@ import type { ListenerSubscription } from 'nitro-ui-renderer'
@@ -6428,7 +7597,7 @@ index a3adc1bc2f19fe2048e1f9ddde9dd7d4f1b1e9c1..2284284a41d85f509341e870780bf767
  /** Native host for the screens rendered by the bottom tab navigator. */
  @Android({
    language: 'kotlin',
-@@ -21,6 +24,20 @@ export declare class NavigationTabs extends View {
+@@ -21,6 +24,31 @@ export declare class NavigationTabs extends View {
    removeFromParent(): void
    /** The index of the selected tab. */
    selectedIndex: number
@@ -6446,12 +7615,23 @@ index a3adc1bc2f19fe2048e1f9ddde9dd7d4f1b1e9c1..2284284a41d85f509341e870780bf767
 +   */
 +  tabBarMinimizeBehavior: TabBarMinimizeBehavior
 +  /**
++   * The index of the tab shown as UIKit's search tab (`UISearchTab`) on iOS 26 and later, or -1 for none.
++   * While it is selected, the tab bar turns into the search field of the screen at the root of that tab's
++   * stack (see `headerSearchBarOptions`). Ignored elsewhere.
++   */
++  searchTabIndex: number
++  /**
++   * Observes UIKit selecting a tab by itself, without a press on it: closing the search tab's field returns
++   * to the tab selected before it. Set {@linkcode selectedIndex} to keep the selection.
++   */
++  addOnSelectedIndexChangeListener(listener: (index: number) => void): ListenerSubscription
++  /**
 +   * Observes a press on a tab in the native tab bar, including the selected one.
 +   * The tabs do not change their selection themselves: set {@linkcode selectedIndex} to select the pressed tab.
 +   */
 +  addOnTabPressListener(listener: (index: number) => void): ListenerSubscription
  }
-diff --git a/src/specs/NavigationTabsAccessory.nitro.ts b/src/specs/NavigationTabsAccessory.nitro.ts
+diff --git a/node_modules/nitro-ui-navigation/src/specs/NavigationTabsAccessory.nitro.ts b/src/specs/NavigationTabsAccessory.nitro.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..e243bc9477423668f1045eda97dd1382aed888f5
 --- /dev/null

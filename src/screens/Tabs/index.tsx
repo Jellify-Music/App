@@ -13,6 +13,7 @@ import HomeStack from '../Home'
 import type TabParamList from './types'
 import i18n from '../../i18n'
 import { withShiftTransition } from './shift-transition'
+import { usesNativeSearchField } from '../../components/Search/native-search-field'
 import Jellyfish from '@mdi/svg/svg/jellyfish.svg'
 import JellyfishOutline from '@mdi/svg/svg/jellyfish-outline.svg'
 import MusicBoxMultiple from '@mdi/svg/svg/music-box-multiple.svg'
@@ -99,6 +100,7 @@ export default function Tabs() {
 					title: i18n.t('navigation.search'),
 					tabBarIcon: Magnify,
 					tabBarButtonTestID: 'search-tab-button',
+					role: usesNativeSearchField ? 'search' : undefined,
 				}}
 			/>
 			<Tab.Screen

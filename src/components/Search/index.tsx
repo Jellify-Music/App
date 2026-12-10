@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { View, type TextInputRef } from 'nitro-ui-renderer'
-import { useNavigation } from 'nitro-ui-navigation'
+import { useNavigation, type SearchBarCommands } from 'nitro-ui-navigation'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useTranslation } from 'react-i18next'
 import { useSearchInputGesture } from '../../hooks/gestures/search'
@@ -10,12 +10,12 @@ import Spinner from '../Global/components/spinner'
 import JText from '../Global/components/text'
 import RecycledList from '../Global/components/Lists/recycled-list'
 import { closeAllSwipeableRows } from '../Global/components/SwipeableRow/registery'
-import { pickRandomItemFromArray } from '../../utils/parsing/random'
-import { SEARCH_PLACEHOLDERS } from '../../configs/messaging/search'
+import { registerKeyboardInput } from '../../theme/keyboard-taps'
 import useSearchResults from '../../api/queries/search'
 import { lineBoxMetrics, sizableParagraphMetrics, spaceTokens } from '../../theme/tokens'
 import { SearchHeader } from './header'
 import Suggestions from './suggestions'
+import { usesNativeSearchField } from './native-search-field'
 import type { SearchStackNavigation } from './types'
 import { getSearchItemType, groupSearchResults, scheduleSearchString, searchRowKey } from './utils'
 
@@ -37,7 +37,9 @@ export default function Search(): React.JSX.Element {
 
 	const inputRef = useRef<TextInputRef>(null)
 
-	useSearchInputGesture({ inputRef, navigation })
+	const searchBarRef = useRef<SearchBarCommands>(null)
+
+	useSearchInputGesture({ inputRef: usesNativeSearchField ? searchBarRef : inputRef, navigation })
 
 	useEffect(() => scheduleSearchString(inputValue, setSearchString), [inputValue])
 
@@ -51,7 +53,27 @@ export default function Search(): React.JSX.Element {
 		closeAllSwipeableRows()
 	}
 
-	const [placeholder] = useState(() => pickRandomItemFromArray(SEARCH_PLACEHOLDERS))
+	useLayoutEffect(() => {
+		if (!usesNativeSearchField) return
+		navigation.setOptions({
+			headerSearchBarOptions: {
+				placeholder: t('navigation.search'),
+				testID: 'search-input',
+				onChangeText: handleSearchStringUpdate,
+				ref: searchBarRef,
+			},
+		})
+	}, [navigation, t, handleSearchStringUpdate])
+
+	useEffect(() => {
+		if (!usesNativeSearchField) return
+		return registerKeyboardInput({
+			get isFocused() {
+				return searchBarRef.current?.isFocused ?? false
+			},
+			blur: () => searchBarRef.current?.blur(),
+		})
+	}, [])
 
 	const { artistResults, nonArtistResults } = groupSearchResults(items)
 
@@ -73,8 +95,8 @@ export default function Search(): React.JSX.Element {
 		<RecycledList<BaseItemDto>
 			ListHeaderComponent={
 				<SearchHeader
+					showInput={!usesNativeSearchField}
 					inputRef={inputRef}
-					placeholder={placeholder}
 					inputValue={inputValue}
 					onChangeText={handleSearchStringUpdate}
 					artistResults={artistResults}

@@ -29,4 +29,8 @@ screenshots:
       platform: ios
       reason: Album and playlist card indicators are purple-tinted Liquid Glass on iOS 26+ (approved parity deviation); identical to upstream on iOS < 26 and Android
       issue: https://github.com/Jellify-Music/Re-Jellify/issues/694
+    - path: search/*
+      platform: ios
+      reason: The search field is UIKit's search tab field in the tab bar on iOS 26+ (parity deviation); identical to upstream on iOS < 26 and Android
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/701
 requests: []

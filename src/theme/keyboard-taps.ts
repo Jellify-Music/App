@@ -12,8 +12,23 @@ export type KeyboardShouldPersistTaps = 'always' | 'never' | 'handled'
 
 const persistence: Record<KeyboardShouldPersistTaps, number> = { never: 0, handled: 1, always: 2 }
 
+/** An input that opens the keyboard outside the renderer's views, like a native search field in the tab bar. */
+export interface KeyboardInput {
+	readonly isFocused: boolean
+	blur(): void
+}
+
 const textInputs = new Set<TextInputRef>()
+const keyboardInputs = new Set<KeyboardInput>()
 let keyboardOwner: TextInputRef | undefined
+
+/** A scroll view tap closes the keyboard of a focused native input as it does a text input's. */
+export function registerKeyboardInput(input: KeyboardInput) {
+	keyboardInputs.add(input)
+	return () => {
+		keyboardInputs.delete(input)
+	}
+}
 
 /** The `keyboardShouldPersistTaps` of the scroll views around a view, undefined outside any. */
 export const KeyboardTapsContext = createContext<KeyboardShouldPersistTaps | undefined>(undefined)
@@ -42,19 +57,20 @@ export function useKeyboardShouldPersistTaps(
 	return outer !== undefined && persistence[outer] < persistence[own] ? outer : own
 }
 
-function dismissibleTextInput(controller: ViewController): TextInputRef | undefined {
+function dismissibleTextInput(controller: ViewController): KeyboardInput | undefined {
 	if (controller.keyboardInset <= 0) return undefined
 	for (const input of textInputs) if (input.isFocused) return input
+	for (const input of keyboardInputs) if (input.isFocused) return input
 	return keyboardOwner
 }
 
 /** The input that owns the software keyboard while it is up: the only time a scroll view tap closes it. */
-export function useDismissibleTextInput(): () => TextInputRef | undefined {
+export function useDismissibleTextInput(): () => KeyboardInput | undefined {
 	const controller = useRootContext()
 	return () => dismissibleTextInput(controller)
 }
 
-export function dismissKeyboard(input: TextInputRef) {
+export function dismissKeyboard(input: KeyboardInput) {
 	keyboardOwner = undefined
 	if (input.isFocused) input.blur()
 	else Keyboard.dismiss().catch(() => undefined)
@@ -69,6 +85,11 @@ export function useScrollViewRelease(): () => void {
 		const input = dismissibleTextInput()
 		if (input) dismissKeyboard(input)
 	}
+}
+
+/** Whether the input is a renderer text input, which a tap can land on. */
+export function isTextInput(input: KeyboardInput): input is TextInputRef {
+	return textInputs.has(input as TextInputRef) || input === keyboardOwner
 }
 
 export function isOnTextInput(input: TextInputRef, location: Point): boolean {
