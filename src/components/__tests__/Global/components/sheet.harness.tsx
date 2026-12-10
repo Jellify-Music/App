@@ -46,6 +46,8 @@ function Harness({ mode, initialOpen = true }: { mode: 'fit' | 'percent'; initia
 let content: ViewRef | null = null
 
 const SCREEN_HEIGHT = 800
+/** One 120 Hz frame. Zero-delay timers sample tens of thousands of times a second and exhaust the Hermes heap. */
+const SAMPLE_MS = 8
 const RESTING_TOP = SCREEN_HEIGHT * 0.15
 
 const sampleTops = async (durationMs: number) => {
@@ -53,7 +55,7 @@ const sampleTops = async (durationMs: number) => {
 	const started = Date.now()
 	while (Date.now() - started < durationMs) {
 		tops.push(content?.getFrameInWindow().y ?? Number.NaN)
-		await new Promise((resolve) => setTimeout(resolve, 0))
+		await new Promise((resolve) => setTimeout(resolve, SAMPLE_MS))
 	}
 	return tops
 }
