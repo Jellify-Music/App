@@ -11,7 +11,7 @@ import { useIsDownloaded } from '../../../hooks/downloads'
 import { usePressable } from '../../../theme/pressable'
 import { useTheme } from '../../../theme/ThemeProvider'
 import { glassTint } from '../../../utils/glass'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../../theme/tokens'
+import { sizableTextMetrics } from '../../../theme/tokens'
 
 interface QualityBadgeProps {
 	item: BaseItemDto
@@ -46,8 +46,8 @@ export default function QualityBadge({
 
 	if (!bitrate || !container) return <></>
 
-	const layout = { justifyContent: 'center', paddingHorizontal: spaceTokens['2'] } as const
-	const style = { cornerRadius: radiusTokens['2'] }
+	const layout = { justifyContent: 'center', paddingHorizontal: 7 } as const
+	const style = { cornerRadius: 5 }
 
 	const label = (
 		<JText

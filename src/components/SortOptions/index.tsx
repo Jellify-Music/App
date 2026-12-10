@@ -7,7 +7,7 @@ import RadioGroup from '../Global/components/radio-group'
 import JText from '../Global/components/text'
 import { RadioGroupItemWithLabel } from '../Global/utils/radio-group-item-with-label'
 import useLibraryStore, { type LibraryTab } from '../../stores/library'
-import { bodyLineHeights, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { bodyLineHeights, sizableTextMetrics } from '../../theme/tokens'
 import { applyHapticFeedback } from '../../utils/haptics'
 
 type SortByLabel =
@@ -111,20 +111,20 @@ export default function SortOptions({
 	return (
 		<View
 			layout={{
-				padding: spaceTokens['4'],
+				padding: 18,
 				marginBottom: bottom,
-				gap: spaceTokens['4'],
+				gap: 18,
 			}}>
-			<View layout={{ gap: spaceTokens['2'] }}>
+			<View layout={{ gap: 7 }}>
 				<JText
 					fontWeight='6'
 					fontSize='3'
 					lineHeight={headingMetrics.lineHeight}
-					layout={{ ...headingMetrics.layout, marginBottom: spaceTokens['2'] }}>
+					layout={{ ...headingMetrics.layout, marginBottom: 7 }}>
 					{t('sort.sortBy')}
 				</JText>
 				<RadioGroup value={effectiveSortBy} onValueChange={handleSortByChange}>
-					<View layout={{ gap: spaceTokens['2'] }}>
+					<View layout={{ gap: 7 }}>
 						{sortByOptions.map((option) => (
 							<RadioGroupItemWithLabel
 								key={option.value}
@@ -137,19 +137,19 @@ export default function SortOptions({
 				</RadioGroup>
 			</View>
 
-			<View layout={{ gap: spaceTokens['2'] }}>
+			<View layout={{ gap: 7 }}>
 				<JText
 					fontWeight='6'
 					fontSize='3'
 					lineHeight={headingMetrics.lineHeight}
-					layout={{ ...headingMetrics.layout, marginBottom: spaceTokens['2'] }}>
+					layout={{ ...headingMetrics.layout, marginBottom: 7 }}>
 					{t('sort.sortOrder')}
 				</JText>
 				<RadioGroup
 					value={sortDescending ? 'descending' : 'ascending'}
 					onValueChange={handleSortOrderChange}
-					gap='3'>
-					<View layout={{ gap: spaceTokens['2'] }}>
+					gap={13}>
+					<View layout={{ gap: 7 }}>
 						<RadioGroupItemWithLabel
 							size='4'
 							value='ascending'

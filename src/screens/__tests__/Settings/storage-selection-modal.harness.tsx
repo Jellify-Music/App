@@ -27,7 +27,6 @@ import { downloadItems } from '../../../hooks/downloads/functions'
 import { StorageProvider, useStorageContext } from '../../../providers/Storage'
 import i18n from '../../../i18n'
 import ALL_DOWNLOADS_KEY from '../../../hooks/downloads/keys'
-import { spaceTokens } from '../../../theme/tokens'
 import { SEPARATOR_HEIGHT } from '../../../components/Global/components/separator'
 import { displayScale } from '../../../__tests__/support/row-height'
 import {
@@ -201,11 +200,11 @@ describe('Storage selection review sheet against the local fixture server', () =
 		const first = viewOfText(savedAt)!.getFrameInWindow()
 		const second = viewOfText('Selected 2')!.getFrameInWindow()
 		const between = second.y - (first.y + first.height)
-		expect(Math.abs(between - 2 * spaceTokens['3']) * displayScale).toBeLessThanOrEqual(1)
+		expect(Math.abs(between - 2 * 13) * displayScale).toBeLessThanOrEqual(1)
 		const lines = propsOfType(View).filter((props) => props.className === 'bg-background-focus')
 		expect(new Set(lines.map((props) => viewOfProps(props))).size).toBe(1)
 		const line = viewOfProps(lines[0])!.getFrameInWindow()
-		const itemBottom = first.y + first.height + spaceTokens['3']
+		const itemBottom = first.y + first.height + 13
 		expect(lines[0].style).toEqual({ translateY: -0.5 })
 		expect(Math.abs(line.y - itemBottom)).toBeLessThanOrEqual(0.5 + 1 / displayScale)
 		expect(Math.abs(line.height - SEPARATOR_HEIGHT) * displayScale).toBeLessThanOrEqual(1)

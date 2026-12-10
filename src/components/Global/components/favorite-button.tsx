@@ -3,7 +3,6 @@ import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { View, type ViewSpec } from 'nitro-ui-renderer'
 import type { EventHandler } from '../../../types/Events'
 import { useToggleFavorite } from '../../../api/mutations/favorite/toggle'
-import { sizeTokens, spaceTokens } from '../../../theme/tokens'
 import Icon from './icon'
 import Spinner from './spinner'
 
@@ -51,8 +50,8 @@ export default function FavoriteButton({ item, onToggle }: FavoriteButtonProps):
 	return isPending ? (
 		<View
 			layout={{
-				width: 34 + spaceTokens['0-5'],
-				height: sizeTokens['1'],
+				width: 34 + 1,
+				height: 20,
 				alignItems: 'center',
 				justifyContent: 'center',
 			}}>

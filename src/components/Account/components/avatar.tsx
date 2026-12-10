@@ -2,9 +2,8 @@ import React, { useState } from 'react'
 import { View } from 'nitro-ui-renderer'
 import Icon from '../../Global/components/icon'
 import { RemoteImage } from '../../Global/utils/remote-image'
-import { sizeTokens } from '../../../theme/tokens'
 
-const AVATAR_SIZE = sizeTokens['8']
+const AVATAR_SIZE = 84
 
 export default function AccountAvatar({ url }: { url: string | undefined }): React.JSX.Element {
 	const [failedUrl, setFailedUrl] = useState<string>()

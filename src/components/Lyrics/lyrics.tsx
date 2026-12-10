@@ -18,7 +18,6 @@ import { useResetScroll } from '../../hooks/lyrics/scrolling'
 import RecycledList, { type RecycledListRef } from '../Global/components/Lists/recycled-list'
 import JText from '../Global/components/text'
 import { LyricKeyExtractor } from '../../utils/parsing/key-extractor'
-import { getTokenValue } from '../../theme/helpers'
 
 const MOMENTUM_IDLE_MS = 150
 
@@ -199,10 +198,10 @@ export default function Lyrics(): React.JSX.Element {
 					onScroll={handleScroll}
 					showsVerticalScrollIndicator={false}
 					contentPadding={{
-						top: getTokenValue('4')!,
-						bottom: getTokenValue('4')!,
-						left: getTokenValue('4')!,
-						right: getTokenValue('4')!,
+						top: 9,
+						bottom: 9,
+						left: 9,
+						right: 9,
 					}}
 					layout={{ flex: 1 }}
 				/>

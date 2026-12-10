@@ -6,7 +6,7 @@ import Icon from '../Global/components/icon'
 import ModalHeader from '../Global/components/modal-header'
 import Sheet from '../Global/components/sheet'
 import JText from '../Global/components/text'
-import { sizableTextMetrics, sizeTokens, spaceTokens } from '../../theme/tokens'
+import { sizableTextMetrics } from '../../theme/tokens'
 import type { SourceType } from '../../types/JellifyTrack'
 import {
 	type AudioSpecsSheetParams,
@@ -65,11 +65,11 @@ const ROW_LAYOUT = {
 	justifyContent: 'flex-start',
 	width: '100%',
 	minHeight: 43,
-	paddingHorizontal: spaceTokens['3-5'],
-	gap: spaceTokens['2'],
+	paddingHorizontal: 16,
+	gap: 7,
 } as const
 
-const TITLE_ROW_LAYOUT = { ...ROW_LAYOUT, minHeight: sizeTokens['3'] } as const
+const TITLE_ROW_LAYOUT = { ...ROW_LAYOUT, minHeight: 36 } as const
 
 function SpecRow({
 	icon,

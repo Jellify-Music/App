@@ -11,7 +11,7 @@ import Spinner from '../Global/components/spinner'
 import JText from '../Global/components/text'
 import AddressInput from '../ServerAddress/components/address-input'
 import Heading from '../ServerAddress/components/heading'
-import { sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { sizableTextMetrics } from '../../theme/tokens'
 
 export default function ServerAddress(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -33,9 +33,9 @@ export default function ServerAddress(): React.JSX.Element {
 		<View
 			layout={{
 				flex: 1,
-				gap: spaceTokens['4'],
+				gap: 18,
 				justifyContent: 'center',
-				marginHorizontal: spaceTokens['4'],
+				marginHorizontal: 18,
 			}}
 			testID='server_address_screen'>
 			<Heading />

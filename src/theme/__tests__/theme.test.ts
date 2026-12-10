@@ -13,7 +13,7 @@ import {
 	uniwindThemes,
 	withInteractionStates,
 } from '../resolve'
-import { fontSizeTokens, radiusTokens, sizeTokens, spaceTokens } from '../tokens'
+import { fontSizeTokens } from '../tokens'
 
 describe('theme resolution', () => {
 	it('has 15 themes with the palette values and interaction keys', () => {
@@ -26,7 +26,7 @@ describe('theme resolution', () => {
 			}
 		}
 		expect(themes.haze_dark.primary).toBe('#887BFF')
-		expect(themes.haze_light['border-color-hover']).toBe('#4b0fd6ff')
+		expect(themes.haze_light['background-focus']).toBe(PRESET_PALETTES.haze.light.background75)
 		expect(themes.ocean_oled.albumButtonText).toBe('rgba(79, 193, 246)')
 	})
 
@@ -54,10 +54,6 @@ describe('theme resolution', () => {
 
 describe('tokens', () => {
 	it('matches @tamagui/config v5 values', () => {
-		expect(sizeTokens['3']).toBe(36)
-		expect(sizeTokens['4']).toBe(44)
-		expect(radiusTokens['2']).toBe(5)
-		expect(spaceTokens['1-5']).toBe(4)
 		expect(fontSizeTokens['8']).toBe(34)
 	})
 })
@@ -116,11 +112,9 @@ describe('global.css', () => {
 		expect(inline?.split(',').sort()).toEqual([...themeKeys].sort())
 	})
 
-	it('exposes the Tamagui token scales', () => {
-		expect(css).toContain('--spacing-size-3: 36px;')
-		expect(css).toContain('--spacing-size-4: 44px;')
-		expect(css).toContain('--radius-2: 5px;')
-		expect(css).toContain('--spacing-1-5: 4px;')
+	it('leaves spacing and radii in pixels', () => {
+		expect(css).toContain('--spacing: 1px;')
+		expect(css).not.toMatch(/--(spacing|radius)-[0-9]/)
 		expect(css).toContain('--text-8: 34px;')
 	})
 })

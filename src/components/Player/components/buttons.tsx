@@ -5,7 +5,6 @@ import Icon from '../../Global/components/icon'
 import IconButton from '../../Global/utils/icon-button'
 import Spinner from '../../Global/components/spinner'
 import { togglePlayback } from '../../../player/controls/playback'
-import { sizeTokens } from '../../../theme/tokens'
 
 const SPINNER_MARGIN = 10
 const BUFFERING_BORDER_WIDTH = 4
@@ -25,8 +24,8 @@ export default function PlayPauseButton({
 				<View
 					className='border-primary rounded-full'
 					layout={{
-						width: sizeTokens['7'],
-						height: sizeTokens['7'],
+						width: 74,
+						height: 74,
 						alignItems: 'center',
 						justifyContent: 'center',
 						borderWidth: BUFFERING_BORDER_WIDTH,

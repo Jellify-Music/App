@@ -7,14 +7,9 @@ import ActionChip from '../../components/Settings/components/sections/action-chi
 import JText from '../../components/Global/components/text'
 import Separator, { separatorOverflow } from '../../components/Global/components/separator'
 import { useSwipeSettingsStore } from '../../stores/settings/gestures'
-import {
-	radiusTokens,
-	sizableParagraphMetrics,
-	sizableTextMetrics,
-	spaceTokens,
-} from '../../theme/tokens'
+import { sizableParagraphMetrics, sizableTextMetrics } from '../../theme/tokens'
 
-const CHIP_ROW = { flexDirection: 'row', flexWrap: 'wrap', gap: spaceTokens['2'] } as const
+const CHIP_ROW = { flexDirection: 'row', flexWrap: 'wrap', gap: 7 } as const
 
 export default function GesturesScreen(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -32,19 +27,19 @@ export default function GesturesScreen(): React.JSX.Element {
 					<View
 						className='border-borderColor'
 						layout={{
-							borderWidth: spaceTokens['1'],
-							padding: spaceTokens['4'],
-							gap: spaceTokens['4'],
-							margin: spaceTokens['2'],
+							borderWidth: 2,
+							padding: 18,
+							gap: 18,
+							margin: 7,
 						}}
-						style={{ cornerRadius: radiusTokens['4'] }}>
+						style={{ cornerRadius: 9 }}>
 						<JText fontSize='2' {...sizableParagraphMetrics('2')} color='borderColor'>
 							{t('settings.gestures.description')}
 						</JText>
 
 						<Separator borderColor='borderColor' />
 
-						<View layout={{ gap: spaceTokens['3'] }}>
+						<View layout={{ gap: 13 }}>
 							<JText fontSize='3' {...sizableTextMetrics('3')} fontWeight='6'>
 								{t('settings.gestures.swipeLeft')}
 							</JText>
@@ -80,7 +75,7 @@ export default function GesturesScreen(): React.JSX.Element {
 							</View>
 						</View>
 
-						<View layout={separatorOverflow({ gap: spaceTokens['3'] })}>
+						<View layout={separatorOverflow({ gap: 13 })}>
 							<JText fontSize='3' {...sizableTextMetrics('3')} fontWeight='6'>
 								{t('settings.gestures.swipeRight')}
 							</JText>

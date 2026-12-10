@@ -24,18 +24,7 @@ export function resolveThemeName(
 export function withInteractionStates(palette: ColorPresetPalette) {
 	return {
 		...palette,
-		'border-color': palette.borderColor,
-		'border-color-hover': palette.primary,
-		'border-color-press': palette.primary,
-		'border-color-focus': palette.primary,
-		'background-hover': palette.background75,
-		'background-press': palette.background,
 		'background-focus': palette.background75,
-		'color-hover': palette.color,
-		'color-press': palette.color,
-		'color-focus': palette.color,
-		'outline-color': palette.primary,
-		'placeholder-color': palette.neutral,
 		'shadow-color': palette.translucent,
 	}
 }

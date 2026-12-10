@@ -3,20 +3,14 @@ import { type BaseItemDto, BaseItemKind } from '@jellyfin/sdk/lib/generated-clie
 import warmItemContext from '../../../../utils/fetching/item-context'
 import { usePerformanceMonitor } from '../../../../hooks/use-performance-monitor'
 import { usePressable } from '../../../../theme/pressable'
-import {
-	colorTokens,
-	radiusTokens,
-	sizeTokens,
-	spaceTokens,
-	type SpaceToken,
-} from '../../../../theme/tokens'
+import { colorTokens } from '../../../../theme/tokens'
 import { BUTTON_PRESS_STYLES } from '../../../../configs/styling/elements'
 import { supportedShadow } from '../../../../utils/shadows'
 import type { SpringPreset } from '../../utils/sheet'
 import ItemCardBackground from './background'
 import ItemCardCaption from './caption'
 import ItemCardFooter from './footer'
-import type { CardCaptionAlign, CardSizeToken } from './types'
+import type { CardCaptionAlign, CardSize } from './types'
 
 interface CardProps {
 	caption?: string | null | undefined
@@ -24,11 +18,11 @@ interface CardProps {
 	item: BaseItemDto
 	captionAlign?: CardCaptionAlign
 	/** Single source of truth for the card's width/height; the caption is capped to the same width */
-	size?: CardSizeToken
+	size?: CardSize
 	onPress?: (() => void) | undefined
 	onLongPress?: (() => void) | undefined
 	testID?: string | undefined
-	marginHorizontal?: SpaceToken | undefined
+	marginHorizontal?: number | undefined
 }
 
 /** `bouncy` {duration: 400, bounce: 0.5} from `@tamagui/animation-helpers@3.3.3`; the duration puts the undamped period at 0.4 s with NitroUI's omega = 4.6 / (dampingRatio * duration). */
@@ -50,7 +44,7 @@ export default function ItemCard({
 	onPress,
 	onLongPress,
 	captionAlign = 'center',
-	size = '10',
+	size = 104,
 	testID,
 	marginHorizontal,
 }: CardProps) {
@@ -70,24 +64,22 @@ export default function ItemCard({
 		<View
 			layout={{
 				alignItems: 'center',
-				gap: spaceTokens['1'],
-				marginHorizontal: spaceTokens['1'],
-				paddingTop: spaceTokens['2'],
+				gap: 2,
+				marginHorizontal: 2,
+				paddingTop: 7,
 			}}>
 			<View
 				testID={testID}
 				className='bg-background'
 				gestureRecognizers={pressable}
 				layout={{
-					width: sizeTokens[size],
-					height: sizeTokens[size],
+					width: size,
+					height: size,
 					overflow: 'hidden',
-					...(marginHorizontal === undefined
-						? {}
-						: { marginHorizontal: spaceTokens[marginHorizontal] }),
+					...(marginHorizontal === undefined ? {} : { marginHorizontal }),
 				}}
 				style={{
-					cornerRadius: squared ? radiusTokens['2'] : radiusTokens['12'],
+					cornerRadius: squared ? 5 : 50,
 					boxShadow: supportedShadow(shadow),
 				}}>
 				<ItemCardBackground item={item} squared={squared} />

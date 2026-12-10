@@ -21,7 +21,6 @@ import usePlayerStore from '../../../stores/player'
 import useJellifyStore from '../../../stores/auth'
 import i18n from '../../../i18n'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
-import { getTokenValue } from '../../../theme/helpers'
 import { SLIDER_HIT_SLOP } from '../../Global/components/slider'
 import {
 	hasPress,
@@ -40,7 +39,6 @@ import {
 } from '../../../__tests__/support/touch-targets'
 import { recordViewRefs } from '../../../__tests__/support/view-refs'
 import { ResizableWindow, resizeWindow } from '../../../__tests__/support/window-resize'
-import { spaceTokens } from '../../../theme/tokens'
 
 const SCREEN_HEIGHT = 800
 
@@ -231,7 +229,7 @@ describe('Player heading', () => {
 })
 
 describe('Player scrubber touch area', () => {
-	const trackHeight = getTokenValue('2')!
+	const trackHeight = 5
 
 	beforeEach(() => {
 		usePlayerQueueStore.setState({ queue: [track], currentIndex: 0 })
@@ -408,9 +406,8 @@ describe('Player artwork after the window resizes while the player is closed', (
 		usePlayerQueueStore.setState({ queue: [track], currentIndex: 0 })
 		artworkBoxes = recordViewRefs(
 			({ layout }) =>
-				(layout as { paddingHorizontal?: unknown } | undefined)?.paddingHorizontal ===
-					spaceTokens['2'] &&
-				(layout as { marginHorizontal?: unknown }).marginHorizontal === spaceTokens['4'],
+				(layout as { paddingHorizontal?: unknown } | undefined)?.paddingHorizontal === 7 &&
+				(layout as { marginHorizontal?: unknown }).marginHorizontal === 18,
 		)
 	})
 

@@ -4,14 +4,16 @@ import JText from '../components/text'
 import { BUTTON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { usePressable } from '../../../theme/pressable'
 import { getFontSize } from '../../../theme/helpers'
-import { sizeTokens, spaceTokens, type FontSizeToken, type SizeToken } from '../../../theme/tokens'
+
+/** Tamagui sizes the button with the size token of the same name as its font size token. */
+const buttonSizes = { '4': 44, '7': 74 } as const
 
 interface IconButtonProps {
 	onPress: () => void
 	name: MaterialDesignIconsIconName
 	title?: string | undefined
 	circular?: boolean | undefined
-	size?: FontSizeToken
+	size?: keyof typeof buttonSizes
 	largeIcon?: boolean | undefined
 	disabled?: boolean | undefined
 	testID?: string | undefined
@@ -27,7 +29,7 @@ export default function IconButton({
 	testID,
 }: IconButtonProps) {
 	const pressable = usePressable({ onPress, scale: BUTTON_PRESS_STYLES.press })
-	const dimension = size ? sizeTokens[size as SizeToken] : undefined
+	const dimension = size ? buttonSizes[size] : undefined
 
 	return (
 		<View
@@ -38,7 +40,7 @@ export default function IconButton({
 				height: dimension,
 				alignItems: 'center',
 				justifyContent: 'center',
-				padding: spaceTokens['1'],
+				padding: 2,
 				borderWidth: 4,
 			}}
 

@@ -17,7 +17,6 @@ import {
 	fontSizeTokens,
 	sizableTextLineBox,
 	sizableTextMetrics,
-	spaceTokens,
 	textMeasurementRounding,
 } from '../../theme/tokens'
 import useLibraryStore from '../../stores/library'
@@ -32,11 +31,8 @@ const readLibraryFilters = () => useLibraryStore.getState().filters
 
 const buttonLayout = (lineBox: number) =>
 	({
-		height:
-			(Platform.OS === 'ios' ? textMeasurementRounding(lineBox) : lineBox) +
-			2 * spaceTokens['2'] +
-			2,
-		paddingHorizontal: spaceTokens['3'],
+		height: (Platform.OS === 'ios' ? textMeasurementRounding(lineBox) : lineBox) + 2 * 7 + 2,
+		paddingHorizontal: 13,
 	}) as const
 
 const HEADER_BUTTON_LAYOUT = buttonLayout(bodyLineHeights['3'])
@@ -77,8 +73,8 @@ function GenreRow({ genre, selected, onToggle }: GenreRowProps) {
 			layout={{
 				flexDirection: 'row',
 				alignItems: 'center',
-				padding: spaceTokens['3'],
-				gap: spaceTokens['3'],
+				padding: 13,
+				gap: 13,
 			}}
 			gestureRecognizers={press}>
 			<ItemImage item={genre} width='11' height='3' />
@@ -116,8 +112,8 @@ function SelectAllRow({ count, allSelected, onPress }: SelectAllRowProps) {
 			layout={{
 				flexDirection: 'row',
 				alignItems: 'center',
-				padding: spaceTokens['3'],
-				gap: spaceTokens['3'],
+				padding: 13,
+				gap: 13,
 			}}
 			gestureRecognizers={press}>
 			<View layout={{ flex: 1 }}>
@@ -140,9 +136,7 @@ function SelectAllRow({ count, allSelected, onPress }: SelectAllRowProps) {
 
 function LetterHeader({ letter }: { letter: string }) {
 	return (
-		<View
-			className='bg-background75'
-			layout={{ paddingVertical: spaceTokens['2'], paddingHorizontal: spaceTokens['4'] }}>
+		<View className='bg-background75' layout={{ paddingVertical: 7, paddingHorizontal: 18 }}>
 			<JText
 				fontSize='5'
 				fontWeight='6'
@@ -250,7 +244,7 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 					flexDirection: 'row',
 					justifyContent: 'space-between',
 					alignItems: 'center',
-					padding: spaceTokens['4'],
+					padding: 18,
 				}}>
 				<Button
 					variant='outlined'
@@ -313,7 +307,7 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 						layout={{
 							alignItems: 'center',
 							justifyContent: 'center',
-							padding: spaceTokens['4'],
+							padding: 18,
 						}}>
 						<JText color='borderColor' {...sizableTextMetrics('3')}>
 							{t('genres.none')}
@@ -330,7 +324,7 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 							flexDirection: 'row',
 							justifyContent: 'space-evenly',
 							alignItems: 'center',
-							padding: spaceTokens['4'],
+							padding: 18,
 						}}>
 						<JText
 							fontWeight='6'

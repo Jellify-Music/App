@@ -15,10 +15,10 @@ import getUserImageUrl from '../../../api/queries/image/utils/avatar'
 import { useJellyfinServer } from '../../../hooks/auth/server'
 import HTTPS from '../../../constants/protocols'
 import { usePressable } from '../../../theme/pressable'
-import { bodyLineHeights, sizableTextMetrics, sizeTokens, spaceTokens } from '../../../theme/tokens'
+import { bodyLineHeights, sizableTextMetrics } from '../../../theme/tokens'
 import SettingsNavRow from './settings-nav-row'
 
-const AVATAR_SIZE = sizeTokens['6']
+const AVATAR_SIZE = 64
 
 function UserAvatar({ url }: { url: string | undefined }): React.JSX.Element {
 	const [failedUrl, setFailedUrl] = useState<string>()
@@ -86,16 +86,16 @@ export default function VerticalSettings(): React.JSX.Element {
 						testID='settings-profile-card'
 						className='bg-primary'
 						layout={{
-							paddingHorizontal: spaceTokens['4'],
-							paddingVertical: spaceTokens['4'],
-							marginBottom: spaceTokens['2'],
+							paddingHorizontal: 18,
+							paddingVertical: 18,
+							marginBottom: 7,
 						}}
 						gestureRecognizers={profilePress}>
 						<View
 							layout={{
 								flexDirection: 'row',
 								alignItems: 'center',
-								gap: spaceTokens['3'],
+								gap: 13,
 							}}>
 							<UserAvatar url={userAvatarUrl} />
 							<View layout={{ flex: 1 }}>
@@ -173,8 +173,8 @@ export default function VerticalSettings(): React.JSX.Element {
 
 					<View
 						layout={{
-							paddingHorizontal: spaceTokens['3'],
-							paddingVertical: spaceTokens['4'],
+							paddingHorizontal: 13,
+							paddingVertical: 18,
 						}}>
 						<Button
 							testID='settings-signout-button'

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import useFont from '../../../../hooks/use-font'
 import { usePressable } from '../../../../theme/pressable'
 import { registerTextInput } from '../../../../theme/keyboard-taps'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../../../theme/tokens'
+import { sizableTextMetrics } from '../../../../theme/tokens'
 import { getFontSize } from '../../../../theme/helpers'
 import { useTheme } from '../../../../theme/ThemeProvider'
 import Icon from '../../components/icon'
@@ -108,7 +108,7 @@ export default function Input(props: InputProps): React.JSX.Element {
 							flexShrink: 1,
 							alignItems: 'center',
 							justifyContent: 'center',
-							paddingRight: spaceTokens['2'],
+							paddingRight: 7,
 						}}>
 						{prependElement}
 					</View>
@@ -126,22 +126,17 @@ export default function Input(props: InputProps): React.JSX.Element {
 					font={inputFont}
 					layout={{
 						flexGrow: 1,
-						marginHorizontal: marginHorizontal
-							? spaceTokens[marginHorizontal]
-							: undefined,
+						marginHorizontal,
 						// iOS UITextField content is 21.7 pt for 16 pt Figtree where RN's is 19.2 (#281)
-						height:
-							Platform.OS === 'ios'
-								? 2 + spaceTokens['2'] * 2 + inputFontSize * 1.2
-								: undefined,
+						height: Platform.OS === 'ios' ? 2 + 7 * 2 + inputFontSize * 1.2 : undefined,
 						borderWidth: 1,
-						paddingHorizontal: spaceTokens['4'],
-						paddingVertical: spaceTokens['2'],
+						paddingHorizontal: 18,
+						paddingVertical: 7,
 					}}
 					style={{
 						background: style?.backgroundColor ?? theme.background,
 						borderColor: theme.borderColor,
-						cornerRadius: radiusTokens['2'],
+						cornerRadius: 5,
 					}}
 				/>
 
@@ -150,7 +145,7 @@ export default function Input(props: InputProps): React.JSX.Element {
 						layout={{
 							alignItems: 'center',
 							justifyContent: 'center',
-							paddingLeft: spaceTokens['2'],
+							paddingLeft: 7,
 						}}>
 						{appendElement}
 					</View>
@@ -163,7 +158,7 @@ export default function Input(props: InputProps): React.JSX.Element {
 						layout={{
 							alignItems: 'center',
 							justifyContent: 'center',
-							paddingLeft: spaceTokens['2'],
+							paddingLeft: 7,
 						}}
 						gestureRecognizers={clear}>
 						<Icon size='7' name='close-circle' color='neutral' />

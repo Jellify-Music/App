@@ -3,12 +3,7 @@ import { View, type ColorValue, type ViewProps } from 'nitro-ui-renderer'
 import { BUTTON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { usePressable } from '../../../theme/pressable'
 import type { ThemeKey } from '../../../theme/resolve'
-import {
-	defaultSizing,
-	spaceTokens,
-	type RadiusToken,
-	type SpaceToken,
-} from '../../../theme/tokens'
+import { defaultSizing } from '../../../theme/tokens'
 import Icon from '../components/icon'
 import JText, { themeKeyOf, type JTextProps } from '../components/text'
 import Spinner from '../components/spinner'
@@ -24,11 +19,11 @@ const heightClass: Record<ButtonSize, string> = {
 }
 
 const gapClass: Record<ButtonSize, string> = {
-	xs: 'gap-1-5',
-	sm: 'gap-2',
-	md: 'gap-2',
-	lg: 'gap-2',
-	xl: 'gap-2',
+	xs: 'gap-4',
+	sm: 'gap-7',
+	md: 'gap-7',
+	lg: 'gap-7',
+	xl: 'gap-7',
 }
 
 const widthClass: Record<ButtonSize, string> = {
@@ -50,11 +45,11 @@ interface ButtonProps {
 	icon?: ReactNode
 	backgroundColor?: ThemeKey | ColorValue | undefined
 	borderColor?: ThemeKey | ColorValue | undefined
-	borderWidth?: SpaceToken | undefined
+	borderWidth?: number | undefined
 	variant?: 'outlined' | undefined
 	color?: JTextProps['color']
-	borderRadius?: RadiusToken | undefined
-	padding?: SpaceToken | undefined
+	borderRadius?: number | undefined
+	padding?: number | undefined
 	opacity?: number | undefined
 	scale?: number | undefined
 	hitSlop?: number | undefined
@@ -111,8 +106,8 @@ export default function Button({
 	const borderKey = themeKeyOf(
 		borderColor ?? (variant === 'outlined' ? 'borderColor' : 'transparent'),
 	)
-	const borderWidthPoints = borderWidth === undefined ? 1 : spaceTokens[borderWidth]
-	const radiusStyle = circular ? 'rounded-full' : `rounded-${borderRadius ?? '2'}`
+	const borderWidthPoints = borderWidth ?? 1
+	const radiusStyle = circular ? 'rounded-full' : `rounded-[${borderRadius ?? 5}px]`
 	const rawStyle = {
 		...(backgroundKey === undefined ? { background: backgroundColor as ColorValue } : {}),
 		...(borderKey === undefined
@@ -125,7 +120,7 @@ export default function Button({
 			className={[
 				'flex-row items-center justify-center',
 				gapClass[resolvedSize],
-				`p-${padding ?? '1'}`,
+				`p-${padding ?? 2}`,
 				heightClass[resolvedSize],
 				circular ? widthClass[resolvedSize] : undefined,
 				radiusStyle,

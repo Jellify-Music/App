@@ -2,7 +2,6 @@ import { afterEach, cleanup, describe, expect, it, render, waitFor } from 'nitro
 import { View, type ViewRef } from 'nitro-ui-renderer'
 import SettingsSection from '../../../Settings/components/settings-section'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
-import { spaceTokens } from '../../../../theme/tokens'
 import { displayScale } from '../../../../__tests__/support/row-height'
 import {
 	propsOfType,
@@ -46,7 +45,7 @@ describe('SettingsSection', () => {
 	it("ends the card where upstream's Card ends, one separator short of its padded content", async () => {
 		const { section, content } = await frames()
 		const below = section.y + section.height - (content.y + content.height)
-		const upstream = spaceTokens['3'] - SEPARATOR + spaceTokens['1'] + spaceTokens['2']
+		const upstream = 13 - SEPARATOR + 2 + 7
 		expect(Math.abs(below - upstream) * displayScale).toBeLessThanOrEqual(1)
 	})
 

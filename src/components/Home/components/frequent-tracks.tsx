@@ -39,7 +39,7 @@ export default function FrequentlyPlayedTracks(): React.JSX.Element {
 					navigation,
 				})
 			}}
-			marginHorizontal='1'
+			marginHorizontal={2}
 			captionAlign='left'
 		/>
 	)

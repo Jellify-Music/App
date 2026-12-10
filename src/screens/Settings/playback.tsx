@@ -8,7 +8,7 @@ import { SwitchWithLabel } from '../../components/Global/utils/switch-with-label
 import { RadioGroupItemWithLabel } from '../../components/Global/utils/radio-group-item-with-label'
 import { usePlayerSettingsStore } from '../../stores/settings/player'
 import { StreamingQuality } from '../../enums/audio-quality'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { sizableTextMetrics } from '../../theme/tokens'
 
 export default function PlaybackScreen(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -31,14 +31,14 @@ export default function PlaybackScreen(): React.JSX.Element {
 					<View
 						className='border-borderColor'
 						layout={{
-							borderWidth: spaceTokens['1'],
-							padding: spaceTokens['4'],
-							gap: spaceTokens['4'],
-							margin: spaceTokens['2'],
+							borderWidth: 2,
+							padding: 18,
+							gap: 18,
+							margin: 7,
 						}}
-						style={{ cornerRadius: radiusTokens['4'] }}>
-						<View layout={{ gap: spaceTokens['3'] }}>
-							<View layout={{ gap: spaceTokens['1'] }}>
+						style={{ cornerRadius: 9 }}>
+						<View layout={{ gap: 13 }}>
+							<View layout={{ gap: 2 }}>
 								<JText fontSize='3' {...sizableTextMetrics('3')} fontWeight='6'>
 									{t('settings.playback.streamingQuality')}
 								</JText>
@@ -54,7 +54,7 @@ export default function PlaybackScreen(): React.JSX.Element {
 								onValueChange={(value) =>
 									setStreamingQuality(value as StreamingQuality)
 								}
-								gap='3'>
+								gap={13}>
 								<RadioGroupItemWithLabel
 									size='3'
 									value={StreamingQuality.Original}

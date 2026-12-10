@@ -6,8 +6,14 @@ import { isEmpty } from 'lodash'
 import { getBlurhashFromDto } from '../../../utils/parsing/blurhash'
 import { getItemImageUrl, type ImageUrlOptions } from '../../../api/queries/image/utils'
 import { supportedShadow } from '../../../utils/shadows'
-import { colorTokens, sizeTokens, type SizeToken } from '../../../theme/tokens'
-import { clampRadius, getBorderRadius } from '../utils/border-radius'
+import { colorTokens } from '../../../theme/tokens'
+import {
+	artworkTokens,
+	clampRadius,
+	getBorderRadius,
+	isArtworkToken,
+	type ArtworkToken,
+} from '../utils/border-radius'
 import { useTheme } from '../../../theme/ThemeProvider'
 import JellifyLogo from '../../Branding/logo'
 import Blurhash from './blurhash'
@@ -21,8 +27,8 @@ interface ItemImageProps {
 	type?: ImageType
 	cornered?: boolean | undefined
 	circular?: boolean | undefined
-	width?: SizeToken | number | `${number}%` | undefined
-	height?: SizeToken | number | string | undefined
+	width?: ArtworkToken | number | `${number}%` | undefined
+	height?: ArtworkToken | number | string | undefined
 	testID?: string | undefined
 	/** Image resolution options for requesting higher quality images */
 	imageOptions?: ImageUrlOptions
@@ -40,13 +46,9 @@ const fill = {
 	overflow: 'hidden',
 } as const
 
-function isSizeToken(value: unknown): value is SizeToken {
-	return typeof value === 'string' && value in sizeTokens
-}
-
-function toLength(value: SizeToken | number | string): Length {
+function toLength(value: ArtworkToken | number | string): Length {
 	if (typeof value === 'number') return value
-	if (isSizeToken(value)) return sizeTokens[value]
+	if (isArtworkToken(value)) return artworkTokens[value].size
 	return value as Length
 }
 

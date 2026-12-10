@@ -3,11 +3,10 @@ import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
 import { useAppSettingsStore } from '../../../../stores/settings/app'
 import { useTheme } from '../../../../theme/ThemeProvider'
-import { sizeTokens } from '../../../../theme/tokens'
 import { glassTint } from '../../../../utils/glass'
 import { supportedShadow } from '../../../../utils/shadows'
 import Icon from '../icon'
-import type { CardSizeToken } from './types'
+import type { CardSize } from './types'
 
 const footerTypesNeedingIndicating: BaseItemKind[] = [
 	BaseItemKind.MusicAlbum,
@@ -16,7 +15,7 @@ const footerTypesNeedingIndicating: BaseItemKind[] = [
 
 interface ItemCardComponentFooterProps {
 	type: BaseItemKind
-	size: CardSizeToken
+	size: CardSize
 }
 
 const shadow = [
@@ -37,7 +36,7 @@ export default function ItemCardFooter({ size, type }: ItemCardComponentFooterPr
 
 	const iconName: 'cassette' | 'disc' = type === BaseItemKind.Playlist ? 'cassette' : 'disc'
 
-	const cornerSize = sizeTokens[size] * 0.45
+	const cornerSize = size * 0.45
 	const squareSize = cornerSize * Math.SQRT2
 	const iconSize = cornerSize / 2.5
 	const iconInset = cornerSize / 10

@@ -12,7 +12,7 @@ import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { CommonActions } from '@react-navigation/core'
 import usePlayerStore from '../../../stores/player'
 import { usePressable } from '../../../theme/pressable'
-import { sizableTextMetrics, spaceTokens } from '../../../theme/tokens'
+import { sizableTextMetrics } from '../../../theme/tokens'
 
 const ICON_SIZE = 22
 
@@ -50,7 +50,7 @@ export default function PlayerHeading(): React.JSX.Element {
 				flexDirection: 'row',
 				flexShrink: 1,
 				justifyContent: 'center',
-				marginHorizontal: spaceTokens['4'],
+				marginHorizontal: 18,
 			}}>
 			<View
 				testID='player-close-button'
@@ -65,7 +65,7 @@ export default function PlayerHeading(): React.JSX.Element {
 				<IconGlyph name='chevron-down' size={ICON_SIZE} className='text-color' />
 			</View>
 
-			<View layout={{ flex: 1, alignItems: 'center', gap: spaceTokens['1'] }}>
+			<View layout={{ flex: 1, alignItems: 'center', gap: 2 }}>
 				<JText fontSize='2' {...sizableTextMetrics('2')}>
 					{t('player.playingFrom')}
 				</JText>

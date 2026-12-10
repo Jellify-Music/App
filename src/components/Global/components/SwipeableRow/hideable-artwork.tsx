@@ -2,14 +2,13 @@ import React, { useEffect, useRef } from 'react'
 import { AnimationCurve, View, type Animator, type ViewSpec } from 'nitro-ui-renderer'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useFollowingRef } from '../../utils/Animated'
-import { spaceTokens, type SpaceToken } from '../../../../theme/tokens'
 import ItemImage from '../image'
 import { useSwipeableRowContext } from './context'
 
 interface HideableArtworkProps {
 	item: BaseItemDto
 	circular?: boolean
-	marginRight?: SpaceToken
+	marginRight?: number
 	testID?: string
 }
 
@@ -18,7 +17,7 @@ const FADE_SECONDS = 0.3
 /**
  * Artwork wrapper that fades out as soon as the surrounding {@link SwipeableRow} moves
  * and fades back in once the row is at rest again.
- * The container defaults to a right margin of `2`.
+ * The container defaults to a right margin of 7.
  */
 export default function HideableArtwork({
 	item,
@@ -55,7 +54,7 @@ export default function HideableArtwork({
 			<View
 				testID={testID}
 				layout={{
-					marginRight: spaceTokens[marginRight ?? '2'],
+					marginRight: marginRight ?? 7,
 					marginVertical: 'auto',
 					alignItems: 'center',
 				}}>

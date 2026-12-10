@@ -10,7 +10,6 @@ import JText from '../Global/components/text'
 import Spinner from '../Global/components/spinner'
 import type { NativeStackNavigationProp } from '../../screens/types'
 import type LibraryStackParamList from '../../screens/Library/types'
-import { spaceTokens } from '../../theme/tokens'
 import {
 	useGeneratePlaylistWithAudioMuseAI,
 	useSaveAudioMuseAIPlaylist,
@@ -49,8 +48,8 @@ export default function GeneratePlaylist(): React.JSX.Element {
 		})
 
 	return (
-		<View layout={{ margin: spaceTokens['4'], gap: spaceTokens['4'] }}>
-			<View layout={{ gap: spaceTokens['2'] }}>
+		<View layout={{ margin: 18, gap: 18 }}>
+			<View layout={{ gap: 7 }}>
 				<JText fontSize='2' fontWeight='6'>
 					{t('generatePlaylist.prompt')}
 				</JText>
@@ -65,7 +64,7 @@ export default function GeneratePlaylist(): React.JSX.Element {
 
 			{hasGenerated &&
 				(tracks && tracks.length > 0 ? (
-					<View layout={{ gap: spaceTokens['2'] }}>
+					<View layout={{ gap: 7 }}>
 						<JText fontSize='2' fontWeight='6' color='borderColor'>
 							{t('generatePlaylist.tracksGenerated', { count: tracks.length })}
 						</JText>
@@ -85,12 +84,12 @@ export default function GeneratePlaylist(): React.JSX.Element {
 				layout={{
 					flexDirection: 'row',
 					justifyContent: 'space-evenly',
-					gap: spaceTokens['2'],
+					gap: 7,
 				}}>
 				<Button
 					danger
 					borderColor='borderColor'
-					borderWidth='1'
+					borderWidth={2}
 					onPress={libraryStackNavigation.goBack}
 					layout={{ flex: 1 }}
 					icon={<Icon name='chevron-left' size='6' color='borderColor' />}>
@@ -103,7 +102,7 @@ export default function GeneratePlaylist(): React.JSX.Element {
 					onPress={onGenerate}
 					layout={{ flex: 1 }}
 					borderColor='primary'
-					borderWidth='1'
+					borderWidth={2}
 					icon={
 						!generatePlaylist.isPending ? (
 							<Icon
@@ -128,7 +127,7 @@ export default function GeneratePlaylist(): React.JSX.Element {
 						onPress={onSave}
 						layout={{ flex: 1 }}
 						borderColor='primary'
-						borderWidth='1'
+						borderWidth={2}
 						icon={
 							!savePlaylist.isPending ? (
 								<Icon name='content-save' size='6' color='primary' />

@@ -19,7 +19,6 @@ import {
 	viewOfTestID,
 } from '../../../__tests__/support/press'
 import { displayScale } from '../../../__tests__/support/row-height'
-import { spaceTokens } from '../../../theme/tokens'
 import { SEPARATOR_HEIGHT } from '../../Global/components/separator'
 
 const navigate = fn()
@@ -127,7 +126,7 @@ describe('ServerAuthentication', () => {
 			.find((frame) => frame.y > signIn.y)!
 
 		const between = quickConnect.y - (signIn.y + signIn.height)
-		const upstream = 2 * spaceTokens['4'] + SEPARATOR_HEIGHT
+		const upstream = 2 * 18 + SEPARATOR_HEIGHT
 		expect(Math.abs(between - upstream) * displayScale).toBeLessThanOrEqual(1)
 	})
 

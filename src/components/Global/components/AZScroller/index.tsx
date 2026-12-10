@@ -4,7 +4,6 @@ import { View, type ViewRef } from 'nitro-ui-renderer'
 import type { UseInfiniteQueryResult } from '@tanstack/react-query'
 import { applyHapticFeedback } from '../../../../utils/haptics'
 import { useLongPressGesture, type GestureEvent } from '../../../../hooks/gestures'
-import { radius, size } from '../../../../theme'
 import type { LibrarySectionListData } from '../../types'
 import {
 	applyOpacity,
@@ -25,8 +24,8 @@ const PAN_ACTIVATION_DISTANCE = Platform.OS === 'ios' ? 10 : 8
 const TAP_MAX_DURATION_MS = 500
 
 /** Tamagui's group-less `getToken` reads the first token category, which is radius. */
-const OVERLAY_OFFSET = radius('12')
-const OVERLAY_CORNER_RADIUS = radius('4')
+const OVERLAY_OFFSET = 50
+const OVERLAY_CORNER_RADIUS = 9
 
 const applyOpacityAndScale: Apply = (view, value) => {
 	applyOpacity(view, value)
@@ -216,7 +215,7 @@ export default function AZScroller({
 		<View>
 			<View
 				ref={alphabetSelectorRef}
-				layout={{ minWidth: size('2'), maxWidth: size('3'), flex: 1 }}
+				layout={{ minWidth: 28, maxWidth: 36, flex: 1 }}
 				gestureRecognizers={gesture.recognizers}>
 				{alphabetElements}
 			</View>

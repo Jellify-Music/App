@@ -12,12 +12,7 @@ import { useAppSettingsStore } from '../../stores/settings/app'
 import { PRESET_PALETTES } from '../../configs/styling/themes'
 import { usePressable } from '../../theme/pressable'
 import type { SpringPreset } from '../../components/Global/utils/sheet'
-import {
-	radiusTokens,
-	sizableParagraphMetrics,
-	sizableTextMetrics,
-	spaceTokens,
-} from '../../theme/tokens'
+import { sizableParagraphMetrics, sizableTextMetrics } from '../../theme/tokens'
 import { useTranslation } from 'react-i18next'
 import AppIconSettings from '../../components/Settings/components/settings/AppIcon'
 
@@ -51,9 +46,9 @@ const CARD_PRESS_INSTANT: SpringPreset = { duration: 0, dampingRatio: 1 }
 const cardLayout = {
 	flexDirection: 'row',
 	borderWidth: 1,
-	padding: spaceTokens['2-5'],
+	padding: 10,
 	alignItems: 'center',
-	gap: spaceTokens['2'],
+	gap: 7,
 	flex: 1,
 	minWidth: '45%',
 } as const
@@ -82,7 +77,7 @@ function ThemeOptionCard({
 		<View
 			className={cardClassName(isSelected)}
 			layout={cardLayout}
-			style={{ cornerRadius: radiusTokens['4'] }}
+			style={{ cornerRadius: 9 }}
 			gestureRecognizers={press}>
 			<Icon size='7' name={option.icon} color={isSelected ? 'primary' : 'borderColor'} />
 			<JText fontSize='2' fontWeight='6' {...sizableParagraphMetrics('2', { flex: 1 })}>
@@ -116,7 +111,7 @@ function ColorPresetCard({
 		<View
 			className={cardClassName(isSelected)}
 			layout={cardLayout}
-			style={{ cornerRadius: radiusTokens['4'] }}
+			style={{ cornerRadius: 9 }}
 			gestureRecognizers={press}>
 			<View
 				layout={{ width: 20, height: 20 }}
@@ -151,7 +146,7 @@ function FontOptionCard({
 		<View
 			className={cardClassName(isSelected)}
 			layout={cardLayout}
-			style={{ cornerRadius: radiusTokens['4'] }}
+			style={{ cornerRadius: 9 }}
 			gestureRecognizers={press}
 			testID={`settings-font-${family}`}>
 			<Icon size='7' name='format-font' color={isSelected ? 'primary' : 'borderColor'} />
@@ -185,8 +180,8 @@ export default function AppearanceScreen(): React.JSX.Element {
 		<View className='bg-background' layout={{ flex: 1 }} testID='settings-screen-appearance'>
 			<ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
 				<ScrollViewContent layout={{ paddingBottom: Math.max(bottom, 16) + 16 }}>
-					<View layout={{ padding: spaceTokens['4'], gap: spaceTokens['6'] }}>
-						<View layout={{ gap: spaceTokens['3'] }}>
+					<View layout={{ padding: 18, gap: 32 }}>
+						<View layout={{ gap: 13 }}>
 							<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
 								{t('settings.appearance.theme')}
 							</JText>
@@ -194,7 +189,7 @@ export default function AppearanceScreen(): React.JSX.Element {
 								layout={{
 									flexDirection: 'row',
 									flexWrap: 'wrap',
-									gap: spaceTokens['2'],
+									gap: 7,
 								}}>
 								{THEME_OPTIONS.map((option) => (
 									<ThemeOptionCard
@@ -207,7 +202,7 @@ export default function AppearanceScreen(): React.JSX.Element {
 							</View>
 						</View>
 
-						<View layout={{ gap: spaceTokens['3'] }}>
+						<View layout={{ gap: 13 }}>
 							<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
 								{t('settings.appearance.colorScheme')}
 							</JText>
@@ -215,7 +210,7 @@ export default function AppearanceScreen(): React.JSX.Element {
 								layout={{
 									flexDirection: 'row',
 									flexWrap: 'wrap',
-									gap: spaceTokens['2'],
+									gap: 7,
 								}}>
 								{COLOR_PRESET_OPTIONS.map((preset) => (
 									<ColorPresetCard
@@ -228,7 +223,7 @@ export default function AppearanceScreen(): React.JSX.Element {
 							</View>
 						</View>
 
-						<View layout={{ gap: spaceTokens['3'] }}>
+						<View layout={{ gap: 13 }}>
 							<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
 								{t('settings.appearance.font')}
 							</JText>
@@ -236,7 +231,7 @@ export default function AppearanceScreen(): React.JSX.Element {
 								layout={{
 									flexDirection: 'row',
 									flexWrap: 'wrap',
-									gap: spaceTokens['2'],
+									gap: 7,
 								}}>
 								{FONT_FAMILIES.map((family) => (
 									<FontOptionCard

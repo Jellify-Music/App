@@ -10,7 +10,7 @@ import useAuthenticateUserByName from '../../api/mutations/authentication'
 import { usePublicServerInfo } from '../../api/queries/public-server-info'
 import type { NativeStackNavigationProp, RootStackParamList } from '../../screens/types'
 import type LoginStackParamList from '../../screens/Login/types'
-import { lineBoxMetrics, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics, sizableTextMetrics } from '../../theme/tokens'
 import Separator from '../Global/components/separator'
 import Icon from '../Global/components/icon'
 import Spinner from '../Global/components/spinner'
@@ -70,10 +70,10 @@ export default function ServerAuthentication(): React.JSX.Element {
 			layout={{
 				flex: 1,
 				justifyContent: 'space-between',
-				marginHorizontal: spaceTokens['4'],
+				marginHorizontal: 18,
 			}}
 			testID='server_authentication_screen'>
-			<View layout={{ gap: spaceTokens['2'], flex: 1, justifyContent: 'flex-start' }}>
+			<View layout={{ gap: 7, flex: 1, justifyContent: 'flex-start' }}>
 				<View ref={fade}>
 					<JText
 						fontSize={28}
@@ -93,7 +93,7 @@ export default function ServerAuthentication(): React.JSX.Element {
 				</View>
 			</View>
 
-			<View layout={{ gap: spaceTokens['4'], flex: 1, justifyContent: 'flex-end' }}>
+			<View layout={{ gap: 18, flex: 1, justifyContent: 'flex-end' }}>
 				<Input
 					prependElement={<Icon name='human-greeting-variant' color='primary' />}
 					placeholder={t('login.username')}

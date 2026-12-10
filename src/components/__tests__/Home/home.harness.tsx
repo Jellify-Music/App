@@ -16,7 +16,6 @@ import {
 } from '../../../api/queries/frequents/keys'
 import { UserPlaylistsQueryKey } from '../../../api/queries/playlist/keys'
 import RecycledList from '../../Global/components/Lists/recycled-list'
-import { radiusTokens } from '../../../theme/tokens'
 import {
 	hasPress,
 	press,
@@ -106,8 +105,8 @@ describe('Home', () => {
 			)
 		await waitFor(() => expect(list()).toBeDefined())
 		expect(list()!.contentPadding).toEqual({
-			top: radiusTokens['2'],
-			bottom: radiusTokens['2'],
+			top: 5,
+			bottom: 5,
 		})
 	})
 

@@ -11,8 +11,6 @@ import { usePerformanceMonitor } from '../../hooks/use-performance-monitor'
 import { useRecentlyPlayedTracks } from '../../api/queries/recents'
 import RecycledList from '../Global/components/Lists/recycled-list'
 import { useTheme } from '../../theme'
-import { getTokenValue } from '../../theme/helpers'
-import { spaceTokens } from '../../theme/tokens'
 
 const COMPONENT_NAME = 'Home'
 
@@ -40,7 +38,7 @@ export function Home(): React.JSX.Element {
 			data={CONTENT}
 			keyExtractor={(key) => key}
 			renderItem={() => <HomeContent />}
-			contentPadding={{ top: getTokenValue('2'), bottom: getTokenValue('2') }}
+			contentPadding={{ top: 5, bottom: 5 }}
 			showsVerticalScrollIndicator
 			refreshControl={{
 				refreshing: refreshing || loadingInitialData || isRestoring,
@@ -53,7 +51,7 @@ export function Home(): React.JSX.Element {
 
 function HomeContent(): React.JSX.Element {
 	return (
-		<View layout={{ gap: spaceTokens['2'] }}>
+		<View layout={{ gap: 7 }}>
 			<RecentArtists />
 
 			<RecentlyPlayed />

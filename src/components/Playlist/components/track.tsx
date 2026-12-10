@@ -10,7 +10,6 @@ import Icon, { ICON_HIT_SLOP, IconGlyph } from '../../Global/components/icon'
 import { ReorderHandle } from '../../Global/components/Lists/reorderable-list'
 import { openContextSheet } from '../../../stores/context'
 import { getFontSize } from '../../../theme/helpers'
-import { spaceTokens } from '../../../theme/tokens'
 
 const HANDLE_HIT_SLOP = 20
 
@@ -47,9 +46,9 @@ export default function PlaylistTrack({
 			layout={{
 				flexDirection: 'row',
 				alignItems: 'center',
-				paddingHorizontal: spaceTokens['2'],
+				paddingHorizontal: 7,
 			}}>
-			<ReorderHandle hitSlop={HANDLE_HIT_SLOP} layout={{ marginRight: spaceTokens['2'] }}>
+			<ReorderHandle hitSlop={HANDLE_HIT_SLOP} layout={{ marginRight: 7 }}>
 				<IconGlyph
 					name='drag-horizontal-variant'
 					size={getFontSize('7')}
@@ -77,7 +76,7 @@ export default function PlaylistTrack({
 				name='minus-circle-outline'
 				color='warning'
 				onPress={onRemove}
-				layout={{ marginLeft: spaceTokens['2'] - ICON_HIT_SLOP, flexShrink: 1 }}
+				layout={{ marginLeft: 7 - ICON_HIT_SLOP, flexShrink: 1 }}
 			/>
 		</View>
 	) : (

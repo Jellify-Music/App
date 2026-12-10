@@ -21,7 +21,6 @@ import { useSwipeSettingsStore } from '../../../stores/settings/gestures'
 import { useNetworkStore } from '../../../stores/network'
 import { storage } from '../../../constants/storage'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
-import { spaceTokens } from '../../../theme/tokens'
 import { SEPARATOR_HEIGHT } from '../../../components/Global/components/separator'
 import { displayScale } from '../../../__tests__/support/row-height'
 import i18n from '../../../i18n'
@@ -189,10 +188,10 @@ describe('Gestures settings', () => {
 
 		const separated = heading.y - (description.y + description.height)
 		expect(
-			Math.abs(separated - (2 * spaceTokens['4'] + SEPARATOR_HEIGHT)) * displayScale,
+			Math.abs(separated - (2 * 18 + SEPARATOR_HEIGHT)) * displayScale,
 		).toBeLessThanOrEqual(1)
 		const below = box.y + box.height - (chip.y + chip.height)
-		const upstream = spaceTokens['4'] + spaceTokens['1'] - SEPARATOR_HEIGHT
+		const upstream = 18 + 2 - SEPARATOR_HEIGHT
 		expect(Math.abs(below - upstream) * displayScale).toBeLessThanOrEqual(1)
 	})
 

@@ -28,7 +28,6 @@ import { ThemeProvider } from '../../../theme/ThemeProvider'
 import { AlbumHeaderRight } from '../../Album'
 import { calculateRunTimeFromTicks } from '../../Global/utils/time-codes'
 import { SEPARATOR_HEIGHT } from '../../Global/components/separator'
-import { spaceTokens } from '../../../theme/tokens'
 import { displayScale } from '../../../__tests__/support/row-height'
 import {
 	propsOfType,
@@ -155,7 +154,7 @@ describe('Album screen against the local fixture server', () => {
 		)
 
 		const between = runtime.x - (year.x + year.width)
-		const upstream = 2 * spaceTokens['3'] + SEPARATOR_HEIGHT
+		const upstream = 2 * 13 + SEPARATOR_HEIGHT
 		expect(Math.abs(between - upstream) * displayScale).toBeLessThanOrEqual(1)
 		expect(lines.length).toBeGreaterThan(0)
 		expect(lines[0].style).toEqual({ translateX: -0.5 })

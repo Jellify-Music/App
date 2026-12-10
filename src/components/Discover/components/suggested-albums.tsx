@@ -27,7 +27,7 @@ export default function SuggestedAlbums(): React.JSX.Element {
 		<ItemCard
 			caption={item.Name}
 			subCaption={formatArtistNames(item.Artists)}
-			size='10'
+			size={104}
 			item={item}
 			onPress={() => {
 				navigation.navigate('Album', { album: item })

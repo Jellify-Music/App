@@ -21,7 +21,6 @@ import {
 	propsOfType,
 	viewOfProps,
 } from '../../../__tests__/support/press'
-import { spaceTokens } from '../../../theme/tokens'
 import { SEPARATOR_HEIGHT } from '../../../components/Global/components/separator'
 import { displayScale } from '../../../__tests__/support/row-height'
 
@@ -170,7 +169,7 @@ describe('About screen', () => {
 			.find((frame) => frame.y < link.y && frame.y + frame.height > link.y)!
 
 		const below = box.y + box.height - (link.y + link.height)
-		const upstream = spaceTokens['4'] + spaceTokens['1'] - SEPARATOR_HEIGHT
+		const upstream = 18 + 2 - SEPARATOR_HEIGHT
 		expect(Math.abs(below - upstream) * displayScale).toBeLessThanOrEqual(1)
 	})
 

@@ -4,8 +4,6 @@ import { View, type ViewSpec } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import NetInfo from 'app-netinfo'
 import { useNetworkStatus } from '../../stores/network'
-import { getTokenValue } from '../../theme/helpers'
-import { sizeTokens } from '../../theme/tokens'
 import JText from '../Global/components/text'
 import { applyOpacity, useAnimatedValue } from '../Global/utils/Animated'
 import { createNetworkStatusHandler } from './network-status-handler'
@@ -65,7 +63,7 @@ const InternetConnectionWatcher = () => {
 	}
 
 	const animateBannerIn = () => {
-		animateHeight(getTokenValue('8')!)
+		animateHeight(22)
 		opacity.timing(1, { duration: BANNER_FADE_IN_MS })
 	}
 
@@ -110,7 +108,7 @@ const InternetConnectionWatcher = () => {
 				className={
 					networkStatus === networkStatusTypes.ONLINE ? 'bg-success' : 'bg-warning'
 				}
-				layout={{ height: sizeTokens['1-5'], justifyContent: 'center' }}>
+				layout={{ height: 24, justifyContent: 'center' }}>
 				<JText fontSize='2' fontWeight='6' textAlign='center' color='background'>
 					{networkStatus === networkStatusTypes.ONLINE
 						? t('network.backOnline')

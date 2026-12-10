@@ -5,8 +5,7 @@ import { usePlayerSettingsStore } from '../../../../stores/settings/player'
 import Slider from '../../../Global/components/slider'
 import JText from '../../../Global/components/text'
 import { useTheme } from '../../../../theme/ThemeProvider'
-import { getTokenValue } from '../../../../theme/helpers'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../../../theme/tokens'
+import { sizableTextMetrics } from '../../../../theme/tokens'
 
 const valueMetrics = sizableTextMetrics('4')
 const valuePaddingBottom =
@@ -23,7 +22,7 @@ export default function LookaheadSettings() {
 	const [initialLookahead] = useState(lookahead)
 
 	return (
-		<View layout={{ gap: spaceTokens['3'] }}>
+		<View layout={{ gap: 13 }}>
 			<View
 				layout={{
 					flexDirection: 'row',
@@ -49,11 +48,11 @@ export default function LookaheadSettings() {
 					className='border-primary'
 					layout={{
 						flexShrink: 1,
-						borderWidth: spaceTokens['1'],
-						padding: spaceTokens['2'],
-						paddingBottom: spaceTokens['2'] + valuePaddingBottom,
+						borderWidth: 2,
+						padding: 7,
+						paddingBottom: 7 + valuePaddingBottom,
 					}}
-					style={{ cornerRadius: radiusTokens['2'] }}>
+					style={{ cornerRadius: 5 }}>
 					{lookahead}
 				</JText>
 			</View>
@@ -67,7 +66,7 @@ export default function LookaheadSettings() {
 				color={primary}
 				backgroundColor={neutral}
 				thumbShadowColor='black'
-				trackHeight={getTokenValue('2')!}
+				trackHeight={5}
 				step={1}
 			/>
 		</View>

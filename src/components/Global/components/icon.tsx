@@ -7,7 +7,7 @@ import { usePressable } from '../../../theme/pressable'
 import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
 import type { ThemeKey } from '../../../theme/resolve'
 import { getFontSize } from '../../../theme/helpers'
-import { spaceTokens, type FontSizeToken, type SpaceToken } from '../../../theme/tokens'
+import type { FontSizeToken } from '../../../theme/tokens'
 import { iconLineBox } from '../../../theme/icon-line-box'
 import { themeKeyOf } from './text'
 
@@ -19,7 +19,7 @@ const platform = Platform.OS === 'ios' ? 'ios' : 'android'
 
 interface IconProps {
 	name: MaterialDesignIconsIconName
-	margin?: SpaceToken | number | undefined
+	margin?: number | undefined
 	size?: FontSizeToken | number
 	disabled?: boolean
 	color?: ThemeKey | `$${ThemeKey}` | undefined
@@ -53,7 +53,7 @@ export default function Icon({
 	})
 
 	const colorClass = disabled ? 'text-neutral' : `text-${themeKeyOf(color) ?? 'color'}`
-	const marginValue = typeof margin === 'number' ? margin : margin ? spaceTokens[margin] : 0
+	const marginValue = margin ?? 0
 	const slop = pressable ? ICON_HIT_SLOP : 0
 	const fontSize = getFontSize(size)
 

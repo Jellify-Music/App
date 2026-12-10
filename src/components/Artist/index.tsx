@@ -18,7 +18,7 @@ import {
 	filterForUnknown,
 } from '../../configs/categorizing/albums.config'
 import { useTheme } from '../../theme'
-import { bodyLineHeights, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { bodyLineHeights, sizableTextMetrics } from '../../theme/tokens'
 
 type ArtistSection = { title: string; data: BaseItemDto[] }
 
@@ -58,7 +58,7 @@ export default function Artist(): React.JSX.Element {
 
 	const renderSectionHeader = ({ section }: { section: ArtistSection }) =>
 		section.data.length > 0 ? (
-			<View className='bg-background' layout={{ padding: spaceTokens['2'] }}>
+			<View className='bg-background' layout={{ padding: 7 }}>
 				<JText
 					fontSize='3'
 					fontWeight='6'

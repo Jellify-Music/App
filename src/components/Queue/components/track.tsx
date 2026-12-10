@@ -6,7 +6,6 @@ import { removeItemFromQueue } from '../../../player/queuing'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
 import { usePlayerQueueStore } from '../../../stores/player/queue'
 import { useTapGesture } from '../../../hooks/gestures'
-import { spaceTokens } from '../../../theme/tokens'
 import { IconGlyph } from '../../Global/components/icon'
 import { getFontSize } from '../../../theme/helpers'
 import Track from '../../Global/components/Track'
@@ -39,9 +38,9 @@ export default function QueuedTrack({ item }: QueuedTrackProps): React.JSX.Eleme
 			layout={{
 				flexDirection: 'row',
 				alignItems: 'center',
-				paddingHorizontal: spaceTokens['2'],
+				paddingHorizontal: 7,
 			}}>
-			<ReorderHandle hitSlop={HANDLE_HIT_SLOP} layout={{ marginRight: spaceTokens['2'] }}>
+			<ReorderHandle hitSlop={HANDLE_HIT_SLOP} layout={{ marginRight: 7 }}>
 				<IconGlyph
 					name='drag-horizontal-variant'
 					size={getFontSize('7')}
@@ -65,7 +64,7 @@ export default function QueuedTrack({ item }: QueuedTrackProps): React.JSX.Eleme
 			</View>
 
 			<View
-				layout={{ marginLeft: spaceTokens['2'], flexShrink: 1 }}
+				layout={{ marginLeft: 7, flexShrink: 1 }}
 				gestureRecognizers={removePress.recognizers}>
 				<IconGlyph
 					name='minus-circle-outline'

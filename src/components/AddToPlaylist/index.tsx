@@ -11,10 +11,9 @@ import {
 	closeAddToPlaylistSheet,
 	useAddToPlaylistSheet,
 } from '../../stores/add-to-playlist'
-import { spaceTokens } from '../../theme/tokens'
 
 /** tamagui@3.3.3 `SheetScrollView`'s `paddingHorizontal: '2'` plus upstream's `marginHorizontal: 14` on the list. */
-const ROW_INSET = spaceTokens['2'] + 14
+const ROW_INSET = 7 + 14
 
 /**
  * Add to playlist sheet. Mounted alongside the navigator in {@link App}, and opened

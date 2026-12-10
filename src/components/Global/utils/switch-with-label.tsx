@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { View, type ViewSpec } from 'nitro-ui-renderer'
 import { applyHapticFeedback } from '../../../utils/haptics'
 import { usePressable } from '../../../theme/pressable'
-import { spaceTokens, type FontSizeToken } from '../../../theme/tokens'
+import { type FontSizeToken } from '../../../theme/tokens'
 import { applyTranslateX, useAnimatedValue } from './Animated'
 import JText from '../components/text'
 
@@ -62,7 +62,7 @@ export function SwitchWithLabel(props: SwitchWithLabelProps) {
 	const pressable = usePressable({ onPress: () => handleCheckedChange(!checked) })
 
 	return (
-		<View layout={{ flexDirection: 'row', alignItems: 'center', gap: spaceTokens['3'] }}>
+		<View layout={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
 			<View
 				className={checked ? 'bg-success' : 'bg-borderColor'}
 				layout={{ width: trackWidth, height: trackHeight, padding: THUMB_INSET_PX }}

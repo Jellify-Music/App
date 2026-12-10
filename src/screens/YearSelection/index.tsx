@@ -9,7 +9,7 @@ import JText from '../../components/Global/components/text'
 import Spinner from '../../components/Global/components/spinner'
 import { usePressable, useScrollViewKeyboardTaps } from '../../theme/pressable'
 import { KeyboardTapsContext } from '../../theme/keyboard-taps'
-import { bodyLineHeights, radiusTokens, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { bodyLineHeights, sizableTextMetrics } from '../../theme/tokens'
 import useLibraryStore from '../../stores/library'
 import { useLibraryYears } from '../../api/queries/years'
 import type LibraryStackParamList from '../Library/types'
@@ -22,7 +22,7 @@ type Picking = 'min' | 'max' | null
 
 const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const
 const PICKER_MAX_HEIGHT = 330
-const BUTTON_LAYOUT = { paddingHorizontal: spaceTokens['3-5'] } as const
+const BUTTON_LAYOUT = { paddingHorizontal: 16 } as const
 
 type PressableViewProps = {
 	onPress: () => void
@@ -43,8 +43,8 @@ function PickerRow({ label, selected, onPress }: PickerRowProps) {
 		<View gestureRecognizers={press}>
 			<View
 				className={selected ? 'bg-background75' : undefined}
-				layout={{ padding: spaceTokens['3'], flexDirection: 'row', alignItems: 'center' }}
-				style={{ cornerRadius: radiusTokens['2'] }}>
+				layout={{ padding: 13, flexDirection: 'row', alignItems: 'center' }}
+				style={{ cornerRadius: 5 }}>
 				<JText
 					fontSize='4'
 					{...sizableTextMetrics('4')}
@@ -65,9 +65,9 @@ function YearField({ value, onPress }: { value: string; onPress: () => void }) {
 					flexDirection: 'row',
 					alignItems: 'center',
 					justifyContent: 'space-between',
-					padding: spaceTokens['3'],
+					padding: 13,
 				}}
-				style={{ cornerRadius: radiusTokens['2'] }}>
+				style={{ cornerRadius: 5 }}>
 				<JText fontSize='4' {...sizableTextMetrics('4')}>
 					{value}
 				</JText>
@@ -103,16 +103,16 @@ function PickerSheet({
 			<View layout={{ justifyContent: 'flex-end' }}>
 				<View
 					className='bg-background'
-					layout={{ padding: spaceTokens['4'], maxHeight: '100%' }}
+					layout={{ padding: 18, maxHeight: '100%' }}
 					style={{
-						cornerRadius: radiusTokens['4'],
+						cornerRadius: 9,
 						maskedCorners: ['topLeft', 'topRight'],
 					}}>
 					<JText
 						fontSize='5'
 						{...sizableTextMetrics('5', undefined, bodyLineHeights['5'])}
 						fontWeight='6'
-						layout={{ marginBottom: spaceTokens['3'] }}>
+						layout={{ marginBottom: 13 }}>
 						{title}
 					</JText>
 					<ScrollView
@@ -246,12 +246,12 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 					flex: 1,
 					alignItems: 'center',
 					justifyContent: 'center',
-					padding: spaceTokens['4'],
+					padding: 18,
 				}}>
 				<JText fontSize='4' {...sizableTextMetrics('4')} color='borderColor'>
 					{t('years.loadError')}
 				</JText>
-				<View layout={{ marginTop: spaceTokens['4'] }}>
+				<View layout={{ marginTop: 18 }}>
 					<Button
 						size='md'
 						layout={BUTTON_LAYOUT}
@@ -274,7 +274,7 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 					flexDirection: 'row',
 					justifyContent: 'space-between',
 					alignItems: 'center',
-					padding: spaceTokens['4'],
+					padding: 18,
 				}}>
 				<Button
 					variant='outlined'
@@ -300,12 +300,12 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 			</View>
 			<View className='bg-borderColor' layout={{ height: 1 }} />
 
-			<View layout={{ flex: 1, padding: spaceTokens['4'], gap: spaceTokens['2'] }}>
+			<View layout={{ flex: 1, padding: 18, gap: 7 }}>
 				<JText
 					fontSize='5'
 					{...sizableTextMetrics('5', undefined, bodyLineHeights['5'])}
 					fontWeight='6'
-					layout={{ marginBottom: spaceTokens['2'] }}>
+					layout={{ marginBottom: 7 }}>
 					{t('years.min')}
 				</JText>
 				<YearField value={minLabel} onPress={handleOpenMin} />
@@ -314,7 +314,7 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 					fontSize='5'
 					{...sizableTextMetrics('5', undefined, bodyLineHeights['5'])}
 					fontWeight='6'
-					layout={{ marginBottom: spaceTokens['2'], marginTop: spaceTokens['3'] }}>
+					layout={{ marginBottom: 7, marginTop: 13 }}>
 					{t('years.max')}
 				</JText>
 				<YearField value={maxLabel} onPress={handleOpenMax} />
@@ -328,7 +328,7 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 							flexDirection: 'row',
 							justifyContent: 'space-evenly',
 							alignItems: 'center',
-							padding: spaceTokens['4'],
+							padding: 18,
 						}}>
 						<JText
 							fontSize='3'

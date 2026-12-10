@@ -19,7 +19,7 @@ import type { ImageUrlOptions } from '../../api/queries/image/utils'
 import { handleError } from '../../utils/errors'
 import { LoggingContext } from '../../utils/logging'
 import { usePressable } from '../../theme/pressable'
-import { lineBoxMetrics, sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics, sizableTextMetrics } from '../../theme/tokens'
 
 export default function ArtistHeader(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -77,7 +77,7 @@ export default function ArtistHeader(): React.JSX.Element {
 				imageOptions={backdropImageOptions}
 			/>
 
-			<View layout={{ paddingHorizontal: spaceTokens['2'] }}>
+			<View layout={{ paddingHorizontal: 7 }}>
 				<View
 					layout={{
 						flexDirection: 'row',
@@ -110,7 +110,7 @@ export default function ArtistHeader(): React.JSX.Element {
 						layout={{
 							flexDirection: 'row',
 							alignItems: 'center',
-							gap: spaceTokens['3'],
+							gap: 13,
 							flex: 1,
 						}}>
 						<FavoriteButton item={artist} />
@@ -123,7 +123,7 @@ export default function ArtistHeader(): React.JSX.Element {
 							flexDirection: 'row',
 							alignItems: 'center',
 							justifyContent: 'flex-end',
-							gap: spaceTokens['3'],
+							gap: 13,
 							flex: 1,
 						}}>
 						<Icon
@@ -142,7 +142,7 @@ export default function ArtistHeader(): React.JSX.Element {
 						flexDirection: 'row',
 						alignItems: 'center',
 						justifyContent: 'flex-start',
-						marginVertical: spaceTokens['2'],
+						marginVertical: 7,
 					}}>
 					<JText fontWeight='6' fontSize='3' {...sizableTextMetrics('3')}>
 						{t('artist.viewTracks')}

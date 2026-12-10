@@ -1,6 +1,6 @@
 import { View } from 'nitro-ui-renderer'
 import { usePressable } from '../../../theme/pressable'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../../theme/tokens'
+import { sizableTextMetrics } from '../../../theme/tokens'
 import Icon from '../components/icon'
 import JText from '../components/text'
 
@@ -26,7 +26,7 @@ export function CheckboxWithLabel({
 	const labelPress = usePressable({ onPress: () => !disabled && toggle(), disabled })
 
 	return (
-		<View layout={{ flexDirection: 'row', alignItems: 'center', gap: spaceTokens['3'] }}>
+		<View layout={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
 			<View
 				className={`bg-background border border-borderColor${disabled ? ' opacity-[0.45]' : ''}`}
 				layout={{
@@ -35,7 +35,7 @@ export function CheckboxWithLabel({
 					alignItems: 'center',
 					justifyContent: 'center',
 				}}
-				style={{ cornerRadius: radiusTokens['2'] }}
+				style={{ cornerRadius: 5 }}
 				testID={id}
 				accessibilityLabel={label}
 				gestureRecognizers={boxPress}>

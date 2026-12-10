@@ -1,13 +1,8 @@
 import { Platform } from 'nitro-ui-core'
-import {
-	sizableTextLineBox,
-	sizeTokens,
-	spaceTokens,
-	textMeasurementRounding,
-} from '../../../../theme/tokens'
-import type { CardSizeToken } from './types'
+import { sizableTextLineBox, textMeasurementRounding } from '../../../../theme/tokens'
+import type { CardSize } from './types'
 
-export const CAPTION_SPACER = spaceTokens['4']
+export const CAPTION_SPACER = 18
 
 const CAPTION_LINE =
 	Platform.OS === 'ios' ? textMeasurementRounding(sizableTextLineBox) : sizableTextLineBox
@@ -15,12 +10,12 @@ const CAPTION_LINE =
 export type ItemCardHeightProps = {
 	caption?: string | null | undefined
 	subCaption?: string | null | undefined
-	size?: CardSizeToken | undefined
+	size?: CardSize | undefined
 }
 
-export function itemCardHeight({ caption, subCaption, size = '10' }: ItemCardHeightProps): number {
-	const artwork = spaceTokens['2'] + sizeTokens[size]
+export function itemCardHeight({ caption, subCaption, size = 104 }: ItemCardHeightProps): number {
+	const artwork = 7 + size
 	if (!caption) return artwork
 	const secondLine = subCaption ? CAPTION_LINE : CAPTION_SPACER
-	return artwork + spaceTokens['1'] + CAPTION_LINE + secondLine
+	return artwork + 2 + CAPTION_LINE + secondLine
 }

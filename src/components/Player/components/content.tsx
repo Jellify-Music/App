@@ -5,7 +5,7 @@ import { useCurrentTrack } from '../../../stores/player/queue'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
 import { useAlbumCoverGesture } from '../../../hooks/gestures/player'
 import { supportedShadow } from '../../../utils/shadows'
-import { colorTokens, spaceTokens } from '../../../theme/tokens'
+import { colorTokens } from '../../../theme/tokens'
 import Lyrics from '../../Lyrics/lyrics'
 import ItemImage from '../../Global/components/image'
 import FadeInView from '../../Miniplayer/fade-in-view'
@@ -80,8 +80,8 @@ function PlayerArtwork(): React.JSX.Element {
 				flex: 1,
 				alignItems: 'center',
 				justifyContent: 'center',
-				paddingHorizontal: spaceTokens['2'],
-				marginHorizontal: spaceTokens['4'],
+				paddingHorizontal: 7,
+				marginHorizontal: 18,
 			}}>
 			<View
 				layout={{

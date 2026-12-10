@@ -7,7 +7,6 @@ import useRawLyrics from '../../../api/queries/lyrics'
 import { IS_FOSS_BUILD } from '../../../configs/config'
 import { usePlayerContext } from '../../../providers/Player'
 import { useTheme } from '../../../theme/ThemeProvider'
-import { spaceTokens } from '../../../theme/tokens'
 
 // CastButton's touch area reaches this far past the button; its ancestors must contain it (#575)
 const CAST_BUTTON_HIT_SLOP = 8
@@ -33,7 +32,7 @@ export default function Footer(): React.JSX.Element {
 				flexDirection: 'row',
 				justifyContent: 'center',
 				alignItems: 'center',
-				gap: spaceTokens['3'],
+				gap: 13,
 				margin: -CAST_BUTTON_HIT_SLOP,
 				padding: CAST_BUTTON_HIT_SLOP,
 			}}>
@@ -57,10 +56,10 @@ export default function Footer(): React.JSX.Element {
 			<View
 				layout={{
 					flex: 1,
-					width: spaceTokens['4'],
-					height: spaceTokens['4'],
-					minWidth: spaceTokens['4'],
-					minHeight: spaceTokens['4'],
+					width: 18,
+					height: 18,
+					minWidth: 18,
+					minHeight: 18,
 				}}
 			/>
 

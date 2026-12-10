@@ -9,8 +9,6 @@ import useDiscoverQueries from '../../api/mutations/discover'
 import { useRecentlyAddedAlbums } from '../../api/queries/album'
 import RecycledList from '../Global/components/Lists/recycled-list'
 import { useTheme } from '../../theme'
-import { getTokenValue } from '../../theme/helpers'
-import { spaceTokens } from '../../theme/tokens'
 
 const CONTENT = ['discover-content']
 
@@ -32,7 +30,7 @@ export default function Index(): React.JSX.Element {
 			data={CONTENT}
 			keyExtractor={(key) => key}
 			renderItem={() => <DiscoverContent />}
-			contentPadding={{ top: getTokenValue('4'), bottom: getTokenValue('4') }}
+			contentPadding={{ top: 9, bottom: 9 }}
 			showsVerticalScrollIndicator
 			refreshControl={{
 				refreshing: refreshing || isRestoring || loadingInitialData,
@@ -45,7 +43,7 @@ export default function Index(): React.JSX.Element {
 
 function DiscoverContent(): React.JSX.Element {
 	return (
-		<View layout={{ gap: spaceTokens['2'] }}>
+		<View layout={{ gap: 7 }}>
 			<RecentlyAdded />
 
 			<PublicPlaylists />

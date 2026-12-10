@@ -5,7 +5,7 @@ import JText from '../../../../Global/components/text'
 import type { AppIconConfig } from '../../../../../types/Artwork/icon'
 import AppIconPreview from './preview'
 import { usePressable } from '../../../../../theme/pressable'
-import { radiusTokens, sizableTextMetrics, spaceTokens } from '../../../../../theme/tokens'
+import { sizableTextMetrics } from '../../../../../theme/tokens'
 
 interface AppIconCardProps {
 	appIcon: AppIconConfig
@@ -26,15 +26,15 @@ export default function AppIconCard({ appIcon, isSelected, onPress }: AppIconCar
 			layout={{
 				flex: 1,
 				borderWidth: 1,
-				padding: spaceTokens['2-5'],
+				padding: 10,
 				alignItems: 'center',
-				gap: spaceTokens['2'],
+				gap: 7,
 			}}
-			style={{ cornerRadius: radiusTokens['4'] }}
+			style={{ cornerRadius: 9 }}
 			gestureRecognizers={press}
 			testID={`app-icon-${appIcon.value}`}>
 			<AppIconPreview appIcon={appIcon} size={44} />
-			<View layout={{ flexDirection: 'row', alignItems: 'center', gap: spaceTokens['1'] }}>
+			<View layout={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
 				<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2')}>
 					{appIcon.label}
 				</JText>

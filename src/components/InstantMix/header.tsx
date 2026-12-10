@@ -4,7 +4,7 @@ import { useInstantMixContext } from '../../providers/InstantMix'
 import ItemImage from '../Global/components/image'
 import JText from '../Global/components/text'
 import { getItemName } from '../../utils/formatting/item-names'
-import { lineBoxMetrics, spaceTokens } from '../../theme/tokens'
+import { lineBoxMetrics } from '../../theme/tokens'
 
 export default function MixTrackListHeader() {
 	const { t } = useTranslation()
@@ -12,7 +12,7 @@ export default function MixTrackListHeader() {
 	const { item } = useInstantMixContext()
 
 	return (
-		<View layout={{ marginTop: spaceTokens['4'], gap: spaceTokens['2'] }}>
+		<View layout={{ marginTop: 18, gap: 7 }}>
 			<View layout={{ flexDirection: 'row', justifyContent: 'center' }}>
 				<ItemImage
 					item={item}

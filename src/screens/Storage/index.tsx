@@ -19,13 +19,7 @@ import { useDeleteDownloads } from '../../hooks/downloads/mutations'
 import { useStorageContext } from '../../providers/Storage'
 import { useAutoDownload, useDownloadQuality } from '../../stores/settings/usage'
 import { usePressable } from '../../theme/pressable'
-import {
-	bodyLineHeights,
-	fontSizeTokens,
-	radiusTokens,
-	sizableTextMetrics,
-	spaceTokens,
-} from '../../theme/tokens'
+import { bodyLineHeights, fontSizeTokens, sizableTextMetrics } from '../../theme/tokens'
 import type { DownloadQuality } from '../../enums/audio-quality'
 import { formatBytes } from '../../utils/formatting/bytes'
 import { useDeletionToast } from '../../utils/toasts/deletion-toast'
@@ -37,10 +31,8 @@ const toArtworkUrl = (path: string) => (path.includes('://') ? path : `file://${
 
 const BORDERED = { borderWidth: 1 } as const
 
-const radiusStyle = (token: keyof typeof radiusTokens) => ({ cornerRadius: radiusTokens[token] })
-
 const CLEAR_ICON = iconGlyphSize(fontSizeTokens['8'])
-const CLEAR_BUTTON_CONTENT = 34 - 2 * (1 + spaceTokens['1'])
+const CLEAR_BUTTON_CONTENT = 34 - 2 * (1 + 2)
 const CLEAR_ICON_OVERFLOW = (CLEAR_ICON.width - CLEAR_BUTTON_CONTENT) / 2
 
 function ClearDownloadIcon(): React.JSX.Element {
@@ -66,13 +58,13 @@ function Card({
 }: {
 	children: ReactNode
 	layout: ViewProps['layout']
-	radius: keyof typeof radiusTokens
+	radius: number
 }): React.JSX.Element {
 	return (
 		<View
 			className='bg-background75 border-borderColor'
 			layout={{ ...BORDERED, ...layout }}
-			style={radiusStyle(radius)}>
+			style={{ cornerRadius: radius }}>
 			{children}
 		</View>
 	)
@@ -172,7 +164,7 @@ export default function StorageManagementScreen(): React.JSX.Element {
 		)
 
 	const header = (
-		<View layout={{ gap: spaceTokens['4'] }}>
+		<View layout={{ gap: 18 }}>
 			<View
 				layout={{
 					flexDirection: 'row',
@@ -182,11 +174,11 @@ export default function StorageManagementScreen(): React.JSX.Element {
 				{selectedIds.length > 0 && (
 					<Card
 						layout={{
-							paddingHorizontal: spaceTokens['3'],
-							paddingVertical: spaceTokens['2'],
+							paddingHorizontal: 13,
+							paddingVertical: 7,
 							borderWidth: 0,
 						}}
-						radius='4'>
+						radius={9}>
 						<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2')}>
 							{t('storage.selectedCount', { count: selectedIds.length })}
 						</JText>
@@ -271,13 +263,13 @@ const StorageSummaryCard = ({
 	const { t } = useTranslation()
 
 	return (
-		<Card layout={{ padding: spaceTokens['4'], borderWidth: spaceTokens['1'] }} radius='6'>
+		<Card layout={{ padding: 18, borderWidth: 2 }} radius={16}>
 			<View
 				layout={{
 					flexDirection: 'row',
 					justifyContent: 'space-between',
 					alignItems: 'center',
-					marginBottom: spaceTokens['3'],
+					marginBottom: 13,
 				}}>
 				<JText
 					fontSize='2'
@@ -285,7 +277,7 @@ const StorageSummaryCard = ({
 					{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 					{t('storage.overview')}
 				</JText>
-				<View layout={{ flexDirection: 'row', gap: spaceTokens['2'] }}>
+				<View layout={{ flexDirection: 'row', gap: 7 }}>
 					<Icon
 						size='6'
 						name='refresh'
@@ -309,8 +301,8 @@ const StorageSummaryCard = ({
 				</View>
 			</View>
 			{summary ? (
-				<View layout={{ gap: spaceTokens['4'] }}>
-					<View layout={{ gap: spaceTokens['1'] }}>
+				<View layout={{ gap: 18 }}>
+					<View layout={{ gap: 2 }}>
 						<JText
 							fontSize='2'
 							fontWeight='8'
@@ -321,7 +313,7 @@ const StorageSummaryCard = ({
 							{t('storage.usage', { free: formatBytes(summary.freeSpace) })}
 						</JText>
 					</View>
-					<View layout={{ gap: spaceTokens['2'] }}>
+					<View layout={{ gap: 7 }}>
 						<ProgressBar progress={summary.usedPercentage} />
 						<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
 							{t('storage.downloadCount', { count: summary.downloadCount })}
@@ -330,7 +322,7 @@ const StorageSummaryCard = ({
 					<StatGrid summary={summary} />
 				</View>
 			) : (
-				<View layout={{ gap: spaceTokens['2'], alignItems: 'flex-start' }}>
+				<View layout={{ gap: 7, alignItems: 'flex-start' }}>
 					<Spinner />
 					<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
 						{t('storage.calculating')}
@@ -342,17 +334,14 @@ const StorageSummaryCard = ({
 }
 
 const ProgressBar = ({ progress }: { progress: number }) => (
-	<View
-		className='bg-background75'
-		layout={{ height: 10 }}
-		style={{ cornerRadius: radiusTokens['12'] }}>
+	<View className='bg-background75' layout={{ height: 10 }} style={{ cornerRadius: 50 }}>
 		<View
 			className='bg-primary'
 			layout={{
 				height: 10,
 				width: `${Math.min(1, Math.max(0, progress)) * 100}%`,
 			}}
-			style={{ cornerRadius: radiusTokens['12'] }}
+			style={{ cornerRadius: 50 }}
 		/>
 	</View>
 )
@@ -377,10 +366,10 @@ const DownloadRow = ({
 			layout={{
 				flexDirection: 'row',
 				alignItems: 'center',
-				padding: spaceTokens['3'],
-				gap: spaceTokens['3'],
+				padding: 13,
+				gap: 13,
 			}}
-			style={radiusStyle('4')}
+			style={{ cornerRadius: 9 }}
 			gestureRecognizers={press}>
 			<Icon
 				name={isSelected ? 'check-circle-outline' : 'circle-outline'}
@@ -391,7 +380,7 @@ const DownloadRow = ({
 				<RemoteImage
 					url={toArtworkUrl(download.localArtworkPath)}
 					layout={{ width: 50, height: 50 }}
-					style={radiusStyle('2')}
+					style={{ cornerRadius: 5 }}
 				/>
 			) : (
 				<View
@@ -402,12 +391,12 @@ const DownloadRow = ({
 						alignItems: 'center',
 						justifyContent: 'center',
 					}}
-					style={radiusStyle('2')}>
+					style={{ cornerRadius: 5 }}>
 					<Icon name='music-note' color='color' />
 				</View>
 			)}
 
-			<View layout={{ flex: 1, gap: spaceTokens['1'] }}>
+			<View layout={{ flex: 1, gap: 2 }}>
 				<JText fontSize='4' fontWeight='6' {...sizableTextMetrics('4')}>
 					{download.originalTrack.title ?? t('placeholders.unknownTrack')}
 				</JText>
@@ -434,9 +423,9 @@ const EmptyState = ({ onRefresh }: { onRefresh: () => void }) => {
 	return (
 		<View
 			layout={{
-				padding: spaceTokens['6'],
+				padding: 32,
 				alignItems: 'center',
-				gap: spaceTokens['3'],
+				gap: 13,
 			}}>
 			<JText
 				fontSize='6'
@@ -472,8 +461,8 @@ const SelectionReviewBanner = ({
 	const { t } = useTranslation()
 
 	return (
-		<Card layout={{ padding: spaceTokens['3'] }} radius='6'>
-			<View layout={{ gap: spaceTokens['3'] }}>
+		<Card layout={{ padding: 13 }} radius={16}>
+			<View layout={{ gap: 13 }}>
 				<View
 					layout={{
 						flexDirection: 'row',
@@ -544,7 +533,7 @@ const StatGrid = ({
 	const { t } = useTranslation()
 
 	return (
-		<View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: spaceTokens['3'] }}>
+		<View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 13 }}>
 			<StatChip label={t('storage.audioFiles')} value={formatBytes(summary.audioBytes)} />
 		</View>
 	)
@@ -557,9 +546,9 @@ const StatChip = ({ label, value }: { label: string; value: string }) => (
 			flexGrow: 1,
 			minWidth: 110,
 			borderWidth: 1,
-			padding: spaceTokens['3'],
+			padding: 13,
 		}}
-		style={radiusStyle('4')}>
+		style={{ cornerRadius: 9 }}>
 		<JText
 			fontSize='2'
 			fontWeight='8'
@@ -625,9 +614,9 @@ const DownloadSettingsSection = ({
 					{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 					{t('storage.downloadQualityDescription')}
 				</JText>
-				<View layout={{ marginTop: spaceTokens['2'] }}>
+				<View layout={{ marginTop: 7 }}>
 					<RadioGroup
-						gap='3'
+						gap={13}
 						value={downloadQuality}
 						onValueChange={(value) => setDownloadQuality(value as DownloadQuality)}>
 						<RadioGroupItemWithLabel

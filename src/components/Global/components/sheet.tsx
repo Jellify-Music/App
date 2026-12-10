@@ -20,7 +20,6 @@ import { usePanGesture, useTapGesture } from '../../../hooks/gestures'
 import { useReducedMotion } from '../../../hooks/use-reduced-motion'
 import { settleIndex } from '../../../screens/material-top-tabs/pager-math'
 import type { ThemeKey } from '../../../theme/resolve'
-import { radiusTokens } from '../../../theme/tokens'
 import {
 	AnimatedValue,
 	applyOpacity,
@@ -125,7 +124,7 @@ function SheetBackground({ backgroundColor = 'background' }: { backgroundColor?:
 	return (
 		<View
 			className={`bg-${backgroundColor}`}
-			style={{ cornerRadius: radiusTokens['6'], maskedCorners: ['topLeft', 'topRight'] }}
+			style={{ cornerRadius: 16, maskedCorners: ['topLeft', 'topRight'] }}
 			isUserInteractionEnabled={false}
 			layout={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: -frameSize }}
 		/>

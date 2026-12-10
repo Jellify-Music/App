@@ -1,6 +1,6 @@
 import { View } from 'nitro-ui-renderer'
 import JText from '../Global/components/text'
-import { sizableTextMetrics, spaceTokens } from '../../theme/tokens'
+import { sizableTextMetrics } from '../../theme/tokens'
 
 interface AlbumSectionHeaderProps {
 	discNumber: string
@@ -19,15 +19,14 @@ export default function AlbumSectionHeader({
 				flexDirection: 'row',
 				justifyContent: 'space-between',
 				alignItems: 'center',
-				paddingHorizontal: spaceTokens['2'],
+				paddingHorizontal: 7,
 			}}>
 			<JText
 				fontWeight='6'
 				lineHeight={lineHeight}
 				layout={{
-					padding: spaceTokens['2'],
-					paddingBottom:
-						spaceTokens['2'] + ('paddingBottom' in layout ? layout.paddingBottom : 0),
+					padding: 7,
+					paddingBottom: 7 + ('paddingBottom' in layout ? layout.paddingBottom : 0),
 				}}>
 				{`Disc ${discNumber}`}
 			</JText>

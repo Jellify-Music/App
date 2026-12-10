@@ -10,7 +10,6 @@ import type LibraryStackParamList from '../../screens/Library/types'
 import { MaterialTopTabBar, type MaterialTopTabBarProps } from '../../screens/material-top-tabs'
 import type { NativeStackNavigationProp } from '../../screens/types'
 import useLibraryStore from '../../stores/library'
-import { spaceTokens } from '../../theme'
 import { usePressable } from '../../theme/pressable'
 import type { ThemeKey } from '../../theme/resolve'
 import { colorTokens } from '../../theme/tokens'
@@ -81,9 +80,9 @@ export default function LibraryTabBar(props: MaterialTopTabBarProps) {
 					layout={{
 						flexDirection: 'row',
 						justifyContent: 'flex-start',
-						paddingHorizontal: spaceTokens['1'],
-						paddingVertical: spaceTokens['2'],
-						gap: spaceTokens['2'],
+						paddingHorizontal: 2,
+						paddingVertical: 7,
+						gap: 7,
 					}}>
 					{currentTab === 'Playlists' && (
 						<>

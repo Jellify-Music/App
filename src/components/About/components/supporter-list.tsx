@@ -1,7 +1,7 @@
 import { View } from 'nitro-ui-renderer'
 import type { Patron } from '../../../types/patron'
 import JText from '../../Global/components/text'
-import { sizableTextMetrics, spaceTokens } from '../../../theme/tokens'
+import { sizableTextMetrics } from '../../../theme/tokens'
 
 export default function SupporterList({ patrons }: { patrons: Patron[] | undefined }) {
 	if (!patrons?.length) return null
@@ -10,8 +10,8 @@ export default function SupporterList({ patrons }: { patrons: Patron[] | undefin
 			layout={{
 				flexDirection: 'row',
 				flexWrap: 'wrap',
-				gap: spaceTokens['2'],
-				marginTop: spaceTokens['2'],
+				gap: 7,
+				marginTop: 7,
 			}}>
 			{patrons.map((patron, index) => (
 				<JText
