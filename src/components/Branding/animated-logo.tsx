@@ -83,7 +83,12 @@ export default function AnimatedJellifyLogo({
 			d={JELLIFY_LOGO_PATH}
 			viewBox={[300, 300]}
 			fill={primary}
-			layout={{ width: LOGO_SIZE, height: LOGO_SIZE, alignSelf: 'center' }}
+			layout={{
+				width: LOGO_SIZE,
+				height: LOGO_SIZE,
+				flex: 1,
+				alignSelf: 'center',
+			}}
 		/>
 	)
 }

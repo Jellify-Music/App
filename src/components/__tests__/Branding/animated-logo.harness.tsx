@@ -28,11 +28,24 @@ describe('Jellify logo', () => {
 		expect(frame.height).toBeCloseTo(28, 0)
 	})
 
-	it('animated logo is 200 points square', async () => {
-		const frame = await frameOf(<AnimatedJellifyLogo rotateColor />)
-		expect(frame.width).toBeCloseTo(200, 0)
-		expect(frame.height).toBeCloseTo(200, 0)
-	})
+	for (const height of [120, 400]) {
+		it(`animated logo fills what a ${height} point column leaves, as upstream's flex: 1 Svg`, async () => {
+			let below: ViewRef | null = null
+			const frame = await frameOf(
+				<View layout={{ height }}>
+					<AnimatedJellifyLogo rotateColor />
+					<View
+						ref={(node) => {
+							below = node
+						}}
+						layout={{ height: 20 }}
+					/>
+				</View>,
+			)
+			expect(frame.width).toBeCloseTo(200, 0)
+			expect(below!.getFrame().y).toBeCloseTo(height - 20, 0)
+		})
+	}
 
 	it('animated logo mounts without animation', async () => {
 		const frame = await frameOf(<AnimatedJellifyLogo animated={false} />)
