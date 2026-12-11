@@ -1,4 +1,4 @@
-diff --git a/Sources/NitroUINavigation/HeaderFonts.swift b/Sources/NitroUINavigation/HeaderFonts.swift
+diff --git a/node_modules/nitro-ui-navigation/Sources/NitroUINavigation/HeaderFonts.swift b/Sources/NitroUINavigation/HeaderFonts.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..c21cdf4a30190df8278d650608cb46985cebdd5a
 --- /dev/null
@@ -26,7 +26,7 @@ index 0000000000000000000000000000000000000000..c21cdf4a30190df8278d650608cb4698
 +    return CTFontCreateWithFontDescriptor(descriptor, size, nil) as UIFont
 +  }
 +}
-diff --git a/Sources/NitroUINavigation/HybridNavigationHeaderItem.swift b/Sources/NitroUINavigation/HybridNavigationHeaderItem.swift
+diff --git a/node_modules/nitro-ui-navigation/Sources/NitroUINavigation/HybridNavigationHeaderItem.swift b/Sources/NitroUINavigation/HybridNavigationHeaderItem.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..82fb166c72382a45ba834dfdaf752d9e3bdae2a0
 --- /dev/null
@@ -916,7 +916,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..4ce982c681055a250f5adf5f8f3316c0
 +    onLayout?()
 +  }
  }
-diff --git a/Sources/NitroUINavigation/HybridNavigationTabsAccessory.swift b/Sources/NitroUINavigation/HybridNavigationTabsAccessory.swift
+diff --git a/node_modules/nitro-ui-navigation/Sources/NitroUINavigation/HybridNavigationTabsAccessory.swift b/Sources/NitroUINavigation/HybridNavigationTabsAccessory.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..1e3d5a5ae27a4d5033d808bc3eb595492cd6f553
 --- /dev/null
@@ -1065,7 +1065,7 @@ index 9e39f1949944bed3e819cda9196c84540c69ef84..7357f58d2bb767a8c60f1ff8578bfdf5
 +    onDidSelectIndex?(index)
    }
  }
-diff --git a/android/src/main/java/com/margelo/nitro/navigation/HeaderFonts.kt b/android/src/main/java/com/margelo/nitro/navigation/HeaderFonts.kt
+diff --git a/node_modules/nitro-ui-navigation/android/src/main/java/com/margelo/nitro/navigation/HeaderFonts.kt b/android/src/main/java/com/margelo/nitro/navigation/HeaderFonts.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..f24d8847b3b3b99e98c930a696a3e7b682859325
 --- /dev/null
@@ -1084,7 +1084,7 @@ index 0000000000000000000000000000000000000000..f24d8847b3b3b99e98c930a696a3e7b6
 +    return resources.getFont(id)
 +  }
 +}
-diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationHeaderItem.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationHeaderItem.kt
+diff --git a/node_modules/nitro-ui-navigation/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationHeaderItem.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationHeaderItem.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..b058822076a2aa379983b9591c08888b35cb1248
 --- /dev/null
@@ -1376,10 +1376,10 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..73862c00b1da92fee986a79669d9a4e2
    }
  
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..0ac555d713e37f84f4c0f995aa6d2b2538a2ccea 100644
+index 2416276c830cd3ce814298512e18e1af3bb6133f..289bf4632a674bbc59921d5b07ed932fb3e89d51 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-@@ -396,9 +396,7 @@ private constructor(
+@@ -395,9 +395,7 @@ private constructor(
      val surface = screen.fragment.view as? NavigationStackScreenView ?: return
      val canGoBack = index >= minimumScreens
      val action = if (canGoBack && active) onToolbarBack else null
@@ -1390,7 +1390,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..0ac555d713e37f84f4c0f995aa6d2b25
      val gesture = backGesture
      if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
        (gesture.outgoing === screen || gesture.incoming === screen)) {
-@@ -473,6 +471,7 @@ private constructor(
+@@ -472,6 +470,7 @@ private constructor(
      }
      transaction.setPrimaryNavigationFragment(active)
      active?.sharedElementEnterTransition = sharedTransition
@@ -1399,10 +1399,10 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..0ac555d713e37f84f4c0f995aa6d2b25
        transaction.commitNow()
        displayedScreen = next
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e09265a783d9053cdbf8653dcdac789931d901cb 100644
+index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..b08481778bc7156b25ad0d30032eafb18a76592c 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-@@ -1,11 +1,15 @@
+@@ -1,13 +1,16 @@
  package com.margelo.nitro.navigation
  
  import android.content.Context
@@ -1413,12 +1413,13 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e09265a783d9053cdbf8653dcdac7899
  import android.view.ViewGroup
  import android.widget.LinearLayout
 +import androidx.core.view.AccessibilityDelegateCompat
-+import androidx.core.view.ViewCompat
+ import androidx.core.view.ViewCompat
+ import androidx.core.view.WindowInsetsCompat
 +import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
  import androidx.fragment.app.FragmentActivity
  import androidx.fragment.app.FragmentContainerView
  import androidx.lifecycle.Lifecycle
-@@ -27,6 +31,7 @@ private constructor(
+@@ -29,6 +32,7 @@ private constructor(
    private var boundLifecycle: Lifecycle? = null
    private var parentController: HybridViewController? = null
    private val screens = mutableListOf<HybridNavigationScreen>()
@@ -1426,7 +1427,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e09265a783d9053cdbf8653dcdac7899
    private val listeners = mutableSetOf<Callback<(Double) -> Unit>>()
    private var selected = 0
    // Selecting a menu item from code calls the bar's listener like a tap does.
-@@ -45,6 +50,27 @@ private constructor(
+@@ -47,6 +51,27 @@ private constructor(
        updateScreens()
      }
  
@@ -1454,7 +1455,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e09265a783d9053cdbf8653dcdac7899
    init {
      AndroidHost.register(this)
      nativeState.bind(this)
-@@ -62,16 +88,18 @@ private constructor(
+@@ -64,16 +89,18 @@ private constructor(
      )
    }
  
@@ -1480,7 +1481,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e09265a783d9053cdbf8653dcdac7899
    }
  
    override fun attachTo(parent: HybridViewControllerSpec) {
-@@ -100,6 +128,7 @@ private constructor(
+@@ -102,6 +129,7 @@ private constructor(
      container.addView(replacement, bar.layoutParams)
      bar = replacement
      listenToBar()
@@ -1488,7 +1489,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e09265a783d9053cdbf8653dcdac7899
      updateMenu()
      bindFragment()
    }
-@@ -128,6 +157,7 @@ private constructor(
+@@ -130,6 +158,7 @@ private constructor(
    }
  
    override fun appendChild(child: HybridViewSpec) {
@@ -1496,7 +1497,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e09265a783d9053cdbf8653dcdac7899
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
-@@ -142,12 +172,13 @@ private constructor(
+@@ -144,12 +173,13 @@ private constructor(
  
    override fun insertBefore(child: HybridViewSpec, beforeChild: HybridViewSpec) {
      if (child === beforeChild) return
@@ -1512,7 +1513,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e09265a783d9053cdbf8653dcdac7899
      screens.add(index, child)
      child.nativeState.parentReference = this
      child.onOptionsChanged = ::updateMenu
-@@ -157,6 +188,13 @@ private constructor(
+@@ -159,6 +189,13 @@ private constructor(
    }
  
    override fun removeChild(child: HybridViewSpec) {
@@ -1526,7 +1527,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e09265a783d9053cdbf8653dcdac7899
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
-@@ -168,7 +206,24 @@ private constructor(
+@@ -170,7 +207,24 @@ private constructor(
      updateScreens()
    }
  
@@ -1552,7 +1553,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e09265a783d9053cdbf8653dcdac7899
      listeners.add(listener)
      val remove: Callback<() -> Unit> =
        Callback.native {
-@@ -191,6 +246,43 @@ private constructor(
+@@ -193,6 +247,43 @@ private constructor(
        updateBadge(index, screen.tabBarBadge)
      }
      updateBarSelection()
@@ -1596,7 +1597,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e09265a783d9053cdbf8653dcdac7899
    }
  
    private fun updateBadge(itemId: Int, badge: String?) {
-@@ -228,6 +320,7 @@ private constructor(
+@@ -230,6 +321,7 @@ private constructor(
        }
      }
      transaction.setPrimaryNavigationFragment(active)
@@ -1604,7 +1605,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e09265a783d9053cdbf8653dcdac7899
      transaction.commitNow()
    }
  
-diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabsAccessory.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabsAccessory.kt
+diff --git a/node_modules/nitro-ui-navigation/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabsAccessory.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabsAccessory.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..9aff28d71580c8706a6c440a824dff52c6d3fab7
 --- /dev/null
@@ -1860,7 +1861,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..6564e82770c59226f62ff3571a243aed
  }
 +
 +private const val HEADER_ELEVATION_DP = 4f
-diff --git a/android/src/main/java/com/margelo/nitro/navigation/ScreenKeyboard.kt b/android/src/main/java/com/margelo/nitro/navigation/ScreenKeyboard.kt
+diff --git a/node_modules/nitro-ui-navigation/android/src/main/java/com/margelo/nitro/navigation/ScreenKeyboard.kt b/android/src/main/java/com/margelo/nitro/navigation/ScreenKeyboard.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..d1472231e45b052a5fa5d80372e1d5aadb67eaa9
 --- /dev/null
@@ -1880,7 +1881,7 @@ index 0000000000000000000000000000000000000000..d1472231e45b052a5fa5d80372e1d5aa
 +  (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
 +    ?.hideSoftInputFromWindow(windowToken, InputMethodManager.HIDE_NOT_ALWAYS)
 +}
-diff --git a/android/src/main/java/com/margelo/nitro/navigation/ToolbarTitle.kt b/android/src/main/java/com/margelo/nitro/navigation/ToolbarTitle.kt
+diff --git a/node_modules/nitro-ui-navigation/android/src/main/java/com/margelo/nitro/navigation/ToolbarTitle.kt b/android/src/main/java/com/margelo/nitro/navigation/ToolbarTitle.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..cad1ebab6992bd1b902aab10fef03349e29c515f
 --- /dev/null
@@ -2013,7 +2014,7 @@ index a8991da0113e7bd31c5e213ba484c395bf73c660..6c934c0d338193268085cdac7f3bef7d
 +    HybridClassRegistry::registerHybridClass("navigation.NavigationTabsAccessory", JHybridNavigationTabsAccessorySpec::Class::get());
    }
  }
-diff --git a/nitrogen/generated/android/c++/JBackButtonDisplayMode.cpp b/nitrogen/generated/android/c++/JBackButtonDisplayMode.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/JBackButtonDisplayMode.cpp b/nitrogen/generated/android/c++/JBackButtonDisplayMode.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..3334a8202244af52de8297fde54b33b0f9678752
 --- /dev/null
@@ -2112,7 +2113,7 @@ index 89683212c59ef830e84205f5104113ba641e0b0f..c59eae887946192656b363c43b8f717e
    }
  
    JCallback_void_double::CallbackType JCallback_void_double::fromKotlin(jni::alias_ref<JCallback<JavaPart>> callback) {
-diff --git a/nitrogen/generated/android/c++/JCallback_void_std__string.cpp b/nitrogen/generated/android/c++/JCallback_void_std__string.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/JCallback_void_std__string.cpp b/nitrogen/generated/android/c++/JCallback_void_std__string.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..b85aa5351eb036162923054f49fcd4f63a63f7ae
 --- /dev/null
@@ -2174,7 +2175,7 @@ index 0000000000000000000000000000000000000000..b85aa5351eb036162923054f49fcd4f6
 +  JCallback_void_std__string::JCallback_void_std__string(CallbackType callback) : HybridBase(std::move(callback)) {}
 +
 +} // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/android/c++/JHeaderTitleAlign.cpp b/nitrogen/generated/android/c++/JHeaderTitleAlign.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/JHeaderTitleAlign.cpp b/nitrogen/generated/android/c++/JHeaderTitleAlign.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..1c106bada19a34b74ceeb6f0a85f7483f2d8af64
 --- /dev/null
@@ -2232,7 +2233,7 @@ index 0000000000000000000000000000000000000000..1c106bada19a34b74ceeb6f0a85f7483
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/android/c++/JHybridNavigationHeaderItemSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationHeaderItemSpec.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/JHybridNavigationHeaderItemSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationHeaderItemSpec.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..81b3c10ace81bd6b3459c146f41e654baafaeb6d
 --- /dev/null
@@ -2531,7 +2532,7 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..9cc773b26338a35194dbd1e97611fd87
 +  }
  
  } // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/android/c++/JHybridNavigationTabsAccessorySpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationTabsAccessorySpec.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/JHybridNavigationTabsAccessorySpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationTabsAccessorySpec.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..626db54c7cce358e9dd50dad5f2388c291da0e3b
 --- /dev/null
@@ -2737,7 +2738,7 @@ index 472af3671771c56d4135e07e15eef4cbe2ce8c1a..1f687947e7f027f6e91ae216999018c5
      auto __result = __method(_javaPart, CxxPart::getClass(), listener);
      return __result;
    }
-diff --git a/nitrogen/generated/android/c++/JTabBarMinimizeBehavior.cpp b/nitrogen/generated/android/c++/JTabBarMinimizeBehavior.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/JTabBarMinimizeBehavior.cpp b/nitrogen/generated/android/c++/JTabBarMinimizeBehavior.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..151733c3920ea1577c5723bf916e59d0b2ed8741
 --- /dev/null
@@ -2801,7 +2802,7 @@ index 0000000000000000000000000000000000000000..151733c3920ea1577c5723bf916e59d0
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBackButtonDisplayMode.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBackButtonDisplayMode.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBackButtonDisplayMode.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBackButtonDisplayMode.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..23910978851386de0f9303212733145363f060f7
 --- /dev/null
@@ -2910,7 +2911,7 @@ index b73e8d24a6048144eec536f18e69c2e1c20fcdc2..93636cfb316d8e25abc35ec813e8c9a6
  
    private:
      friend HybridBase;
-diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JCallback_void_std__string.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JCallback_void_std__string.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JCallback_void_std__string.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JCallback_void_std__string.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..4b02dda282bb5248901cc72b1acb59c5b97deef1
 --- /dev/null
@@ -2971,7 +2972,7 @@ index 0000000000000000000000000000000000000000..4b02dda282bb5248901cc72b1acb59c5
 +  };
 +
 +} // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderTitleAlign.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderTitleAlign.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderTitleAlign.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderTitleAlign.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..af91a232a408da2955b3f69ea7e7af3d1136fdab
 --- /dev/null
@@ -3049,7 +3050,7 @@ index 0000000000000000000000000000000000000000..af91a232a408da2955b3f69ea7e7af3d
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpec.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpec.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..21dac14f7052ec146681e0bce30061f406594665
 --- /dev/null
@@ -3140,7 +3141,7 @@ index 0000000000000000000000000000000000000000..21dac14f7052ec146681e0bce30061f4
 +  };
 +
 +} // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpecJavaPart.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpecJavaPart.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpecJavaPart.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpecJavaPart.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..697598dd0977505eadb556ca2cff0b8c39be91b0
 --- /dev/null
@@ -3249,7 +3250,7 @@ index 32fad4470599418f12490fa86bd71fc170933c30..eb5b36bb5f62fff55070539655ae37e5
  
    public:
      // Constructor and static members
-diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpec.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpec.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..073607b5ecae9706f68e34c4330961a4e3294478
 --- /dev/null
@@ -3348,7 +3349,7 @@ index 0000000000000000000000000000000000000000..073607b5ecae9706f68e34c4330961a4
 +  };
 +
 +} // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpecJavaPart.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpecJavaPart.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpecJavaPart.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationTabsAccessorySpecJavaPart.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..cb6c054cb535e88b603f23840d948a69269fb9f7
 --- /dev/null
@@ -3420,7 +3421,7 @@ index 236fd49b67e6170e73187ff144c4c9a7b49ddc7c..e56c4afc3459d3b945108ca2e663850d
  
    public:
      // Constructor and static members
-diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JTabBarMinimizeBehavior.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JTabBarMinimizeBehavior.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/c++/include/NitroUINavigation/private/JTabBarMinimizeBehavior.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JTabBarMinimizeBehavior.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..4a2f6816f85900e0845e4f8addf22ca0989dd554
 --- /dev/null
@@ -3508,7 +3509,7 @@ index 0000000000000000000000000000000000000000..4a2f6816f85900e0845e4f8addf22ca0
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BackButtonDisplayMode.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BackButtonDisplayMode.kt
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BackButtonDisplayMode.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BackButtonDisplayMode.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..1126406fcfd7c54f3b38b105dcf12b26bcc89184
 --- /dev/null
@@ -3632,7 +3633,7 @@ index 1996d3f58310a143796a407220304de221f657ec..6f957afd7d2bdbceb59957abc81af28f
 -  private external fun callAndForget_cxx(index: Double): Unit
 +  private external fun callAndForget_cxx(width: Double): Unit
  }
-diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/Callback_void_std__string.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/Callback_void_std__string.kt
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/Callback_void_std__string.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/Callback_void_std__string.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..4886838e4d9e96652aa2f4ee252096d4a9b7a57c
 --- /dev/null
@@ -3707,7 +3708,7 @@ index 0000000000000000000000000000000000000000..4886838e4d9e96652aa2f4ee252096d4
 +  @Keep
 +  private external fun callAndForget_cxx(text: String): Unit
 +}
-diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderTitleAlign.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderTitleAlign.kt
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderTitleAlign.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderTitleAlign.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..1badafa20f313595a0afa2ddcc783e826472ae65
 --- /dev/null
@@ -3759,7 +3760,7 @@ index 0000000000000000000000000000000000000000..1badafa20f313595a0afa2ddcc783e82
 +      }
 +  }
 +}
-diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationHeaderItemSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationHeaderItemSpec.kt
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationHeaderItemSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationHeaderItemSpec.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..082f20f77a4b540be070c8a69843ac20511b51f7
 --- /dev/null
@@ -3978,7 +3979,7 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..54150c0184ab8b3a6d99a30342199221
  
    // Default implementation of `HybridObject.toString()`
    override fun toString(): String {
-diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsAccessorySpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsAccessorySpec.kt
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsAccessorySpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationTabsAccessorySpec.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..d567ac928700deda7ef842af41b86021c2ec077c
 --- /dev/null
@@ -4138,7 +4139,7 @@ index b1b5466db48ff57f9502d75dc56d7b3eeb249ff5..601053e969947fdb9da994392814c331
  
    // Default implementation of `HybridObject.toString()`
    override fun toString(): String {
-diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/TabBarMinimizeBehavior.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/TabBarMinimizeBehavior.kt
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/TabBarMinimizeBehavior.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/TabBarMinimizeBehavior.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..8ecf5b1a54840079356c41ee2ce0d14e21bf2995
 --- /dev/null
@@ -4457,7 +4458,7 @@ index aac2b332ea49538f467e15846c788a4fd78857cb..bb76f5bc9e993acb609184f14c0a6f78
 +    HybridClassRegistry::registerHybridClass("navigation.NavigationTabsAccessory", HybridNavigationTabsAccessorySpecSwift::Class::get());
    }
  } // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/apple/c++/BackButtonDisplayMode-Swift.cpp b/nitrogen/generated/apple/c++/BackButtonDisplayMode-Swift.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/BackButtonDisplayMode-Swift.cpp b/nitrogen/generated/apple/c++/BackButtonDisplayMode-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..fe204587b28740138ba81a77b4083dc63405a538
 --- /dev/null
@@ -4512,7 +4513,7 @@ index 0000000000000000000000000000000000000000..fe204587b28740138ba81a77b4083dc6
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/apple/c++/HeaderTitleAlign-Swift.cpp b/nitrogen/generated/apple/c++/HeaderTitleAlign-Swift.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/HeaderTitleAlign-Swift.cpp b/nitrogen/generated/apple/c++/HeaderTitleAlign-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..e3157857f3ba33887970c4feca97e2e71672b6cd
 --- /dev/null
@@ -4564,7 +4565,7 @@ index 0000000000000000000000000000000000000000..e3157857f3ba33887970c4feca97e2e7
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpecSwift.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpecSwift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..b7f53c048791d298cf3952aea5bb2fef7639c28e
 --- /dev/null
@@ -4610,7 +4611,7 @@ index 0000000000000000000000000000000000000000..b7f53c048791d298cf3952aea5bb2fef
 +  }
 +
 +} // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpec_cxx-Swift.cpp b/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpec_cxx-Swift.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpec_cxx-Swift.cpp b/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpec_cxx-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..afbde67de98906fbf5b1349b85443b5194c851c8
 --- /dev/null
@@ -4851,7 +4852,7 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..b1ad46c6b2c13bffc72202e285645d9d
        clazz.registerHybridConstructor(&HybridNavigationScreenSpecSwift::constructor);
      });
      return hybridClass;
-diff --git a/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpecSwift.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpecSwift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..49b47e7dac88d9fc20fdcd7e3bab424a60d67a24
 --- /dev/null
@@ -4930,7 +4931,7 @@ index 0000000000000000000000000000000000000000..49b47e7dac88d9fc20fdcd7e3bab424a
 +  }
 +
 +} // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpec_cxx-Swift.cpp b/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpec_cxx-Swift.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpec_cxx-Swift.cpp b/nitrogen/generated/apple/c++/HybridNavigationTabsAccessorySpec_cxx-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..2f0e3148cf1233a92dc6b425f150af74622fddc5
 --- /dev/null
@@ -5057,7 +5058,7 @@ index 03f4d97f2208590d801d65dac447cda0140f9802..b8ad7ec381c0910981849b57c024aa0a
        clazz.registerHybridConstructor(&HybridNavigationTabsSpecSwift::constructor);
      });
      return hybridClass;
-diff --git a/nitrogen/generated/apple/c++/TabBarMinimizeBehavior-Swift.cpp b/nitrogen/generated/apple/c++/TabBarMinimizeBehavior-Swift.cpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/TabBarMinimizeBehavior-Swift.cpp b/nitrogen/generated/apple/c++/TabBarMinimizeBehavior-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..cba0d88628e27cf28943eb614ceead521a28cfa0
 --- /dev/null
@@ -5115,7 +5116,7 @@ index 0000000000000000000000000000000000000000..cba0d88628e27cf28943eb614ceead52
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BackButtonDisplayMode-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BackButtonDisplayMode-Swift.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BackButtonDisplayMode-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BackButtonDisplayMode-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..5f1243b407b908b989efef0cad028979b98dc6a3
 --- /dev/null
@@ -5144,7 +5145,7 @@ index 0000000000000000000000000000000000000000..5f1243b407b908b989efef0cad028979
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderTitleAlign-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderTitleAlign-Swift.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderTitleAlign-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderTitleAlign-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..28656cea447e7e50d90183e3e5a37cc8c42eeca2
 --- /dev/null
@@ -5173,7 +5174,7 @@ index 0000000000000000000000000000000000000000..28656cea447e7e50d90183e3e5a37cc8
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpecSwift.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpecSwift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..3c4b18d8228e7007b39f9a030441d25899b9db13
 --- /dev/null
@@ -5251,7 +5252,7 @@ index 0000000000000000000000000000000000000000..3c4b18d8228e7007b39f9a030441d258
 +  };
 +
 +} // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpec_cxx-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpec_cxx-Swift.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpec_cxx-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpec_cxx-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..e5264aefe36c581128bb8747cb55a863a2b581de
 --- /dev/null
@@ -5339,7 +5340,7 @@ index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..289037a86273e0b08a952cf2565068bc
      // Constructor
      static ::NitroUINavigation::HybridNavigationScreenSpec_cxx constructor();
  
-diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpecSwift.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpecSwift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..05cdd3bcc9e3c081e9bd10f4df2b90c02a2ab7ad
 --- /dev/null
@@ -5422,7 +5423,7 @@ index 0000000000000000000000000000000000000000..05cdd3bcc9e3c081e9bd10f4df2b90c0
 +  };
 +
 +} // namespace margelo::nitro::navigation
-diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpec_cxx-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpec_cxx-Swift.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpec_cxx-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationTabsAccessorySpec_cxx-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..53134e4fe95eb4c99c6c2febf0dedef4885dbf94
 --- /dev/null
@@ -5519,7 +5520,7 @@ index c3199d78e5d343ff3c21ce849b167f55cf2a4940..a9bd1f3cd1f1fb9406b4c2d112d3d0c5
  #include <NitroUINavigation/private/HybridNavigationTabsSpec_cxx-Swift.hpp>
 +#include <NitroUINavigation/private/TabBarMinimizeBehavior-Swift.hpp>
 +#include <NitroUINavigation/private/HybridNavigationTabsAccessorySpec_cxx-Swift.hpp>
-diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/TabBarMinimizeBehavior-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/TabBarMinimizeBehavior-Swift.hpp
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/c++/include/NitroUINavigation/private/TabBarMinimizeBehavior-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/TabBarMinimizeBehavior-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..52020140e7d8f16b82605fc70b98d9dec48627c3
 --- /dev/null
@@ -5548,7 +5549,7 @@ index 0000000000000000000000000000000000000000..52020140e7d8f16b82605fc70b98d9de
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/nitrogen/generated/apple/swift/BackButtonDisplayMode.swift b/nitrogen/generated/apple/swift/BackButtonDisplayMode.swift
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/BackButtonDisplayMode.swift b/nitrogen/generated/apple/swift/BackButtonDisplayMode.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..77d91b693f1dfab9fa9c498b50cd72087daae3d2
 --- /dev/null
@@ -5613,7 +5614,7 @@ index 0000000000000000000000000000000000000000..77d91b693f1dfab9fa9c498b50cd7208
 +    return stringValue
 +  }
 +}
-diff --git a/nitrogen/generated/apple/swift/Callback_void_swift__String.swift b/nitrogen/generated/apple/swift/Callback_void_swift__String.swift
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/Callback_void_swift__String.swift b/nitrogen/generated/apple/swift/Callback_void_swift__String.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..31ecc80dfb2e48a87ef8345116499cf267d6878e
 --- /dev/null
@@ -5685,7 +5686,7 @@ index 0000000000000000000000000000000000000000..31ecc80dfb2e48a87ef8345116499cf2
 +    }
 +  }
 +}
-diff --git a/nitrogen/generated/apple/swift/HeaderTitleAlign.swift b/nitrogen/generated/apple/swift/HeaderTitleAlign.swift
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/HeaderTitleAlign.swift b/nitrogen/generated/apple/swift/HeaderTitleAlign.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..5c52a9f2f1a87e28ff437fa6159408dd8927fbff
 --- /dev/null
@@ -5745,7 +5746,7 @@ index 0000000000000000000000000000000000000000..5c52a9f2f1a87e28ff437fa6159408dd
 +    return stringValue
 +  }
 +}
-diff --git a/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec.swift
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..f0eb7c497a48506ba7efaca3b6e5e0d9922b2e66
 --- /dev/null
@@ -5818,7 +5819,7 @@ index 0000000000000000000000000000000000000000..f0eb7c497a48506ba7efaca3b6e5e0d9
 + * ```
 + */
 +public typealias HybridNavigationHeaderItemSpec = HybridNavigationHeaderItemSpec_protocol & HybridNavigationHeaderItemSpec_base
-diff --git a/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec_cxx.swift
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec_cxx.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..67fcc7c6babada6a7055c6834f355ec753374948
 --- /dev/null
@@ -6214,7 +6215,7 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..f2340b755e76c73856c42ded772667f8
    // Constructor
  
    public class func constructor() -> bridge.Result_void_ {
-diff --git a/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec.swift b/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec.swift
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec.swift b/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..f2f9f3ffaed9d0be9408d414502008c40c6c8cd0
 --- /dev/null
@@ -6290,7 +6291,7 @@ index 0000000000000000000000000000000000000000..f2f9f3ffaed9d0be9408d414502008c4
 + * ```
 + */
 +public typealias HybridNavigationTabsAccessorySpec = HybridNavigationTabsAccessorySpec_protocol & HybridNavigationTabsAccessorySpec_base
-diff --git a/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec_cxx.swift
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationTabsAccessorySpec_cxx.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..2e47b51177c72544ac4642c1fd18bc3ec21b42c2
 --- /dev/null
@@ -6581,7 +6582,7 @@ index a4ccfd85b925963200561f77a02b932c46ff704d..f0e506ed883c0d619a5eced11bf241f2
        withUnsafePointer(to: value) { pointer in
          margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
        }
-diff --git a/nitrogen/generated/apple/swift/TabBarMinimizeBehavior.swift b/nitrogen/generated/apple/swift/TabBarMinimizeBehavior.swift
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/apple/swift/TabBarMinimizeBehavior.swift b/nitrogen/generated/apple/swift/TabBarMinimizeBehavior.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..531c5b549556dfb373cf47b0ee5fab5a418f8bbb
 --- /dev/null
@@ -6697,7 +6698,7 @@ index c9dc3c6f830769b7bb7fdc7d7449736336299a52..6fa50b9da0569c510ebb02e1efe83a72
      }
    }
  }
-diff --git a/nitrogen/generated/shared/javascript/NavigationHeaderItem.cjs b/nitrogen/generated/shared/javascript/NavigationHeaderItem.cjs
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/shared/javascript/NavigationHeaderItem.cjs b/nitrogen/generated/shared/javascript/NavigationHeaderItem.cjs
 new file mode 100644
 index 0000000000000000000000000000000000000000..8eee46ea7e2adc82c6bd1da0375bf05b21a08bcb
 --- /dev/null
@@ -6722,7 +6723,7 @@ index 0000000000000000000000000000000000000000..8eee46ea7e2adc82c6bd1da0375bf05b
 +    return hybridClass
 +  },
 +}
-diff --git a/nitrogen/generated/shared/javascript/NavigationHeaderItem.d.cts b/nitrogen/generated/shared/javascript/NavigationHeaderItem.d.cts
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/shared/javascript/NavigationHeaderItem.d.cts b/nitrogen/generated/shared/javascript/NavigationHeaderItem.d.cts
 new file mode 100644
 index 0000000000000000000000000000000000000000..3caefe923eca1424e03890fe53f67a7a4d471ba3
 --- /dev/null
@@ -6737,7 +6738,7 @@ index 0000000000000000000000000000000000000000..3caefe923eca1424e03890fe53f67a7a
 +
 +// The spec's `export declare class NavigationHeaderItem` types this runtime export.
 +export {}
-diff --git a/nitrogen/generated/shared/javascript/NavigationTabsAccessory.cjs b/nitrogen/generated/shared/javascript/NavigationTabsAccessory.cjs
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/shared/javascript/NavigationTabsAccessory.cjs b/nitrogen/generated/shared/javascript/NavigationTabsAccessory.cjs
 new file mode 100644
 index 0000000000000000000000000000000000000000..add1fb91f71fd21e36db2086214032bfd40926f1
 --- /dev/null
@@ -6762,7 +6763,7 @@ index 0000000000000000000000000000000000000000..add1fb91f71fd21e36db2086214032bf
 +    return hybridClass
 +  },
 +}
-diff --git a/nitrogen/generated/shared/javascript/NavigationTabsAccessory.d.cts b/nitrogen/generated/shared/javascript/NavigationTabsAccessory.d.cts
+diff --git a/node_modules/nitro-ui-navigation/nitrogen/generated/shared/javascript/NavigationTabsAccessory.d.cts b/nitrogen/generated/shared/javascript/NavigationTabsAccessory.d.cts
 new file mode 100644
 index 0000000000000000000000000000000000000000..0644c7674fb095900c7e05a607adea18264a8f45
 --- /dev/null
@@ -6777,7 +6778,7 @@ index 0000000000000000000000000000000000000000..0644c7674fb095900c7e05a607adea18
 +
 +// The spec's `export declare class NavigationTabsAccessory` types this runtime export.
 +export {}
-diff --git a/src/BottomTabBarHeight.ts b/src/BottomTabBarHeight.ts
+diff --git a/node_modules/nitro-ui-navigation/src/BottomTabBarHeight.ts b/src/BottomTabBarHeight.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..bb046d9f09fff485898918b10522d4f491b630af
 --- /dev/null
@@ -6800,7 +6801,7 @@ index 0000000000000000000000000000000000000000..bb046d9f09fff485898918b10522d4f4
 +  }
 +  return height
 +}
-diff --git a/src/NativeHeaderItemHost.ts b/src/NativeHeaderItemHost.ts
+diff --git a/node_modules/nitro-ui-navigation/src/NativeHeaderItemHost.ts b/src/NativeHeaderItemHost.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..64b77b556a53f6e7ac7358d80adbe021d9088d5c
 --- /dev/null
@@ -6881,7 +6882,7 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..4e843c33a0f8e04837c4e46766b6b244
 +  searchBarPlaceholder: (screen, placeholder) => { screen.searchBarPlaceholder = placeholder },
 +  searchBarTestID: (screen, testID) => { screen.searchBarTestID = testID },
  })
-diff --git a/src/NativeTabsAccessoryHost.ts b/src/NativeTabsAccessoryHost.ts
+diff --git a/node_modules/nitro-ui-navigation/src/NativeTabsAccessoryHost.ts b/src/NativeTabsAccessoryHost.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..c968dcbab4e15968cc5043dd2af55924f3a25000
 --- /dev/null
@@ -7500,7 +7501,7 @@ index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..564e167782cc35df4c869fac0132d943
  export type { SplitBehavior, SplitDisplayMode } from './specs/NavigationSplit.nitro'
  export type { TabBarIcon, TabBarSymbol, TabNavigationOptions } from './TabNavigationOptions'
  export type { TabNavigationProp } from './TabNavigationProp'
-diff --git a/src/specs/NavigationHeaderItem.nitro.ts b/src/specs/NavigationHeaderItem.nitro.ts
+diff --git a/node_modules/nitro-ui-navigation/src/specs/NavigationHeaderItem.nitro.ts b/src/specs/NavigationHeaderItem.nitro.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..a11e96f372ec36228594a731fa6508ac79c09139
 --- /dev/null
@@ -7650,7 +7651,7 @@ index a3adc1bc2f19fe2048e1f9ddde9dd7d4f1b1e9c1..027a72f61b40036ad53a6fa202b96d05
 +   */
 +  addOnTabPressListener(listener: (index: number) => void): ListenerSubscription
  }
-diff --git a/src/specs/NavigationTabsAccessory.nitro.ts b/src/specs/NavigationTabsAccessory.nitro.ts
+diff --git a/node_modules/nitro-ui-navigation/src/specs/NavigationTabsAccessory.nitro.ts b/src/specs/NavigationTabsAccessory.nitro.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..e243bc9477423668f1045eda97dd1382aed888f5
 --- /dev/null

@@ -1,17 +1,17 @@
 diff --git a/src/host/server.ts b/src/host/server.ts
-index 3d3e1a9068fafe0e475a3ec7e2e2f42fb275c5de..cd037c6addf30d5df7dae6299a003449f06ff92a 100644
+index 1557c2e775a63b5e655e25bb1dff1f616e6ad90d..61d2a145a1b832f06b403a63010c89fea021949f 100644
 --- a/src/host/server.ts
 +++ b/src/host/server.ts
 @@ -125,7 +125,7 @@ async function bundleTests(options: HarnessServerOptions, sourceMaps: SourceMaps
-       ...(options.reactCompiler ? [reactCompiler()] : []),
+       ...(options.reactCompiler ? [reactCompiler({ development: true })] : []),
      ],
      platform: 'neutral',
 -    resolve: { conditionNames: ['nitro-ui'], mainFields: ['module', 'main'] },
 +    resolve: { conditionNames: ['nitro-ui', 'browser', 'import', 'default'], aliasFields: [['browser']], mainFields: ['module', 'main'] },
-     transform: { define: { __DEV__: 'true', 'process.env.NODE_ENV': '"development"' } },
-     onLog(level, log, handler) {
-       // Rolldown would otherwise turn it into a missing global at runtime.
-@@ -155,6 +155,8 @@ export async function startHarnessServer(options: HarnessServerOptions): Promise
+     transform: {
+       define: { __DEV__: 'true', 'process.env.NODE_ENV': '"development"' },
+       jsx: { runtime: 'automatic', development: true },
+@@ -158,6 +158,8 @@ export async function startHarnessServer(options: HarnessServerOptions): Promise
    const pending: HarnessConnection[] = []
    let waiter: ((connection: HarnessConnection) => void) | undefined
    const noStore = { 'Cache-Control': 'no-store', 'Content-Type': 'application/javascript' }
@@ -20,7 +20,7 @@ index 3d3e1a9068fafe0e475a3ec7e2e2f42fb275c5de..cd037c6addf30d5df7dae6299a003449
  
    const server = serve<{ connection: HarnessConnection | undefined }>({
      port: options.port ?? 0,
-@@ -167,7 +169,9 @@ export async function startHarnessServer(options: HarnessServerOptions): Promise
+@@ -170,7 +172,9 @@ export async function startHarnessServer(options: HarnessServerOptions): Promise
        }
        if (url.pathname === '/app.js') {
          if (platform !== options.platform) return new Response(`This harness serves ${options.platform} tests.`, { status: 400 })

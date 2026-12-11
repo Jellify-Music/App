@@ -12,7 +12,7 @@ import {
 	type Ref,
 } from 'react'
 import {
-	createListDataSource,
+	ListDataSource,
 	List as NativeList,
 	type ListHandle,
 	type ListItem,
@@ -136,15 +136,16 @@ export default function RecycledList<T>({
 	drawDistance,
 	...props
 }: RecycledListProps<T>) {
-	const [dataSource] = useState(() =>
-		createListDataSource<Rows<T>>({
-			isContentEqualByType: new Proxy(
-				{},
-				{
-					get: () => isSameRow<T>,
-				},
-			),
-		}),
+	const [dataSource] = useState(
+		() =>
+			new ListDataSource<Rows<T>>({
+				isContentEqualByType: new Proxy(
+					{},
+					{
+						get: () => isSameRow<T>,
+					},
+				),
+			}),
 	)
 	const native = useRef<ListHandle<Rows<T>>>(null)
 

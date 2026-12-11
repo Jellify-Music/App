@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const patch = readFileSync(
-	join(import.meta.dir, '..', '..', 'patches', 'nitro-ui-runtime@0.5.0.patch'),
+	join(import.meta.dir, '..', '..', 'patches', 'nitro-ui-runtime@0.6.0.patch'),
 	'utf8',
 )
 const activity = patch.slice(
