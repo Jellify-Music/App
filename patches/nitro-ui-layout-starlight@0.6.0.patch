@@ -1,8 +1,8 @@
 diff --git a/Sources/Node.cpp b/Sources/Node.cpp
-index 254659516f9d8842cbae387747cc9d415ec94d1a..daa887764281dc25821a375a459e9eb34a09c08b 100644
+index 09f0b2263407d2fc517f9e394678106d2fa6e628..848fa8a37481a21a89b6455c3207532017d827d5 100644
 --- a/Sources/Node.cpp
 +++ b/Sources/Node.cpp
-@@ -123,6 +123,14 @@ NLFrame NLGetFrame(NLNodeRef node) {
+@@ -142,6 +142,14 @@ NLFrame NLGetFrame(NLNodeRef node) {
  }
  
  NLInsets NLGetInsets(NLNodeRef node) {
@@ -17,7 +17,7 @@ index 254659516f9d8842cbae387747cc9d415ec94d1a..daa887764281dc25821a375a459e9eb3
    const auto& frame = node->GetLayoutResult();
    return {
        frame.padding_[sl::kTop] + frame.border_[sl::kTop],
-@@ -130,6 +138,7 @@ NLInsets NLGetInsets(NLNodeRef node) {
+@@ -149,6 +157,7 @@ NLInsets NLGetInsets(NLNodeRef node) {
        frame.padding_[sl::kBottom] + frame.border_[sl::kBottom],
        frame.padding_[sl::kLeft] + frame.border_[sl::kLeft],
    };

@@ -1,7 +1,4 @@
-diff --git a/node_modules/nitro-ui-renderer/.bun-tag-42f8a1ae7efdeecc b/.bun-tag-42f8a1ae7efdeecc
-new file mode 100644
-index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
-diff --git a/node_modules/nitro-ui-renderer/.bun-tag-dea677662af4926f b/.bun-tag-dea677662af4926f
+diff --git a/node_modules/nitro-ui-renderer/.bun-tag-2ece3a2e20810d4f b/.bun-tag-2ece3a2e20810d4f
 new file mode 100644
 index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 diff --git a/Sources/NitroUIRenderer/Components/HybridLabel.swift b/Sources/NitroUIRenderer/Components/HybridLabel.swift
@@ -277,7 +274,7 @@ index cc7d74d95406bdfcf3ea792f859fa3802947307c..f3454a2273b460f1fcd8c90e5d9034c6
      guard padding.top.isFinite, padding.top >= 0,
            padding.right.isFinite, padding.right >= 0,
 diff --git a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift b/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
-index e892cf6d8e4b98fafdd0e05ec71d2e8945362d39..4ca77dc15da8d5ea28c3d17905443dfd1851eb1d 100644
+index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..81db4559f65fc0b3f8c3646accd085a863f482bc 100644
 --- a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
 +++ b/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
 @@ -3,10 +3,15 @@ internal import NitroModules
@@ -857,7 +854,7 @@ index 319f86ae33bfeeb8761694c72f39cda1e48763de..dc0e3d0a17538074eb4b42d2b8f41861
    }
  }
 diff --git a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
-index 488f9a524a938d3a452fba0e9b4253ba7b8a9249..545e2b78dce1982d5b120a3b3add56aa183732bd 100644
+index 2c888df47875060857e816a82afd7b2c9efb8ae3..f99a4e44c85fa13433db4e4052569e6ae92d0756 100644
 --- a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
 +++ b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
 @@ -11,13 +11,13 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
@@ -903,7 +900,7 @@ index 488f9a524a938d3a452fba0e9b4253ba7b8a9249..545e2b78dce1982d5b120a3b3add56aa
 +    } catch {
 +      UIErrorHandler.report(error)
 +    }
-+    invalidateLayout()
++    contentSizeChanged()
 +  }
 +
 +  var secureTextEntry: Bool = false {
@@ -1005,7 +1002,7 @@ index 488f9a524a938d3a452fba0e9b4253ba7b8a9249..545e2b78dce1982d5b120a3b3add56aa
      lastChange = Self.getChange(for: view)
 @@ -223,13 +319,6 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
      if change.text != previousChange.text {
-       invalidateLayout()
+       contentSizeChanged()
      }
 -    if view.markedTextRange == nil, let pendingText {
 -      do {
@@ -1138,7 +1135,7 @@ index fd36617c9fa4bdc6e3f8da75e3ac8ac0936f8957..2cdd6416beafa68a535aaa9d51ac9fa5
      onChange?()
    }
 diff --git a/Sources/NitroUIRenderer/Components/View.swift b/Sources/NitroUIRenderer/Components/View.swift
-index f43e28c6fcfc503971c019b0bcb711be26c1b35e..77cc68b722fa01b137b32353ffdf0cb7e09a6733 100644
+index 5ec28f7ce6ce1ab21e2208aa744e2957ee88e4ae..f7de3e2dde67828d0b6657686eeb57ea85222dda 100644
 --- a/Sources/NitroUIRenderer/Components/View.swift
 +++ b/Sources/NitroUIRenderer/Components/View.swift
 @@ -8,6 +8,8 @@
@@ -1150,7 +1147,7 @@ index f43e28c6fcfc503971c019b0bcb711be26c1b35e..77cc68b722fa01b137b32353ffdf0cb7
  // Decomposes and edits a view's transform with Core Animation's transform key paths. Main thread only.
  private let transformLayer = CALayer()
  
-@@ -61,6 +63,28 @@ public extension View {
+@@ -77,6 +79,28 @@ public extension View {
      view.backgroundColor = UIColor(rgba: rgba)
    }
  
@@ -1324,7 +1321,7 @@ index f6957208068da0b1cabcc879ae484be5bc60c1e6..76a625cb4f2ad292650be1fddea44ec1
      } else {
        let frame = root.keyboardLayoutGuide.layoutFrame
 diff --git a/Sources/NitroUIRenderer/LayoutNode.swift b/Sources/NitroUIRenderer/LayoutNode.swift
-index c38d6cb2d170fb8373386cb39a436bb7cb123b5d..48bc65fda5baa1f315a2aa47984fe4694b09d556 100644
+index 7db0ff6458308c0c47891152916294ab091bafc5..5db1d48ce7bda9ff50549f6ec2834564f0d32285 100644
 --- a/Sources/NitroUIRenderer/LayoutNode.swift
 +++ b/Sources/NitroUIRenderer/LayoutNode.swift
 @@ -12,12 +12,14 @@ public struct LayoutNode: ~Copyable {
@@ -2513,7 +2510,7 @@ index 85fd4be01640581c4b5deaf23f2948bc7522d3e5..0eef6594af78bc7cbc1cfa60d009bfbe
        MotionEvent.ACTION_DOWN -> {
          if (event.eventTime - lastUp > ViewConfiguration.getDoubleTapTimeout()) taps = 0
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
-index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..3eec855713f0d11abf8ea715ddef797973cc916f 100644
+index c9b2da4d758a340dc79f65dce072599e1d92e8fa..e3c943b0146f234df238b9c8f44169e314535cde 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
 @@ -1,8 +1,13 @@
@@ -2571,14 +2568,14 @@ index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..3eec855713f0d11abf8ea715ddef7979
 +      require(value.isFinite() && value > 0) { "fontSize must be positive and finite." }
 +      field = value
 +      editor.setTextSize(TypedValue.COMPLEX_UNIT_PX, fontPixels(editor, TypedValue.COMPLEX_UNIT_SP, value.toFloat()))
-+      invalidateLayout()
++      contentSizeChanged()
 +    }
 +
 +  override var font: String? = null
 +    set(value) {
 +      field = value
 +      applyFont()
-+      invalidateLayout()
++      contentSizeChanged()
 +    }
 +
 +  override var secureTextEntry: Boolean = false
@@ -2675,7 +2672,7 @@ index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..3eec855713f0d11abf8ea715ddef7979
 +    if (secureTextEntry) type = type or InputType.TYPE_TEXT_VARIATION_PASSWORD
 +    editor.inputType = type
 +    applyFont()
-+    invalidateLayout()
++    contentSizeChanged()
    }
  
    override val text: String
@@ -2695,18 +2692,18 @@ index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..3eec855713f0d11abf8ea715ddef7979
 +    if (this.text == text) return
      editor.replaceText(text)
      previous = snapshot()
-     invalidateLayout()
+     contentSizeChanged()
 @@ -122,10 +248,6 @@ private constructor(
        for (listener in current) listener.callOnUI(change)
      }
-     if (change.text != old.text) invalidateLayout()
+     if (change.text != old.text) contentSizeChanged()
 -    if (change.markedTextRange == null) {
 -      val pending = pendingText
 -      if (pending != null) setText(pending)
 -    }
    }
  
-   private fun invalidateLayout() {
+   private fun contentSizeChanged() {
 @@ -142,6 +264,10 @@ private constructor(
      listener: Callback<(TextInputChange) -> Unit>
    ): ListenerSubscription = subscribe(selectionListeners, listener)
@@ -2718,10 +2715,10 @@ index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..3eec855713f0d11abf8ea715ddef7979
    override fun addOnLayoutInvalidatedListener(
      listener: Callback<() -> Unit>
    ): ListenerSubscription = subscribe(layoutListeners, listener)
-@@ -163,8 +289,10 @@ private constructor(
+@@ -162,8 +288,10 @@ private constructor(
+   companion object : HybridTextInputSpec.Companion {
      fun create(multiline: Boolean): HybridTextInput {
        val editor = NativeTextInputView(AndroidHost.context)
-       editor.setTextColor(Color.BLACK)
 -      editor.setHintTextColor(Color.GRAY)
 -      editor.textSize = 17f
 +      val night =
@@ -2731,19 +2728,6 @@ index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..3eec855713f0d11abf8ea715ddef7979
        editor.includeFontPadding = false
        editor.minWidth = 0
        editor.minHeight = 0
-diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
-index 1f9ceeb09832a67bfcd6a40796f15c5355492e49..c0af69a43174176a8d0abadd4c9a8b22e2542e81 100644
---- a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
-+++ b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
-@@ -37,7 +37,7 @@ private constructor(
- 
-   private fun hasPendingLayout(view: View): Boolean {
-     if (view.visibility == View.GONE) return false
--    if (view.isLayoutRequested) return true
-+    if ((view.tag as? ViewState)?.hasFrame == false) return true
-     if (view is NitroViewGroup && view.hasPendingLayout) return true
-     if (view is ViewGroup) {
-       for (index in 0 until view.childCount) {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt b/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt
 index dddd9caf2c9c9981fb8ea73f9e1edef44eea9aa6..f5cdfecb59f3c7b6ce99a2fe96281bbc587416d7 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt
@@ -2777,7 +2761,7 @@ index dddd9caf2c9c9981fb8ea73f9e1edef44eea9aa6..f5cdfecb59f3c7b6ce99a2fe96281bbc
  
    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
-index 9e2056a41d689dff7f87ca548b23fae99a4fac16..ac9b37e73c831d17202ce5c79ee88f03f29f820b 100644
+index 1fdd6db1f29c8de284a8b6a234690ba7922e2989..b7fa7e652172ed7df292ce6f521c01d6b8d21441 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
 @@ -101,9 +101,28 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
@@ -2860,17 +2844,18 @@ index 32997eac56cd649211ed1aa58df823604f77b448..ecfde5db699351a3aa12cf5135247b86
    fun setBackgroundColor(color: Double?)
  
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-index fb2723d73e114a375b3bc5e23840d3c600d748ea..1c9ff726c0a91291c259b39dd9613e3e2ed98710 100644
+index dc7cb0589e6839b4f343074cdb282bd672c90cf4..9cf79401fadb04ea29fa5cfa0ee105603264f9bf 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-@@ -3,16 +3,18 @@ package com.margelo.nitro.renderer
+@@ -3,7 +3,6 @@ package com.margelo.nitro.renderer
  import android.graphics.Matrix
  import android.graphics.RectF
  import android.graphics.drawable.Drawable
 -import android.graphics.drawable.GradientDrawable
  import android.graphics.drawable.LayerDrawable
+ import android.view.Choreographer
  import android.view.TextureView
- import android.view.View
+@@ -11,11 +10,14 @@ import android.view.View
  import android.view.ViewGroup
  import android.widget.TextView
  import androidx.annotation.Keep
@@ -2879,11 +2864,13 @@ index fb2723d73e114a375b3bc5e23840d3c600d748ea..1c9ff726c0a91291c259b39dd9613e3e
 +import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
  import androidx.core.view.WindowInsetsCompat
  import com.margelo.nitro.core.Callback
+ import com.margelo.nitro.core.ErrorSource
+ import com.margelo.nitro.core.GlobalErrorHandler
 +import kotlin.math.floor
  import kotlin.math.roundToInt
  
  class ViewState(
-@@ -29,14 +31,19 @@ class ViewState(
+@@ -32,10 +34,10 @@ class ViewState(
  
    internal var cornerPixels = squareCorners
      private set
@@ -2896,25 +2883,17 @@ index fb2723d73e114a375b3bc5e23840d3c600d748ea..1c9ff726c0a91291c259b39dd9613e3e
    private var gradientBackground: GradientBackground? = null
    private val textInsets = if (view is TextView) FloatArray(4) else null
    var layoutFrame = Frame(0.0, 0.0, 0.0, 0.0)
+@@ -46,7 +48,8 @@ class ViewState(
+    */
+   internal var wasLaidOut = false
+   private var hasPostedLayoutPass = false
 -  private var gestures: GestureDispatcher? = null
-+
-+  /** Whether the layout engine has applied a frame to this view yet. */
-+  var hasFrame = false
-+    private set
 +  internal var gestures: GestureDispatcher? = null
 +    private set
  
    fun bind(owner: HybridViewSpec) {
      AndroidHost.register(this)
-@@ -285,6 +292,7 @@ class ViewState(
-   }
- 
-   override fun setFrame(frame: Frame) {
-+    hasFrame = true
-     if (layoutFrame != frame) {
-       HybridAnimator.record(this)
-       layoutFrame = frame
-@@ -324,10 +332,10 @@ class ViewState(
+@@ -371,10 +374,10 @@ class ViewState(
    private fun applyTextInsets() {
      val insets = textInsets ?: return
      layoutNode.readInsets(insets)
@@ -2929,7 +2908,7 @@ index fb2723d73e114a375b3bc5e23840d3c600d748ea..1c9ff726c0a91291c259b39dd9613e3e
      if (
        view.paddingLeft != insetLeft ||
          view.paddingTop != insetTop ||
-@@ -398,6 +406,52 @@ class ViewState(
+@@ -445,6 +448,52 @@ class ViewState(
        view.isEnabled = value
      }
  
@@ -2981,8 +2960,8 @@ index fb2723d73e114a375b3bc5e23840d3c600d748ea..1c9ff726c0a91291c259b39dd9613e3e
 +
    override fun setGestureRecognizers(gestureRecognizers: Array<HybridGestureRecognizerSpec>?) {
      gestures?.detach()
-     gestures = gestureRecognizers?.let { GestureDispatcher(this, it) }
-@@ -422,10 +476,10 @@ class ViewState(
+     // A dispatcher consumes every touch, so with no recognizers the touch must reach the parent.
+@@ -470,10 +519,10 @@ class ViewState(
    }
  
    internal fun applyAnimatedBorder(color: Int, width: Double) {
@@ -7746,7 +7725,7 @@ index 1559456fe3b692b628f844a0e2f2064ff443f685..93f207df64d53e0ab4ca35a76cd9e90d
 +  },
  };
 diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
-index 24c35c2c516d06864ccc7916395873be2bfc85ba..61712ce63cfa73290c997a49af21f64c24678251 100644
+index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..f99ae684e64ad4c111a2d30269812b815a950ffe 100644
 --- a/src/components/List/List.tsx
 +++ b/src/components/List/List.tsx
 @@ -1,6 +1,5 @@
@@ -7756,9 +7735,9 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..61712ce63cfa73290c997a49af21f64c
 +import { useCallback, useContext, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 +import { processColor } from '../../ColorValue'
  import { RendererContext } from '../../contexts/RendererContext'
- import { RootLayoutContext } from '../../contexts/RootLayoutContext'
  import type { RefreshControl } from '../RefreshControl'
-@@ -9,7 +8,31 @@ import type { ListItemDescriptor, ListView } from '../../specs/ListView.nitro'
+ import type { EdgeInsets } from '../../specs/EdgeInsets'
+@@ -8,7 +7,31 @@ import type { ListItemDescriptor, ListView } from '../../specs/ListView.nitro'
  import type { ReactRoot } from '../../types/ReactRoot'
  import type { SharedViewProps } from '../View'
  import type { ListDataSource, ListDataSourceEntry, ListDataSourceSnapshot, ListItem } from './ListDataSource'
@@ -7791,7 +7770,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..61712ce63cfa73290c997a49af21f64c
  
  type CellSlot<Types> = {
    id: number
-@@ -54,19 +77,35 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
+@@ -52,19 +75,35 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
     * This hint is used by iOS Flow Layout.
     */
    estimatedItemSize?: number
@@ -7829,7 +7808,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..61712ce63cfa73290c997a49af21f64c
  }
  
  function renderItem<Types, Type extends keyof Types & string>(
-@@ -92,6 +131,10 @@ export function List<Types>(props: ListProps<Types>) {
+@@ -90,6 +129,10 @@ export function List<Types>(props: ListProps<Types>) {
    if (estimate !== undefined && (Number.isFinite(estimate) === false || estimate <= 0)) {
      throw new RangeError('List estimatedItemSize must be a positive, finite number.')
    }
@@ -7840,7 +7819,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..61712ce63cfa73290c997a49af21f64c
    const [instance, setInstance] = useState(() => ({ dataSource: props.dataSource, key: 0 }))
    if (instance.dataSource !== props.dataSource) {
      setInstance({ dataSource: props.dataSource, key: instance.key + 1 })
-@@ -103,8 +146,8 @@ export function List<Types>(props: ListProps<Types>) {
+@@ -101,8 +144,8 @@ export function List<Types>(props: ListProps<Types>) {
  function ListInstance<Types>(props: ListProps<Types>) {
    // The React Compiler skips this component, because it changes the slots Map in place.
    'use no memo'
@@ -7851,7 +7830,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..61712ce63cfa73290c997a49af21f64c
    const contextRenderer = useContext(RendererContext)
    if (contextRenderer === undefined) {
      throw new Error('List must be used inside a NitroUI root.')
-@@ -114,6 +157,38 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -112,6 +155,38 @@ function ListInstance<Types>(props: ListProps<Types>) {
      return new Map<number, CellSlot<Types>>()
    })
    const [, setRevision] = useState(0)
@@ -7890,7 +7869,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..61712ce63cfa73290c997a49af21f64c
  
    const attachList = useCallback((view: ListView | null) => {
      listRef.current = view
-@@ -287,7 +362,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -280,7 +355,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
      <>
        <ListHost
          {...viewProps}
@@ -7973,7 +7952,7 @@ index 3069e06ef60b3ce7232a00e1008d101073b508b4..4fe5e4a2b76de9f464996d01476c4ea6
 +  pullBelowContent?: boolean
  }
 diff --git a/src/components/Text.tsx b/src/components/Text.tsx
-index 0cbb79de2816d18c5f2946c55c3330a689b01b14..3ceca9746c48bf26172bbe82e6906bc0e88a29e8 100644
+index eac6310ec57b774519cf38bb7acdbaae6f9bd342..6dcacb6a30070dfb41c9dce506fcab93d9407ad7 100644
 --- a/src/components/Text.tsx
 +++ b/src/components/Text.tsx
 @@ -33,13 +33,15 @@ type CoreTextRendererProps = {
@@ -7992,8 +7971,8 @@ index 0cbb79de2816d18c5f2946c55c3330a689b01b14..3ceca9746c48bf26172bbe82e6906bc0
 +    fontVariant?: "tabular-nums"[];
    } & (LabelRendererProps | CoreTextRendererProps);
  
- export const Text = registerView(
-@@ -57,12 +59,15 @@ export const Text = registerView(
+ interface TextInteraction {
+@@ -74,12 +76,15 @@ export const Text = registerView(
        }
        view.text = text;
      },
@@ -8010,19 +7989,19 @@ index 0cbb79de2816d18c5f2946c55c3330a689b01b14..3ceca9746c48bf26172bbe82e6906bc0
      ellipsizeMode(view, value) { view.ellipsizeMode = value ?? "tail"; },
      iosRenderer(view, value) {
 diff --git a/src/components/TextInput/TextInput.tsx b/src/components/TextInput/TextInput.tsx
-index c96dbd18de8bdaffeaf5ae6af44d55b37be955a4..c2f97fe0156ef4f94565786001fda779f1258b3c 100644
+index 1e1005aa5d60255c736777a30169685cbea355da..3946ae4cfb420fdfd1980aeeb4d65e21e38eac4f 100644
 --- a/src/components/TextInput/TextInput.tsx
 +++ b/src/components/TextInput/TextInput.tsx
-@@ -13,7 +13,7 @@ import type { TextInputProps } from './TextInputProps'
+@@ -12,7 +12,7 @@ import type { TextInputProps } from './TextInputProps'
   * @see {@linkcode TextInputProps}
   */
  export function TextInput(props: TextInputProps) {
 -  const { defaultValue, multiline = false, placeholder, onBeforeTextChange, onTextChanged, onSelectionChanged, ref, layout, ...viewProps } = props
 +  const { defaultValue, multiline = false, placeholder, onBeforeTextChange, onTextChanged, onSelectionChanged, onSubmitEditing, ref, layout, ...viewProps } = props
-   const requestLayout = useContext(RootLayoutContext)
-   if (requestLayout === undefined) {
-     throw new Error('TextInput must be used inside a NitroUI root created by renderRoot().')
-@@ -71,6 +71,21 @@ export function TextInput(props: TextInputProps) {
+   const observesSelection = onSelectionChanged !== undefined
+   const inputRef = useRef<NativeTextInput | null>(null)
+   const initialText = useRef(defaultValue ?? '')
+@@ -64,6 +64,21 @@ export function TextInput(props: TextInputProps) {
      return subscription.remove
    }, [observesSelection])
  
@@ -8127,7 +8106,7 @@ index d326f0c505466e2bfaa6b89a6f7c66f807f802f4..32f809cd5fc66bd6bcbf12e021b971b3
    defaultValue?: string
    /**
 diff --git a/src/index.ts b/src/index.ts
-index 8c03c253145b681d71139b56c0038e79f08b8434..c921fdd2d79658516acb61b71293c488cd16a0b7 100644
+index 3447d5a31fd4697b7b9af81f14036bd85223a5d5..68e052b7e7ebe22a69ad1215b6667a7dfba3995f 100644
 --- a/src/index.ts
 +++ b/src/index.ts
 @@ -22,7 +22,14 @@ export type { ScrollEvent } from './specs/ScrollEvent'
@@ -8144,8 +8123,8 @@ index 8c03c253145b681d71139b56c0038e79f08b8434..c921fdd2d79658516acb61b71293c488
 +  type ListScrollToItemOptions,
 +} from './components/List/List'
  export {
-   createListDataSource,
    ListDataSource,
+   type ListDataSourceConfig,
 diff --git a/src/registerApp.ts b/src/registerApp.ts
 index 84166ac4eb123464634989d9a265a718f9912fd8..d4272b234ddfdeca214ba872845d1abb06ed54c7 100644
 --- a/src/registerApp.ts
@@ -8285,7 +8264,7 @@ index 0fbe8682a74ac1b2aa90807dd65cbaacaf3426b9..e40baee5b42eec609ee26ce4375b16c7
    clearDataSource(): void
  }
 diff --git a/src/specs/TextInput/TextInput.nitro.ts b/src/specs/TextInput/TextInput.nitro.ts
-index fd9e20dd801f1657acd508f13d26c476f282df9b..691d65428d7c3052f50d768b75b4b14899cc8421 100644
+index d20153c8e6cf0b8b2d51f6ba3a4cffd602e7bdba..895fdefd768cfb3cf8a98533dfe7b08a137371bc 100644
 --- a/src/specs/TextInput/TextInput.nitro.ts
 +++ b/src/specs/TextInput/TextInput.nitro.ts
 @@ -8,6 +8,19 @@ import type { TextRange } from '../TextRange'
@@ -8340,7 +8319,7 @@ index fd9e20dd801f1657acd508f13d26c476f282df9b..691d65428d7c3052f50d768b75b4b148
  
    /**
     * Replaces the text without emitting a native edit event. Equal values are ignored.
-@@ -47,6 +85,11 @@ export declare class TextInput extends View {
+@@ -49,6 +87,11 @@ export declare class TextInput extends View {
    addOnTextChangedListener(listener: (change: TextInputChange) => void): ListenerSubscription
    /** Observes native selection or marked-text changes, including changes without a text edit. */
    addOnSelectionChangedListener(listener: (change: TextInputChange) => void): ListenerSubscription
@@ -8350,8 +8329,8 @@ index fd9e20dd801f1657acd508f13d26c476f282df9b..691d65428d7c3052f50d768b75b4b148
 +   */
 +  addOnSubmitEditingListener(listener: () => void): ListenerSubscription
    /**
-    * Requests a renderer layout pass when text or placeholder measurement changes.
-    * Includes programmatic updates. Remove the subscription when observation ends.
+    * Observes changes to the text or placeholder that can change the input's measured size.
+    * Includes programmatic updates. The input lays itself out; the listener only reports the change.
 diff --git a/src/specs/View.nitro.ts b/src/specs/View.nitro.ts
 index 3d8d7d63858db28294dc951e2e3a69b2173c8ffa..a96d976642f664b65fb6ba9ea7f2bdb83f056295 100644
 --- a/src/specs/View.nitro.ts

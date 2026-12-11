@@ -1,8 +1,8 @@
 diff --git a/src/buildOptions.ts b/src/buildOptions.ts
-index 932a2f383a4e67f6a5b16d36219a86f4fc567382..a01b9c5bc48e87e335ee59d321612603e7ee292e 100644
+index 4286ee365888985734bbe732e3df6a04eb4e550f..ef34561e49546aa766441eba42d7381332a07c6f 100644
 --- a/src/buildOptions.ts
 +++ b/src/buildOptions.ts
-@@ -37,10 +37,16 @@ export function buildOptions(entry: string, options: BundleOptions): InputOption
+@@ -38,11 +38,15 @@ export function buildOptions(entry: string, options: BundleOptions): InputOption
      plugins: [appPlugins(options.appPlugins, options.platform, mode), ...plugins, ...compiler, removeRuntimeImports()],
      platform: 'neutral',
      resolve: {
@@ -11,21 +11,20 @@ index 932a2f383a4e67f6a5b16d36219a86f4fc567382..a01b9c5bc48e87e335ee59d321612603
 +      aliasFields: [['browser']],
        mainFields: ['module', 'main'],
      },
--    transform: { define: define(mode) },
-+    transform: {
+     transform: {
+-      define: define(mode),
 +      define: {
 +        ...define(mode),
 +        'import.meta.env': JSON.stringify({ MODE: mode, DEV: mode === 'development', PROD: mode === 'production' }),
 +      },
-+    },
+       jsx: { runtime: 'automatic', development: development },
+     },
      onLog(level, log, handler) {
-       // Rolldown would otherwise turn it into a missing global at runtime.
-       handler(log.code === 'UNRESOLVED_IMPORT' ? 'error' : level, log)
 diff --git a/src/dev.ts b/src/dev.ts
-index 673c705ec588a61de507361d66cc731c2594216a..bb0beaacd46fd3ff84be34defce136af92604800 100644
+index d06942cd55affc3c4050870fb138fee4557a2bed..acdaa54a5e6602dd3be07cd49d2058a3006035a2 100644
 --- a/src/dev.ts
 +++ b/src/dev.ts
-@@ -45,6 +45,13 @@ const assets: DevServerAssets = { images: new Map() }
+@@ -52,6 +52,13 @@ const assets: DevServerAssets = { images: new Map() }
  // Each platform gets its own bundle, so `Platform.select` keeps only that platform's value.
  const bundles = new Map<BundlePlatform, PlatformBundle>()
  const fullReload: Update = { type: 'FullReload' }
@@ -39,7 +38,7 @@ index 673c705ec588a61de507361d66cc731c2594216a..bb0beaacd46fd3ff84be34defce136af
  
  // Queue patches until the client has finished loading its first bundle.
  function sendUpdate(socket: ServerWebSocket<Client>, update: Update) {
-@@ -79,14 +86,15 @@ const startEngine = async (platform: BundlePlatform, bundle: BundleState) => {
+@@ -85,7 +92,8 @@ const startEngine = async (platform: BundlePlatform, bundle: BundleState) => {
      ],
      platform: 'neutral',
      resolve: {
@@ -49,15 +48,16 @@ index 673c705ec588a61de507361d66cc731c2594216a..bb0beaacd46fd3ff84be34defce136af
        mainFields: ['module', 'main'],
      },
      onLog(level, log, handler) {
-       // Rolldown would otherwise turn it into a missing global at runtime.
+@@ -93,7 +101,7 @@ const startEngine = async (platform: BundlePlatform, bundle: BundleState) => {
        handler(log.code === 'UNRESOLVED_IMPORT' ? 'error' : level, log)
      },
--    transform: { define: devServerDefine },
-+    transform: { define: { 'import.meta.env': '{"MODE":"development","DEV":true,"PROD":false}', ...devServerDefine } },
+     transform: {
+-      define: devServerDefine,
++      define: { 'import.meta.env': '{"MODE":"development","DEV":true,"PROD":false}', ...devServerDefine },
+       jsx: { runtime: 'automatic', development: true },
+     },
      preserveEntrySignatures: false,
-     experimental: {
-       devMode: {
-@@ -221,9 +229,10 @@ const server = serve<Client>({
+@@ -230,9 +238,10 @@ const server = serve<Client>({
        await engine.ensureLatestBuildOutput()
        const code = bundle.code
        if (typeof code !== 'string') return Response.json(await code, { status: 500 })

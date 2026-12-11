@@ -22,7 +22,7 @@ index 93dd01444ef176ffbdeccef984cd0594f00c96e4..5b740a63b15f805579ef393459ff3b7f
      do {
        _ = try runtime.runJavaScript(fromFileURL: url, sourceURL: url)
      } catch {
-diff --git a/android/src/main/java/com/margelo/nitroui/runtime/HeadlessRuntime.kt b/android/src/main/java/com/margelo/nitroui/runtime/HeadlessRuntime.kt
+diff --git a/node_modules/nitro-ui-runtime/android/src/main/java/com/margelo/nitroui/runtime/HeadlessRuntime.kt b/android/src/main/java/com/margelo/nitroui/runtime/HeadlessRuntime.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..ce0f83486c762a941f7a2a5913af69b4aa84e7cb
 --- /dev/null
@@ -164,7 +164,7 @@ index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..0ed38f67521e4bae63589aa6eb9c3cec
      val window = HybridApplication.createWindow()
      session.window = window
      window.makeKeyAndVisible()
-diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroApplication.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroApplication.kt
+diff --git a/node_modules/nitro-ui-runtime/android/src/main/java/com/margelo/nitroui/runtime/NitroApplication.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroApplication.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..60089f81b5a9d56d1c361f5aba5f1877b32f3074
 --- /dev/null
