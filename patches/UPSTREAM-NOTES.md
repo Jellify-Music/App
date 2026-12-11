@@ -17,7 +17,9 @@ All patches carried over from 0.5.0 except the Android splash screen fix (#274):
 
 - `nitro-ui-bundler`, `nitro-ui-harness`: 0.6.0 adds a `jsx` transform next to `define`; the browser resolve conditions and `import.meta.env` go in beside it.
 - `nitro-ui-navigation`: import order in `HybridNavigationTabs.kt`.
-- `nitro-ui-renderer`: 0.6.0 drops `RootLayoutContext` from `List` and `TextInput`, renames `invalidateLayout` to `contentSizeChanged` and sizes the hint font in `HybridTextInput.kt` and adds `wasLaidOut` to `ViewState.kt`. The hunks are the same changes applied on top.
+- `nitro-ui-renderer`: 0.6.0 drops `RootLayoutContext` from `List` and `TextInput`, renames the private `invalidateLayout()` to `contentSizeChanged()` in `HybridTextInput.kt` and `HybridTextInput.swift` (on iOS `invalidateLayout()` is now a public view method that does not notify layout listeners, so the patched `applyFont()` calls `contentSizeChanged()`), sizes the hint font in `HybridTextInput.kt` and adds `wasLaidOut` to `ViewState.kt`. The hunks are the same changes applied on top.
+
+Other 0.6.0 changes that touch patched areas: #1179 stops forcing black Android `TextInput` text (the patched hint colour stays, 0.6.0 keeps `Color.GRAY`); #1363 skips a gesture dispatcher for an empty recognizer list, separate from the #568 click-listener change; #1153 keeps the Android tab bar under the keyboard, as upstream's edge-to-edge `BottomTabBar` does.
 
 `nitro-ui-renderer` 0.6.0 removes `createListDataSource`; `RecycledList` constructs `ListDataSource` directly.
 

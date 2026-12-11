@@ -854,7 +854,7 @@ index 319f86ae33bfeeb8761694c72f39cda1e48763de..dc0e3d0a17538074eb4b42d2b8f41861
    }
  }
 diff --git a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
-index 2c888df47875060857e816a82afd7b2c9efb8ae3..cce39ac427a7e1cc028a50b2835da8f74f1d763b 100644
+index 2c888df47875060857e816a82afd7b2c9efb8ae3..f99a4e44c85fa13433db4e4052569e6ae92d0756 100644
 --- a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
 +++ b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
 @@ -11,13 +11,13 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
@@ -900,7 +900,7 @@ index 2c888df47875060857e816a82afd7b2c9efb8ae3..cce39ac427a7e1cc028a50b2835da8f7
 +    } catch {
 +      UIErrorHandler.report(error)
 +    }
-+    invalidateLayout()
++    contentSizeChanged()
 +  }
 +
 +  var secureTextEntry: Bool = false {
