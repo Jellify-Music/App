@@ -1,16 +1,24 @@
 diff --git a/src/host/server.ts b/src/host/server.ts
-index 1557c2e775a63b5e655e25bb1dff1f616e6ad90d..61d2a145a1b832f06b403a63010c89fea021949f 100644
+index 1557c2e775a63b5e655e25bb1dff1f616e6ad90d..31657d90f7ff88edcabd6a1f1e9ff674cfa481de 100644
 --- a/src/host/server.ts
 +++ b/src/host/server.ts
-@@ -125,7 +125,7 @@ async function bundleTests(options: HarnessServerOptions, sourceMaps: SourceMaps
-       ...(options.reactCompiler ? [reactCompiler({ development: true })] : []),
+@@ -122,13 +122,13 @@ async function bundleTests(options: HarnessServerOptions, sourceMaps: SourceMaps
+     plugins: [
+       entryPlugin(options.files), appPlugins({ root: options.root, entries: options.plugins }, options.platform, 'development'),
+       inlinePlatform(options.platform), nativeAssets(options.entry, { devServer: assets }),
+-      ...(options.reactCompiler ? [reactCompiler({ development: true })] : []),
++      ...(options.reactCompiler ? [reactCompiler({ development: false })] : []),
      ],
      platform: 'neutral',
 -    resolve: { conditionNames: ['nitro-ui'], mainFields: ['module', 'main'] },
 +    resolve: { conditionNames: ['nitro-ui', 'browser', 'import', 'default'], aliasFields: [['browser']], mainFields: ['module', 'main'] },
      transform: {
        define: { __DEV__: 'true', 'process.env.NODE_ENV': '"development"' },
-       jsx: { runtime: 'automatic', development: true },
+-      jsx: { runtime: 'automatic', development: true },
++      jsx: { runtime: 'automatic', development: false },
+     },
+     onLog(level, log, handler) {
+       // Rolldown would otherwise turn it into a missing global at runtime.
 @@ -158,6 +158,8 @@ export async function startHarnessServer(options: HarnessServerOptions): Promise
    const pending: HarnessConnection[] = []
    let waiter: ((connection: HarnessConnection) => void) | undefined
