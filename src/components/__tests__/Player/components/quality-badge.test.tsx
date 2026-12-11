@@ -6,9 +6,6 @@ const pressable = [{}]
 
 mock.module('../../../../hooks/downloads', () => ({ useIsDownloaded: () => false }))
 mock.module('../../../../theme/pressable', () => ({ usePressable: () => pressable }))
-mock.module('../../../../theme/ThemeProvider', () => ({
-	useTheme: () => ({ primary: '#887BFF' }),
-}))
 mock.module('../../../../stores/audio-specs', () => ({ openAudioSpecsSheet: () => {} }))
 
 const { default: QualityBadge } = await import('../../../Player/components/quality-badge')
@@ -20,9 +17,6 @@ const setLiquidGlassSupported = (isLiquidGlassSupported: boolean) =>
 	mock.module('nitro-ui-glass', () => ({ ...glass, isLiquidGlassSupported }))
 
 type Node = ReactElement<{
-	effect?: string
-	interactive?: boolean
-	tintColor?: number
 	gestureRecognizers?: unknown
 	style?: unknown
 	children?: ReactElement<{ children?: string; color?: string }>
@@ -46,14 +40,12 @@ describe('QualityBadge', () => {
 		expect(node.props.children!.props.children).toBe('1411kbps FLAC')
 	})
 
-	it('draws a purple-tinted glass badge on Liquid Glass', () => {
+	it('draws the solid primary badge on Liquid Glass, over the glass background', () => {
 		setLiquidGlassSupported(true)
 		const node = badge()
 
-		expect(node.type).toBe(glass.LiquidGlassView)
-		expect(node.props.effect).toBe('regular')
-		expect(node.props.interactive).toBe(false)
-		expect(node.props.tintColor).toBe(0x887bffcc)
+		expect(node.type).toBe(View)
+		expect((node.props.style as unknown[])[0]).toEqual(themed.background('primary'))
 		expect(node.props.gestureRecognizers).toBe(pressable)
 		expect(node.props.children!.props.children).toBe('1411kbps FLAC')
 	})
