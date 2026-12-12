@@ -15,7 +15,7 @@ import {
 	type FontSizeToken,
 } from '../../../../theme/tokens'
 
-type Measurable = { getFrame(): { width: number; height: number } }
+type Measurable = { getFrame(): { x: number; y: number; width: number; height: number } }
 type UpstreamPixels = { font: number; width: number }
 
 const UPSTREAM_PIXELS: Record<string, Partial<Record<FontSizeToken, UpstreamPixels>>> = {
@@ -29,6 +29,8 @@ const UPSTREAM_PIXELS: Record<string, Partial<Record<FontSizeToken, UpstreamPixe
 		'8': { font: 90, width: 668 },
 	},
 }
+
+const UPSTREAM_EMPTY_LINE: Record<string, number> = { 'android@2.625': 43 }
 
 const SAMPLE = 'Recently Played'
 const scale = getDisplayScaleSync()
@@ -48,7 +50,12 @@ async function frameOf(element: (ref: (node: Measurable | null) => void) => Reac
 	)
 	await waitFor(() => expect(view!.getFrame().width).toBeGreaterThan(0))
 	const frame = view!.getFrame()
-	return { width: Math.round(frame.width * scale), height: Math.round(frame.height * scale) }
+	return {
+		x: Math.round(frame.x * scale),
+		y: Math.round(frame.y * scale),
+		width: Math.round(frame.width * scale),
+		height: Math.round(frame.height * scale),
+	}
 }
 
 async function widthOf(element: (ref: (node: Measurable | null) => void) => ReactNode) {
@@ -80,6 +87,17 @@ if (Platform.OS === 'android') {
 				expect(width).toBe(pixels.width)
 			})
 		}
+
+		it("lays empty text out one natural line tall without a line box, like React Native's", async () => {
+			const { height } = await frameOf((ref) => (
+				<View ref={ref} layout={{ width: 60 }}>
+					<JText fontSize='2' {...sizableTextMetrics('2')}>
+						{''}
+					</JText>
+				</View>
+			))
+			expect(height).toBe(UPSTREAM_EMPTY_LINE[`${Platform.OS}@${scale}`])
+		})
 	})
 }
 
@@ -233,5 +251,27 @@ describe('Text width', () => {
 	it('keeps a single line its own width', async () => {
 		const { width } = await columnOf('No Results')
 		expect(width).toBeLessThan(Math.round(box * scale))
+	})
+})
+
+describe('Text layout rounding', () => {
+	it("floors a text node's offset onto the pixel grid, like Yoga", async () => {
+		const placed = (offset: number) =>
+			frameOf((ref) => (
+				<JText
+					ref={ref}
+					fontSize='2'
+					layout={{
+						marginTop: (offset + 0.5) / scale,
+						marginLeft: (offset + 0.5) / scale,
+					}}>
+					Text
+				</JText>
+			))
+		for (const offset of [3, 4, 7]) {
+			const frame = await placed(offset)
+			expect(frame.x).toBe(offset)
+			expect(frame.y).toBe(offset)
+		}
 	})
 })

@@ -111,8 +111,12 @@ export function IconGlyph({
 				allowFontScaling={false}
 				ellipsizeMode='clip'
 				fontSize={size}
-				layout={{ marginTop: box.baselineShift }}
-				textAlign='center'>
+				layout={
+					platform === 'ios'
+						? { paddingTop: box.baselineShift, width: box.width, height: box.height }
+						: { marginTop: box.baselineShift }
+				}
+				textAlign={platform === 'ios' ? 'start' : 'center'}>
 				{resolveGlyph(name)}
 			</Text>
 		</View>

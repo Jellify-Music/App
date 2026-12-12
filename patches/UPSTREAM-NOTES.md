@@ -912,6 +912,32 @@ Remove: once NitroUI's `updateDrawExtent()` can't loop through its own offset cl
 
 Tracking issue: #719 (`upstream:nitro-ui`).
 
+## nitro-ui-layout-starlight@0.6.0 (pixel grid rounding like Yoga, #652)
+
+Patch file: `nitro-ui-layout-starlight@0.6.0.patch` (same file as the #502 entry above)
+
+Bug: Starlight rounds every node to the nearest pixel of its absolute position (`RoundToPixelGrid`, `std::roundf`, offset = `round(abs) - round(parent abs)`). Yoga rounds each node's offset in its parent on its own and rounds the size from the absolute far edges (`PixelGrid.cpp`, `roundLayoutResultsToPixelGrid`). It also marks every node with a measure function as `NodeType::Text`: that offset is floored, and the far edges are ceiled when the size is fractional (floored otherwise), so measured text never loses a row. Text centred onto a half pixel therefore landed 1 px lower than upstream on iOS (Home's "Play it again" and "Your Playlists" headers: y 318.333 against 318.000, and 517.333 against 517.000) and its frame was 1/3 pt too short or tall.
+
+Fix: every node below the root rounds like Yoga: offset = the nearest pixel (the floor for measured text) of its offset in the parent, size = rounded far edge minus rounded origin of the absolute position (ceiled far edge and floored origin for measured text), with Yoga's tolerance so a position that is half a pixel up to float noise rounds up. The content insets of measured text are the nearest pixel of the unrounded padding plus border (`round(abs + padding) - round(abs)` breaks once the frame floors); other insets are unchanged. List items and nodes fixed inside a list keep the previous rounding, because their absolute origin is reset to the row. Descendants of a row use the row's origin: that only affects sizes, and rows start on whole pixels, so it changes nothing.
+
+Icon glyphs (`IconGlyph`) give the label the whole icon box on iOS (fixed size, the baseline shift as top padding), so React Native's 34.333 pt label frame (its measured text is a pixel taller than NitroUI's) and its y are reproduced.
+
+Verified on an iPhone 17 Pro simulator and a Pixel 8 emulator (Release, local fixture, `evidence/issue-602/m06`) against the upstream app; `text.harness.tsx` ("Text layout rounding").
+
+Remove: once Starlight rounds nodes like Yoga.
+
+## nitro-ui-renderer@0.6.0 (Android empty text, #602)
+
+Patch file: `nitro-ui-renderer@0.6.0.patch` (same file as above)
+
+Bug: an empty `Label` measured the natural line of its own font (Figtree, 45 px at 2.625). React Native lays an empty `Text` out with the system font and no line box (43 px for the 14 sp row text on a Pixel 8), so the empty genres line of Library › Artists rows was 2 px taller than upstream's.
+
+Fix: `HybridLabel.applyFont()` uses `Typeface.DEFAULT` while the text is empty, and the `text` setter marks the font for update when the label switches between empty and not.
+
+The 152.67 px row pitch of Library › Artists is not a text layout difference: upstream's artist rows are artwork bound (152 or 153 px high) and its list spaces them about 152.7 px apart, leaving 0 to 1 px gaps between rows (`evidence/issue-602/m06/a-Artists-up06-full.xml`), while the artist name stays 25 px below its row top in both apps.
+
+Remove: once NitroUI measures empty text like React Native.
+
 ## nitro-ui-navigation@0.6.0 (iOS tab icon loaded after the tab bar is torn down, #728)
 
 Patch file: `nitro-ui-navigation@0.6.0.patch` (same file as above)
