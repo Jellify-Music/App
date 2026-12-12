@@ -1,4 +1,7 @@
+import type { RefObject } from 'react'
+import type { SearchBarCommands } from 'nitro-ui-navigation'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import type { KeyboardInput } from '../../theme/keyboard-taps'
 
 export const SEARCH_DEBOUNCE_MS = 500
 
@@ -34,4 +37,14 @@ export function scheduleSearchString(
 		setSearchString(inputValue || undefined)
 	}, SEARCH_DEBOUNCE_MS)
 	return () => clearTimeout(timeout)
+}
+
+/** Kept out of the component: the React Compiler rejects a getter in an object literal. */
+export function searchBarKeyboardInput(ref: RefObject<SearchBarCommands | null>): KeyboardInput {
+	return {
+		get isFocused() {
+			return ref.current?.isFocused ?? false
+		},
+		blur: () => ref.current?.blur(),
+	}
 }

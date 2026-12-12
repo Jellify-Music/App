@@ -17,7 +17,13 @@ import { SearchHeader } from './header'
 import Suggestions from './suggestions'
 import { usesNativeSearchField } from './native-search-field'
 import type { SearchStackNavigation } from './types'
-import { getSearchItemType, groupSearchResults, scheduleSearchString, searchRowKey } from './utils'
+import {
+	getSearchItemType,
+	groupSearchResults,
+	scheduleSearchString,
+	searchBarKeyboardInput,
+	searchRowKey,
+} from './utils'
 
 export default function Search(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -67,12 +73,7 @@ export default function Search(): React.JSX.Element {
 
 	useEffect(() => {
 		if (!usesNativeSearchField) return
-		return registerKeyboardInput({
-			get isFocused() {
-				return searchBarRef.current?.isFocused ?? false
-			},
-			blur: () => searchBarRef.current?.blur(),
-		})
+		return registerKeyboardInput(searchBarKeyboardInput(searchBarRef))
 	}, [])
 
 	const { artistResults, nonArtistResults } = groupSearchResults(items)

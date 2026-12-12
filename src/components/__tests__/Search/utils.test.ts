@@ -6,6 +6,7 @@ import {
 	getSearchItemType,
 	groupSearchResults,
 	scheduleSearchString,
+	searchBarKeyboardInput,
 } from '../../Search/utils'
 
 const item = (Id: string, Type: BaseItemKind): BaseItemDto => ({ Id, Type })
@@ -88,5 +89,21 @@ describe('scheduleSearchString', () => {
 		jest.advanceTimersByTime(SEARCH_DEBOUNCE_MS)
 
 		expect(apply).toHaveBeenCalledWith(undefined)
+	})
+})
+
+describe('searchBarKeyboardInput', () => {
+	it('reads the search bar when asked rather than when created', () => {
+		const ref = { current: null as { isFocused: boolean; blur: () => void } | null }
+		const input = searchBarKeyboardInput(ref as never)
+
+		expect(input.isFocused).toBe(false)
+
+		const blur = jest.fn()
+		ref.current = { isFocused: true, blur }
+
+		expect(input.isFocused).toBe(true)
+		input.blur()
+		expect(blur).toHaveBeenCalledTimes(1)
 	})
 })
