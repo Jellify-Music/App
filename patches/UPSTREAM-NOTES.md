@@ -732,6 +732,21 @@ Remove: once NitroUI sends dev fonts without the per-byte array literal.
 
 Tracking issue: #640 (`upstream:nitro-ui`).
 
+## nitro-ui-renderer@0.6.0 (List scroll hot paths, #658)
+
+Patch file: `nitro-ui-renderer@0.6.0.patch` (same file as above)
+
+Gap: with a draw distance, every iOS `scrollViewDidScroll` ran `updateAccessibleCells` over all visible cells (the cells drawn ahead roughly double that), re-read the draw start item's layout attributes in `updateDrawExtent`, called `indicators.show()` and, once the finger lifted, started a new `UIView.animate` through `hide()` on every frame of the deceleration. Android's `scrolledPastStartItem` built a list of the children and a second iterator on every scroll when the start item was not attached.
+
+Fix:
+
+- iOS: `updateAccessibleCells` still runs on every scroll event, so UI automation sees the same cells mid-fling as before, but it only writes `accessibilityElementsHidden` on a cell whose value changes, compared against a flag on the cell because reading the UIKit property goes through UIAccessibility and costs more than the unconditional write. The start item's offset is cached by content size, start item, axis and section insets, and dropped when a snapshot is applied or completes, when the content layout updates, when a cell resizes and when the layout is invalidated for an item at or before the start item. `NativeListScrollIndicators.show()` does nothing while the knobs are already shown and not fading out, and `hide()` does nothing while it is already fading, so a deceleration starts one fade, from `scrollViewDidEndDragging` / `scrollViewDidEndDecelerating`; the per-frame `hide()` in `scrollViewDidScroll` is gone. `hide()` is also called from `scrollViewDidEndScrollingAnimation` and after a programmatic offset change (`scrollToOffset`, `scrollToItem`, anchor and scroll target alignment) when the list is not being touched or decelerating, because UIKit does not send `scrollViewDidEndDecelerating` when a deceleration is cancelled that way. The knobs are shown, placed and faded as before.
+- Android: `scrolledPastStartItem` walks the children with one loop and no allocation.
+
+Remove: once NitroUI's `List` has a draw distance of its own (#475).
+
+Tracking issue: #658.
+
 ## nitro-ui-runtime@0.6.0 (Android display cutout in landscape, #561)
 
 Patch file: `nitro-ui-runtime@0.6.0.patch` (same file as above)
