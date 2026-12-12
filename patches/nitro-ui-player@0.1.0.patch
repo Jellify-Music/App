@@ -2366,7 +2366,7 @@ index 54c62623f830f65f4c994f371b73961e3fcc13cd..4b7f9f73d9b64064a5492a68c00ecdf5
    func syncCastQueueAfterCurrent() {
      guard let cast = castManager else { return }
 diff --git a/ios/core/TrackPlayerCore.swift b/ios/core/TrackPlayerCore.swift
-index 91f163a7ea6e30acb9561ec61466dc5f583687ea..6f03f10ccadb2066856bc084cacb0659928f7915 100644
+index 91f163a7ea6e30acb9561ec61466dc5f583687ea..84761170be9a6f15b9fddeb5a0c65dca8fe15b6b 100644
 --- a/ios/core/TrackPlayerCore.swift
 +++ b/ios/core/TrackPlayerCore.swift
 @@ -36,6 +36,8 @@ class TrackPlayerCore: NSObject {
@@ -2414,6 +2414,16 @@ index 91f163a7ea6e30acb9561ec61466dc5f583687ea..6f03f10ccadb2066856bc084cacb0659
  
    // MARK: - Singleton
    static let shared = TrackPlayerCore()
+@@ -151,8 +167,8 @@ class TrackPlayerCore: NSObject {
+   private override init() {
+     super.init()
+     playerQueue.setSpecific(key: playerQueueKey, value: true)
+-    setupAudioSession()
+     playerQueue.async { [weak self] in
++      self?.setupAudioSession()
+       self?.setupPlayer()
+     }
+     DispatchQueue.main.async { [weak self] in
 @@ -273,6 +289,20 @@ class TrackPlayerCore: NSObject {
      onCastStateChangeListeners.remove(id: id)
    }
@@ -2618,7 +2628,7 @@ index ec788f49992616c153d18c86afaf9f910d6fe482..354a730dfe0aed3a0fbf2f1cd7029487
  }
  
 diff --git a/ios/download/DownloadManagerCore.swift b/ios/download/DownloadManagerCore.swift
-index f54d51f6d062deeb83a9f9cd95287e1b197c5403..db2f80296dc6bb7702c1131eb3ad6ca7cfce6020 100644
+index f54d51f6d062deeb83a9f9cd95287e1b197c5403..30e55cb160f1265a4b6f35a4a24245f926906ed0 100644
 --- a/ios/download/DownloadManagerCore.swift
 +++ b/ios/download/DownloadManagerCore.swift
 @@ -7,6 +7,7 @@
@@ -2644,15 +2654,21 @@ index f54d51f6d062deeb83a9f9cd95287e1b197c5403..db2f80296dc6bb7702c1131eb3ad6ca7
    /// Background completion handler from AppDelegate
    var backgroundCompletionHandler: (() -> Void)?
  
-@@ -85,6 +94,7 @@ final class DownloadManagerCore: NSObject {
+@@ -83,8 +92,11 @@ final class DownloadManagerCore: NSObject {
+     super.init()
+     // Load persisted metadata first (before restoring downloads)
      loadPersistedMetadata()
-     // Restore any pending downloads
-     restorePendingDownloads()
+-    // Restore any pending downloads
+-    restorePendingDownloads()
++    // Restore any pending downloads (creates the background session) off the loading thread
++    queue.async(flags: .barrier) { [weak self] in
++      self?.restorePendingDownloads()
++    }
 +    observeAppLifecycle()
    }
  
    // MARK: - Configuration
-@@ -149,8 +159,7 @@ final class DownloadManagerCore: NSObject {
+@@ -149,8 +161,7 @@ final class DownloadManagerCore: NSObject {
        )
  
        // Respect max concurrent downloads
@@ -2662,7 +2678,7 @@ index f54d51f6d062deeb83a9f9cd95287e1b197c5403..db2f80296dc6bb7702c1131eb3ad6ca7
          task.resume()
          self.taskMetadata[downloadId]?.state = .downloading
          self.taskMetadata[downloadId]?.startedAt = Date().timeIntervalSince1970
-@@ -179,96 +188,55 @@ final class DownloadManagerCore: NSObject {
+@@ -179,96 +190,55 @@ final class DownloadManagerCore: NSObject {
  
    func pauseDownload(downloadId: String) {
      queue.async(flags: .barrier) {
@@ -2786,7 +2802,7 @@ index f54d51f6d062deeb83a9f9cd95287e1b197c5403..db2f80296dc6bb7702c1131eb3ad6ca7
          self.taskMetadata[downloadId]?.resumeData = resumeData
        }
      })
-@@ -279,20 +247,36 @@ final class DownloadManagerCore: NSObject {
+@@ -279,20 +249,36 @@ final class DownloadManagerCore: NSObject {
    }
  
    private func _resumeDownloadUnsafe(downloadId: String) {
@@ -2828,7 +2844,7 @@ index f54d51f6d062deeb83a9f9cd95287e1b197c5403..db2f80296dc6bb7702c1131eb3ad6ca7
    }
  
    private func _cancelDownloadUnsafe(downloadId: String) {
-@@ -301,6 +285,7 @@ final class DownloadManagerCore: NSObject {
+@@ -301,6 +287,7 @@ final class DownloadManagerCore: NSObject {
      if let trackId = self.taskMetadata[downloadId]?.trackId {
        self.taskMetadata[downloadId]?.state = .cancelled
        self.notifyStateChange(downloadId: downloadId, trackId: trackId, state: .cancelled, error: nil)
@@ -2836,7 +2852,7 @@ index f54d51f6d062deeb83a9f9cd95287e1b197c5403..db2f80296dc6bb7702c1131eb3ad6ca7
        self.cleanupPersistedMetadata(trackId: trackId, downloadId: downloadId)
      }
      self.activeTasks.removeValue(forKey: downloadId)
-@@ -681,7 +666,15 @@ final class DownloadManagerCore: NSObject {
+@@ -681,7 +668,15 @@ final class DownloadManagerCore: NSObject {
  
    /// Clean up persisted metadata for completed/cancelled downloads
    private func cleanupPersistedMetadata(trackId: String, downloadId: String) {
@@ -2853,7 +2869,7 @@ index f54d51f6d062deeb83a9f9cd95287e1b197c5403..db2f80296dc6bb7702c1131eb3ad6ca7
      playlistAssociations.removeValue(forKey: downloadId)
      savePersistedMetadata()
    }
-@@ -773,14 +766,144 @@ final class DownloadManagerCore: NSObject {
+@@ -773,14 +768,144 @@ final class DownloadManagerCore: NSObject {
      }
    }
  
@@ -3004,7 +3020,7 @@ index f54d51f6d062deeb83a9f9cd95287e1b197c5403..db2f80296dc6bb7702c1131eb3ad6ca7
          let task = self.activeTasks[pendingId]
        {
          task.resume()
-@@ -960,13 +1083,27 @@ extension DownloadManagerCore: URLSessionDownloadDelegate {
+@@ -960,13 +1085,27 @@ extension DownloadManagerCore: URLSessionDownloadDelegate {
      let downloadId = parsed.downloadId
      let trackId = parsed.trackId
  
@@ -3033,7 +3049,7 @@ index f54d51f6d062deeb83a9f9cd95287e1b197c5403..db2f80296dc6bb7702c1131eb3ad6ca7
          // Check if we have resume data (pause)
          if self.taskMetadata[downloadId]?.resumeData != nil {
            return  // Already handled in pauseDownload
-@@ -975,6 +1112,9 @@ extension DownloadManagerCore: URLSessionDownloadDelegate {
+@@ -975,6 +1114,9 @@ extension DownloadManagerCore: URLSessionDownloadDelegate {
          return
        }
  
@@ -3043,7 +3059,7 @@ index f54d51f6d062deeb83a9f9cd95287e1b197c5403..db2f80296dc6bb7702c1131eb3ad6ca7
        // Determine error reason
        let errorReason: DownloadErrorReason
        switch nsError.code {
-@@ -1004,8 +1144,10 @@ extension DownloadManagerCore: URLSessionDownloadDelegate {
+@@ -1004,8 +1146,10 @@ extension DownloadManagerCore: URLSessionDownloadDelegate {
          let retryCount = self.taskMetadata[downloadId]?.retryCount,
          retryCount < Int(self.config.maxRetryAttempts ?? 3)
        {

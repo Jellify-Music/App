@@ -949,3 +949,15 @@ Fix: `HybridNavigationTabs` marks its screens `isTabBarDetached` in `removeFromP
 Remove: once `loadTabBarIcon` doesn't touch the `UITabBarItem` after its tab bar is gone.
 
 Tracking issue: #728.
+
+## nitro-ui-player@0.1.0 (iOS start-up work off the launch path, #735)
+
+Patch file: `nitro-ui-player@0.1.0.patch` (same file as the entries above)
+
+Gap: NitroUI runs the app's JavaScript on the main thread during launch, and loading `nitro-ui-player` constructs `TrackPlayerCore` and `DownloadManagerCore` right there. `TrackPlayerCore.init` called `AVAudioSession.setCategory` synchronously and `DownloadManagerCore.init` created the background `URLSession` (a round trip to nsurlsessiond) synchronously: about 10 ms of the main thread before the first frame.
+
+Fix: `setupAudioSession()` runs on the player queue ahead of `setupPlayer()`, and `restorePendingDownloads()` runs in a barrier block on the download queue, which also serialises the lazy `backgroundSession` creation with the other users of it. The Cast manager is created as before.
+
+Remove: once `nitro-ui-player` keeps these off the thread that loads the module.
+
+Tracking issue: #747 (`upstream:nitro-ui`).
