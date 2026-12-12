@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { View, type ViewSpec } from 'nitro-ui-renderer'
+import type { SpringPreset } from '../utils/sheet'
 import type { EventHandler } from '../../../types/Events'
 import { useToggleFavorite } from '../../../api/mutations/favorite/toggle'
 import Icon from './icon'
@@ -11,13 +12,11 @@ interface FavoriteButtonProps {
 	onToggle?: EventHandler
 }
 
-function FavoriteIcon({
-	iconName,
-	onPress,
-}: {
-	iconName: 'heart' | 'heart-outline'
-	onPress: () => void
-}) {
+/** `bouncy` {duration: 400, bounce: 0.5} from `@tamagui/animation-helpers@3.3.3`; the duration puts the undamped period at 0.4 s with NitroUI's omega = 4.6 / (dampingRatio * duration). */
+const BOUNCY: SpringPreset = { duration: 0.586, dampingRatio: 0.5 }
+
+export default function FavoriteButton({ item, onToggle }: FavoriteButtonProps): React.JSX.Element {
+	const { isFavorite, isPending, toggleFavorite } = useToggleFavorite(item)
 	const mounted = useRef(false)
 
 	useEffect(() => {
@@ -27,18 +26,10 @@ function FavoriteIcon({
 	const enter = (view: ViewSpec | null) => {
 		if (!view || !mounted.current) return
 		view.setScale(0, 0, 1)
-		view.animateSpring(0.4, 0.5, () => view.setScale(1, 1, 1)).startAnimation()
+		view.animateSpring(BOUNCY.duration, BOUNCY.dampingRatio, () =>
+			view.setScale(1, 1, 1),
+		).startAnimation()
 	}
-
-	return (
-		<View key={iconName} ref={enter}>
-			<Icon size='8' name={iconName} color='primary' onPress={onPress} />
-		</View>
-	)
-}
-
-export default function FavoriteButton({ item, onToggle }: FavoriteButtonProps): React.JSX.Element {
-	const { isFavorite, isPending, toggleFavorite } = useToggleFavorite(item)
 
 	const onPress = () => {
 		toggleFavorite({
@@ -46,6 +37,8 @@ export default function FavoriteButton({ item, onToggle }: FavoriteButtonProps):
 			onToggle,
 		})
 	}
+
+	const iconName = isFavorite ? 'heart' : 'heart-outline'
 
 	return isPending ? (
 		<View
@@ -58,6 +51,8 @@ export default function FavoriteButton({ item, onToggle }: FavoriteButtonProps):
 			<Spinner color='primary' />
 		</View>
 	) : (
-		<FavoriteIcon iconName={isFavorite ? 'heart' : 'heart-outline'} onPress={onPress} />
+		<View key={iconName} ref={enter}>
+			<Icon size='8' name={iconName} color='primary' onPress={onPress} />
+		</View>
 	)
 }
