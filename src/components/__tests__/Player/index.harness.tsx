@@ -14,6 +14,7 @@ import {
 } from 'nitro-ui-harness'
 import { Platform } from 'nitro-ui-core'
 import { View, type LongPressGestureRecognizer, type ViewRef } from 'nitro-ui-renderer'
+import navigationRef from '../../../screens/navigation'
 import PlayerScreen from '../../Player'
 import { PlayerProvider, usePlayerContext } from '../../../providers/Player'
 import { usePlayerQueueStore } from '../../../stores/player/queue'
@@ -25,6 +26,7 @@ import { SLIDER_HIT_SLOP } from '../../Global/components/slider'
 import {
 	hasPress,
 	hasText,
+	press,
 	pressTestID,
 	propsOfType,
 	recordPresses,
@@ -239,6 +241,78 @@ describe('Player heading', () => {
 
 		usePlayerQueueStore.setState({ queueRef: undefined })
 		await waitFor(() => expect(hasPress(i18n.t('placeholders.untitled'))).toBe(true))
+	})
+
+	describe('Playing from', () => {
+		const dispatched: unknown[] = []
+		const originalDispatch = navigationRef.dispatch
+
+		beforeEach(() => {
+			dispatched.length = 0
+			navigationRef.dispatch = ((action: unknown) => {
+				dispatched.push(action)
+			}) as typeof navigationRef.dispatch
+		})
+
+		afterEach(() => {
+			navigationRef.dispatch = originalDispatch
+		})
+
+		const queues = [
+			[
+				'album',
+				{ Id: 'a1', Name: 'Some Album', Type: BaseItemKind.MusicAlbum },
+				{
+					name: 'Album',
+					params: { album: { Id: 'a1', Name: 'Some Album', Type: 'MusicAlbum' } },
+				},
+			],
+			[
+				'artist',
+				{ Id: 'r1', Name: 'Some Artist', Type: BaseItemKind.MusicArtist },
+				{
+					name: 'Artist',
+					params: { artist: { Id: 'r1', Name: 'Some Artist', Type: 'MusicArtist' } },
+				},
+			],
+			[
+				'playlist',
+				{ Id: 'p1', Name: 'Some Playlist', Type: BaseItemKind.Playlist, CanDelete: true },
+				{
+					name: 'Playlist',
+					params: {
+						playlist: {
+							Id: 'p1',
+							Name: 'Some Playlist',
+							Type: 'Playlist',
+							CanDelete: true,
+						},
+						canEdit: true,
+					},
+				},
+			],
+		] as const
+
+		for (const [kind, queueRef, payload] of queues) {
+			it(`navigates to the ${kind} from the queue name, leaving the player open`, async () => {
+				usePlayerQueueStore.setState({ queueRef })
+				await renderPlayer()
+				usePlayerStore.getState().setPlayerOpen(true)
+				await waitFor(() => expect(hasPress(queueRef.Name)).toBe(true))
+				press(queueRef.Name)
+				expect(dispatched).toEqual([expect.objectContaining({ type: 'NAVIGATE', payload })])
+				expect(usePlayerStore.getState().isPlayerOpen).toBe(true)
+			})
+		}
+
+		it('does nothing for a text queue', async () => {
+			usePlayerQueueStore.setState({ queueRef: 'Recently Played' })
+			await renderPlayer()
+			usePlayerStore.getState().setPlayerOpen(true)
+			await waitFor(() => expect(hasPress('Recently Played')).toBe(true))
+			press('Recently Played')
+			expect(dispatched).toEqual([])
+		})
 	})
 
 	it('renders no player page without a current track', async () => {
