@@ -2064,7 +2064,7 @@ index 00e7b1a433b80bb968d4a06f94c48466a3f9d0bc..3cc841e5067619473686c79015554c10
        label.ellipsize = TextUtils.TruncateAt.END
        val measure = textMeasure(label)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
-index 945081000bda76cb86de3c93b04c544d1a8550e6..4ec1cea43b43090c1e7ea34ebc8a944134e3a1b0 100644
+index 945081000bda76cb86de3c93b04c544d1a8550e6..205c0b3d6995db0ac39b11f50502cf10f39c2541 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 @@ -1,11 +1,13 @@
@@ -2540,7 +2540,15 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..4ec1cea43b43090c1e7ea34ebc8a9441
      if (isClosed) {
        recyclerView.adapter = null
      } else {
-@@ -412,12 +716,18 @@ class HybridListView private constructor(
+@@ -405,19 +709,25 @@ class HybridListView private constructor(
+       }
+     })
+     recyclerView.itemAnimator?.endAnimations()
+-    if (snapshot.animated) {
++    if (snapshot.animated && previous.isNotEmpty()) {
+       recyclerView.itemAnimator = itemAnimator
+     } else {
+       recyclerView.itemAnimator = null
      }
      items = next
      updateAnchorPosition()

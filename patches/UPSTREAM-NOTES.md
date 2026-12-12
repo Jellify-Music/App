@@ -991,3 +991,19 @@ Fix: `setupAudioSession()` runs on the player queue ahead of `setupPlayer()`, an
 Remove: once `nitro-ui-player` keeps these off the thread that loads the module.
 
 Tracking issue: #747 (`upstream:nitro-ui`).
+
+## nitro-ui-navigation@0.6.0 + nitro-ui-renderer@0.6.0 (Android first Home frame: fade layers, #685)
+
+Patch files: `nitro-ui-navigation@0.6.0.patch`, `nitro-ui-renderer@0.6.0.patch` (same files as above)
+
+Bug: on an Android cold start the first Home frame drew its whole content through offscreen layers that upstream never creates. With `debug.hwui.skia_atrace_enabled`, the RenderThread's first content `DrawFrames` showed two full-window layers (1080x2126 and 1080x2400) and one 284x402 layer per list cell, and spent about 2 s in `flush layers` (the main thread blocks in `draw -> postAndWait` meanwhile).
+- `HybridNavigationStack.updateScreens` fades every transaction in with `android.R.anim.fade_in` once the stack is attached, including the transaction that adds the stack's first screen. AndroidX Fragment runs that alpha animation on a hardware layer, so the first screen of the root stack and of each tab is rendered into a layer while its first, most expensive frame is drawn.
+- `HybridListView` gave the first snapshot of a list the `DefaultItemAnimator`, whose add animation fades every cell in from alpha 0; a cell with alpha between 0 and 1 and overlapping rendering also becomes a layer.
+
+Fix (Android only): a transaction without a displayed screen (a stack's first screen) is not animated, and a snapshot applied to an empty list is not animated. Later navigation and later list updates animate as before. React Navigation's native stack and `FlatList` have no entering animation for a first screen or first rows either.
+
+Measured effect (10 interleaved cold starts per build, perf emulator, #746 review): Home chrome 21% earlier and first artwork 12% earlier than before, offscreen layers 98 to 7, render-thread work 14 to 17% lower; `am start -W` unchanged within noise. It also matches upstream, which has no first-screen or first-row fade.
+
+Remove: once NitroUI skips the fade for a stack's first screen and the item animation for a list's first snapshot.
+
+Tracking issue: #745 (`upstream:nitro-ui`).

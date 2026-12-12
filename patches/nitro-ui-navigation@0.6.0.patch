@@ -1398,7 +1398,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..73862c00b1da92fee986a79669d9a4e2
    }
  
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 2416276c830cd3ce814298512e18e1af3bb6133f..289bf4632a674bbc59921d5b07ed932fb3e89d51 100644
+index 2416276c830cd3ce814298512e18e1af3bb6133f..d771b77b91e0ff2e4de21d046632b6cfbefe377e 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -395,9 +395,7 @@ private constructor(
@@ -1412,6 +1412,15 @@ index 2416276c830cd3ce814298512e18e1af3bb6133f..289bf4632a674bbc59921d5b07ed932f
      val gesture = backGesture
      if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
        (gesture.outgoing === screen || gesture.incoming === screen)) {
+@@ -452,7 +450,7 @@ private constructor(
+       } else {
+         null
+       }
+-    if (animated && content.isAttachedToWindow)
++    if (animated && previous != null && content.isAttachedToWindow)
+       transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+     for (fragment in manager.fragments) {
+       if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
 @@ -472,6 +470,7 @@ private constructor(
      }
      transaction.setPrimaryNavigationFragment(active)
