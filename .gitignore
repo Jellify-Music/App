@@ -16,3 +16,5 @@ parity-work/
 !debug.keystore
 
 android/.idea
+
+__pycache__/
