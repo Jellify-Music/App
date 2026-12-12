@@ -16,6 +16,7 @@ function fakeView(frame: Frame) {
 		opacity: 1,
 		animated: [] as string[],
 		stopped: 0,
+		measures: 0,
 	}
 	const animator = (kind: string, changes: () => void) => {
 		state.animated.push(kind)
@@ -36,7 +37,10 @@ function fakeView(frame: Frame) {
 		setScale: (x: number) => {
 			state.scale = x
 		},
-		getFrameInWindow: () => state.frame,
+		getFrameInWindow: () => {
+			state.measures++
+			return state.frame
+		},
 		animate: (_d: number, _c: number, changes: () => void) => animator('timing', changes),
 		animateSpring: (_d: number, _r: number, changes: () => void) => animator('spring', changes),
 	}
@@ -404,6 +408,88 @@ describe('ReorderController auto-scroll', () => {
 		expect(host.onReorder).toHaveBeenCalledWith(
 			expect.objectContaining({ fromIndex: 0, toIndex: 5 }),
 		)
+	})
+
+	test('begin measures the dragged row and the container, and moves measure rows near the finger once', () => {
+		const { controller, rows, hover, scrollTo, container } = setup()
+		scrollTo(0)
+		const measures = () => rows.reduce((sum, r) => sum + r.state.measures, 0)
+		const rowsBefore = measures()
+		const containerBefore = container.state.measures
+		controller.begin(0, middleOf(0))
+		controller.setHoverView(hover.view)
+		expect(measures() - rowsBefore).toBe(1)
+		expect(container.state.measures - containerBefore).toBe(1)
+		controller.update(middleOf(0) + 20)
+		controller.update(middleOf(0) + 30)
+		const settled = measures()
+		expect(settled).toBeLessThan(rowsBefore + 4)
+		for (let y = middleOf(0) + 10; y < middleOf(0) + 20; y += 2) controller.update(y)
+		expect(measures()).toBe(settled)
+		expect(container.state.measures - containerBefore).toBe(1)
+	})
+
+	test('a scroll event measures one row once the rows near the finger are known', () => {
+		const { controller, rows, hover, scrollTo } = setup()
+		scrollTo(0)
+		controller.begin(0, middleOf(0))
+		controller.setHoverView(hover.view)
+		controller.update(middleOf(0) + 100)
+		const measures = () => rows.reduce((sum, r) => sum + r.state.measures, 0)
+		for (let y = middleOf(0) + 90; y < middleOf(0) + 110; y += 4) controller.update(y)
+		const before = measures()
+		scrollTo(40)
+		expect(measures()).toBeLessThanOrEqual(before + 3)
+		const afterScroll = measures()
+		scrollTo(40)
+		expect(measures()).toBe(afterScroll + 1)
+		expect(rows.map((r) => r.state.ty)).toEqual([0, -ROW, -ROW, -ROW, 0, 0])
+	})
+
+	test('measures a row that registers during the drag and forgets one that unregisters', () => {
+		const { controller, rows, hover, scrollTo, host, timers } = setup(4)
+		scrollTo(0)
+		controller.begin(0, middleOf(0))
+		controller.setHoverView(hover.view)
+		rows[3]!.unregister()
+		scrollTo(100)
+		const late = fakeView({ x: 0, y: CONTAINER_TOP + 3 * ROW - 100, width: 300, height: ROW })
+		controller.registerRow(3, late.view)
+		controller.update(middleOf(3) - 100)
+		expect(late.state.measures).toBe(1)
+		controller.update(middleOf(3) - 100 + 3)
+		expect(late.state.measures).toBe(1)
+		controller.end(false)
+		timers.advance(350)
+		expect(host.onReorder).toHaveBeenCalledWith(
+			expect.objectContaining({ fromIndex: 0, toIndex: 3 }),
+		)
+	})
+
+	test('ignores a registered row that left the screen and keeps a stale frame', () => {
+		const { controller, rows, hover, scrollTo, timers, host } = setup()
+		scrollTo(0)
+		controller.begin(0, middleOf(0))
+		controller.setHoverView(hover.view)
+		const stale = rows[0]!.state.frame
+		scrollTo(100)
+		rows[0]!.state.frame = stale
+		controller.update(middleOf(0) + 160)
+		controller.end(false)
+		timers.advance(350)
+		expect(host.onReorder).toHaveBeenCalledWith(
+			expect.objectContaining({ fromIndex: 0, toIndex: 5 }),
+		)
+	})
+
+	test('measures again in the next drag', () => {
+		const { controller, rows, timers } = setup()
+		controller.begin(0, middleOf(0))
+		controller.end(true)
+		timers.advance(1000)
+		const before = rows[0]!.state.measures
+		controller.begin(0, middleOf(0))
+		expect(rows[0]!.state.measures).toBe(before + 1)
 	})
 
 	test('stops scrolling on drop', () => {

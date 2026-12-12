@@ -60,6 +60,12 @@ type Session = {
 	grabY: number
 	startY: number
 	hoverTop: number
+	containerY: number
+	containerHeight: number
+	/** How far the rows have really scrolled since the drag began. */
+	scrolled: number
+	/** Row tops as of the drag start, in the container's coordinates, and heights, each measured once. */
+	measured: Map<number, { top: number; height: number }>
 	moved: boolean
 	phase: 'dragging' | 'snapping' | 'awaiting'
 	direction: AutoScrollDirection
@@ -119,11 +125,13 @@ export class ReorderController<T> {
 	registerRow(index: number, view: ReorderView, frame: ReorderView = view) {
 		const row = { view, frame }
 		this.rows.set(index, row)
+		this.session?.measured.delete(index)
 		this.placeRow(index, view)
 		return () => {
 			if (this.rows.get(index) !== row) return
 			this.rows.delete(index)
 			this.shifts.delete(index)
+			this.session?.measured.delete(index)
 		}
 	}
 
@@ -175,19 +183,26 @@ export class ReorderController<T> {
 		const data = this.host.data()
 		if (!this.container || !row || index >= data.length) return false
 		const { y: rowY, height } = row.frame.getFrameInWindow()
-		const rowTop = rowY - this.container.getFrameInWindow().y
-		this.session = {
+		const container = this.container.getFrameInWindow()
+		const rowTop = rowY - container.y
+		const session: Session = {
 			from: index,
 			slot: index,
 			height,
 			grabY: y - rowTop,
 			startY: y,
 			hoverTop: rowTop,
+			containerY: container.y,
+			containerHeight: container.height,
+			scrolled: 0,
+			measured: new Map(),
 			moved: false,
 			phase: 'dragging',
 			direction: 'none',
 			timers: [],
 		}
+		this.session = session
+		session.measured.set(index, { top: rowTop, height })
 		this.host.showHover(index)
 		this.host.onDragStart?.({ index, item: data[index] as T })
 		return true
@@ -228,7 +243,27 @@ export class ReorderController<T> {
 		this.contentLength = event.contentLength
 		this.viewportLength = event.viewportLength
 		const session = this.session
-		if (session?.phase === 'dragging') this.evaluate()
+		if (!session) return
+		if (session.phase === 'awaiting') return
+		this.measureScroll(session)
+		if (session.phase === 'dragging') this.evaluate()
+	}
+
+	/** The reported offset can be an estimate, so the scroll comes from the measured row nearest the viewport middle. */
+	private measureScroll(session: Session) {
+		const middle = session.containerHeight / 2
+		let anchor: { frame: ReorderView; top: number; distance: number } | undefined
+		for (const [index, { frame }] of this.rows) {
+			const measured = session.measured.get(index)
+			if (!measured) continue
+			const distance = Math.abs(
+				measured.top - session.scrolled + measured.height / 2 - middle,
+			)
+			if (!anchor || distance < anchor.distance)
+				anchor = { frame, top: measured.top, distance }
+		}
+		if (anchor)
+			session.scrolled = anchor.top - (anchor.frame.getFrameInWindow().y - session.containerY)
 	}
 
 	dataChanged() {
@@ -284,7 +319,7 @@ export class ReorderController<T> {
 			session.slot = slot
 			this.applyShifts()
 		}
-		const viewport = this.viewportLength || this.container?.getFrameInWindow().height || 0
+		const viewport = this.viewportLength || session.containerHeight
 		if (viewport <= 0) return
 		const direction = autoScrollDirection(center / viewport)
 		session.direction = direction
@@ -311,46 +346,81 @@ export class ReorderController<T> {
 		})
 	}
 
-	/** Frames of the rows on screen, in the container's coordinates, without their shifts. */
-	private frames() {
-		const containerY = this.container?.getFrameInWindow().y ?? 0
+	private measure(session: Session, index: number, frame: ReorderView) {
+		const { y, height } = frame.getFrameInWindow()
+		if (height <= 0) return undefined
+		const measured = { top: y - session.containerY + session.scrolled, height }
+		session.measured.set(index, measured)
+		return measured
+	}
+
+	/** A row's frame in the container's coordinates, measured on first use. */
+	private frameOf(session: Session, index: number) {
+		const row = this.rows.get(index)
+		if (!row || index >= this.host.data().length) return undefined
+		const measured = session.measured.get(index) ?? this.measure(session, index, row.frame)
+		return measured && { index, top: measured.top - session.scrolled, height: measured.height }
+	}
+
+	/** The unmeasured row on screen whose index is closest to `target`. */
+	private nextToMeasure(session: Session, target: number, tried: Set<number>) {
 		const count = this.host.data().length
-		const frames: { index: number; top: number; height: number }[] = []
-		this.rows.forEach(({ frame }, index) => {
-			if (index >= count) return
-			const { y, height } = frame.getFrameInWindow()
-			if (height > 0) frames.push({ index, top: y - containerY, height })
-		})
-		return frames
+		let best: number | undefined
+		for (const index of this.rows.keys()) {
+			if (index >= count || session.measured.has(index) || tried.has(index)) continue
+			if (best === undefined || Math.abs(index - target) < Math.abs(best - target))
+				best = index
+		}
+		return best
 	}
 
 	/**
-	 * Slot of the row under `y`, in the container's coordinates. Past the rows on screen it counts
-	 * rows as tall as the dragged one from the nearest of them.
+	 * Slot of the row under `y`, in the container's coordinates. Rows are measured nearest the
+	 * finger first, and past the rows on screen it counts rows as tall as the dragged one.
 	 */
 	private slotAt(y: number) {
 		const session = this.session
 		if (!session) return undefined
-		let nearest: { index: number; top: number; height: number; distance: number } | undefined
-		for (const frame of this.frames()) {
-			const bottom = frame.top + frame.height
-			if (y >= frame.top && y < bottom) return frame.index
-			const distance = y < frame.top ? frame.top - y : y - bottom
-			if (!nearest || distance < nearest.distance) nearest = { ...frame, distance }
+		const count = this.host.data().length
+		const tried = new Set<number>()
+		for (;;) {
+			let nearest:
+				{ index: number; top: number; height: number; distance: number } | undefined
+			for (const index of this.rows.keys()) {
+				const measured = session.measured.get(index)
+				if (!measured || index >= count) continue
+				const top = measured.top - session.scrolled
+				const bottom = top + measured.height
+				if (y >= top && y < bottom) return index
+				const distance = y < top ? top - y : y - bottom
+				if (!nearest || distance < nearest.distance)
+					nearest = { index, top, height: measured.height, distance }
+			}
+			const offset = !nearest
+				? 0
+				: y < nearest.top
+					? -Math.ceil((nearest.top - y) / session.height)
+					: Math.floor((y - nearest.top - nearest.height) / session.height) + 1
+			const next = this.nextToMeasure(
+				session,
+				(nearest?.index ?? session.from) + offset,
+				tried,
+			)
+			if (next === undefined) {
+				return nearest ? clampSlot(nearest.index + offset, count) : undefined
+			}
+			if (tried.size === 0) this.measureScroll(session)
+			tried.add(next)
+			this.frameOf(session, next)
 		}
-		if (!nearest) return undefined
-		const rows =
-			y < nearest.top
-				? -Math.ceil((nearest.top - y) / session.height)
-				: Math.floor((y - nearest.top - nearest.height) / session.height) + 1
-		return clampSlot(nearest.index + rows, this.host.data().length)
 	}
 
 	/** Where the dragged row's top lands in slot `to`, in the container's coordinates. */
 	private dropTop(to: number) {
 		const session = this.session
 		if (!session) return 0
-		const frame = this.frames().find(({ index }) => index === to)
+		if (!session.measured.has(to)) this.measureScroll(session)
+		const frame = this.frameOf(session, to)
 		if (!frame) return session.hoverTop
 		return to > session.from ? frame.top + frame.height - session.height : frame.top
 	}

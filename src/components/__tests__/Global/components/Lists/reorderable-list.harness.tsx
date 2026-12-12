@@ -47,6 +47,7 @@ async function mount(
 	onReorder: (event: ReorderEvent<(typeof rows)[number]>) => void,
 	rowHeight = ROW,
 	headerHeight = 0,
+	data = rows,
 ) {
 	frames.clear()
 	recordPresses()
@@ -58,7 +59,7 @@ async function mount(
 			}}
 			layout={{ width: 300, height: 400 }}>
 			<ReorderableList
-				data={rows}
+				data={data}
 				keyExtractor={(item) => item.Id}
 				estimatedItemSize={ROW}
 				ListHeaderComponent={
@@ -159,6 +160,30 @@ describe('ReorderableList', () => {
 		stopRecordingPresses()
 	})
 
+	it('drops under the finger after auto-scrolling through rows that mounted during the drag', async () => {
+		const onReorder = fn((_: ReorderEvent<(typeof rows)[number]>) => {})
+		const long = Array.from({ length: 60 }, (_, index) => ({ Id: `row-${index}` }))
+		const box = await mount(onReorder, ROW, 0, long)
+		const startY = ROW + ROW / 2
+		const drag = touch(box, HANDLE / 2, startY)
+		drag.begin()
+		drag.move(startY + 20)
+		drag.move(390)
+		await waitFor(() => expect(frames.get('row-59')).toBeTruthy(), { timeout: 20000 })
+		await waitFor(
+			() => {
+				const last = viewOf('row-59').getFrameInWindow()
+				expect(last.y + last.height - box.getFrameInWindow().y).toBeCloseTo(400 - ROW, 0)
+			},
+			{ timeout: 10000 },
+		)
+		drag.end()
+		await waitFor(() => expect(onReorder).toHaveBeenCalledTimes(1), { timeout: 3000 })
+		expect(onReorder.mock.calls[0]![0].fromIndex).toBe(1)
+		expect(onReorder.mock.calls[0]![0].toIndex).toBe(59)
+		stopRecordingPresses()
+	}, 60000)
+
 	it('does not begin a press that is not on a handle', async () => {
 		const onReorder = fn((_: ReorderEvent<(typeof rows)[number]>) => {})
 		const box = await mount(onReorder)
@@ -221,6 +246,52 @@ describe('ReorderableList after a drop', () => {
 			const top = viewOf('row-0').getFrameInWindow().y
 			expect(Math.abs(view.getFrameInWindow().y - (top + slot * ROW))).toBeLessThan(4)
 		})
+		stopRecordingPresses()
+	})
+
+	it('reorders again when a second drag starts right after the first drop', async () => {
+		frames.clear()
+		recordPresses()
+		let box: ViewRef | null = null
+		const order: string[][] = []
+		function Harness() {
+			const [data, setData] = useState(rows)
+			return (
+				<View
+					ref={(view) => {
+						box = view
+					}}
+					layout={{ width: 300, height: 400 }}>
+					<ReorderableList
+						data={data}
+						keyExtractor={(item) => item.Id}
+						estimatedItemSize={ROW}
+						renderItem={({ item }) => <Row id={item.Id} />}
+						onReorder={({ data: next }) => {
+							order.push(next.map((row) => row.Id))
+							setData(next)
+						}}
+					/>
+				</View>
+			)
+		}
+		await render(<Harness />)
+		await waitFor(() => expect(frames.get('row-5')).toBeTruthy())
+		const startY = ROW + ROW / 2
+		const first = touch(box!, HANDLE / 2, startY)
+		first.begin()
+		first.move(startY + 20)
+		first.move(startY + 3 * ROW)
+		first.end()
+		await waitFor(() => expect(order).toHaveLength(1), { timeout: 3000 })
+		await new Promise((resolve) => setTimeout(resolve, 300))
+		const second = touch(box!, HANDLE / 2, startY + 3 * ROW)
+		second.begin()
+		second.move(startY + 3 * ROW - 20)
+		second.move(startY + ROW)
+		second.end()
+		await waitFor(() => expect(order).toHaveLength(2), { timeout: 3000 })
+		expect(order[1]!.slice(0, 5)).toEqual(['row-0', 'row-2', 'row-1', 'row-3', 'row-4'])
 		stopRecordingPresses()
 	})
 })
