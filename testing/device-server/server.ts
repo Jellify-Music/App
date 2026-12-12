@@ -19,7 +19,28 @@ function adbSync(...args: string[]) {
 	Bun.spawnSync(['adb', ...args], { stdout: 'ignore', stderr: 'ignore' })
 }
 
+async function dismissNotResponding(serial: string) {
+	const windows = await adb('-s', serial, 'shell', 'dumpsys', 'window', 'windows')
+	if (!windows.includes('Application Not Responding')) return
+	const hierarchy = await adb(
+		'-s',
+		serial,
+		'shell',
+		'uiautomator dump /sdcard/device-server-ui.xml >/dev/null; cat /sdcard/device-server-ui.xml',
+	)
+	const wait = hierarchy.match(
+		/resource-id="android:id\/aerr_wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/,
+	)
+	if (wait === null) return
+	const [left, top, right, bottom] = wait.slice(1).map(Number) as [number, number, number, number]
+	const x = String((left + right) / 2)
+	const y = String((top + bottom) / 2)
+	await adb('-s', serial, 'shell', 'input', 'tap', x, y)
+	await Bun.sleep(500)
+}
+
 async function foregroundActivity(serial: string, app: string) {
+	await dismissNotResponding(serial)
 	const component = await resumedActivity(serial)
 	if (!component.startsWith(`${app}/`)) throw new Error(`${app} is not in the foreground`)
 	return component
