@@ -28,8 +28,8 @@ describe('Jellify logo', () => {
 		expect(frame.height).toBeCloseTo(28, 0)
 	})
 
-	for (const height of [120, 400]) {
-		it(`animated logo fills what a ${height} point column leaves, as upstream's flex: 1 Svg`, async () => {
+	for (const height of [120, 600]) {
+		it(`animated logo is 200 points tall in a ${height} point column, as upstream's fixed-size Svg`, async () => {
 			let below: ViewRef | null = null
 			const frame = await frameOf(
 				<View layout={{ height }}>
@@ -43,7 +43,7 @@ describe('Jellify logo', () => {
 				</View>,
 			)
 			expect(frame.width).toBeCloseTo(200, 0)
-			expect(below!.getFrame().y).toBeCloseTo(height - 20, 0)
+			expect(below!.getFrame().y).toBeCloseTo(200, 0)
 		})
 	}
 

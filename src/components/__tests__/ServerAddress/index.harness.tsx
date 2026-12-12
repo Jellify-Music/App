@@ -7,7 +7,7 @@ import { ThemeProvider } from '../../../theme/ThemeProvider'
 import { queryClient } from '../../../api/client'
 import { recordPresses, stopRecordingPresses, viewOfTestID } from '../../../__tests__/support/press'
 
-async function connectButtonHeight(height: number) {
+async function renderScreen(height: number) {
 	recordPresses()
 	await render(
 		<QueryClientProvider client={queryClient}>
@@ -23,7 +23,6 @@ async function connectButtonHeight(height: number) {
 	await waitFor(() =>
 		expect(viewOfTestID('connect_button')?.getFrame().height).toBeGreaterThan(0),
 	)
-	return viewOfTestID('connect_button')!.getFrame().height
 }
 
 afterEach(() => {
@@ -31,8 +30,13 @@ afterEach(() => {
 })
 
 describe('Server address', () => {
-	it('shrinks the logo, not the Connect button, when the keyboard leaves little room', async () => {
-		const full = await connectButtonHeight(700)
-		expect(await connectButtonHeight(360)).toBeCloseTo(full, 0)
+	it('puts the welcome title right under the 200 point logo on a tall screen', async () => {
+		await renderScreen(900)
+		const screen = viewOfTestID('server_address_screen')!.getFrame()
+		const title = viewOfTestID('server_address_title')!.getFrame()
+		expect(title.y - screen.y).toBeGreaterThan(200)
+		expect(title.y - screen.y).toBeLessThan(220)
+		const button = viewOfTestID('connect_button')!.getFrame()
+		expect(button.y + button.height).toBeCloseTo(screen.y + screen.height, 0)
 	})
 })

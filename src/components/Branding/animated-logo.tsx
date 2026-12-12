@@ -86,7 +86,6 @@ export default function AnimatedJellifyLogo({
 			layout={{
 				width: LOGO_SIZE,
 				height: LOGO_SIZE,
-				flex: 1,
 				alignSelf: 'center',
 			}}
 		/>

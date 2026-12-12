@@ -1,5 +1,5 @@
 import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
-import { Text, View, useSafeAreaInsets, type ViewRef } from 'nitro-ui-renderer'
+import { Text, View, useRootContext, useSafeAreaInsets, type ViewRef } from 'nitro-ui-renderer'
 import { LoginContainer } from '../../Login'
 
 function InsetsProbe({ onInsets }: { onInsets: (top: number, left: number) => void }) {
@@ -50,5 +50,24 @@ describe('LoginContainer', () => {
 		const frame = content!.getFrameInWindow()
 		expect(frame.y).toBeCloseTo(top, 0)
 		expect(frame.x).toBeCloseTo(left, 0)
+	})
+
+	it('has the insets the root view reports once the window is laid out', async () => {
+		let hookInsets: ReturnType<typeof useSafeAreaInsets> | undefined
+		let rootView: ReturnType<typeof useRootContext>['view'] | undefined
+		function Probe() {
+			hookInsets = useSafeAreaInsets()
+			rootView = useRootContext().view
+			return null
+		}
+		await render(
+			<LoginContainer>
+				<Probe />
+			</LoginContainer>,
+		)
+		await waitFor(() => expect(rootView).toBeDefined())
+		await new Promise((resolve) => setTimeout(resolve, 1000))
+		const { top, right, bottom, left } = rootView!.safeAreaInsets
+		expect(hookInsets).toEqual({ top, right, bottom, left })
 	})
 })

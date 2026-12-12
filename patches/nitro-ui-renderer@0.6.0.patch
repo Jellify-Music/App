@@ -2934,6 +2934,25 @@ index c9b2da4d758a340dc79f65dce072599e1d92e8fa..e3c943b0146f234df238b9c8f44169e3
        editor.includeFontPadding = false
        editor.minWidth = 0
        editor.minHeight = 0
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridViewController.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridViewController.kt
+index 0b230f0fe6b88ff2fae3830f334e3affc6bf7723..3ad354251401f1c71194a5f2e802f0f43404f20b 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridViewController.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridViewController.kt
+@@ -13,7 +13,13 @@ class HybridViewController : HybridViewControllerSpec(), ActivityAttachment {
+   var fragment = NitroFragment()
+     private set
+ 
+-  private val nativeView = NitroViewGroup(AndroidHost.context)
++  private val nativeView =
++    object : NitroViewGroup(AndroidHost.context) {
++      override fun onVisibilityAggregated(isVisible: Boolean) {
++        super.onVisibilityAggregated(isVisible)
++        if (isVisible) post { emitSafeAreaInsets() }
++      }
++    }
+   private val keyboard = KeyboardInsets(nativeView)
+   val rootState = ViewState(nativeView)
+   override val view: HybridViewSpec = HybridView(rootState)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt b/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt
 index dddd9caf2c9c9981fb8ea73f9e1edef44eea9aa6..f5cdfecb59f3c7b6ce99a2fe96281bbc587416d7 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt

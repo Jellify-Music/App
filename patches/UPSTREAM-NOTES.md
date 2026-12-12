@@ -1007,3 +1007,15 @@ Measured effect (10 interleaved cold starts per build, perf emulator, #746 revie
 Remove: once NitroUI skips the fade for a stack's first screen and the item animation for a list's first snapshot.
 
 Tracking issue: #745 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.6.0 (Android safe-area insets stay at zero until the first layout after the view shows, #742)
+
+Patch file: `nitro-ui-renderer@0.6.0.patch` (same file as above)
+
+Gap: on Android a view controller's `safeAreaInsets` is the last-computed value while any ancestor is not yet visible (`View.isShown`). The insets arrive during that window and `HybridViewController` only emits from its root view's layout listener, so when the view becomes visible without a layout change `useSafeAreaInsets()` keeps returning zeros until something else lays the view out (opening the keyboard does). On a cold launch the Welcome screen then draws under the status bar and the home bar covers the Connect button.
+
+Fix: the controller's root view emits the insets when its aggregated visibility turns visible (`onVisibilityAggregated`). It runs only on a visibility change, and `emitSafeAreaInsets()` still only notifies when the values changed.
+
+Remove: once NitroUI emits safe-area insets when a controller's view becomes visible.
+
+Tracking issue: #744 (`upstream:nitro-ui`).
