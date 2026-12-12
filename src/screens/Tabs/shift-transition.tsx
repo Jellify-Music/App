@@ -2,7 +2,7 @@ import { useEffect, useRef, type ComponentType } from 'react'
 import { AnimationCurve, View, type ViewRef } from 'nitro-ui-renderer'
 
 const SHIFT_DISTANCE = 50
-const SHIFT_SECONDS = 0.15
+export const SHIFT_SECONDS = 0.06
 
 type ShiftScreenProps = {
 	navigation: {
@@ -19,6 +19,7 @@ export function resetShiftTransition() {
 	previousIndexByTabs.clear()
 }
 
+// Deliberately shorter than upstream's 150 ms ease-in-out fade, for speed.
 // Only the incoming screen animates: https://github.com/Jellify-Music/Re-Jellify/issues/240
 /** React Navigation's `shift` tab animation for the screen that becomes focused. */
 export function withShiftTransition(Screen: ComponentType<ShiftScreenProps>) {
@@ -36,7 +37,7 @@ export function withShiftTransition(Screen: ComponentType<ShiftScreenProps>) {
 				if (node === null || from === undefined || from === index) return
 				node.opacity = 0
 				node.setTranslation(index > from ? SHIFT_DISTANCE : -SHIFT_DISTANCE, 0, 0)
-				node.animate(SHIFT_SECONDS, AnimationCurve.EaseInOut, () => {
+				node.animate(SHIFT_SECONDS, AnimationCurve.EaseOut, () => {
 					node.opacity = 1
 					node.setTranslation(0, 0, 0)
 				}).startAnimation()

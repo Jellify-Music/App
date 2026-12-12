@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { View, type ViewRef } from 'nitro-ui-renderer'
-import { resetShiftTransition, withShiftTransition } from '../../Tabs/shift-transition'
+import {
+	SHIFT_SECONDS,
+	resetShiftTransition,
+	withShiftTransition,
+} from '../../Tabs/shift-transition'
 
 const routeNames = ['HomeTab', 'LibraryTab', 'SearchTab']
 
@@ -49,6 +53,10 @@ beforeEach(resetShiftTransition)
 afterEach(resetShiftTransition)
 
 describe('withShiftTransition', () => {
+	it('runs a 60 ms transition', () => {
+		expect(SHIFT_SECONDS).toBe(0.06)
+	})
+
 	it('does not shift on the first focus', async () => {
 		const { wrapper } = await mountTab('HomeTab', true)
 		expect(wrapper.opacity).toBe(1)
