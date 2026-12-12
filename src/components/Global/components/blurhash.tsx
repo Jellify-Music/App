@@ -15,6 +15,20 @@ interface BlurhashProps {
 	decodeAsync?: boolean
 }
 
+const IMAGE_CACHE_LIMIT = 256
+
+const decoded = new Map<string, NativeImage>()
+
+function cacheKey(blurhash: string, width: number, height: number, punch: number) {
+	return `${blurhash}|${width}|${height}|${punch}`
+}
+
+function remember(key: string, image: NativeImage) {
+	decoded.delete(key)
+	decoded.set(key, image)
+	if (decoded.size > IMAGE_CACHE_LIMIT) decoded.delete(decoded.keys().next().value!)
+}
+
 export default function Blurhash({
 	blurhash,
 	width,
@@ -27,9 +41,16 @@ export default function Blurhash({
 	decodeAsync = false,
 }: BlurhashProps): React.JSX.Element | null {
 	const [image, setImage] = useState<NativeImage>()
+	const hit = decoded.get(cacheKey(blurhash, decodeWidth, decodeHeight, decodePunch))
 
 	useEffect(() => {
 		let cancelled = false
+		const key = cacheKey(blurhash, decodeWidth, decodeHeight, decodePunch)
+		const cached = decoded.get(key)
+		if (cached) {
+			setImage(cached)
+			return
+		}
 		if (
 			!isValidBlurhash(blurhash) ||
 			decodePunch <= 0 ||
@@ -47,17 +68,21 @@ export default function Blurhash({
 			pixelFormat: 'RGBA',
 		} as const
 		if (decodeAsync) {
-			ImageFactory.loadFromRawPixelDataAsync(data).then((decoded) => {
-				if (!cancelled) setImage(decoded)
+			ImageFactory.loadFromRawPixelDataAsync(data).then((loaded) => {
+				remember(key, loaded)
+				if (!cancelled) setImage(loaded)
 			})
 		} else {
-			setImage(ImageFactory.loadFromRawPixelData(data))
+			const loaded = ImageFactory.loadFromRawPixelData(data)
+			remember(key, loaded)
+			setImage(loaded)
 		}
 		return () => {
 			cancelled = true
 		}
 	}, [blurhash, decodeWidth, decodeHeight, decodePunch, decodeAsync])
 
-	if (!image) return null
-	return <Image image={image} resizeMode={resizeMode} layout={{ width, height, ...layout }} />
+	const shown = hit ?? image
+	if (!shown) return null
+	return <Image image={shown} resizeMode={resizeMode} layout={{ width, height, ...layout }} />
 }

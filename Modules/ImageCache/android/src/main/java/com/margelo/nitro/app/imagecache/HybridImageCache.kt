@@ -42,12 +42,23 @@ class HybridImageCache : HybridImageCacheSpec() {
     directory.listFiles()?.filter { it.isFile && it.extension != "tmp" } ?: emptyList()
 
   private fun trim() {
-    val files = entries().sortedBy { it.lastModified() }.toMutableList()
-    var size = files.sumOf { it.length() }
-    while (size > maxSize && files.isNotEmpty()) {
-      val oldest = files.removeAt(0)
-      size -= oldest.length()
-      oldest.delete()
+    val files = entries().map { Triple(it, it.lastModified(), it.length()) }.sortedBy { it.second }.toMutableList()
+    var size = files.sumOf { it.third }
+    if (size > maxSize) {
+      val target = (maxSize * TRIM_RATIO).toLong()
+      while (size > target && files.isNotEmpty()) {
+        val oldest = files.removeAt(0)
+        size -= oldest.third
+        oldest.first.delete()
+      }
+    }
+    knownSize = size
+  }
+
+  private fun added(bytes: Long) {
+    synchronized(sizeLock) {
+      val known = knownSize
+      if (known == null || known + bytes > maxSize) trim() else knownSize = known + bytes
     }
   }
 
@@ -71,25 +82,32 @@ class HybridImageCache : HybridImageCacheSpec() {
     return Promise.parallel {
       val target = file(key)
       val temporary = File(target.parentFile, "${target.name}.tmp")
+      val previous = target.length()
       temporary.writeBytes(bytes)
       if (!temporary.renameTo(target)) {
         temporary.delete()
         throw IllegalStateException("Could not move the cached image into place")
       }
       touch(target)
-      trim()
+      added(bytes.size - previous)
       Unit
     }
   }
 
   override fun getSize(): Promise<Double> =
-    Promise.parallel { entries().sumOf { it.length() }.toDouble() }
+    Promise.parallel {
+      synchronized(sizeLock) { knownSize = null }
+      entries().sumOf { it.length() }.toDouble()
+    }
 
   override fun getSizeLimit(): Promise<Double> = Promise.parallel { maxSize.toDouble() }
 
   override fun clear(): Promise<Unit> =
     Promise.parallel {
-      directory.listFiles()?.forEach { it.delete() }
+      synchronized(sizeLock) {
+        directory.listFiles()?.forEach { it.delete() }
+        knownSize = 0
+      }
       Unit
     }
 
@@ -97,7 +115,10 @@ class HybridImageCache : HybridImageCacheSpec() {
     private const val MAX_SIZE_PERCENT = 0.02
     private const val MIN_SIZE_BYTES = 10L * 1024 * 1024
     private const val MAX_SIZE_BYTES = 250L * 1024 * 1024
+    private const val TRIM_RATIO = 0.7
     private val lastTouch = AtomicLong(0)
+    private val sizeLock = Any()
+    private var knownSize: Long? = null
 
     override fun constructor() = HybridImageCache()
   }

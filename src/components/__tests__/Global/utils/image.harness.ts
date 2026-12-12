@@ -1,4 +1,5 @@
 import { createElement } from 'react'
+import { Platform } from 'nitro-ui-core'
 import { afterEach, beforeEach, describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
 import {
 	clearImageCache,
@@ -47,6 +48,31 @@ describe('ImageCache', () => {
 })
 
 describe('ImageCache eviction', () => {
+	it('frees headroom when it trims so the next writes do not scan again', async () => {
+		const limit = await imageCache.getSizeLimit()
+		const entry = 1024 * 1024
+		const count = Math.floor(limit / entry) + 1
+		for (let index = 0; index < count; index++) {
+			await imageCache.write(`trim-${index}`, new ArrayBuffer(entry))
+		}
+		expect(await getImageCacheSize()).toBeLessThanOrEqual(limit * 0.7 + entry)
+		expect(await imageCache.read(`trim-${count - 1}`)).toBeDefined()
+	}, 120_000)
+
+	it('keeps every entry when a write finds the cache under its limit after a rescan', async () => {
+		const limit = await imageCache.getSizeLimit()
+		const entry = 1024 * 1024
+		const count = Math.floor((limit * 0.86) / entry)
+		for (let index = 0; index < count; index++) {
+			await imageCache.write(`keep-${index}`, new ArrayBuffer(entry))
+		}
+		const before = await getImageCacheSize()
+		expect(before).toBeLessThan(limit)
+		await imageCache.write('keep-extra', new ArrayBuffer(1024))
+		expect(await getImageCacheSize()).toBe(before + 1024)
+		expect(await imageCache.read('keep-0')).toBeDefined()
+	}, 120_000)
+
 	it('evicts the oldest entries once the size limit is exceeded', async () => {
 		const limit = await imageCache.getSizeLimit()
 		const entry = 8 * 1024 * 1024
@@ -68,6 +94,14 @@ describe('createRemoteImage', () => {
 		expect(image.width).toBe(1)
 		await createRemoteImage(url).image.loadImage()
 		await expect(requestCount('/image/1.png')).resolves.toBe(1)
+	})
+
+	it('decodes once for repeated loads of the same handle on Android', async () => {
+		if (Platform.OS !== 'android') return
+		const handle = createRemoteImage(`${server}/image/5.png`)
+		const first = await handle.image.loadImage()
+		await new Promise((resolve) => setTimeout(resolve, 50))
+		expect(await handle.image.loadImage()).toBe(first)
 	})
 
 	it('serves from disk after the memory cache is cleared', async () => {
@@ -143,6 +177,18 @@ describe('RemoteImage', () => {
 		await waitFor(async () => expect(await requestCount('/slow/4.png')).toBe(1))
 		await view.unmount()
 		await waitFor(async () => expect(await abortedCount('/slow/4.png')).toBe(1))
+	})
+
+	it('reloads a mounted image from disk when the memory cache is cleared', async () => {
+		const url = `${server}/image/10.png`
+		const view = await render(
+			createElement(RemoteImage, { url, layout: { width: 50, height: 50 } }),
+		)
+		await waitFor(async () => expect(await requestCount('/image/10.png')).toBe(1))
+		clearImageMemoryCache()
+		await new Promise((resolve) => setTimeout(resolve, 500))
+		await expect(requestCount('/image/10.png')).resolves.toBe(1)
+		await view.unmount()
 	})
 
 	it('loads from disk after the memory cache is cleared without a network request', async () => {

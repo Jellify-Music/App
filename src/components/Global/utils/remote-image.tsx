@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Image, type ImageProps } from 'nitro-ui-renderer'
-import { createRemoteImage } from './image'
+import { createRemoteImage, onImageMemoryCleared } from './image'
 
 export type RemoteImageProps = Omit<ImageProps, 'image'> & {
 	url: string
@@ -15,6 +15,17 @@ export function RemoteImage({ url, onFailure, recyclingKey, ...props }: RemoteIm
 	if (current.url !== url) setCurrent({ url, handle: createRemoteImage(url, onFailure) })
 
 	useEffect(() => () => current.handle.release(), [current.handle])
+
+	useEffect(
+		() =>
+			onImageMemoryCleared(() =>
+				setCurrent((previous) => ({
+					url: previous.url,
+					handle: createRemoteImage(previous.url, onFailure),
+				})),
+			),
+		[onFailure],
+	)
 
 	return (
 		<Image {...props} image={current.handle.image} recyclingKey={recyclingKey ?? current.url} />

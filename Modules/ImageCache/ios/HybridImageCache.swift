@@ -6,6 +6,7 @@ final class HybridImageCache: HybridImageCacheSpec {
   private static let queue = DispatchQueue(label: "app.imagecache.disk")
   private static let sizeLimit = 150 * 1024 * 1024
   private static let trimRatio = 0.7
+  nonisolated(unsafe) private static var knownSize: Int?
 
   private static let directory: URL = {
     let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -32,8 +33,14 @@ final class HybridImageCache: HybridImageCacheSpec {
     let bytes = data.toData(copyIfNeeded: true)
     return .parallel(Self.queue) {
       try FileManager.default.createDirectory(at: Self.directory, withIntermediateDirectories: true)
-      try bytes.write(to: Self.fileURL(for: key), options: .atomic)
-      Self.trim()
+      let url = Self.fileURL(for: key)
+      let previous = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+      try bytes.write(to: url, options: .atomic)
+      if let known = Self.knownSize, known + bytes.count - previous <= Self.sizeLimit {
+        Self.knownSize = known + bytes.count - previous
+      } else {
+        Self.trim()
+      }
     }
   }
 
@@ -48,13 +55,17 @@ final class HybridImageCache: HybridImageCacheSpec {
       return (url, values?.fileSize ?? 0, values?.contentModificationDate ?? .distantPast)
     }
     var size = items.reduce(0) { $0 + $1.size }
-    guard size > sizeLimit else { return }
+    guard size > sizeLimit else {
+      knownSize = size
+      return
+    }
     items.sort { $0.date > $1.date }
     let target = Int(Double(sizeLimit) * trimRatio)
     while size > target, let item = items.popLast() {
       size -= item.size
       try? FileManager.default.removeItem(at: item.url)
     }
+    knownSize = size
   }
 
   func getSizeLimit() throws -> any Promise<Double> {
@@ -63,6 +74,7 @@ final class HybridImageCache: HybridImageCacheSpec {
 
   func getSize() throws -> any Promise<Double> {
     return .parallel(Self.queue) {
+      Self.knownSize = nil
       let files = try FileManager.default.contentsOfDirectory(
         at: Self.directory, includingPropertiesForKeys: [.fileSizeKey])
       return files.reduce(0.0) { total, file in
@@ -77,6 +89,7 @@ final class HybridImageCache: HybridImageCacheSpec {
       for file in files {
         try FileManager.default.removeItem(at: file)
       }
+      Self.knownSize = 0
     }
   }
 }

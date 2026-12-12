@@ -1,3 +1,4 @@
+import { Platform } from 'nitro-ui-core'
 import { ImageCache } from 'app-imagecache'
 import { ImageLoader } from 'nitro-ui-renderer/hybrids'
 
@@ -98,7 +99,7 @@ export function createRemoteImage(
 				active.delete(release)
 			}
 		},
-		{ allowCaching: false },
+		{ allowCaching: Platform.OS === 'android' },
 	)
 	return {
 		image,
@@ -109,7 +110,17 @@ export function createRemoteImage(
 	}
 }
 
+const memoryClearListeners = new Set<() => void>()
+
+export function onImageMemoryCleared(listener: () => void): () => void {
+	memoryClearListeners.add(listener)
+	return () => {
+		memoryClearListeners.delete(listener)
+	}
+}
+
 export function clearImageMemoryCache() {
 	memoryCache.clear()
 	memoryCacheBytes = 0
+	memoryClearListeners.forEach((notify) => notify())
 }
