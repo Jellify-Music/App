@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createContext, type ReactNode, use } from 'react'
 import { isUndefined } from 'lodash'
 import { useArtistAlbums, useArtistFeaturedOn } from '../../api/queries/artist'
+import { useArtistTracks } from '../../api/queries/track'
 import { getUser } from '../../stores/auth/utils'
 import { QueryAges } from '../../constants/durations'
 
@@ -61,6 +62,8 @@ export const ArtistProvider = ({
 		enabled: !isUndefined(artist.Id),
 		gcTime: QueryAges.OneWeek,
 	})
+
+	useArtistTracks(artist.Id!)
 
 	const refresh = () => {
 		refetchAlbums()
