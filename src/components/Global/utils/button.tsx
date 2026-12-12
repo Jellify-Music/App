@@ -127,6 +127,8 @@ export default function Button({
 			layout={{ ...layout, borderWidth: borderWidthPoints }}
 			testID={testID}
 			accessibilityLabel={accessibilityLabel}
+			accessibilityRole='button'
+			accessible
 			gestureRecognizers={hitSlop ? undefined : pressable}>
 			{sizedIcon}
 			{pending ? (

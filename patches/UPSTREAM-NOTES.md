@@ -44,7 +44,7 @@ Fix: `View` in the nitro spec gets `testID`, `accessibilityLabel` and `accessibl
 - iOS: `accessibilityIdentifier`, `accessibilityLabel`, `isAccessibilityElement`.
 - Android: `testID` becomes the accessibility node's `viewIdResourceName` through an `AccessibilityDelegateCompat` (what Maestro and UiAutomator read as `resource-id`), `accessibilityLabel` becomes `contentDescription`, `accessible` becomes focusable.
 
-Not covered yet: `accessibilityRole` and `accessibilityState`.
+Not covered yet: `accessibilityState`.
 
 Tracking issue: #196 (`upstream:nitro-ui`).
 
@@ -911,6 +911,21 @@ Fix: `updateDrawExtent()` doesn't re-enter itself, and after setting the inset a
 Remove: once NitroUI's `updateDrawExtent()` can't loop through its own offset clamp.
 
 Tracking issue: #719 (`upstream:nitro-ui`).
+
+## nitro-ui-renderer@0.6.0 (accessibilityRole, labels of accessible views), nitro-ui-navigation@0.6.0 (Android back arrow label)
+
+Patch files: `nitro-ui-renderer@0.6.0.patch`, `nitro-ui-navigation@0.6.0.patch` (same files as above)
+
+Gap: an accessible view had no way to say it is a button, and its accessibility label stayed empty unless set by hand, so iOS exposed `Other` nodes with no label and Android nodes with no content description where React Native exposes `Button`s named after their text. The Android header back arrow had no content description.
+
+Fix:
+- `View` gets `accessibilityRole` (`button`, `imagebutton`, `link`, `header`, `image`, `search`, `adjustable`, `text`, `summary`, `switch`, `checkbox`, `radio`, `tab`, `none`), nitrogen regenerated. iOS maps it to accessibility traits; Android sets the node's class name, heading flag or role description.
+- An accessible view without an explicit label is labelled with the text of its descendants joined with ", ", like React Native. iOS: `NativeContainerView.accessibilityLabel` computes it when VoiceOver or XCUITest asks. Android: the accessibility delegate (now installed for any accessible view or role) fills `contentDescription` on the node when asked. Nothing runs at render time, and the `accessibilityLabel` prop reads back the effective label.
+- Android: the navigation toolbar's back arrow gets `abc_action_bar_up_description` ("Navigate up"), which is what React Navigation's header shows.
+
+Not covered: the Android and iOS bottom tab bars label their items "Home" where upstream's custom bar reads "<icon glyph>, Home" (a private-use glyph no screen reader can speak); this is deliberately not copied.
+
+Tracking issue: #764 (upstream:nitro-ui)
 
 ## nitro-ui-layout-starlight@0.6.0 (pixel grid rounding like Yoga, #652)
 

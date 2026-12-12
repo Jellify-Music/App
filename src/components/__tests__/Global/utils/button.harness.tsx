@@ -22,6 +22,7 @@ import {
 	propsOfType,
 	recordPresses,
 	stopRecordingPresses,
+	viewOfTestID,
 } from '../../../../__tests__/support/press'
 
 let probed: ThemeValues | undefined
@@ -67,6 +68,51 @@ async function renderButton(props: ComponentProps<typeof Button>) {
 	await waitFor(() => expect(leaf.view!.parent!.getFrame().width).toBeGreaterThan(0))
 	return leaf.view!.parent!
 }
+
+async function renderLabelledButton(element: React.ReactNode) {
+	await render(
+		<ThemeProvider>
+			<View layout={{ alignSelf: 'flex-start' }}>{element}</View>
+		</ThemeProvider>,
+	)
+	await waitFor(() => expect(viewOfTestID('labelled')).toBeDefined())
+	return viewOfTestID('labelled')!
+}
+
+describe('Button accessibility', () => {
+	it('is an accessible button labelled with its text', async () => {
+		recordPresses()
+		const view = await renderLabelledButton(<Button testID='labelled'>Connect</Button>)
+		expect(view.accessible).toBe(true)
+		expect(view.accessibilityRole).toBe('button')
+		await waitFor(() => expect(view.accessibilityLabel).toBe('Connect'))
+		stopRecordingPresses()
+	})
+
+	it('joins the text of its children in order', async () => {
+		recordPresses()
+		const view = await renderLabelledButton(
+			<Button testID='labelled' icon={<Icon name='plus' />}>
+				Use Quick Connect
+			</Button>,
+		)
+		await waitFor(() =>
+			expect(view.accessibilityLabel).toBe(`${resolveGlyph('plus')}, Use Quick Connect`),
+		)
+		stopRecordingPresses()
+	})
+
+	it('prefers an explicit label', async () => {
+		recordPresses()
+		const view = await renderLabelledButton(
+			<Button testID='labelled' accessibilityLabel='Sign in now'>
+				Sign in
+			</Button>,
+		)
+		expect(view.accessibilityLabel).toBe('Sign in now')
+		stopRecordingPresses()
+	})
+})
 
 describe('Button', () => {
 	for (const [size, diameter] of [
