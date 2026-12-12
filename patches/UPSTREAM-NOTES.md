@@ -911,3 +911,15 @@ Fix: `updateDrawExtent()` doesn't re-enter itself, and after setting the inset a
 Remove: once NitroUI's `updateDrawExtent()` can't loop through its own offset clamp.
 
 Tracking issue: #719 (`upstream:nitro-ui`).
+
+## nitro-ui-navigation@0.6.0 (iOS tab icon loaded after the tab bar is torn down, #728)
+
+Patch file: `nitro-ui-navigation@0.6.0.patch` (same file as above)
+
+Bug: `HybridNavigationScreen.loadTabBarIcon(from:apply:)` awaits the image loader in a `Task` and then sets `tabBarItem.image` or `selectedImage`. When the navigator unmounts first, `HybridNavigationTabs.removeFromParent()` has already removed the tab bar, UIKit's `UITabBarItem` still points at its freed item view through an `unowned` reference, and the late assignment aborts in `swift_abortRetainUnowned` (`-[UITabBarItem _setInternalTemplateImage:]`). The screens stay alive after the tab bar is gone, so the loader's weak-self check passes. The Year selection harness (`src/screens/__tests__/YearSelection/index.harness.tsx`) hit it in every run on an iOS 27.0 simulator.
+
+Fix: `HybridNavigationTabs` marks its screens `isTabBarDetached` in `removeFromParent()` (and clears it in `attachTo`, new screens inherit it). A detached screen still keeps the loaded image in `tabImage` / `tabSelectedImage` but leaves `tabBarItem` alone; re-attaching writes them to the item. Android has no such path: icons are stored as drawables and applied through `onTabBarItemChanged`, which `removeChild` clears.
+
+Remove: once `loadTabBarIcon` doesn't touch the `UITabBarItem` after its tab bar is gone.
+
+Tracking issue: #728.

@@ -72,7 +72,7 @@ index 0000000000000000000000000000000000000000..82fb166c72382a45ba834dfdaf752d9e
 +  override var intrinsicContentSize: CGSize { contentSize }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..d514cb57a986f4061c4d557d4a96331269928746 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..2a744f00ad2a89ff34ff2cd4dea2b5c9c94b70d6 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -40,15 +40,47 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -124,7 +124,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..d514cb57a986f4061c4d557d4a963312
    /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
    private(set) var headerTint: UIColor?
    private var needsHeaderTintUpdate = false
-@@ -69,21 +101,136 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -69,21 +101,148 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      didSet { needsTabBarIconUpdate = true }
    }
  
@@ -155,13 +155,25 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..d514cb57a986f4061c4d557d4a963312
 +  private(set) var tabImage: UIImage?
 +  private(set) var tabSelectedImage: UIImage?
 +
++  /// Whether the tab bar this screen's item was shown in is gone. UIKit's `UITabBarItem` then points at a freed
++  /// item view, and setting an image on it, as a finished icon load does, aborts in `swift_abortRetainUnowned`.
++  var isTabBarDetached = false {
++    didSet {
++      guard oldValue, !isTabBarDetached else { return }
++      viewController.viewController.tabBarItem.image = tabImage
++      viewController.viewController.tabBarItem.selectedImage = tabSelectedImage
++    }
++  }
++
 +  private func setTabImage(_ image: UIImage?) {
 +    tabImage = image
++    guard !isTabBarDetached else { return }
 +    viewController.viewController.tabBarItem.image = image
 +  }
 +
 +  private func setTabSelectedImage(_ image: UIImage?) {
 +    tabSelectedImage = image
++    guard !isTabBarDetached else { return }
 +    viewController.viewController.tabBarItem.selectedImage = image
 +  }
 +
@@ -263,7 +275,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..d514cb57a986f4061c4d557d4a963312
    var sheetGrabberVisible: Bool? {
      didSet { needsSheetUpdate = true }
    }
-@@ -106,30 +253,60 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -106,30 +265,60 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      if needsTabBarIconUpdate {
        needsTabBarIconUpdate = false
        try updateTabBarIcon()
@@ -333,7 +345,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..d514cb57a986f4061c4d557d4a963312
    /// The sheet's heights, where an empty list means the system's default, like no list.
    private var sheetDetents: [Double]? {
      guard let detents = sheetAllowedDetents, detents.isEmpty == false else { return nil }
-@@ -154,7 +331,24 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -154,7 +343,24 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    /// Sets the sheet's heights, grabber and corners.
    func applySheetOptions(to sheet: UISheetPresentationController) {
@@ -359,7 +371,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..d514cb57a986f4061c4d557d4a963312
        var detents: [UISheetPresentationController.Detent] = []
        for (index, fraction) in fractions.enumerated() {
          detents.append(.custom(identifier: detentIdentifier(index)) { context in context.maximumDetentValue * fraction })
-@@ -169,6 +363,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -169,6 +375,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    /// The height the sheet opens at.
    func initialSheetDetent() -> UISheetPresentationController.Detent.Identifier? {
@@ -367,7 +379,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..d514cb57a986f4061c4d557d4a963312
      guard let fractions = sheetDetents else { return nil }
      let index = Int(sheetInitialDetentIndex ?? 0)
      return detentIdentifier(index == -1 ? fractions.count - 1 : index)
-@@ -179,31 +374,45 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -179,31 +386,45 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
    }
  
    private func updateTabBarIcon() throws {
@@ -422,7 +434,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..d514cb57a986f4061c4d557d4a963312
        } catch {
          UIErrorHandler.report(error)
        }
-@@ -244,4 +453,69 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -244,4 +465,69 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
    func setFrame(frame: Frame) throws {
      // UIKit positions the screen root during transitions. The layout engine positions its children.
    }
@@ -526,10 +538,10 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..b9f461bffbd00b255a07fa854305441b
      let removedCount = expectedCount - count
      expectedCount = count
 diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..4ce982c681055a250f5adf5f8f3316c048959ec0 100644
+index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..deefc7fa55b1134465b532bd600b3168550bae2e 100644
 --- a/Sources/NitroUINavigation/HybridNavigationTabs.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-@@ -4,26 +4,62 @@ internal import NitroUIRenderer
+@@ -4,46 +4,89 @@ internal import NitroUIRenderer
  internal import UIKit
  
  final class HybridNavigationTabs: HybridNavigationTabsSpec {
@@ -592,10 +604,15 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..4ce982c681055a250f5adf5f8f3316c0
 +    delegate.onDidSelectIndex = { [weak self] index in self?.didSelect(index: index) }
 +    view.onLayout = { [weak self] in self?.layoutAccessory() }
 +    scrollTracker.install(in: tabBarController.view)
++  }
++
++  private var isDetached = false {
++    didSet { for screen in screens { screen.isTabBarDetached = isDetached } }
    }
  
    func attachTo(parent: any HybridViewControllerSpec) throws {
-@@ -31,7 +67,7 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
++    isDetached = false
+     let parentController = parent.viewController
      parentController.addChild(tabBarController)
      tabBarController.view.frame = view.bounds
      tabBarController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -604,7 +621,11 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..4ce982c681055a250f5adf5f8f3316c0
      tabBarController.didMove(toParent: parentController)
    }
  
-@@ -42,8 +78,9 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+   func removeFromParent() throws {
++    isDetached = true
+     tabBarController.willMove(toParent: nil)
+     tabBarController.view.removeFromSuperview()
+     tabBarController.removeFromParent()
    }
  
    func appendChild(child: any HybridViewSpec) throws {
@@ -615,7 +636,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..4ce982c681055a250f5adf5f8f3316c0
      }
      screens.removeAll { $0 === screen }
      screens.append(screen)
-@@ -53,11 +90,12 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -53,11 +96,12 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
  
    func insertBefore(child: any HybridViewSpec, beforeChild: any HybridViewSpec) throws {
      if child === beforeChild { return }
@@ -630,7 +651,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..4ce982c681055a250f5adf5f8f3316c0
        throw RuntimeError("The screen to insert before is not in these tabs.")
      }
      screens.insert(screen, at: index)
-@@ -66,12 +104,19 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -66,12 +110,19 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
    }
  
    func removeChild(child: any HybridViewSpec) throws {
@@ -652,7 +673,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..4ce982c681055a250f5adf5f8f3316c0
      let id = UUID()
      listeners[id] = listener
      let remove: any Callback<(), Void> = .native { [weak self] in
-@@ -80,22 +125,110 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -80,22 +131,111 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      return ListenerSubscription(remove: remove)
    }
  
@@ -669,6 +690,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..4ce982c681055a250f5adf5f8f3316c0
 -    let controllers = screens.map { $0.viewController.viewController }
 -    tabBarController.setViewControllers(controllers, animated: false)
 +    for screen in screens {
++      screen.isTabBarDetached = isDetached
 +      screen.onTabBarItemChanged = { [weak self, weak screen] in
 +        guard let self, let screen else { return }
 +        self.updateTab(of: screen)
@@ -731,9 +753,8 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..4ce982c681055a250f5adf5f8f3316c0
 +      return
 +    }
 +    tabBarController.selectedIndex = index
-   }
- 
--  private func didSelect(_ controller: UIViewController) {
++  }
++
 +  private func shouldSelect(index: Int) -> Bool {
 +    guard usesTabs else { return true }
 +    emitTabPress(index)
@@ -750,8 +771,9 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..4ce982c681055a250f5adf5f8f3316c0
 +        UIErrorHandler.report(error)
 +      }
 +    }
-+  }
-+
+   }
+ 
+-  private func didSelect(_ controller: UIViewController) {
 +  // The navigator selects the pressed tab, unless a tabPress listener prevents it.
 +  private func shouldSelect(_ controller: UIViewController) -> Bool {
 +    if usesTabs { return true }
@@ -770,7 +792,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..4ce982c681055a250f5adf5f8f3316c0
        do {
          try listener.callSync(indexValue)
        } catch {
-@@ -103,4 +236,145 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -103,4 +243,145 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
        }
      }
    }
