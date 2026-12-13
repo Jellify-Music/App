@@ -2,7 +2,9 @@
 # entries as accepted instead of listing them as differences. Every entry needs a reason and
 # a link to the issue that tracks it.
 #
-# screenshots:
+# Not a screenshot or request difference: the rewrite's iOS run has one extra step before the settings flow's return-to-hub
+# tap on settings-tab-button after Storage (a tap on the collapsed pill that expands the collapsed native tab bar), see parity/lib/overrides.ts and the README.
+screenshots:
 #   - path: settings/settings_hub   # screenshot path after `screenshots/`, globs allowed
 #     platform: ios                 # optional: android or ios
 #     reason: Why the difference is accepted
@@ -40,4 +42,10 @@ screenshots:
       platform: ios
       reason: Track row swipe action backgrounds and quick action buttons are action-tinted Liquid Glass on iOS 26+ (parity deviation approved by the maintainer); identical to upstream on iOS < 26 and Android
       issue: https://github.com/Jellify-Music/Re-Jellify/issues/714
+    - path: settings/*
+      reason: Allo is the default typeface instead of Figtree, the Appearance screen has a Font section, and the tab bar is the native one (Material on Android, Liquid Glass on iOS 26+) (parity deviations)
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/691
+    - path: setup/*
+      reason: Allo is the default typeface instead of Figtree (parity deviation)
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/691
 requests: []

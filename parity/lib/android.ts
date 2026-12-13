@@ -20,11 +20,14 @@ export async function resolveEmulator(requested?: string) {
 
 /**
  * Maestro only finds emulators through adb on port 5037, so one on another adb server is reached
- * through its own adbd port (console port + 1).
+ * through its own adbd port (console port + 1). A forwarded emulator (`127.0.0.1:<port>`, the cloud
+ * emulators) is already its adbd port.
  */
 export function adbdPort(serial: string) {
-	const port = serial.match(/^emulator-(\d+)$/)?.[1]
-	return port ? Number(port) + 1 : undefined
+	const consolePort = serial.match(/^emulator-(\d+)$/)?.[1]
+	if (consolePort) return Number(consolePort) + 1
+	const forwarded = serial.match(/^127\.0\.0\.1:(\d+)$/)?.[1]
+	return forwarded ? Number(forwarded) : undefined
 }
 
 function demo(serial: string, command: string, ...extras: string[]) {

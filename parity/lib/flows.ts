@@ -1,4 +1,5 @@
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { applyOverrides, type Override } from './overrides'
 import path from 'node:path'
 
 export const FLOW_REF = /^\s*(?:-\s*)?(?:runFlow|file):\s*(['"]?)([^\s'"]+\.ya?ml)\1\s*$/
@@ -63,21 +64,26 @@ export function parityFlowFull(flowFull: string, controlUrl: string, only?: read
 	return out.join('\n')
 }
 
-/** Copies `maestro/` for one app, with every `appId:` set to that app's id. */
+/** Copies `maestro/` for one app, with every `appId:` set to that app's id and the port-only overrides applied. */
 export function prepareMaestro(options: {
 	source: string
 	target: string
 	appId: string
 	controlUrl: string
 	only?: readonly string[]
+	overrides?: readonly Override[]
 }) {
-	const { source, target, appId, controlUrl, only } = options
+	const { source, target, appId, controlUrl, only, overrides = [] } = options
 	rmSync(target, { recursive: true, force: true })
 	mkdirSync(path.dirname(target), { recursive: true })
 	cpSync(source, target, { recursive: true })
 	for (const file of collectYamlFiles(target)) {
 		const yaml = readFileSync(file, 'utf8')
-		const rewritten = rewriteAppId(yaml, appId)
+		const rewritten = applyOverrides(
+			rewriteAppId(yaml, appId),
+			path.relative(target, file),
+			overrides,
+		)
 		if (rewritten !== yaml) writeFileSync(file, rewritten)
 	}
 	const full = readFileSync(path.join(target, 'flow-full.yaml'), 'utf8')

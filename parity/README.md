@@ -8,6 +8,8 @@ Runs upstream Jellify's own Maestro suite against the pinned upstream app and ag
 
 `maestro/` is a byte-identical copy of upstream's `maestro/` at the SHA in `parity/upstream.json`. Never edit it: when a flow fails on Re-Jellify, fix the app. Each run copies it to `parity-work/` and rewrites every `appId:` to the id of the app under test.
 
+Port-only steps (`parity/lib/overrides.ts`) are the one exception, applied to the rewrite's copy and never to `maestro/`. There is one: on iOS, before `flows/settings/flow.yaml` taps `settings-tab-button` to return to the hub, the rewrite taps the collapsed pill by its label, which expands the bar. Its native iOS 26 tab bar (a deliberate change, not upstream's JS bar) collapses to a pill while Storage scrolls, and the pill has no test id. The run fails if upstream changes the anchor comment.
+
 ## Running it
 
 Requirements: bun, [Maestro](https://maestro.mobile.dev) (`maestro` on `PATH` or `~/.maestro/bin/maestro`), and for Android the SDK with one running emulator, for iOS Xcode with a simulator runtime.
@@ -30,9 +32,10 @@ bun parity/run.ts --platform android --device emulator-5554
 bun parity/run.ts --platform ios                     # creates and deletes a throwaway simulator
 bun parity/run.ts --platform ios --device <udid>     # or uses yours and leaves it running
 bun parity/run.ts --platform android --device emulator-5580 --adb-port 5038   # emulator on another adb server
+bun parity/run.ts --platform android --device 127.0.0.1:15033 --adb-port 5038 --app-server http://10.0.2.2:8096 --no-proxy   # tunnelled cloud emulator
 ```
 
-Maestro only lists devices of the adb server on port 5037. For an Android emulator on another adb server, pass `--adb-port` or set `ANDROID_ADB_SERVER_PORT`, and Maestro connects to the emulator's adbd directly. If Maestro cannot find or reach the device during the first Maestro run of an iteration, that iteration stops as `infra`.
+Maestro only lists devices of the adb server on port 5037. For an Android emulator on another adb server, pass `--adb-port` or set `ANDROID_ADB_SERVER_PORT`, and Maestro connects to the emulator's adbd directly. A tunnelled emulator (`127.0.0.1:<port>`) is its own adbd port. `--app-server` sets the address the apps use instead of the proxy's, for a device that cannot reach the proxy port (the cloud emulators only see the fixture on 8096); combine it with `--no-proxy`, which has no request diff. If Maestro cannot find or reach the device during the first Maestro run of an iteration, that iteration stops as `infra`.
 
 Options:
 

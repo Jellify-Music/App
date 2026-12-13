@@ -6,6 +6,7 @@ import { compareAreas } from './lib/areas'
 import { buildDir, resolveBuild, type Build, type Platform } from './lib/builds'
 import { watchScreenshots } from './lib/captures'
 import { acceptRequests, acceptScreens, loadExpected } from './lib/expected'
+import { portOverrides } from './lib/overrides'
 import { flowAreas, flowStatuses, prepareMaestro, type FlowStatus } from './lib/flows'
 import * as ios from './lib/ios'
 import {
@@ -57,6 +58,7 @@ const { values } = parseArgs({
 		'proxy-port': { type: 'string', default: '8096' },
 		'control-port': { type: 'string', default: '8097' },
 		server: { type: 'string' },
+		'app-server': { type: 'string' },
 		username: { type: 'string' },
 		'expect-detected': { type: 'string' },
 	},
@@ -65,7 +67,7 @@ const { values } = parseArgs({
 const platform = values.platform as Platform
 if (platform !== 'android' && platform !== 'ios') {
 	console.error(
-		'Usage: bun parity/run.ts --platform android|ios [--apps upstream,rewrite] [--iterations upstream,rewrite,upstream] [--flows setup,home] [--no-proxy] [--out parity-out] [--device <serial|udid>] [--adb-port 5038] [--expect-detected testid,limit,move]',
+		'Usage: bun parity/run.ts --platform android|ios [--apps upstream,rewrite] [--iterations upstream,rewrite,upstream] [--flows setup,home] [--no-proxy] [--out parity-out] [--device <serial|udid>] [--adb-port 5038] [--app-server <url>] [--expect-detected testid,limit,move]',
 	)
 	process.exit(2)
 }
@@ -90,9 +92,11 @@ const controlPort = Number(values['control-port'])
 const controlUrl = `http://127.0.0.1:${controlPort}`
 const outRoot = path.resolve(values.out!)
 const platformDir = path.join(outRoot, platform)
-const appServer = proxied
-	? `http://${platform === 'android' ? '10.0.2.2' : '127.0.0.1'}:${proxyPort}`
-	: server
+const appServer = values['app-server']
+	? values['app-server']
+	: proxied
+		? `http://${platform === 'android' ? '10.0.2.2' : '127.0.0.1'}:${proxyPort}`
+		: server
 
 rmSync(platformDir, { recursive: true, force: true })
 mkdirSync(platformDir, { recursive: true })
@@ -175,6 +179,7 @@ async function runIteration(iteration: number, app: string, dir: string): Promis
 		appId: build.id,
 		controlUrl,
 		only,
+		overrides: portOverrides(app, platform),
 	})
 	const serial = device!
 	const installed =
