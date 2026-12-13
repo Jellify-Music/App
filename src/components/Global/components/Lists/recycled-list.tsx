@@ -1,7 +1,6 @@
 import {
 	createElement,
 	isValidElement,
-	use,
 	useImperativeHandle,
 	useLayoutEffect,
 	useRef,
@@ -18,11 +17,8 @@ import {
 	type ListItem,
 	type ListProps as NativeListProps,
 	type ListRenderers,
-	type ListScrollEvent,
-	View,
 } from 'nitro-ui-renderer'
-import { BottomTabBarHeightContext } from 'nitro-ui-navigation'
-import { createEdgeReachedTracker } from './edge-reached'
+import { useTabBarInset } from './tab-bar-inset'
 import {
 	KeyboardTapsContext,
 	type KeyboardShouldPersistTaps,
@@ -31,7 +27,7 @@ import { useScrollViewKeyboardTaps } from '../../../../theme/pressable'
 
 export type RecycledListRenderItemInfo<T> = { item: T; index: number }
 
-type Slot = ComponentType | ReactElement | null | undefined
+export type Slot = ComponentType | ReactElement | null | undefined
 
 export type RecycledListRef = {
 	scrollToIndex: (params: {
@@ -56,6 +52,12 @@ export type RecycledListProps<T> = Pick<
 	| 'layout'
 	| 'style'
 	| 'testID'
+	| 'onScroll'
+	| 'onScrollBeginDrag'
+	| 'onStartReached'
+	| 'onStartReachedThreshold'
+	| 'onEndReached'
+	| 'onEndReachedThreshold'
 > & {
 	ref?: Ref<RecycledListRef>
 	data: readonly T[]
@@ -67,12 +69,6 @@ export type RecycledListProps<T> = Pick<
 	ListHeaderComponent?: Slot
 	ListFooterComponent?: Slot
 	ListEmptyComponent?: Slot
-	onScroll?: (event: ListScrollEvent) => void
-	onScrollBeginDrag?: () => void
-	onStartReached?: (info: { distanceFromStart: number }) => void
-	onStartReachedThreshold?: number
-	onEndReached?: (info: { distanceFromEnd: number }) => void
-	onEndReachedThreshold?: number
 	/** Animates inserts, removals and moves when the data changes. */
 	animateChanges?: boolean
 	/** Row scrolled to when the list first shows data, offset by `initialScrollOffset` points. */
@@ -95,9 +91,9 @@ const TAB_BAR_INSET = 'list-tab-bar-inset'
 const ROW = 'row'
 
 /** LegendList's default `drawDistance`. */
-const DEFAULT_DRAW_DISTANCE = 250
+export const DEFAULT_DRAW_DISTANCE = 250
 
-const renderSlot = (slot: Slot): ReactNode =>
+export const renderSlot = (slot: Slot): ReactNode =>
 	slot == null ? null : isValidElement(slot) ? slot : createElement(slot)
 
 const isSameRow = <T,>(before: ListItem<Rows<T>>, after: ListItem<Rows<T>>) => {
@@ -124,11 +120,8 @@ export default function RecycledList<T>({
 	ListHeaderComponent,
 	ListFooterComponent,
 	ListEmptyComponent,
-	onScroll,
 	onStartReached,
-	onStartReachedThreshold,
 	onEndReached,
-	onEndReachedThreshold,
 	animateChanges,
 	initialScrollIndex,
 	initialScrollOffset,
@@ -153,14 +146,7 @@ export default function RecycledList<T>({
 	const hasFooter = !!ListFooterComponent
 	const hasEmpty = !!ListEmptyComponent
 
-	// On iOS a tab's content reaches under the tab bar, so the last row scrolls up clear of it.
-	// The inset shrinks while the iOS 26 tab bar is minimized. Shrinking the list end with it pulls a list
-	// scrolled to the end back up, which expands the bar again and repeats every frame, so it keeps its tallest height.
-	const tabBarContextHeight = use(BottomTabBarHeightContext) ?? 0
-	const [tallestTabBarHeight, setTallestTabBarHeight] = useState(tabBarContextHeight)
-	if (tabBarContextHeight > tallestTabBarHeight) setTallestTabBarHeight(tabBarContextHeight)
-	const tabBarHeight = props.horizontal ? 0 : Math.max(tabBarContextHeight, tallestTabBarHeight)
-	const tabBarInset = tabBarHeight > 0 ? <View layout={{ height: tabBarHeight }} /> : null
+	const tabBarInset = useTabBarInset(props.horizontal)
 
 	const rows = (() => {
 		const items: ListItem<Rows<T>>[] = []
@@ -212,30 +198,6 @@ export default function RecycledList<T>({
 		})
 	})()
 
-	const latest = useRef({
-		dataLength: data.length,
-		onScroll,
-		onStartReached,
-		onStartReachedThreshold,
-		onEndReached,
-		onEndReachedThreshold,
-	})
-	useLayoutEffect(() => {
-		latest.current = {
-			dataLength: data.length,
-			onScroll,
-			onStartReached,
-			onStartReachedThreshold,
-			onEndReached,
-			onEndReachedThreshold,
-		}
-	})
-
-	const tracker = useRef<ReturnType<typeof createEdgeReachedTracker>>(null)
-	useLayoutEffect(() => {
-		tracker.current = createEdgeReachedTracker(() => latest.current)
-	}, [])
-
 	useLayoutEffect(() => {
 		dataSource.replaceData(rows, animateChanges ?? false)
 	}, [dataSource, rows, animateChanges])
@@ -251,13 +213,6 @@ export default function RecycledList<T>({
 			viewOffset: initialScrollOffset ?? 0,
 		})
 	}, [rows, firstRow, initialScrollIndex, initialScrollOffset])
-
-	const handleScroll = (event: ListScrollEvent) => {
-		latest.current.onScroll?.(event)
-		tracker.current?.(event)
-	}
-
-	const listensToScroll = !!(onScroll || onStartReached || onEndReached)
 
 	const keyboardTaps = useScrollViewKeyboardTaps(keyboardShouldPersistTaps)
 
@@ -292,7 +247,8 @@ export default function RecycledList<T>({
 				dataSource={dataSource}
 				renderers={renderers}
 				stickyItems={stickyItems}
-				onScroll={listensToScroll ? handleScroll : undefined}
+				onStartReached={data.length === 0 ? undefined : onStartReached}
+				onEndReached={data.length === 0 ? undefined : onEndReached}
 				gestureRecognizers={keyboardTaps.gestureRecognizers}
 			/>
 		</KeyboardTapsContext>
