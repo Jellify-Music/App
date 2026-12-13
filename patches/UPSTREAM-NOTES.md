@@ -92,6 +92,24 @@ Tracking issue: #289 (`upstream:nitro-ui`).
 
 Limits: sticky rows are vertical only. On Android the scroll offset and content length are the layout manager's estimates for rows that are not laid out.
 
+## nitro-ui-renderer@0.6.1: native edge reached and SectionList
+
+Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)
+
+Gaps: `List` has no `onStartReached` / `onEndReached`, so every paged list subscribed to `onScroll` (a `callSync` from the UI thread on every scroll frame) and checked LegendList's thresholds in JavaScript. There is no `SectionList`, so the app flattened sections, generated keys, mapped sticky headers and implemented `scrollToLocation` itself.
+
+Fix (specs changed, nitrogen regenerated):
+
+- `ListView.setEdgeReachedThresholds(start, end)` and `ListView.onEdgeReached(edge, distance, viewportLength)`. `ListEdgeReachedTracker` (Swift and Kotlin) runs on the same changes as `onListScroll` (scroll, content size, viewport) and calls JavaScript only when an edge is reached. Each edge fires once within its threshold (a fraction of the viewport), and again after scrolling back out or after the row count changes. The end also fires while the content is shorter than the viewport. Nothing fires while the list has no rows or no size.
+- `List` props `onStartReached`, `onStartReachedThreshold`, `onEndReached` and `onEndReachedThreshold` (default 0.5, as in LegendList).
+- `SectionList` (`src/components/List/SectionList.tsx`) on `List`, with React Native's API: `sections`, `renderItem({ item, index, section })`, `renderSectionHeader`, `renderSectionFooter`, `keyExtractor`, `getItemType`, `stickySectionHeadersEnabled` (iOS by default), `ListHeaderComponent` / `ListFooterComponent` / `ListEmptyComponent`, and a ref with `scrollToLocation` (`itemIndex: -1` targets the header), `scrollToOffset` and `scrollToEnd`. Rows are keyed `<sectionKey>:header`, `<sectionKey>:item:<itemKey>` and `<sectionKey>:footer`. It turns the edge callbacks off while there are no section rows.
+
+Gap (nitrogen): `onEdgeReached` takes three numbers, not `(edge, distance) => void`, to reuse `Callback_void_double_double_double` (see the `onScrollBeginDrag` gap above). `List` maps it to `onStartReached({ distanceFromStart })` and `onEndReached({ distanceFromEnd })`.
+
+`RecycledList` passes the edge props through (off while `data` is empty), and the app's `SectionList` wraps the renderer's with the tab bar inset, `keyboardShouldPersistTaps` and LegendList's `drawDistance`. `edge-reached.ts` and `flatten-sections.ts` are gone; `edge-reached.harness.tsx` covers the same cases on device.
+
+Remove: once NitroUI ships edge callbacks and a SectionList.
+
 ## nitro-ui-renderer@0.6.1 (touch location)
 
 Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)
