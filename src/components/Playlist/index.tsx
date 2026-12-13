@@ -1,5 +1,4 @@
 import { StackActions } from '@react-navigation/core'
-import { Platform } from 'nitro-ui-core'
 import { useNavigation } from 'nitro-ui-navigation'
 import { View, type ViewSpec } from 'nitro-ui-renderer'
 import { useLayoutEffect } from 'react'
@@ -113,7 +112,7 @@ export function PlaylistHeaderRight(): React.JSX.Element {
 
 export default function Playlist(): React.JSX.Element {
 	const playlistContext = usePlaylistContext()
-	const { playlistTracks, onReorder, refetch, isPending, editing } = playlistContext
+	const { playlistTracks, onReorder, refetch, isPending } = playlistContext
 
 	const navigation = useNavigation<PlaylistProps>()
 
@@ -135,18 +134,10 @@ export default function Playlist(): React.JSX.Element {
 		await refetch()
 	}
 
-	const headerAboveList = editing && Platform.OS === 'ios'
-
 	return (
 		<View layout={{ flex: 1 }}>
-			{/* Above the list while editing on iOS: changing a header row's height in place mis-sizes iOS cells (#455) */}
-			{headerAboveList && (
-				<View layout={{ flexShrink: 0 }}>
-					<PlaylistTracklistHeader />
-				</View>
-			)}
 			<ReorderableList<BaseItemDto>
-				ListHeaderComponent={headerAboveList ? undefined : <PlaylistTracklistHeader />}
+				ListHeaderComponent={<PlaylistTracklistHeader />}
 				data={playlistTracks}
 				itemDraxViewProps={itemDraxViewProps}
 				keyExtractor={ItemKeyExtractor}

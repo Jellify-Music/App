@@ -33,7 +33,11 @@ const SCRATCH_NAME = 'Scratch 555 edit scroll'
 const TRACK_COUNT = 30
 
 type Runtime = Record<'jsx' | 'jsxs', (...args: unknown[]) => unknown>
-type ListProps = { onScroll?: (event: ListScrollEvent) => void; ref?: unknown }
+type ListProps = {
+	onScroll?: (event: ListScrollEvent) => void
+	ref?: unknown
+	ListHeaderComponent?: unknown
+}
 
 const runtime = jsxRuntime as unknown as Runtime
 const originals = { jsx: runtime.jsx, jsxs: runtime.jsxs }
@@ -41,6 +45,7 @@ const originals = { jsx: runtime.jsx, jsxs: runtime.jsxs }
 let context: ReturnType<typeof usePlaylistContext> | undefined
 let list: RecycledListRef | null = null
 let offset: number | undefined
+let listHeader: unknown
 
 const setRef = (ref: unknown, value: RecycledListRef | null) => {
 	if (typeof ref === 'function') ref(value)
@@ -52,7 +57,8 @@ function observe(args: unknown[]) {
 	if (type === PlaylistContext && props?.value)
 		context = props.value as ReturnType<typeof usePlaylistContext>
 	if (type !== ReorderableList || !props) return args
-	const { onScroll, ref } = props as ListProps
+	const { onScroll, ref, ListHeaderComponent } = props as ListProps
+	listHeader = ListHeaderComponent
 	return [
 		type,
 		{
@@ -81,6 +87,7 @@ function stopObserving() {
 	context = undefined
 	list = null
 	offset = undefined
+	listHeader = undefined
 }
 
 describe('Playlist scroll position after leaving edit mode', () => {
@@ -212,5 +219,16 @@ describe('Playlist scroll position after leaving edit mode', () => {
 		await scrollTo(120)
 		await editAndLeave(save)
 		await waitFor(() => expect(offset).toBeCloseTo(120, -1))
+	}, 60000)
+
+	it('keeps the header inside the list while editing', async () => {
+		await openPlaylist()
+		expect(listHeader).toBeDefined()
+		context!.setEditing(true)
+		await waitFor(() => expect(context!.editing).toBe(true))
+		await new Promise((resolve) => setTimeout(resolve, 500))
+		expect(listHeader).toBeDefined()
+		await scrollTo(120)
+		await editAndLeave(cancel)
 	}, 60000)
 })
