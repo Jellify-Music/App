@@ -291,7 +291,6 @@ Not ported (react-native-nitro-player 1.11.1 has them, nitro-ui-player 0.1.0 doe
   - The Android Cast route watcher (`MediaRouter` callback that treats a route gaining the receiver category late as an available device). It only changes when `Cast` leaves `no_devices_available`; Jellify's Cast button is shown in every state (`hideWhenNoDevices={false}`) and the native chooser runs its own discovery, so nothing visible changes. Verifying it needs a real receiver (#305).
   - The additive `Cast.onCastStateChange`. Jellify never calls it; the hooks and `CastButton` share one registration through `castCallbackManager`, so replacing and adding behave the same.
   - Not carrying a live stream's position across a hand-off (iOS). It applies only to items with no duration; every Jellify track has one.
-  - The Cast/no-Cast Android source sets, which belong to the FOSS build (#232).
 - API Jellify doesn't use: `androidStopOnTaskRemoved` (with the service's re-add-session listener) and `androidShowRemoteSkipButtons` (Jellify sets neither; the defaults behave like 0.1.0), and the audio output monitor (`AudioDevices.getCurrentOutputs` / `onOutputsChange`, `useAudioOutputs`).
 - Build only: the Room keep rule in `consumer-rules.pro` (only R8 under AGP 9 needs it; the app builds with AGP 8.13).
 - Not applicable on NitroUI: React Native's headless keep-alive task (NitroUI has no headless tasks), `JNIOnLoad.initializeNativeNitro()` before `AnyMap` (0.1.0 stores `extraPayload` as `AnyJSON`, which round-trips nested objects, arrays, nulls and booleans like 1.11.1's `AnyMap.fromJSON`), and `startJsRuntimeIfNeeded` (#130 starts the NitroUI runtime instead).
@@ -299,6 +298,18 @@ Not ported (react-native-nitro-player 1.11.1 has them, nitro-ui-player 0.1.0 doe
 Remove: once nitro-ui-player ships these fixes, drop this part of the patch.
 
 Tracking issue: #332 (`upstream:nitro-ui`).
+
+## nitro-ui-player@0.1.0 (Android build without Google Cast, #232)
+
+Patch file: `nitro-ui-player@0.1.0.patch` (same file as above)
+
+Gap: `android/nitro-ui.gradle` always added `media3-cast`, `play-services-cast-framework` and `mediarouter`, and `PlaybackService` referenced `CastContext` and `CastPlayer` directly, so a FOSS build (`-Pfoss=true`) still shipped Google Play services Cast classes. react-native-nitro-player 1.10.0+ compiles Cast out when `nitroPlayerCastEnabled` is false; 0.1.0 had no such switch.
+
+Fix: `nitro-ui.gradle` reads `nitroPlayerCastEnabled` (default: `!foss`). Only when it is true are `media3-cast`, `play-services-cast-framework` and `mediarouter` added, and the Cast sources compiled: `CastSessionController`, `NitroCastConfig`, `NitroCastOptionsProvider`, `NitroMediaItemConverter` and the new `CastBackend`, which holds what `PlaybackService.initCast` did. Otherwise the Kotlin compile tasks exclude those files and compile the new `CastUnavailable.kt` (no-op `CastSessionController` and `NitroCastConfig`, and a `CastBackend` that reports Cast unavailable). `PlaybackService` calls `CastBackend.init` and no longer imports a Cast class. The sources stay in one directory because `bun patch` cannot create new directories. The default build behaves as before; without Cast, `Cast` reports `no_devices_available` and the picker does nothing. The app's FOSS manifest already removes the options-provider meta-data, and the footer hides `CastButton` when `IS_FOSS_BUILD`.
+
+Remove: once nitro-ui-player ships a Cast-free build option.
+
+Tracking issue: #232 (`upstream:nitro-ui`).
 
 ## nitro-ui-player@0.1.0 (iOS queue read after a playlist edit, #508)
 
