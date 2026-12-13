@@ -29,7 +29,7 @@ import type {
 	TransportRequest,
 } from '@sentry/core'
 import { errorHandlersIntegration } from './errorHandlers'
-import { GLITCHTIP_DSN } from '../../configs/config'
+import { GLITCHTIP_DSN, SENTRY_DIST, SENTRY_RELEASE } from '../../configs/config'
 import { getSendMetricsSetting, useAppSettingsStore } from '../../stores/settings/app'
 
 let started = false
@@ -209,6 +209,8 @@ const startSentry = () => {
 	const options = {
 		dsn: GLITCHTIP_DSN,
 		environment,
+		release: SENTRY_RELEASE,
+		dist: SENTRY_DIST,
 		tracesSampleRate: 0.01,
 		sendDefaultPii: false,
 		enableLogs: true,

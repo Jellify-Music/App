@@ -6,6 +6,12 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const generatedPath = path.join(root, 'src/configs/env.generated.ts')
 
+export const APP_ID = 'com.cosmonautical.jellify.nitro'
+
+export function releaseName(version: string, build: number) {
+	return `${APP_ID}@${version}+${build}`
+}
+
 export function parseEnv(content: string) {
 	const config: Record<string, string> = {}
 	const lines = content.split(/\r?\n/)
@@ -98,6 +104,10 @@ function renderModule({ env, version, buildNumbers }: BuildConfig) {
 		'',
 		`export const APP_VERSION = ${JSON.stringify(version)}`,
 		`export const BUILD_NUMBERS = ${JSON.stringify(buildNumbers)}`,
+		`export const RELEASE_NAMES = ${JSON.stringify({
+			android: releaseName(version, buildNumbers.android),
+			ios: releaseName(version, buildNumbers.ios),
+		})}`,
 		'',
 	].join('\n')
 }

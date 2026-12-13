@@ -29,6 +29,17 @@ jobs:
             - name: Build
               run: bun run ios --build-only --release
 
+            - name: Upload source maps to GlitchTip
+              env:
+                  SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+                  SENTRY_URL: ${{ secrets.SENTRY_URL }}
+                  SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+                  SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+              run: |
+                  map=$(find .nitro ios -name main.hbc.map -path '*Release*' -print -quit)
+                  bundle=$(find .nitro ios -name main.hbc -path '*iphonesimulator*' -print -quit)
+                  bun scripts/upload-sourcemaps.ts ios --bundle "$bundle" --map "$map"
+
             - name: Package .app for the simulator
               run: |
                   mkdir -p artifacts

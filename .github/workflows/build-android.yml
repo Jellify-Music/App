@@ -54,6 +54,14 @@ jobs:
                   done
                   ls -la artifacts
 
+            - name: Upload source maps to GlitchTip
+              env:
+                  SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+                  SENTRY_URL: ${{ secrets.SENTRY_URL }}
+                  SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+                  SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+              run: bun scripts/upload-sourcemaps.ts android
+
             - name: Remove release keystore
               if: always()
               run: rm -f android/app/jellify.keystore

@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
 mock.module('../../../configs/config', () => ({
 	GLITCHTIP_DSN: 'https://publickey@glitchtip.invalid/1',
 	IS_MAESTRO_BUILD: false,
+	SENTRY_RELEASE: 'com.example.app@1.2.3+45',
+	SENTRY_DIST: '45',
 }))
 
 Object.assign(globalThis, { __DEV__: false })
