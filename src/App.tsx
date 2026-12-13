@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSafeAreaInsets } from 'nitro-ui-renderer'
-import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { queryClient } from './api/client'
+import PersistQueryClientProvider from './providers/PersistQueryClient'
 import ErrorBoundary from './components/ErrorBoundary'
 import { ToastHost } from './components/Toast'
 import JellifyToastConfig from './configs/styling/toast'
