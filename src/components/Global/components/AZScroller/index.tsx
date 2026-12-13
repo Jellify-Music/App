@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { use, useEffect, useRef, useState, type RefObject } from 'react'
 import { Platform } from 'nitro-ui-core'
+import { BottomTabBarHeightContext } from 'nitro-ui-navigation'
 import { type ViewRef } from 'nitro-ui-renderer'
 import type { UseInfiniteQueryResult } from '@tanstack/react-query'
 import { applyHapticFeedback } from '../../../../utils/haptics'
@@ -12,6 +13,7 @@ import {
 	useAnimatedValue,
 	type Apply,
 } from '../../utils/Animated'
+import { VelocitySpring } from '../../utils/Animated/velocity-spring'
 import type { SectionListRef } from '../Lists/section-list'
 import JText from '../text'
 import Spinner from '../spinner'
@@ -61,11 +63,25 @@ export default function AZScroller({
 
 	const overlayOpacity = useAnimatedValue(0)
 
-	const gesturePositionY = useAnimatedValue(0)
-
 	const alphabetSelectorRef = useRef<ViewRef>(null)
 
 	const overlayRef = useRef<ViewRef>(null)
+
+	// Reanimated's withSpring keeps its velocity when the finger moves on; a native spring restarts from rest.
+	const [gesturePositionY] = useState(
+		() =>
+			new VelocitySpring(
+				0,
+				(y) => {
+					const overlay = overlayRef.current
+					if (overlay) applyTranslateY(overlay, y)
+				},
+				{ mass: 4, damping: 120, stiffness: 1050 },
+			),
+	)
+
+	// On iOS the tab bar and the mini player cover the bottom of the list, so the letters stop above them.
+	const tabBarHeight = use(BottomTabBarHeightContext) ?? 0
 
 	const alphabetSelectorHeight = useRef(0)
 
@@ -80,15 +96,15 @@ export default function AZScroller({
 		const overlay = overlayRef.current
 		if (!overlay) return
 		const unbindOpacity = overlayOpacity.bind(overlay, applyOpacityAndScale)
-		const unbindPosition = gesturePositionY.bind(overlay, applyTranslateY)
+		applyTranslateY(overlay, gesturePositionY.value)
 		return () => {
 			unbindOpacity()
-			unbindPosition()
+			gesturePositionY.stop()
 		}
 	}, [overlayOpacity, gesturePositionY])
 
 	const showOverlay = () => {
-		overlayOpacity.spring(1)
+		if (overlayOpacity.value !== 1) overlayOpacity.spring(1)
 	}
 
 	const hideOverlay = () => {
@@ -105,13 +121,8 @@ export default function AZScroller({
 	 * @param y The relative y coordinate of the event
 	 */
 	const setOverlayPositionY = (y: number) => {
-		gesturePositionY.spring(
+		gesturePositionY.springTo(
 			Math.min(Math.max(25, y - 50), alphabetSelectorHeight.current - 125),
-			{
-				mass: 4,
-				damping: 120,
-				stiffness: 1050,
-			},
 		)
 	}
 
@@ -214,7 +225,7 @@ export default function AZScroller({
 	}, [overlayLetter])
 
 	return (
-		<View>
+		<View layout={{ paddingBottom: tabBarHeight }}>
 			<View
 				ref={alphabetSelectorRef}
 				layout={{ minWidth: 28, maxWidth: 36, flex: 1 }}
