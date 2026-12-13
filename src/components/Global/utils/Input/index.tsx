@@ -105,7 +105,7 @@ export default function Input(props: InputProps): React.JSX.Element {
 				{prependElement && (
 					<View
 						layout={{
-							flexShrink: 1,
+							flexShrink: 0,
 							alignItems: 'center',
 							justifyContent: 'center',
 							paddingRight: 7,
@@ -126,6 +126,8 @@ export default function Input(props: InputProps): React.JSX.Element {
 					font={inputFont}
 					layout={{
 						flexGrow: 1,
+						flexShrink: 1,
+						minWidth: 0,
 						marginHorizontal,
 						// iOS UITextField content is 21.7 pt for 16 pt Figtree where RN's is 19.2 (#281)
 						height: Platform.OS === 'ios' ? 2 + 7 * 2 + inputFontSize * 1.2 : undefined,
