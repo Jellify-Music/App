@@ -4,7 +4,12 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 
 const root = resolve(import.meta.dir, '../../../../..')
-const fontPath = resolve(root, 'assets/fonts/MaterialDesignIcons.ttf')
+const fontPath = realpathSync(
+	resolve(
+		root,
+		'node_modules/@nitro-ui-vector-icons/material-design-icons/fonts/MaterialDesignIcons.ttf',
+	),
+)
 const harness = createRequire(
 	realpathSync(resolve(root, 'node_modules/nitro-ui-harness/package.json')),
 )
