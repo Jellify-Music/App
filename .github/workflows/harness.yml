@@ -24,7 +24,7 @@ jobs:
         runs-on: [self-hosted, macOS]
         timeout-minutes: 75
         steps:
-            - uses: actions/checkout@v6
+            - uses: actions/checkout@v7
 
             - name: Install dependencies
               run: bun install --frozen-lockfile
@@ -60,7 +60,7 @@ jobs:
         runs-on: [self-hosted, macOS]
         timeout-minutes: 75
         steps:
-            - uses: actions/checkout@v6
+            - uses: actions/checkout@v7
 
             - name: Install dependencies
               run: bun install --frozen-lockfile

@@ -54,7 +54,7 @@ jobs:
                   path: pixel-ran.txt
                   retention-days: 3
 
-            - uses: actions/checkout@v6
+            - uses: actions/checkout@v7
               if: steps.find.outputs.serial != '' && !inputs.probe_only
               with:
                   clean: false
