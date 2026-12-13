@@ -1,5 +1,4 @@
 import { useEffect, useInsertionEffect, useRef } from 'react'
-import { Platform } from 'nitro-ui-core'
 import {
 	GestureRecognizerState,
 	LongPressGestureRecognizer,
@@ -255,9 +254,5 @@ const useTouchDownPressGesture = (options: PressOptions): Gesture => {
 	return useTouchDownPressRecognizer(() => latest.current)
 }
 
-/**
- * Tap that begins on touch down and activates on release unless a competing gesture won.
- * On iOS a recognizer that begins on touch down blocks enclosing pans, so there it is a native tap.
- */
-export const usePressGesture: (options: PressOptions) => Gesture =
-	Platform.OS === 'ios' ? useTapGesture : useTouchDownPressGesture
+/** Tap that begins on touch down and activates on release unless a competing gesture won. */
+export const usePressGesture: (options: PressOptions) => Gesture = useTouchDownPressGesture
