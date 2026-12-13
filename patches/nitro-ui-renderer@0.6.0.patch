@@ -292,7 +292,7 @@ index 7a200d3d72630a7b0c61063fe0391c5630e8ee88..a4c2fe9079a1654380111caa457f8fc1
  
    override init(frame: CGRect) {
 diff --git a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift b/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
-index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6da204549cd8a2816080a51606031d1bd15742dc 100644
+index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..7b8e0ebf8619a15541ab3cd8ddc78237e5bf7b4c 100644
 --- a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
 +++ b/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
 @@ -3,10 +3,15 @@ internal import NitroModules
@@ -312,7 +312,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6da204549cd8a2816080a51606031d1b
    private var snapshot: NativeListSnapshot?
    // UIKit can request outgoing identifiers until an animated snapshot finishes.
    private var itemsById: [String: ListItemDescriptor] = [:]
-@@ -20,17 +25,50 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -20,17 +25,51 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
    private weak var bindingCell: NativeListCell?
    private var hasScheduledLayoutInvalidation = false
    private(set) var crossAxisSize: CGFloat = 0
@@ -327,6 +327,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6da204549cd8a2816080a51606031d1b
 +  private var drawStartOffsetCache: (size: CGSize, id: String?, horizontal: Bool, index: Int, value: CGFloat)?
 +  private var isUpdatingDrawExtent = false
 +  weak var indicators: NativeListScrollIndicators?
++  private var isAnimatingProgrammaticScroll = false
 +  var showsVerticalIndicator = true {
 +    didSet { updateIndicators() }
 +  }
@@ -365,7 +366,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6da204549cd8a2816080a51606031d1b
      diffableDataSource = UICollectionViewDiffableDataSource<Int, String>(collectionView: self) { [weak self] _, indexPath, itemId in
        return self?.makeCell(at: indexPath, itemId: itemId)
      }
-@@ -54,43 +92,165 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -54,43 +93,171 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      setNeedsLayout()
    }
  
@@ -376,6 +377,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6da204549cd8a2816080a51606031d1b
 -
    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
      anchorId = nil
++    isAnimatingProgrammaticScroll = false
 +    clearScrollTarget()
 +    onBeginDrag?()
    }
@@ -391,7 +393,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6da204549cd8a2816080a51606031d1b
 +      updateDrawExtent()
 +      updateAccessibleCells()
 +      updateIndicators()
-+      if isTracking || isDragging || isDecelerating {
++      if isTracking || isDragging || isDecelerating || isAnimatingProgrammaticScroll {
 +        indicators?.show()
 +      }
 +    }
@@ -403,6 +405,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6da204549cd8a2816080a51606031d1b
 +  }
 +
 +  func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
++    isAnimatingProgrammaticScroll = false
 +    indicators?.hide()
 +    guard isAnimatingToScrollTarget else { return }
 +    isAnimatingToScrollTarget = false
@@ -412,21 +415,25 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6da204549cd8a2816080a51606031d1b
 +  func scrollToOffset(_ offset: CGFloat, animated: Bool) {
 +    anchorId = nil
 +    clearScrollTarget()
-+    setContentOffset(clampedOffset(offset), animated: animated)
++    let target = clampedOffset(offset)
++    isAnimatingProgrammaticScroll = animated && target != contentOffset
++    setContentOffset(target, animated: animated)
 +    hideIndicatorsWhenIdle()
 +  }
 +
 +  func scrollToItem(_ target: NativeListScrollTarget, animated: Bool) {
 +    anchorId = nil
 +    scrollTarget = target
++    isAnimatingProgrammaticScroll = false
 +    guard let offset = scrollTargetOffset(target) else { return }
 +    isAnimatingToScrollTarget = animated && offset != contentOffset
++    isAnimatingProgrammaticScroll = isAnimatingToScrollTarget
 +    setContentOffset(offset, animated: animated)
 +    hideIndicatorsWhenIdle()
 +  }
 +
 +  private func hideIndicatorsWhenIdle() {
-+    if isTracking == false && isDragging == false && isDecelerating == false {
++    if isTracking == false && isDragging == false && isDecelerating == false && isAnimatingProgrammaticScroll == false {
 +      indicators?.hide()
 +    }
 +  }
@@ -542,7 +549,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6da204549cd8a2816080a51606031d1b
        let shift = (viewport - attributes.frame.height) * anchorAlignment
        desired = attributes.frame.minY - insets.top - shift
      }
-@@ -105,15 +265,19 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -105,15 +272,19 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      } else {
        contentOffset.y = offset
      }
@@ -562,7 +569,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6da204549cd8a2816080a51606031d1b
    }
  
    func updateFrame(_ frame: CGRect, estimatedItemSize: Double, contentPadding: UIEdgeInsets) -> Bool {
-@@ -125,6 +289,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -125,6 +296,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      crossAxisSize = nextCrossAxisSize
      if flowLayout.sectionInset != contentPadding {
        flowLayout.sectionInset = contentPadding
@@ -570,7 +577,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6da204549cd8a2816080a51606031d1b
      }
      let previousEstimate = flowLayout.estimatedItemSize
      if crossAxisChanged || previousEstimate != .zero {
-@@ -135,11 +300,138 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -135,11 +307,138 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
          flowLayout.estimatedItemSize = estimate
        }
      }
@@ -710,7 +717,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6da204549cd8a2816080a51606031d1b
      applyGeneration += 1
      let generation = applyGeneration
      var nativeSnapshot = NSDiffableDataSourceSnapshot<Int, String>()
-@@ -171,11 +463,15 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -171,11 +470,15 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
        nativeSnapshot.appendItems(identifiers)
        nativeSnapshot.reconfigureItems(reconfiguredIds)
        snapshot = target
@@ -726,7 +733,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6da204549cd8a2816080a51606031d1b
        cellRenderer = nil
        onApplied = nil
        renderableIds.removeAll()
-@@ -188,6 +484,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -188,6 +491,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
        self?.snapshotApplied(generation: generation)
      }
      layoutIfNeeded()
@@ -734,7 +741,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6da204549cd8a2816080a51606031d1b
    }
  
    func updateContentLayout(crossAxisChanged: Bool) {
-@@ -198,6 +495,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -198,6 +502,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
        }
        flowLayout.invalidateLayout()
      }
@@ -742,7 +749,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6da204549cd8a2816080a51606031d1b
      layoutIfNeeded()
    }
  
-@@ -217,12 +515,14 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -217,12 +522,14 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      DispatchQueue.main.async { [weak self] in
        guard let self else { return }
        self.hasScheduledLayoutInvalidation = false
@@ -807,7 +814,7 @@ index 0000000000000000000000000000000000000000..c198e08fb421c1efa9d08f3b16bc8282
 +}
 diff --git a/node_modules/nitro-ui-renderer/Sources/NitroUIRenderer/Components/List/NativeListScrollIndicators.swift b/Sources/NitroUIRenderer/Components/List/NativeListScrollIndicators.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..100e220e95228e6728cb561383b34b805d13ce40
+index 0000000000000000000000000000000000000000..353b7c952645a3de9e6036b7ad2d4691480bfe82
 --- /dev/null
 +++ b/Sources/NitroUIRenderer/Components/List/NativeListScrollIndicators.swift
 @@ -0,0 +1,103 @@
@@ -879,11 +886,11 @@ index 0000000000000000000000000000000000000000..100e220e95228e6728cb561383b34b80
 +    }
 +  }
 +
-+  /// Fades the knobs out unless `show()` is called again within half a second.
++  /// Fades the knobs out unless `show()` is called again within 0.9 s.
 +  func hide() {
 +    guard isShown, isHiding == false else { return }
 +    isHiding = true
-+    UIView.animate(withDuration: 0.3, delay: 0.5, options: [.beginFromCurrentState, .allowUserInteraction]) {
++    UIView.animate(withDuration: 0.3, delay: 0.9, options: [.beginFromCurrentState, .allowUserInteraction]) {
 +      for knob in [self.vertical, self.horizontal] {
 +        knob.alpha = 0
 +      }

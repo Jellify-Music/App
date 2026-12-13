@@ -1,4 +1,7 @@
 import { Buffer } from 'node:buffer'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { PNG } from 'pngjs'
 import { testedApp, type TestedApp } from './devices'
 
@@ -214,6 +217,40 @@ async function screenColumn({ serial, app }: TestedApp, x: number, top: number, 
 	return column
 }
 
+async function simulatorScreenColumn(x: number, top: number, bottom: number) {
+	const list = Bun.spawn(['xcrun', 'simctl', 'list', 'devices', 'booted', '-j'], {
+		stdout: 'pipe',
+		stderr: 'ignore',
+	})
+	const { devices } = JSON.parse(await new Response(list.stdout).text()) as {
+		devices: Record<string, { udid: string }[]>
+	}
+	const booted = Object.values(devices).flat()
+	let png: Buffer
+	if (booted.length !== 1)
+		throw new Error(`Expected one booted simulator, found ${booted.length}`)
+	const folder = await mkdtemp(join(tmpdir(), 'device-server-'))
+	const file = join(folder, 'screen.png')
+	try {
+		const child = Bun.spawn(['xcrun', 'simctl', 'io', booted[0]!.udid, 'screenshot', file], {
+			stdout: 'ignore',
+			stderr: 'ignore',
+		})
+		if ((await child.exited) !== 0) throw new Error('simctl screenshot failed')
+		png = await readFile(file)
+	} finally {
+		await rm(folder, { recursive: true, force: true })
+	}
+	const screen = PNG.sync.read(png)
+	if (x >= screen.width || bottom >= screen.height) throw new Error('Outside the screen')
+	const column: string[] = []
+	for (let y = top; y <= bottom; y++) {
+		const offset = (y * screen.width + x) * 4
+		column.push(`#${Buffer.from(screen.data.subarray(offset, offset + 3)).toString('hex')}`)
+	}
+	return column
+}
+
 /** Puts a finger down at `from` and moves it to `to` in `steps` moves, leaving it down. */
 async function holdDrag(
 	{ serial, app }: TestedApp,
@@ -307,6 +344,18 @@ Bun.serve({
 				const [x, top, bottom] = column.slice(1).map(Number) as [number, number, number]
 				if (top > bottom) return reply('bad rows', 400)
 				return reply(JSON.stringify(await screenColumn(await device(), x, top, bottom)))
+			}
+			const simulatorColumn = pathname.match(
+				/^\/simulator-screen-column\/(\d+)\/(\d+)\/(\d+)$/,
+			)
+			if (simulatorColumn !== null) {
+				const [x, top, bottom] = simulatorColumn.slice(1).map(Number) as [
+					number,
+					number,
+					number,
+				]
+				if (top > bottom) return reply('bad rows', 400)
+				return reply(JSON.stringify(await simulatorScreenColumn(x, top, bottom)))
 			}
 		} catch (error) {
 			return reply(String(error), 500)
