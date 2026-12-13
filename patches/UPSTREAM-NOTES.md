@@ -1077,3 +1077,15 @@ Remove: once NitroUI's list draws UIKit-sized indicators itself.
 Not covered: VoiceOver swipe navigation past rows drawn ahead and the three-finger page scroll need a physical iPhone.
 
 Tracking issue: #596.
+
+## nitro-ui-renderer@0.6.1 (Android: no background drawable on views that draw no color, border or corners, #787)
+
+Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)
+
+Gap: `ViewState` attaches a `BorderedDrawable` (a `GradientDrawable` with two `Paint`s and five `Path`s) to every view in `bind`, although most views are layout wrappers with no background. Each one then records its own background `RenderNode` and a draw op in the parent's display list on every frame it is drawn. After browsing Home, Library and an album, 27 MB of the app's native heap sat under `View.drawBackground` (heapprofd, Release x86_64), next to the drawables' own native paints.
+
+Fix: the solid background is created and attached by `solidBackground()` the first time a color, a border width above zero or a corner radius above zero is set, and stays attached after that. A gradient still replaces it, and setting a color on a gradient view still returns to it. Views that never get any of those carry no background. `NitroViewGroup.setBoxShadows` and `MaskedViewGroup` call `setWillNotDraw(false)`, because their `draw()` overrides (shadow outsets, the mask layer) no longer run once the view group has no background drawable to clear the flag.
+
+Remove: once NitroUI attaches the background drawable lazily.
+
+Tracking issue: #787.

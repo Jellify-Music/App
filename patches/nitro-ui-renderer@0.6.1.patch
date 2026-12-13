@@ -3270,10 +3270,19 @@ index dddd9caf2c9c9981fb8ea73f9e1edef44eea9aa6..f5cdfecb59f3c7b6ce99a2fe96281bbc
  
    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
-index 1fdd6db1f29c8de284a8b6a234690ba7922e2989..b7fa7e652172ed7df292ce6f521c01d6b8d21441 100644
+index 1fdd6db..1602c1f 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
-@@ -101,9 +101,28 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
+@@ -24,6 +24,8 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
+       }
+       if (shadows?.matches(options, useRenderEffectForOutsets) == true) return
+       shadows = BoxShadowRenderer(options, useRenderEffectForOutsets)
++      // Outsets are drawn by draw(), which a view group without a background skips.
++      setWillNotDraw(false)
+       paintAlpha = (alpha * 255).toInt()
+     }
+     val state = tag as ViewState
+@@ -101,9 +103,28 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
  
    override var observeTouch: ((MotionEvent) -> Unit)? = null
  
@@ -3368,7 +3377,7 @@ index 32997eac56cd649211ed1aa58df823604f77b448..2fb5746dd7d15999d2062850c6ac9daf
 +  ): HybridAnimatorSpec
  }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-index dc7cb0589e6839b4f343074cdb282bd672c90cf4..eca07b39c0b25c7168906005072bdaba7b87af1a 100644
+index dc7cb05..102c32e 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 @@ -3,7 +3,6 @@ package com.margelo.nitro.renderer
@@ -3403,11 +3412,11 @@ index dc7cb0589e6839b4f343074cdb282bd672c90cf4..eca07b39c0b25c7168906005072bdaba
      private set
    internal val clipsContent: Boolean get() = clipsToBounds
 -  private val background = GradientDrawable()
-+  private val background = BorderedDrawable()
++  private var background: BorderedDrawable? = null
    private var gradientBackground: GradientBackground? = null
    private val textInsets = if (view is TextView) FloatArray(4) else null
    var layoutFrame = Frame(0.0, 0.0, 0.0, 0.0)
-@@ -46,7 +48,8 @@ class ViewState(
+@@ -46,13 +48,13 @@ class ViewState(
     */
    internal var wasLaidOut = false
    private var hasPostedLayoutPass = false
@@ -3417,7 +3426,58 @@ index dc7cb0589e6839b4f343074cdb282bd672c90cf4..eca07b39c0b25c7168906005072bdaba
  
    fun bind(owner: HybridViewSpec) {
      AndroidHost.register(this)
-@@ -371,10 +374,10 @@ class ViewState(
+     this.owner = owner
+     view.tag = this
+-    showBackground(background)
+   }
+ 
+   /**
+@@ -83,8 +85,17 @@ class ViewState(
+     }
+   }
+ 
++  /** Creates the solid background on first use, so views that draw no color, border or corners carry none. */
++  private fun solidBackground(): BorderedDrawable {
++    background?.let { return it }
++    val created = BorderedDrawable()
++    background = created
++    if (gradientBackground == null) showBackground(created)
++    return created
++  }
++
+   // A TextureView throws on any background drawable, so it shows no background color, gradient or border.
+-  private fun showBackground(drawable: Drawable) {
++  private fun showBackground(drawable: Drawable?) {
+     if (view !is TextureView) view.background = drawable
+   }
+ 
+@@ -147,7 +158,7 @@ class ViewState(
+     if (gradientBackground != null) {
+       gradientBackground = null
+       updateBorder()
+-      showBackground(background)
++      showBackground(if (color != null) solidBackground() else background)
+     }
+   }
+ 
+@@ -231,11 +242,12 @@ class ViewState(
+     }
+     cornerPixels = radii
+     val firstRadius = radii[0]
+-    if (radii.all { it == firstRadius }) {
++    val solid = if (radii.any { it > 0f }) solidBackground() else background
++    if (solid != null && radii.all { it == firstRadius }) {
+       // Android versions before 13 require a round-rect outline to clip rounded corners.
+-      background.cornerRadius = firstRadius
+-    } else {
+-      background.cornerRadii = radii
++      solid.cornerRadius = firstRadius
++    } else if (solid != null) {
++      solid.cornerRadii = radii
+     }
+     gradientBackground?.setCorners(radii)
+     view.invalidateOutline()
+@@ -371,10 +383,10 @@ class ViewState(
    private fun applyTextInsets() {
      val insets = textInsets ?: return
      layoutNode.readInsets(insets)
@@ -3432,7 +3492,7 @@ index dc7cb0589e6839b4f343074cdb282bd672c90cf4..eca07b39c0b25c7168906005072bdaba
      if (
        view.paddingLeft != insetLeft ||
          view.paddingTop != insetTop ||
-@@ -445,6 +448,96 @@ class ViewState(
+@@ -445,6 +457,96 @@ class ViewState(
        view.isEnabled = value
      }
  
@@ -3529,7 +3589,7 @@ index dc7cb0589e6839b4f343074cdb282bd672c90cf4..eca07b39c0b25c7168906005072bdaba
    override fun setGestureRecognizers(gestureRecognizers: Array<HybridGestureRecognizerSpec>?) {
      gestures?.detach()
      // A dispatcher consumes every touch, so with no recognizers the touch must reach the parent.
-@@ -460,6 +553,15 @@ class ViewState(
+@@ -460,20 +562,29 @@ class ViewState(
      animations: Callback<() -> Unit>,
    ) = HybridAnimator.capture(duration, AnimationCurve.LINEAR, dampingRatio, animations)
  
@@ -3545,16 +3605,22 @@ index dc7cb0589e6839b4f343074cdb282bd672c90cf4..eca07b39c0b25c7168906005072bdaba
    internal fun applyAnimatedBackground(color: Int?) {
      if (gradientBackground == null) updateSolidColor(color)
    }
-@@ -470,10 +572,10 @@ class ViewState(
+ 
+   private fun updateSolidColor(color: Int?) {
+-    if (color == null) background.setColor(null)
+-    else background.setColor(color)
++    if (color == null) background?.setColor(null)
++    else solidBackground().setColor(color)
    }
  
    internal fun applyAnimatedBorder(color: Int, width: Double) {
 -    val pixels = (width * density).roundToInt()
 -    borderPixels = pixels.coerceAtLeast(0)
+-    val border = gradientBackground?.border ?: background
+-    border.setStroke(pixels, color)
 +    val pixels = (width * density).toFloat()
 +    borderPixels = pixels.coerceAtLeast(0f)
-     val border = gradientBackground?.border ?: background
--    border.setStroke(pixels, color)
++    val border = gradientBackground?.border ?: (if (pixels > 0f) solidBackground() else background) ?: return
 +    border.setBorder(pixels, color)
    }
  
@@ -9478,3 +9544,15 @@ index 3d8d7d63858db28294dc951e2e3a69b2173c8ffa..7c070301cc2fa3cd68583281cfddda5f
 +    animations: () => void
 +  ): Animator
  }
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt b/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt
+index 63f5b99..f9aac21 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt
+@@ -12,6 +12,7 @@ class MaskedViewGroup(context: Context) : NitroViewGroup(context) {
+ 
+   init {
+     maskPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
++    setWillNotDraw(false)
+   }
+ 
+   override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
