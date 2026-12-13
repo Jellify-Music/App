@@ -98,6 +98,7 @@ class Android(Device):
         self.size = (1080, 2400)
         self.video_dir = None
         self.label = ""
+        self.keep_data = False
 
     def adb(self, *args, timeout=300):
         r = subprocess.run(["adb", "-s", self.serial, *args], capture_output=True, env=self.env, timeout=timeout)
@@ -211,9 +212,24 @@ class Android(Device):
                 time.sleep(2)
         time.sleep(5)
 
+    def resume_port(self):
+        """--keep-data: reuses the port's signed-in install and warms every Library tab; False when it is not signed in."""
+        self.sh(f"am force-stop {APPS['port']['id']}; am start -n {self.act('port')}")
+        time.sleep(12)
+        if 'resource-id="library-tab-button"' not in self.dump():
+            return False
+        self.tap_id("library-tab-button")
+        time.sleep(2)
+        for tab in LIB_TABS:
+            self.tap(LIB_TABS[tab], LIB_TAB_Y, 3)
+        time.sleep(5)
+        return True
+
     def ensure_session(self, app):
         if self.physical and app == "upstream":
             return self.resume_user_install(app)
+        if self.keep_data and app == "port" and self.resume_port():
+            return
         """Fresh sign-in as demo: both apps share one Jellyfin device id, so signing in one revokes the other."""
         pkg = APPS[app]["id"]
         self.sh(f"pm clear {pkg}; pm grant {pkg} android.permission.POST_NOTIFICATIONS; am start -n {self.act(app)}")
@@ -536,6 +552,8 @@ def main():
     ap.add_argument("--max-sibling-busy", type=float, default=25.0,
                     help="cloud emulators: refuse to start when a sibling emulator on the VM is busier than this (percent)")
     ap.add_argument("--allow-busy", action="store_true")
+    ap.add_argument("--keep-data", action="store_true",
+                    help="android: keep the port's data between runs (sign in once, warm every Library tab) like the user's upstream install, so both apps open the Library from their cache")
     ap.add_argument("--port-app", help="ios: path of the port .app (reinstalled before every run)")
     ap.add_argument("--upstream-app", help="ios: path of the upstream .app (reinstalled before every run)")
     ap.add_argument("--check-only", action="store_true", help="only report the sibling load and exit")
@@ -549,6 +567,7 @@ def main():
         sys.exit(f"unknown scenario(s): {scenarios - ALL}")
     if args.platform == "android":
         dev = Android(args.device)
+        dev.keep_data = args.keep_data
         load = sibling_load(args.device)
         log("sibling emulators busy %:", {k: round(v) for k, v in load.items()})
         busy = {k: v for k, v in load.items() if v > args.max_sibling_busy}

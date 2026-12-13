@@ -21,6 +21,8 @@ python3 -I tools/bench/bench.py android --out /path/to/out   # defaults to the p
 python3 -I tools/bench/bench.py ios --device <UDID> --port-app /path/Port.app --upstream-app /path/Upstream.app --out /path/to/out
 ```
 
+`--keep-data` (Android) leaves the port installed with its data, like the upstream install on a physical phone, so both apps open the Library from their cached lists; without it the port is cleared and signed in before every run, and its first visit to each Library tab includes the network fetch.
+
 Options: `--runs N` (interleaved runs per app for the interaction metrics, default 5), `--cold-runs N` (cold start and trace metrics, default 10), `--only cold,trace,warm,library,jank,open,search,play`, `--apps upstream,port`, `--check-only`.
 
 Runs alternate order (upstream first, then port first) so drift hits both equally.
