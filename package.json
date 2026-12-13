@@ -49,13 +49,13 @@
 		"lodash": "4.18.1",
 		"nitro-mmkv": "0.6.0",
 		"nitro-ui-app-state": "0.1.2",
-		"nitro-ui-cli": "0.6.0",
-		"nitro-ui-clipboard": "0.1.1",
-		"nitro-ui-core": "0.6.0",
-		"nitro-ui-glass": "0.6.0",
-		"nitro-ui-navigation": "0.6.0",
+		"nitro-ui-cli": "0.6.1",
+		"nitro-ui-clipboard": "0.1.2",
+		"nitro-ui-core": "0.6.1",
+		"nitro-ui-glass": "0.6.1",
+		"nitro-ui-navigation": "0.6.1",
 		"nitro-ui-player": "0.1.0",
-		"nitro-ui-renderer": "0.6.0",
+		"nitro-ui-renderer": "0.6.1",
 		"react": "19.3.0",
 		"react-i18next": "18.0.3",
 		"react-native-uuid": "3.0.0",
@@ -78,7 +78,7 @@
 		"globals": "17.14.0",
 		"husky": "9.1.7",
 		"lint-staged": "17.7.0",
-		"nitro-ui-harness": "0.6.0",
+		"nitro-ui-harness": "0.6.1",
 		"pixelmatch": "8.0.0",
 		"pngjs": "7.0.0",
 		"prettier": "3",
@@ -86,18 +86,18 @@
 	},
 	"packageManager": "bun@1.4.2",
 	"overrides": {
-		"nitro-ui-core": "0.6.0",
-		"nitro-ui-renderer": "0.6.0"
+		"nitro-ui-core": "0.6.1",
+		"nitro-ui-renderer": "0.6.1"
 	},
 	"patchedDependencies": {
 		"nitro-ui-player@0.1.0": "patches/nitro-ui-player@0.1.0.patch",
 		"unistyles@0.1.0": "patches/unistyles@0.1.0.patch",
-		"nitro-ui-bundler@0.6.0": "patches/nitro-ui-bundler@0.6.0.patch",
-		"nitro-ui-harness@0.6.0": "patches/nitro-ui-harness@0.6.0.patch",
-		"nitro-ui-layout-starlight@0.6.0": "patches/nitro-ui-layout-starlight@0.6.0.patch",
-		"nitro-ui-navigation@0.6.0": "patches/nitro-ui-navigation@0.6.0.patch",
-		"nitro-ui-renderer@0.6.0": "patches/nitro-ui-renderer@0.6.0.patch",
-		"nitro-ui-runtime@0.6.0": "patches/nitro-ui-runtime@0.6.0.patch"
+		"nitro-ui-bundler@0.6.1": "patches/nitro-ui-bundler@0.6.1.patch",
+		"nitro-ui-harness@0.6.1": "patches/nitro-ui-harness@0.6.1.patch",
+		"nitro-ui-layout-starlight@0.6.1": "patches/nitro-ui-layout-starlight@0.6.1.patch",
+		"nitro-ui-navigation@0.6.1": "patches/nitro-ui-navigation@0.6.1.patch",
+		"nitro-ui-renderer@0.6.1": "patches/nitro-ui-renderer@0.6.1.patch",
+		"nitro-ui-runtime@0.6.1": "patches/nitro-ui-runtime@0.6.1.patch"
 	},
 	"lint-staged": {
 		"*.{js,jsx,ts,tsx}": [
