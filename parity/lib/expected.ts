@@ -14,7 +14,13 @@ export type AcceptedPair = ScreenPair & { accepted?: Acceptance }
 export function loadExpected(file: string): Expected {
 	if (!existsSync(file)) return { screenshots: [], requests: [] }
 	const parsed = Bun.YAML.parse(readFileSync(file, 'utf8')) as Partial<Expected> | null
-	return { screenshots: parsed?.screenshots ?? [], requests: parsed?.requests ?? [] }
+	const expected = { screenshots: parsed?.screenshots ?? [], requests: parsed?.requests ?? [] }
+	for (const entry of [...expected.screenshots, ...expected.requests])
+		if (!entry.reason?.trim() || !entry.issue?.trim())
+			throw new Error(
+				`Expected difference ${'path' in entry ? entry.path : entry.request} needs a reason and an issue`,
+			)
+	return expected
 }
 
 const matches = (pattern: string, value: string) =>

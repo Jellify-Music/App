@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { PNG } from 'pngjs'
-import { captureKey, diffScreens, type Mask } from '../screens-diff'
+import { loadExpected } from '../lib/expected'
+import { captureKey, diffScreens, loadMasks, type Mask } from '../screens-diff'
 
 function png(
 	width: number,
@@ -194,5 +195,29 @@ describe('captureKey', () => {
 			occurrence: 3,
 		})
 		expect(captureKey('final_state.png')).toEqual({ path: 'final_state', occurrence: 1 })
+	})
+})
+
+describe('loading accepted entries', () => {
+	const write = (name: string, text: string) => {
+		const file = path.join(mkdtempSync(path.join(tmpdir(), 'parity-yaml-')), name)
+		writeFileSync(file, text)
+		return file
+	}
+
+	it('rejects a mask without a reason', () => {
+		const file = write('masks.yaml', 'masks:\n  - screenshot: a/b\n    rects: [[0, 0, 1, 1]]\n')
+		expect(() => loadMasks(file)).toThrow('needs a reason')
+	})
+
+	it('rejects an expected difference without a reason or an issue', () => {
+		expect(() =>
+			loadExpected(write('e.yaml', 'screenshots:\n  - path: a/b\n    reason: x\n')),
+		).toThrow('needs a reason and an issue')
+		expect(
+			loadExpected(
+				write('f.yaml', 'screenshots:\n  - path: a/b\n    reason: x\n    issue: y\n'),
+			).screenshots,
+		).toHaveLength(1)
 	})
 })

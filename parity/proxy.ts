@@ -27,6 +27,7 @@ export type RequestRecord = {
 
 export const REDACTED = '<redacted>'
 const SECRET_PARAM = /^(api_?key|(access_?)?token)$/i
+const SIGN_IN_PATH = /^\/users\/authenticatebyname$/i
 const BODY_KEY_PATHS = /^\/(sessions\/playing|users\/authenticatebyname)/i
 const HOP_BY_HOP = [
 	'connection',
@@ -253,6 +254,13 @@ export function startProxy(options: {
 							client,
 							bodyKeys: bodyKeys(req.method, url.pathname, body),
 						})
+						if (
+							state.flow === 'setup' &&
+							req.method === 'POST' &&
+							response.ok &&
+							SIGN_IN_PATH.test(url.pathname)
+						)
+							state.flow = 'home'
 						const empty =
 							req.method === 'HEAD' || [101, 204, 205, 304].includes(response.status)
 						return new Response(empty ? null : response.body, {

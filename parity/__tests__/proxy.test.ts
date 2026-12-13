@@ -152,6 +152,19 @@ describe('proxy', () => {
 		expect(written).not.toContain('hunter2')
 	})
 
+	it('records the requests after a sign-in under home before the home mark', async () => {
+		await post('run', JSON.stringify({ app: 'upstream', iteration: 3, platform: 'android' }))
+		await post('mark', 'setup')
+		await fetch(`${base}/Users/AuthenticateByName`, { method: 'POST', body: '{}' })
+		await fetch(`${base}/Items?Limit=50`)
+		const stopped = (await (await post('stop', '')).json()) as { marks: string[] }
+		expect(stopped.marks).toEqual(['setup'])
+		expect(log('android/3-upstream').map((r) => [r.flow, r.path])).toEqual([
+			['setup', '/Users/AuthenticateByName'],
+			['home', '/Items'],
+		])
+	})
+
 	it('sends the real host upstream and keeps redirects on the proxy', async () => {
 		await post('run', JSON.stringify({ app: 'rewrite', iteration: 2, platform: 'ios' }))
 		const response = await fetch(`${base}/redirect`, { redirect: 'manual' })
