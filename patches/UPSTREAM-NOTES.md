@@ -107,6 +107,19 @@ Used by `src/components/Global/components/slider.tsx` through a zero-duration lo
 
 Tracking issue: #216 (`upstream:nitro-ui`).
 
+## nitro-ui-renderer@0.6.1 (cubic Bézier animations)
+
+Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)
+
+Gap: `View.animate` only takes the four preset curves (linear, ease in, ease out, ease in-out) and `animateSpring` always starts from rest, so a sheet cannot swing open quickly and still settle softly.
+
+Fix: `View.animateCurve(duration, x1, y1, x2, y2, animations)` animates along a cubic Bézier timing curve, with nitrogen regenerated.
+
+- iOS: `UIViewPropertyAnimator` with `UICubicTimingParameters`.
+- Android: `HybridAnimator` with a `PathInterpolator`.
+
+Used by `src/components/Global/components/sheet.tsx` through `Easing.bezier` for iOS's sheet curve `(0.32, 0.72, 0, 1)`.
+
 ## nitro-ui-navigation@0.6.1
 
 Patch file: `nitro-ui-navigation@0.6.1.patch`

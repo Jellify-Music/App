@@ -21,6 +21,7 @@ import { settleIndex } from '../../../screens/material-top-tabs/pager-math'
 import type { ThemeKey } from '../../../theme/resolve'
 import {
 	AnimatedValue,
+	Easing,
 	applyOpacity,
 	applyTranslateY,
 	useAnimatedValue,
@@ -33,7 +34,8 @@ import {
 	OVERLAY_OPACITY,
 	OVERLAY_TRANSITION,
 	SCROLL_HANDOFF_FAIL_OFFSET_Y,
-	SHEET_TRANSITION,
+	SHEET_CURVE,
+	easeDuration,
 	releasePosition,
 	resisted,
 	sheetPositions,
@@ -305,12 +307,19 @@ function SheetRoot({
 	const shown = useRef(false)
 	const dragging = useRef(false)
 	const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+	const releaseVelocity = useRef(0)
 
-	const moveTo = (to: number) => {
-		if (!reducedMotion)
-			return y.springFor(to, SHEET_TRANSITION.duration, SHEET_TRANSITION.dampingRatio)
-		y.set(to)
-		return 0
+	const moveTo = (to: number, velocityY = 0) => {
+		if (reducedMotion) {
+			y.set(to)
+			return 0
+		}
+		const distance = to - y.value
+		const speed = distance === 0 ? 0 : velocityY * Math.sign(distance)
+		return y.timing(to, {
+			duration: easeDuration(distance, speed) * 1000,
+			easing: Easing.bezier(...SHEET_CURVE),
+		})
 	}
 
 	useEffect(() => {
@@ -325,7 +334,8 @@ function SheetRoot({
 			return
 		}
 		if (!shown.current) return
-		const duration = moveTo(size.screen)
+		const duration = moveTo(size.screen, releaseVelocity.current)
+		releaseVelocity.current = 0
 		hideTimer.current = setTimeout(() => {
 			shown.current = false
 			setVisible(false)
@@ -355,10 +365,11 @@ function SheetRoot({
 				? 0
 				: releasePosition(positions, currentY.current, e.velocityY, frameSize)
 			if (latest.current.dismissOnSnapToBottom && index === positions.length - 1) {
+				releaseVelocity.current = e.velocityY
 				latest.current.onOpenChange(false)
 				return
 			}
-			moveTo(positions[index]!)
+			moveTo(positions[index]!, e.canceled ? 0 : e.velocityY)
 		},
 	})
 
