@@ -246,7 +246,7 @@ describe('Search', () => {
 		typeText('b')
 		typeText('bo')
 		typeText('bowie')
-		await new Promise((resolve) => setTimeout(resolve, 300))
+		await new Promise((resolve) => setTimeout(resolve, 50))
 		expect(hasText('Bowie Album')).toBe(false)
 
 		await waitFor(() => expect(hasText('Bowie Album')).toBe(true), { timeout: 3000 })

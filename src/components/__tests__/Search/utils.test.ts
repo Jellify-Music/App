@@ -48,6 +48,10 @@ describe('searchRowKey', () => {
 })
 
 describe('scheduleSearchString', () => {
+	it('debounces for at most 150 ms, a deliberate speed deviation from upstream (500 ms)', () => {
+		expect(SEARCH_DEBOUNCE_MS).toBeLessThanOrEqual(150)
+	})
+
 	beforeEach(() => {
 		jest.useFakeTimers()
 	})
@@ -56,7 +60,7 @@ describe('scheduleSearchString', () => {
 		jest.useRealTimers()
 	})
 
-	it('applies the value 500 ms after it was last set', () => {
+	it('applies the value once the debounce delay has passed', () => {
 		const apply = jest.fn()
 		scheduleSearchString('bowie', apply)
 
@@ -73,7 +77,7 @@ describe('scheduleSearchString', () => {
 		let cancel = scheduleSearchString('b', apply)
 
 		for (const value of ['bo', 'bow', 'bowi']) {
-			jest.advanceTimersByTime(200)
+			jest.advanceTimersByTime(SEARCH_DEBOUNCE_MS - 50)
 			cancel()
 			cancel = scheduleSearchString(value, apply)
 		}

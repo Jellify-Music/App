@@ -12,11 +12,13 @@ const { fetchSearchResults } = await import('../../../queries/search/utils')
 type Request = { url: string; params: URLSearchParams }
 
 let requests: Request[] = []
+let signals: (AbortSignal | undefined)[] = []
 let response: unknown = { Items: [] }
 
 AXIOS_INSTANCE.defaults.adapter = async (config) => {
 	const url = new URL(config.url!, config.baseURL ?? 'https://a.b')
 	requests.push({ url: url.pathname, params: url.searchParams })
+	signals.push(config.signal as AbortSignal | undefined)
 	return { data: response, status: 200, statusText: 'OK', headers: {}, config }
 }
 
@@ -24,6 +26,7 @@ const user = { id: 'user', name: 'n', accessToken: 'tok' }
 
 beforeEach(() => {
 	requests = []
+	signals = []
 	response = { Items: [] }
 	useJellifyStore.setState({
 		server: { url: 'https://a.b', address: 'a.b' },
@@ -72,6 +75,14 @@ describe('fetchSearchResults', () => {
 		response = {}
 
 		await expect(fetchSearchResults(undefined, 'abba')).resolves.toEqual([])
+	})
+
+	it('hands the abort signal to the request so a stale search can be cancelled', async () => {
+		const controller = new AbortController()
+
+		await fetchSearchResults(undefined, 'abba', controller.signal)
+
+		expect(signals[0]).toBe(controller.signal)
 	})
 
 	it('rejects when the user is not set', async () => {

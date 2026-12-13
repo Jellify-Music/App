@@ -3,7 +3,7 @@ import type { SearchBarCommands } from 'nitro-ui-navigation'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import type { KeyboardInput } from '../../theme/keyboard-taps'
 
-export const SEARCH_DEBOUNCE_MS = 500
+export const SEARCH_DEBOUNCE_MS = 150
 
 /**
  * Splits search results into the artists shown in the header row and the items shown in the list.

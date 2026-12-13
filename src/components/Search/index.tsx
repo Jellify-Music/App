@@ -36,7 +36,7 @@ export default function Search(): React.JSX.Element {
 	const [inputValue, setInputValue] = useState<string | undefined>(undefined)
 
 	/**
-	 * Debounced search string that updates 500ms after the user stops typing, used to trigger the search query
+	 * Debounced search string that updates 150ms after the user stops typing, used to trigger the search query
 	 * which is keyed off of this value for caching.
 	 */
 	const [searchString, setSearchString] = useState<string | undefined>(undefined)
