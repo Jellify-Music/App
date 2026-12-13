@@ -17,7 +17,10 @@ class HybridMemoryWarning : HybridMemoryWarningSpec() {
       val created =
         object : ComponentCallbacks2 {
           override fun onTrimMemory(level: Int) {
-            if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            if (
+              level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+                level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+            ) {
               this@Companion.listener?.callAndForget()
             }
           }
