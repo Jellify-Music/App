@@ -28,6 +28,7 @@ const dorisha = defineDorisha({
 		},
 		default: DEFAULT_FONT_FAMILY,
 		defaultWeight: DEFAULT_FONT_WEIGHT,
+		boldText: 'ignore',
 	},
 	materials: (theme) => ({
 		accent: {
