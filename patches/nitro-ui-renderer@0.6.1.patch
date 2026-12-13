@@ -1,3 +1,32 @@
+diff --git a/node_modules/nitro-ui-renderer/.bun-tag-d33be03769a5a163 b/.bun-tag-d33be03769a5a163
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/Sources/NitroUIRenderer/Animations/View+Animations.swift b/Sources/NitroUIRenderer/Animations/View+Animations.swift
+index 82fa5ad357e1007c83fff7aa4a953ef87e0a2abb..f0cd4865b9d80b3e0787e1c940a6752cbe8d3516 100644
+--- a/Sources/NitroUIRenderer/Animations/View+Animations.swift
++++ b/Sources/NitroUIRenderer/Animations/View+Animations.swift
+@@ -33,4 +33,21 @@ public extension View where Self: HybridViewSpec {
+     
+     return try HybridAnimator(animator: animator)
+   }
++
++  func animateCurve(duration: Double, x1: Double, y1: Double, x2: Double, y2: Double, animations: any NitroModules.Callback<(), Void>) throws -> any HybridAnimatorSpec {
++    let timing = UICubicTimingParameters(
++      controlPoint1: CGPoint(x: x1, y: y1),
++      controlPoint2: CGPoint(x: x2, y: y2)
++    )
++    let animator = UIViewPropertyAnimator(duration: duration, timingParameters: timing)
++    animator.addAnimations {
++      do {
++        try animations.callSync()
++      } catch {
++        UIErrorHandler.report(error)
++      }
++    }
++
++    return try HybridAnimator(animator: animator)
++  }
+ }
 diff --git a/Sources/NitroUIRenderer/Components/HybridLabel.swift b/Sources/NitroUIRenderer/Components/HybridLabel.swift
 index a1e022a6178ed7a443aef77c4b223dcad689a020..edb9d693763ae436091e7dbc6dddd23298e2e660 100644
 --- a/Sources/NitroUIRenderer/Components/HybridLabel.swift
@@ -1878,6 +1907,59 @@ index 39956aeb6bb80464e5d34f7dd47cafd8407a89c9..57a1e241cbf10b923011825d27f26189
    private var colors: IntArray? = null
    private var locations: FloatArray? = null
    private var startX = 0.5f
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridAnimator.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridAnimator.kt
+index 4231c3c00bfcec539f12cb878885f6a0d85f8b3b..0523f75678aee0e6b9d92ea3ecac86a917024d5b 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridAnimator.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridAnimator.kt
+@@ -5,6 +5,7 @@ import android.view.animation.AccelerateDecelerateInterpolator
+ import android.view.animation.AccelerateInterpolator
+ import android.view.animation.DecelerateInterpolator
+ import android.view.animation.LinearInterpolator
++import android.view.animation.PathInterpolator
+ import androidx.dynamicanimation.animation.FloatValueHolder
+ import androidx.dynamicanimation.animation.SpringAnimation
+ import androidx.dynamicanimation.animation.SpringForce
+@@ -19,6 +20,7 @@ private constructor(
+   private val curve: AnimationCurve,
+   private val damping: Double?,
+   private var changes: Callback<() -> Unit>?,
++  private val controlPoints: FloatArray? = null,
+ ) : HybridAnimatorSpec(), AutoCloseable {
+   init {
+     RuntimeResources.register(this)
+@@ -71,7 +73,7 @@ private constructor(
+     val remainingMillis = (duration * 1000 * (1 - progress)).toLong()
+     next.duration = remainingMillis.coerceAtLeast(0)
+     next.interpolator =
+-      when (curve) {
++      controlPoints?.let { PathInterpolator(it[0], it[1], it[2], it[3]) } ?: when (curve) {
+         AnimationCurve.LINEAR -> LinearInterpolator()
+         AnimationCurve.EASEIN -> AccelerateInterpolator()
+         AnimationCurve.EASEOUT -> DecelerateInterpolator()
+@@ -181,5 +183,23 @@ private constructor(
+       }
+       return HybridAnimator(duration, curve, damping, animations)
+     }
++
++    fun captureCurve(
++      duration: Double,
++      x1: Double,
++      y1: Double,
++      x2: Double,
++      y2: Double,
++      animations: Callback<() -> Unit>,
++    ): HybridAnimator {
++      require(duration.isFinite() && duration >= 0) {
++        "Animation duration must be finite and nonnegative."
++      }
++      require(listOf(x1, y1, x2, y2).all { it.isFinite() } && x1 in 0.0..1.0 && x2 in 0.0..1.0) {
++        "Curve control points must be finite, with times between 0 and 1."
++      }
++      val points = floatArrayOf(x1.toFloat(), y1.toFloat(), x2.toFloat(), y2.toFloat())
++      return HybridAnimator(duration, AnimationCurve.LINEAR, null, animations, points)
++    }
+   }
+ }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
 index f202573775e11351f4dbcb9dcf677b29f40b2b22..cbbc1fc0451e19042086e398415018cf01e52f0b 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
@@ -3074,7 +3156,7 @@ index 9c19fa457adbb6ff2e27626e3dcfc452bde84bb6..3cf680800fadb990a69c90fc7e05f1e9
    val pixels: Int
    if (mode == LayoutNode.MEASURE_UNDEFINED) pixels = 0
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
-index 32997eac56cd649211ed1aa58df823604f77b448..0c0c1168c803c53ad4e404191ce675197355330e 100644
+index 32997eac56cd649211ed1aa58df823604f77b448..2fb5746dd7d15999d2062850c6ac9dafe7e8e389 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
 @@ -18,6 +18,10 @@ interface ViewOperations {
@@ -3088,8 +3170,22 @@ index 32997eac56cd649211ed1aa58df823604f77b448..0c0c1168c803c53ad4e404191ce67519
  
    fun setBackgroundColor(color: Double?)
  
+@@ -58,4 +62,13 @@ interface ViewOperations {
+     dampingRatio: Double,
+     animations: Callback<() -> Unit>,
+   ): HybridAnimatorSpec
++
++  fun animateCurve(
++    duration: Double,
++    x1: Double,
++    y1: Double,
++    x2: Double,
++    y2: Double,
++    animations: Callback<() -> Unit>,
++  ): HybridAnimatorSpec
+ }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-index dc7cb0589e6839b4f343074cdb282bd672c90cf4..58e90207c30e4b2dafa20634bae45bda14c0fef1 100644
+index dc7cb0589e6839b4f343074cdb282bd672c90cf4..eca07b39c0b25c7168906005072bdaba7b87af1a 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 @@ -3,7 +3,6 @@ package com.margelo.nitro.renderer
@@ -3250,7 +3346,23 @@ index dc7cb0589e6839b4f343074cdb282bd672c90cf4..58e90207c30e4b2dafa20634bae45bda
    override fun setGestureRecognizers(gestureRecognizers: Array<HybridGestureRecognizerSpec>?) {
      gestures?.detach()
      // A dispatcher consumes every touch, so with no recognizers the touch must reach the parent.
-@@ -470,10 +563,10 @@ class ViewState(
+@@ -460,6 +553,15 @@ class ViewState(
+     animations: Callback<() -> Unit>,
+   ) = HybridAnimator.capture(duration, AnimationCurve.LINEAR, dampingRatio, animations)
+ 
++  override fun animateCurve(
++    duration: Double,
++    x1: Double,
++    y1: Double,
++    x2: Double,
++    y2: Double,
++    animations: Callback<() -> Unit>,
++  ) = HybridAnimator.captureCurve(duration, x1, y1, x2, y2, animations)
++
+   internal fun applyAnimatedBackground(color: Int?) {
+     if (gradientBackground == null) updateSolidColor(color)
+   }
+@@ -470,10 +572,10 @@ class ViewState(
    }
  
    internal fun applyAnimatedBorder(color: Int, width: Double) {
@@ -4047,7 +4159,7 @@ index 7e084aeef896a27e21fcb5b19d784aeba8581f6c..6677d21f53fcc276ca73d0e009114968
      static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>> /* listener */)>("addOnLayoutInvalidatedListener");
      auto __result = __method(_javaPart, listener);
 diff --git a/nitrogen/generated/android/c++/JHybridViewSpec.cpp b/nitrogen/generated/android/c++/JHybridViewSpec.cpp
-index cd76af27c8994def084044ed14ada8bdc5aebc5d..fa1561bc4cf88eb2abdef5dd079db0f5b8ba7d2c 100644
+index cd76af27c8994def084044ed14ada8bdc5aebc5d..5d6101895ab7c756f277029aa91208e607e52393 100644
 --- a/nitrogen/generated/android/c++/JHybridViewSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridViewSpec.cpp
 @@ -18,6 +18,8 @@
@@ -4070,7 +4182,15 @@ index cd76af27c8994def084044ed14ada8bdc5aebc5d..fa1561bc4cf88eb2abdef5dd079db0f5
        clazz.registerHybridProperty("isUserInteractionEnabled", &JHybridViewSpec::getIsUserInteractionEnabled, &JHybridViewSpec::setIsUserInteractionEnabled);
        clazz.registerHybridMethod("setBackgroundColor", &JHybridViewSpec::setBackgroundColor);
        clazz.registerHybridMethod("setHidden", &JHybridViewSpec::setHidden);
-@@ -194,6 +200,42 @@ namespace margelo::nitro::renderer {
+@@ -64,6 +70,7 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridMethod("setGestureRecognizers", &JHybridViewSpec::setGestureRecognizers);
+       clazz.registerHybridMethod("animate", &JHybridViewSpec::animate);
+       clazz.registerHybridMethod("animateSpring", &JHybridViewSpec::animateSpring);
++      clazz.registerHybridMethod("animateCurve", &JHybridViewSpec::animateCurve);
+     });
+     return hybridClass;
+   }
+@@ -194,6 +201,42 @@ namespace margelo::nitro::renderer {
      auto __result = __method(_javaPart);
      return __result;
    }
@@ -4113,6 +4233,17 @@ index cd76af27c8994def084044ed14ada8bdc5aebc5d..fa1561bc4cf88eb2abdef5dd079db0f5
    jboolean JHybridViewSpec::getIsUserInteractionEnabled() {
      static const auto __method = CxxPart::getClass()->getMethod<jboolean()>("isUserInteractionEnabled");
      auto __result = __method(_javaPart);
+@@ -273,5 +316,10 @@ namespace margelo::nitro::renderer {
+     auto __result = __method(_javaPart, duration, dampingRatio, animations);
+     return __result;
+   }
++  jni::local_ref<JHybridAnimatorSpecJavaPart> JHybridViewSpec::animateCurve(jdouble duration, jdouble x1, jdouble y1, jdouble x2, jdouble y2, const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>>& animations) {
++    static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JHybridAnimatorSpecJavaPart>(jdouble /* duration */, jdouble /* x1 */, jdouble /* y1 */, jdouble /* x2 */, jdouble /* y2 */, jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>> /* animations */)>("animateCurve");
++    auto __result = __method(_javaPart, duration, x1, y1, x2, y2, animations);
++    return __result;
++  }
+ 
+ } // namespace margelo::nitro::renderer
 diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/JImportantForAutofill.cpp b/nitrogen/generated/android/c++/JImportantForAutofill.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..507bc9f64b676a4fb36659cc6095f674abc9355a
@@ -4799,7 +4930,7 @@ index 7e893f6faf7fda0ea6e1111d6ec00a85e6ce62df..32ec458ab54a67c2eca93005c0ebc8eb
  
    public:
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp
-index 1364b3a7faeb850ce7d7f7dbf0fb10d8fde4378b..0f00c2b39f73c27fc81ec27df815ddf520c37e42 100644
+index 1364b3a7faeb850ce7d7f7dbf0fb10d8fde4378b..b3ec7ed453b81b71071e60042e6bcec9051d8d1e 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp
 @@ -24,6 +24,8 @@
@@ -4826,6 +4957,14 @@ index 1364b3a7faeb850ce7d7f7dbf0fb10d8fde4378b..0f00c2b39f73c27fc81ec27df815ddf5
      jboolean getIsUserInteractionEnabled();
      void setIsUserInteractionEnabled(jboolean isUserInteractionEnabled);
  
+@@ -112,6 +122,7 @@ namespace margelo::nitro::renderer {
+     void setGestureRecognizers(const jni::local_ref<JOptional<jni::JArrayClass<JHybridGestureRecognizerSpecJavaPart>>>& gestureRecognizers);
+     jni::local_ref<JHybridAnimatorSpecJavaPart> animate(jdouble duration, const jni::local_ref<JAnimationCurve>& curve, const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>>& animations);
+     jni::local_ref<JHybridAnimatorSpecJavaPart> animateSpring(jdouble duration, jdouble dampingRatio, const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>>& animations);
++    jni::local_ref<JHybridAnimatorSpecJavaPart> animateCurve(jdouble duration, jdouble x1, jdouble y1, jdouble x2, jdouble y2, const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>>& animations);
+ 
+   public:
+     // Constructor and static members
 diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JImportantForAutofill.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JImportantForAutofill.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..1742ce1d385ac84288e354e72e61c1344e9aad13
@@ -5566,7 +5705,7 @@ index 5a566ca0c4102987a1bb235c965637a6d89f499b..7e9a2ed8a0081ce16a7296dfef134017
    @Keep
    abstract fun addOnLayoutInvalidatedListener(listener: Callback<() -> Unit>): ListenerSubscription
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt
-index 1b6c65334bfa8426e6ba764b501b20229e554b84..49ef62fcc9620694fe045290b47ce2e3fc3e8b14 100644
+index 1b6c65334bfa8426e6ba764b501b20229e554b84..173f4f72be6e1601996bba45a549fb351414a6e3 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt
 @@ -95,6 +95,30 @@ abstract class HybridViewSpec: HybridObject() {
@@ -5600,6 +5739,17 @@ index 1b6c65334bfa8426e6ba764b501b20229e554b84..49ef62fcc9620694fe045290b47ce2e3
    @get:DoNotStrip
    @get:Keep
    @set:DoNotStrip
+@@ -166,6 +190,10 @@ abstract class HybridViewSpec: HybridObject() {
+   @Keep
+   abstract fun animateSpring(duration: Double, dampingRatio: Double, animations: Callback<() -> Unit>): HybridAnimatorSpec
+ 
++  @DoNotStrip
++  @Keep
++  abstract fun animateCurve(duration: Double, x1: Double, y1: Double, x2: Double, y2: Double, animations: Callback<() -> Unit>): HybridAnimatorSpec
++
+   // Default implementation of `HybridObject.toString()`
+   override fun toString(): String {
+     return "[HybridObject View]"
 diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ImportantForAutofill.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ImportantForAutofill.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..cba58e706025f671970698558aa4e1e3bdbd0889
@@ -6412,7 +6562,7 @@ index 5c8f57255d5afa82c11588c7691a86f55368720c..39d64e51bfb273d3c273f52d9f0186d4
      });
      return hybridClass;
 diff --git a/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp
-index bd6280e4f82a9c7b6945393cdf5ff66c195a875e..b084e3ff18744dbcd01cd36f838271e1645f2db1 100644
+index bd6280e4f82a9c7b6945393cdf5ff66c195a875e..6b0d5c212c7146df59642f66c15fea398ab94eaf 100644
 --- a/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp
 @@ -98,6 +98,38 @@ namespace margelo::nitro::renderer {
@@ -6454,7 +6604,24 @@ index bd6280e4f82a9c7b6945393cdf5ff66c195a875e..b084e3ff18744dbcd01cd36f838271e1
    bool HybridViewSpecSwift::getIsUserInteractionEnabled() {
      return _swiftPart.getIsUserInteractionEnabled();
    }
-@@ -248,6 +280,10 @@ namespace margelo::nitro::renderer {
+@@ -232,6 +264,16 @@ namespace margelo::nitro::renderer {
+     return ::NitroUIRenderer::HybridAnimatorSpec_cxx::fromUnsafe(__result.value());
+   }
+ 
++  ::NitroUIRenderer::HybridAnimatorSpec_cxx HybridViewSpecSwift::animateCurve(double duration, double x1, double y1, double x2, double y2, const Callback<void()>& animations) {
++    auto __result = ([&](const void* animations) {
++      return _swiftPart.animateCurve(duration, x1, y1, x2, y2, animations);
++    })(std::addressof(animations));
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++    return ::NitroUIRenderer::HybridAnimatorSpec_cxx::fromUnsafe(__result.value());
++  }
++
+   const std::shared_ptr<const HybridClass>& HybridViewSpecSwift::Class::get() {
+     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+       clazz.registerHybridProperty("parent", &HybridViewSpecSwift::getParent);
+@@ -248,6 +290,10 @@ namespace margelo::nitro::renderer {
        clazz.registerHybridProperty("translation", &HybridViewSpecSwift::getTranslation);
        clazz.registerHybridProperty("scale", &HybridViewSpecSwift::getScale);
        clazz.registerHybridProperty("rotation", &HybridViewSpecSwift::getRotation);
@@ -6465,6 +6632,14 @@ index bd6280e4f82a9c7b6945393cdf5ff66c195a875e..b084e3ff18744dbcd01cd36f838271e1
        clazz.registerHybridProperty("isUserInteractionEnabled", &HybridViewSpecSwift::getIsUserInteractionEnabled, &HybridViewSpecSwift::setIsUserInteractionEnabled);
        clazz.registerHybridMethod("setBackgroundColor", &HybridViewSpecSwift::setBackgroundColor);
        clazz.registerHybridMethod("setHidden", &HybridViewSpecSwift::setHidden);
+@@ -265,6 +311,7 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridMethod("setGestureRecognizers", &HybridViewSpecSwift::setGestureRecognizers);
+       clazz.registerHybridMethod("animate", &HybridViewSpecSwift::animate);
+       clazz.registerHybridMethod("animateSpring", &HybridViewSpecSwift::animateSpring);
++      clazz.registerHybridMethod("animateCurve", &HybridViewSpecSwift::animateCurve);
+     });
+     return hybridClass;
+   }
 diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/c++/ImportantForAutofill-Swift.cpp b/nitrogen/generated/apple/c++/ImportantForAutofill-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..fa9fb5759c7081024efbd74b480397341e98c5e2
@@ -6852,7 +7027,7 @@ index 97b51892f34917eca50a0eb576f33f654c3cd04a..4fff785c6818efb84412d991a7d2e5b2
  
    protected:
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp
-index 90b0663ebb3d870c3e5f766f223e085df9a7ebb0..e66ba87fb03b59f90c61bfcdb96f324d5e1e4a3d 100644
+index 90b0663ebb3d870c3e5f766f223e085df9a7ebb0..1320d4da64719da7e4f46e0704a558d218266416 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp
 @@ -76,6 +76,14 @@ namespace margelo::nitro::renderer {
@@ -6870,6 +7045,14 @@ index 90b0663ebb3d870c3e5f766f223e085df9a7ebb0..e66ba87fb03b59f90c61bfcdb96f324d
      bool getIsUserInteractionEnabled();
      void setIsUserInteractionEnabled(bool isUserInteractionEnabled);
      // Methods
+@@ -95,6 +103,7 @@ namespace margelo::nitro::renderer {
+     void setGestureRecognizers(const swift::Optional<swift::Array<::NitroUIRenderer::HybridGestureRecognizerSpec_cxx>>& gestureRecognizers);
+     ::NitroUIRenderer::HybridAnimatorSpec_cxx animate(double duration, ::NitroUIRenderer::AnimationCurve curve, const Callback<void()>& animations);
+     ::NitroUIRenderer::HybridAnimatorSpec_cxx animateSpring(double duration, double dampingRatio, const Callback<void()>& animations);
++    ::NitroUIRenderer::HybridAnimatorSpec_cxx animateCurve(double duration, double x1, double y1, double x2, double y2, const Callback<void()>& animations);
+ 
+   protected:
+     const std::shared_ptr<const HybridClass>& getHybridClass() override {
 diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ImportantForAutofill-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ImportantForAutofill-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..6068b4cb8b69984f5800417f03801c498fd41f61
@@ -7737,7 +7920,7 @@ index f60cd1d0798a5fccabdc1138824ba82ed17e982e..3ba493362808b1b94b833b7c688b1d48
      do {
        let value = try __implementation.addOnLayoutInvalidatedListener(listener: listener.load(as: margelo.nitro.renderer.swift_bridge.Callback_void.self))
 diff --git a/nitrogen/generated/apple/swift/HybridViewSpec.swift b/nitrogen/generated/apple/swift/HybridViewSpec.swift
-index 1db11b249dfbaf00dc9a45bf48f771ad112c4f7a..84e5254fb7be231fab2778d8189802c39013e96b 100644
+index 1db11b249dfbaf00dc9a45bf48f771ad112c4f7a..a04a458672d2575538f40c8c971d7e15359a180b 100644
 --- a/nitrogen/generated/apple/swift/HybridViewSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridViewSpec.swift
 @@ -27,6 +27,10 @@ public protocol HybridViewSpec_protocol: HybridViewSpec_base, HybridObject, View
@@ -7751,8 +7934,16 @@ index 1db11b249dfbaf00dc9a45bf48f771ad112c4f7a..84e5254fb7be231fab2778d8189802c3
    var isUserInteractionEnabled: Bool { get set }
  
    // Methods
+@@ -46,6 +50,7 @@ public protocol HybridViewSpec_protocol: HybridViewSpec_base, HybridObject, View
+   func setGestureRecognizers(gestureRecognizers: [(any HybridGestureRecognizerSpec)]?) throws -> Void
+   func animate(duration: Double, curve: AnimationCurve, animations: any Callback<(), Void>) throws -> (any HybridAnimatorSpec)
+   func animateSpring(duration: Double, dampingRatio: Double, animations: any Callback<(), Void>) throws -> (any HybridAnimatorSpec)
++  func animateCurve(duration: Double, x1: Double, y1: Double, x2: Double, y2: Double, animations: any Callback<(), Void>) throws -> (any HybridAnimatorSpec)
+ 
+   // Static Properties
+ 
 diff --git a/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift
-index 2f79927397902214d917d61d0c2d2c6c3feb24fb..6d90766683d82d6b5bae803c4b60ad5a9da55620 100644
+index 2f79927397902214d917d61d0c2d2c6c3feb24fb..55d7322b9f4262154644cfa044316cf41546b861 100644
 --- a/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift
 @@ -219,6 +219,42 @@ open class HybridViewSpec_cxx {
@@ -7798,6 +7989,20 @@ index 2f79927397902214d917d61d0c2d2c6c3feb24fb..6d90766683d82d6b5bae803c4b60ad5a
    public final func getIsUserInteractionEnabled() -> Bool {
      let value = __implementation.isUserInteractionEnabled
      return value
+@@ -379,4 +415,13 @@ open class HybridViewSpec_cxx {
+       return bridge.Result_void_.withError(error.toCpp())
+     }
+   }
++
++  public final func animateCurve(duration: Double, x1: Double, y1: Double, x2: Double, y2: Double, animations: UnsafeRawPointer) -> bridge.Result_void_ {
++    do {
++      let value = try __implementation.animateCurve(duration: duration, x1: x1, y1: y1, x2: x2, y2: y2, animations: animations.load(as: margelo.nitro.renderer.swift_bridge.Callback_void.self))
++      return bridge.Result_void_.withValue(value.getCxxWrapper().toUnsafe())
++    } catch {
++      return bridge.Result_void_.withError(error.toCpp())
++    }
++  }
+ }
 diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/swift/ImportantForAutofill.swift b/nitrogen/generated/apple/swift/ImportantForAutofill.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..c3c7cf53096f9c2d4601d7b3bf46146e4e7f95b1
@@ -8664,7 +8869,7 @@ index d20153c8e6cf0b8b2d51f6ba3a4cffd602e7bdba..895fdefd768cfb3cf8a98533dfe7b08a
     * Observes changes to the text or placeholder that can change the input's measured size.
     * Includes programmatic updates. The input lays itself out; the listener only reports the change.
 diff --git a/src/specs/View.nitro.ts b/src/specs/View.nitro.ts
-index 3d8d7d63858db28294dc951e2e3a69b2173c8ffa..aa939b2624d9a7aca230dace87ca79d438d5b521 100644
+index 3d8d7d63858db28294dc951e2e3a69b2173c8ffa..7c070301cc2fa3cd68583281cfddda5f95a53f7d 100644
 --- a/src/specs/View.nitro.ts
 +++ b/src/specs/View.nitro.ts
 @@ -121,6 +121,22 @@ export declare class View extends HybridObject {
@@ -8690,3 +8895,25 @@ index 3d8d7d63858db28294dc951e2e3a69b2173c8ffa..aa939b2624d9a7aca230dace87ca79d4
    setGestureRecognizers(gestureRecognizers?: GestureRecognizer[]): void
    isUserInteractionEnabled: boolean
  
+@@ -132,4 +148,21 @@ export declare class View extends HybridObject {
+    * @param animations Callback with the changes to perform.
+    */
+   animateSpring(duration: number, dampingRatio: number, animations: () => void): Animator
++  /**
++   * Animates the changes along a cubic Bézier timing curve from (0, 0) to (1, 1).
++   * @param duration The duration of the animation in seconds.
++   * @param x1 The first control point's time, between 0 and 1.
++   * @param y1 The first control point's progress.
++   * @param x2 The second control point's time, between 0 and 1.
++   * @param y2 The second control point's progress.
++   * @param animations Callback with the changes to perform.
++   */
++  animateCurve(
++    duration: number,
++    x1: number,
++    y1: number,
++    x2: number,
++    y2: number,
++    animations: () => void
++  ): Animator
+ }

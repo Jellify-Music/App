@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import {
+	EASE_MAX_SECONDS,
+	EASE_MIN_SECONDS,
 	FIT_POINT,
+	easeDuration,
 	releasePosition,
 	resisted,
 	sheetPositions,
@@ -52,5 +55,25 @@ describe('releasePosition', () => {
 
 	test('a fast upward flick keeps the sheet open', () => {
 		expect(releasePosition(positions, 700, -3000, 300)).toBe(0)
+	})
+})
+
+describe('easeDuration', () => {
+	test('takes the longest duration without speed toward the target', () => {
+		expect(easeDuration(800)).toBe(EASE_MAX_SECONDS)
+		expect(easeDuration(800, -500)).toBe(EASE_MAX_SECONDS)
+	})
+
+	test('starts at the release speed within the duration bounds', () => {
+		expect(easeDuration(400, 2000)).toBeCloseTo((400 * 0.72) / 0.32 / 2000, 5)
+		expect(easeDuration(-400, 2000)).toBeCloseTo((400 * 0.72) / 0.32 / 2000, 5)
+	})
+
+	test('clamps fast flicks and short distances to the shortest duration', () => {
+		expect(easeDuration(50, 5000)).toBe(EASE_MIN_SECONDS)
+	})
+
+	test('clamps slow releases to the longest duration', () => {
+		expect(easeDuration(800, 1000)).toBe(EASE_MAX_SECONDS)
 	})
 })

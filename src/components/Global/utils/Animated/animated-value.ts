@@ -140,10 +140,13 @@ export class AnimatedValue {
 				continue
 			}
 			const changes = () => apply(view, to, durationMs)
+			const seconds = durationMs / 1000
 			const animator =
 				easing.kind === 'spring'
-					? view.animateSpring(durationMs / 1000, easing.dampingRatio, changes)
-					: view.animate(durationMs / 1000, easing.curve, changes)
+					? view.animateSpring(seconds, easing.dampingRatio, changes)
+					: easing.kind === 'bezier'
+						? view.animateCurve(seconds, ...easing.points, changes)
+						: view.animate(seconds, easing.curve, changes)
 			animator.startAnimation()
 			this.animators.push(animator)
 		}

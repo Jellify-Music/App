@@ -1,7 +1,9 @@
 import { AnimationCurve } from 'nitro-ui-renderer'
 
 export type EasingSpec =
-	{ kind: 'curve'; curve: AnimationCurve } | { kind: 'spring'; dampingRatio: number }
+	| { kind: 'curve'; curve: AnimationCurve }
+	| { kind: 'spring'; dampingRatio: number }
+	| { kind: 'bezier'; points: [number, number, number, number] }
 
 type EasingBase = { kind: 'base' }
 
@@ -19,6 +21,10 @@ export const Easing = {
 	out: (_: EasingBase): EasingSpec => ({ kind: 'curve', curve: AnimationCurve.EaseOut }),
 	inOut: (_: EasingBase): EasingSpec => ({ kind: 'curve', curve: AnimationCurve.EaseInOut }),
 	bounce: { kind: 'spring', dampingRatio: BOUNCE_DAMPING_RATIO } as EasingSpec,
+	bezier: (x1: number, y1: number, x2: number, y2: number): EasingSpec => ({
+		kind: 'bezier',
+		points: [x1, y1, x2, y2],
+	}),
 }
 
 export type SpringConfig = { mass?: number; damping?: number; stiffness?: number }
