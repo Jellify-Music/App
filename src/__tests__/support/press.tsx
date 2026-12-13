@@ -1,4 +1,3 @@
-import { Platform } from 'nitro-ui-core'
 import {
 	GestureRecognizerState,
 	processColor,
@@ -291,49 +290,29 @@ export async function longPress(text: string, occurrence = 0, holdMs = 700) {
 	handler({ state: GestureRecognizerState.Ended, numberOfTouches: 1 }, pressView)
 }
 
-type Native = Partial<LongPressGestureRecognizer & TapGestureRecognizer>
-
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
- * Holds a finger on the first recorded element with a timed long press and releases it, delivering
- * what each of its native recognizers reports. On Android a tap still reports on release when the
- * hold is within the system long-press timeout; on iOS UIKit fails it once the long press begins.
+ * Holds a finger on the first recorded element with a press recognizer and releases it. The press
+ * recognizer reports the touch from the start; its owner times a long press itself, so a hold
+ * past the long-press delay fires `onLongPress` and a shorter one fires `onPress` on release.
  */
 export async function hold(view: ViewRef, holdMs: number) {
 	const group = [...groups.values()].find((recognizers) =>
-		recognizers.some((r) => ((r as Native).minimumPressDuration ?? 0) > 0),
-	) as Native[] | undefined
-	if (!group) throw new Error('No recorded element with a timed long press')
+		recognizers.some((r) => (r as Partial<LongPressGestureRecognizer>).onLongPress),
+	) as Partial<LongPressGestureRecognizer>[] | undefined
+	if (!group) throw new Error('No recorded element with a press recognizer')
 	for (const r of group)
 		Object.defineProperty(r, 'location', { value: () => ({ x: 1, y: 1 }), configurable: true })
-	const begin = (r: Native) => {
-		if (r.gestureRecognizerShouldBegin?.(r as never, view) === false) return false
-		r.onLongPress?.({ state: GestureRecognizerState.Began, numberOfTouches: 1 } as never, view)
-		return true
-	}
-
 	const presses = group.filter((r) => r.onLongPress)
-	const began = presses.filter((r) => r.minimumPressDuration === 0 && begin(r))
-	const timed = presses.filter((r) => (r.minimumPressDuration ?? 0) > 0)
-	const delay = Math.min(...timed.map((r) => r.minimumPressDuration! * 1000))
-	if (holdMs >= delay) {
-		await wait(delay)
-		began.push(...timed.filter(begin))
-		await wait(holdMs - delay)
-	} else {
-		await wait(holdMs)
-	}
-	const longPressed = began.some((r) => timed.includes(r))
-
-	for (const r of group) {
-		if (began.includes(r))
-			r.onLongPress?.(
-				{ state: GestureRecognizerState.Ended, numberOfTouches: 1 } as never,
-				view,
-			)
-		else if (r.onTap && (Platform.OS === 'android' || !longPressed)) r.onTap(r as never, view)
-	}
+	const began = presses.filter(
+		(r) => r.gestureRecognizerShouldBegin?.(r as never, view) !== false,
+	)
+	for (const r of began)
+		r.onLongPress!({ state: GestureRecognizerState.Began, numberOfTouches: 1 } as never, view)
+	await wait(holdMs)
+	for (const r of began)
+		r.onLongPress!({ state: GestureRecognizerState.Ended, numberOfTouches: 1 } as never, view)
 }
 
 /** Every mounted view recorded since the last reset. */

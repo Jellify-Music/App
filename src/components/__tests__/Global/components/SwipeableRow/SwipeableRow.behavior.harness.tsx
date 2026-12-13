@@ -233,7 +233,7 @@ describe('SwipeableRow', () => {
 			const released = Date.now()
 			swipe(column!, 100, 0, [GestureRecognizerState.Ended])
 			const samples: { at: number; opacity: number; tx: number }[] = []
-			while (Date.now() - released < 700) {
+			while (Date.now() - released < 3000 && samples.at(-1)?.opacity !== 1) {
 				samples.push({
 					at: Date.now() - released,
 					opacity: artwork.opacity,
