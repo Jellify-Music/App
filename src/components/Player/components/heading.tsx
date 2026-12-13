@@ -99,6 +99,7 @@ function handleQueueRefNavigation(queueRef: Queue | undefined) {
 
 	if (!action) return
 
+	usePlayerStore.getState().setPlayerOpen(false)
 	navigationRef.dispatch(action)
 }
 

@@ -294,14 +294,14 @@ describe('Player heading', () => {
 		] as const
 
 		for (const [kind, queueRef, payload] of queues) {
-			it(`navigates to the ${kind} from the queue name, leaving the player open`, async () => {
+			it(`navigates to the ${kind} from the queue name, closing the player`, async () => {
 				usePlayerQueueStore.setState({ queueRef })
 				await renderPlayer()
 				usePlayerStore.getState().setPlayerOpen(true)
 				await waitFor(() => expect(hasPress(queueRef.Name)).toBe(true))
 				press(queueRef.Name)
 				expect(dispatched).toEqual([expect.objectContaining({ type: 'NAVIGATE', payload })])
-				expect(usePlayerStore.getState().isPlayerOpen).toBe(true)
+				expect(usePlayerStore.getState().isPlayerOpen).toBe(false)
 			})
 		}
 
@@ -312,6 +312,7 @@ describe('Player heading', () => {
 			await waitFor(() => expect(hasPress('Recently Played')).toBe(true))
 			press('Recently Played')
 			expect(dispatched).toEqual([])
+			expect(usePlayerStore.getState().isPlayerOpen).toBe(true)
 		})
 	})
 
