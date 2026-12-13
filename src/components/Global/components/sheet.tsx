@@ -9,6 +9,7 @@ import React, {
 	type Ref,
 } from 'react'
 import { Platform } from 'nitro-ui-core'
+import { useBackHandler } from 'app-backhandler'
 import { StatusBar } from 'app-statusbar'
 import {
 	ScrollView as NitroScrollView,
@@ -82,6 +83,7 @@ export type SheetProps = {
 	snapPointsMode?: SnapPointsMode
 	snapPoints?: number[]
 	modal?: boolean
+	closeOnBack?: boolean
 	dismissOnOverlayPress?: boolean
 	dismissOnSnapToBottom?: boolean
 	transition?: 'quickLessBouncy'
@@ -249,6 +251,7 @@ function SheetRoot({
 	snapPointsMode = 'percent',
 	snapPoints,
 	modal = false,
+	closeOnBack = false,
 	dismissOnOverlayPress = true,
 	dismissOnSnapToBottom = false,
 	children,
@@ -374,6 +377,7 @@ function SheetRoot({
 	})
 
 	const close = () => latest.current.onOpenChange(false)
+	useBackHandler(Platform.OS === 'android' && closeOnBack && open, close)
 	const context: SheetContextValue = {
 		open,
 		hasFit,

@@ -31,6 +31,7 @@
 		"app-alert": "workspace:*",
 		"app-androidpermissions": "workspace:*",
 		"app-appicon": "workspace:*",
+		"app-backhandler": "workspace:*",
 		"app-deviceinfo": "workspace:*",
 		"app-hapticpresets": "workspace:*",
 		"app-imagecache": "workspace:*",

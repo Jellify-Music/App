@@ -21,6 +21,7 @@ export default function MultipleArtistsSheet(): React.JSX.Element {
 			open={!!artists}
 			snapPointsMode='fit'
 			modal
+			closeOnBack
 			dismissOnOverlayPress
 			dismissOnSnapToBottom
 			onOpenChange={(open: boolean) => !open && close()}

@@ -16,6 +16,7 @@
         "app-alert": "workspace:*",
         "app-androidpermissions": "workspace:*",
         "app-appicon": "workspace:*",
+        "app-backhandler": "workspace:*",
         "app-deviceinfo": "workspace:*",
         "app-hapticpresets": "workspace:*",
         "app-imagecache": "workspace:*",
@@ -87,6 +88,13 @@
     },
     "Modules/AppIcon": {
       "name": "app-appicon",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
+    "Modules/BackHandler": {
+      "name": "app-backhandler",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -482,6 +490,8 @@
     "app-androidpermissions": ["app-androidpermissions@workspace:Modules/AndroidPermissions"],
 
     "app-appicon": ["app-appicon@workspace:Modules/AppIcon"],
+
+    "app-backhandler": ["app-backhandler@workspace:Modules/BackHandler"],
 
     "app-deviceinfo": ["app-deviceinfo@workspace:Modules/DeviceInfo"],
 

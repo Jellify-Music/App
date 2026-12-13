@@ -27,6 +27,7 @@ export default function AudioSpecsSheet(): React.JSX.Element {
 			open={!!params}
 			snapPointsMode='fit'
 			modal
+			closeOnBack
 			dismissOnOverlayPress
 			dismissOnSnapToBottom
 			onOpenChange={(open: boolean) => !open && closeAudioSpecsSheet()}

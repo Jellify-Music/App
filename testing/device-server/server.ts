@@ -294,6 +294,17 @@ Bun.serve({
 				await background(await device())
 				return reply('ok')
 			}
+			if (pathname === '/back') {
+				await adb(
+					'-s',
+					(await device()).serial,
+					'shell',
+					'input',
+					'keyevent',
+					'KEYCODE_BACK',
+				)
+				return reply('ok')
+			}
 			if (pathname === '/foreground') {
 				await foreground(await device())
 				return reply('ok')

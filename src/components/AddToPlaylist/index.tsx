@@ -28,6 +28,7 @@ export default function AddToPlaylistSheet(): React.JSX.Element {
 			snapPointsMode='percent'
 			snapPoints={[85]}
 			modal
+			closeOnBack
 			dismissOnOverlayPress
 			dismissOnSnapToBottom
 			onOpenChange={(open: boolean) => !open && closeAddToPlaylistSheet()}

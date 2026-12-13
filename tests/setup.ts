@@ -1,5 +1,6 @@
 import { mock } from 'bun:test'
 import * as androidPermissions from './mocks/app-androidpermissions'
+import * as backHandler from './mocks/app-backhandler'
 import * as deviceInfo from './mocks/app-deviceinfo'
 import * as imageCache from './mocks/app-imagecache'
 import * as memoryWarning from './mocks/app-memorywarning'
@@ -15,6 +16,7 @@ import * as renderer from './mocks/nitro-ui-renderer'
 import * as rendererHybrids from './mocks/nitro-ui-renderer-hybrids'
 
 mock.module('app-androidpermissions', () => androidPermissions)
+mock.module('app-backhandler', () => backHandler)
 mock.module('app-deviceinfo', () => deviceInfo)
 mock.module('app-imagecache', () => imageCache)
 mock.module('app-memorywarning', () => memoryWarning)

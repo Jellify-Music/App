@@ -30,6 +30,7 @@ export default function ContextSheet(): React.JSX.Element {
 			open={!!context}
 			snapPointsMode='fit'
 			modal
+			closeOnBack
 			dismissOnOverlayPress
 			dismissOnSnapToBottom
 			onOpenChange={(open: boolean) => !open && closeContextSheet()}
