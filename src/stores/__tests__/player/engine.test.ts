@@ -55,4 +55,21 @@ describe('cast state hooks', () => {
 		expect(useIsCasting()).toBe(true)
 		expect(useCurrentCastDevice()).toBe('Living Room')
 	})
+
+	it('follow a session from connecting to disconnected', () => {
+		const session = (state: string, deviceName: string | null, isCasting: boolean) => {
+			nitroUseIsCasting.mockReturnValueOnce(isCasting)
+			useCastState.mockReturnValueOnce({
+				state,
+				deviceName,
+				isCasting,
+				isReady: true,
+			} as never)
+			return [useIsCasting(), useCurrentCastDevice()]
+		}
+
+		expect(session('connecting', 'Kitchen', false)).toEqual([false, 'Kitchen'])
+		expect(session('connected', 'Kitchen', true)).toEqual([true, 'Kitchen'])
+		expect(session('not_connected', null, false)).toEqual([false, undefined])
+	})
 })

@@ -9,6 +9,7 @@ import { MediaInfoQuery } from '../../../api/queries/media/queries'
 import resolveTrackUrls from '../../../utils/fetching/track-media-info'
 import { CAST_DEVICE_PROFILE } from '../../../utils/audio/device-profiles'
 import useJellifyStore from '../../../stores/auth'
+import registerCast from '../../cast'
 import { updateCastTrackMediaInfo } from '../../cast/utils/track-media-info'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
@@ -44,8 +45,12 @@ describe('Google Cast without a receiver', () => {
 	it('never asks for Cast URLs while not casting', async () => {
 		const needCastUrls = fn((_tracks: TrackItem[]) => {})
 		Cast.onTracksNeedCastUrls(needCastUrls)
-		await sleep(6000)
-		expect(needCastUrls).not.toHaveBeenCalled()
+		try {
+			await sleep(6000)
+			expect(needCastUrls).not.toHaveBeenCalled()
+		} finally {
+			registerCast()
+		}
 	}, 10_000)
 })
 
