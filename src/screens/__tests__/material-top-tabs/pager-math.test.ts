@@ -1,6 +1,8 @@
+import { Platform } from 'nitro-ui-core'
 import { describe, expect, test } from 'bun:test'
 import {
 	MIN_FLING_VELOCITY,
+	PAGE_ANIMATION_MS,
 	activeOpacity,
 	canDragFrom,
 	clampPosition,
@@ -93,5 +95,11 @@ describe('resolveIndicator', () => {
 			height: 6,
 			color: '#00f',
 		})
+	})
+})
+
+describe('page animation', () => {
+	test('is as long as the platform pager animates', () => {
+		expect(PAGE_ANIMATION_MS).toBe(Platform.OS === 'ios' ? 300 : 350)
 	})
 })

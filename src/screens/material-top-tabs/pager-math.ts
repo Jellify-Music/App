@@ -1,4 +1,6 @@
-export const PAGE_ANIMATION_MS = 350
+import { Platform } from 'nitro-ui-core'
+
+export const PAGE_ANIMATION_MS = Platform.OS === 'ios' ? 300 : 350
 export const MIN_FLING_VELOCITY = 50
 export const DEFAULT_INDICATOR_HEIGHT = 2
 export const DEFAULT_PRESS_OPACITY = 0.3
