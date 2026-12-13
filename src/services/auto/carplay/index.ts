@@ -27,8 +27,8 @@ export function refreshCarPlayLibrary(templateId?: string): void {
 }
 
 /**
- * Registers the CarPlay templates. react-native-nitro-player keeps them across launches
- * and starts JS when the car connects, so the car can start Jellify with the app closed.
+ * Registers the CarPlay templates. nitro-ui-player keeps them across launches and NitroUI runs
+ * the bundle before any scene connects, so the car can start Jellify with the app closed.
  *
  * @returns A clean-up function
  */
