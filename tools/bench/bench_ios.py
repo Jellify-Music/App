@@ -46,6 +46,7 @@ class IOS:
         self.last_frames = []
         self.last_t = None
         self.app_paths = {}
+        self.keep_data = False
 
     def run(self, *args, timeout=120):
         return subprocess.run(args, capture_output=True, timeout=timeout).stdout.decode("utf-8", "replace")
@@ -73,7 +74,29 @@ class IOS:
             time.sleep(1)
         raise RuntimeError(f"not on screen: {label}")
 
+    def resume_session(self, app):
+        """--keep-data: reuses the installed app's session and warms every Library tab; False when it is not signed in."""
+        bundle = APPS[app]["id"]
+        self.run("agent-device", "close", "--session", SESSION)
+        self.run("xcrun", "simctl", "terminate", self.udid, bundle)
+        self.run("xcrun", "simctl", "launch", self.udid, bundle)
+        time.sleep(10)
+        self.attach(app)
+        for _ in range(5):
+            if "recently-played-0" in self.ad("snapshot", "-i"):
+                break
+            time.sleep(2)
+        else:
+            return False
+        self.tap(TABS[app]["library"], TABS[app]["y"], 2)
+        for x in LIB_TABS.values():
+            self.tap(x, LIB_TAB_Y, 3)
+        time.sleep(5)
+        return True
+
     def ensure_session(self, app):
+        if self.keep_data and self.resume_session(app):
+            return
         """Reinstall and sign in as demo: both apps share one Jellyfin device id, so signing in one revokes the other."""
         bundle = APPS[app]["id"]
         path = self.app_paths[app]
@@ -85,13 +108,12 @@ class IOS:
         time.sleep(6)
         self.attach(app)
         self.ad("fill", self.snapshot_ref("demo.jellyfin.org/stable"), "http://127.0.0.1:8096")
-        self.ad("press", self.snapshot_ref("Connect") if app == "upstream" else self.snapshot_ref("connect_button"))
+        self.ad("press", self.snapshot_ref("Connect"))
         time.sleep(4)
         self.ad("fill", self.snapshot_ref("Username"), "demo")
-        sign_in = "Sign in" if app == "upstream" else "sign_in_button"
         for _ in range(3):
             try:
-                self.ad("press", self.snapshot_ref(sign_in, tries=3))
+                self.ad("press", self.snapshot_ref("Sign in", tries=3))
             except RuntimeError:
                 pass
             for _ in range(8):

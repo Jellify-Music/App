@@ -553,7 +553,7 @@ def main():
                     help="cloud emulators: refuse to start when a sibling emulator on the VM is busier than this (percent)")
     ap.add_argument("--allow-busy", action="store_true")
     ap.add_argument("--keep-data", action="store_true",
-                    help="android: keep the port's data between runs (sign in once, warm every Library tab) like the user's upstream install, so both apps open the Library from their cache")
+                    help="keep the port's data between runs (sign in once, warm every Library tab) like the user's upstream install, so both apps open the Library from their cache")
     ap.add_argument("--port-app", help="ios: path of the port .app (reinstalled before every run)")
     ap.add_argument("--upstream-app", help="ios: path of the upstream .app (reinstalled before every run)")
     ap.add_argument("--check-only", action="store_true", help="only report the sibling load and exit")
@@ -577,6 +577,7 @@ def main():
         from bench_ios import IOS
 
         dev = IOS(args.device)
+        dev.keep_data = args.keep_data
         if not (args.port_app and args.upstream_app):
             sys.exit("ios needs --port-app and --upstream-app")
         dev.app_paths = {"port": args.port_app, "upstream": args.upstream_app}
