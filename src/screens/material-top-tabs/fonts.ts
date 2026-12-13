@@ -1,5 +1,6 @@
 import type { FontAsset } from 'nitro-ui-renderer'
-import { fontFaces, type FontFamily, type FontWeight } from '../../configs/styling/fonts'
+import type { FontFamily, FontWeight } from '../../configs/styling/fonts'
+import { getFont } from '../../theme/fonts'
 
 const familyWeights: Record<string, FontWeight> = {
 	Light: 100,
@@ -22,5 +23,5 @@ export function resolveFigtreeFamily(
 	const match = fontFamily?.match(/^Figtree-([A-Za-z]+?)(Italic)?$/)
 	const weight = match?.[1] === undefined ? undefined : familyWeights[match[1]]
 	if (match === null || match === undefined || weight === undefined) return undefined
-	return fontFaces[family][weight][match[2] === undefined ? 'normal' : 'italic']
+	return getFont(family, weight, match[2] !== undefined)
 }

@@ -5,7 +5,7 @@ import { TextInput, View } from 'nitro-ui-renderer'
 import type { ReactNode } from 'react'
 import JText from '../../../Global/components/text'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
-import { getFigtreeFont } from '../../../../configs/styling/fonts'
+import { getFigtreeFont } from '../../../../theme/fonts'
 import {
 	bodyLineHeights,
 	fontSizeTokens,

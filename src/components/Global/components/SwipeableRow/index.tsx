@@ -23,12 +23,10 @@ import {
 } from '../../utils/Animated'
 import { usePressable } from '../../../../theme/pressable'
 import { View } from 'unistyles'
+import { Surface } from 'dorisha/material'
 import { themed } from '../../../../theme/styles'
-import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
 import type { ViewProps } from 'nitro-ui-renderer'
-import { useTheme } from '../../../../theme/ThemeProvider'
 import type { ThemeKey } from '../../../../theme/resolve'
-import { glassTint } from '../../../../utils/glass'
 
 type SwipeableRowProps = {
 	children: React.ReactNode
@@ -61,23 +59,15 @@ function ActionBackground({
 	accessible?: boolean
 	accessibilityLabel?: string
 }) {
-	const theme = useTheme()
-	return isLiquidGlassSupported ? (
-		<LiquidGlassView
+	return (
+		<Surface
 			{...props}
-			tintColor={glassTint(theme[color])}
+			material='accent'
+			tint={color}
 			layout={layout}
 			gestureRecognizers={gestureRecognizers}>
 			{children}
-		</LiquidGlassView>
-	) : (
-		<View
-			{...props}
-			style={themed.background(color)}
-			layout={layout}
-			gestureRecognizers={gestureRecognizers}>
-			{children}
-		</View>
+		</Surface>
 	)
 }
 

@@ -1,15 +1,12 @@
 import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { View, type ViewRef } from 'nitro-ui-renderer'
-import { setThemeSettingsSource } from '../../../../theme/settings-source'
+import { useAppSettingsStore } from '../../../../stores/settings/app'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import Spinner from '../../../Global/components/spinner'
 
 describe('Spinner', () => {
 	it('is 20 points small and 36 points large', async () => {
-		setThemeSettingsSource({
-			useThemeSetting: () => ['dark'],
-			useColorPresetSetting: () => ['haze'],
-		})
+		useAppSettingsStore.setState({ theme: 'dark', colorPreset: 'haze' })
 		const frames: Record<string, ViewRef | null> = {}
 		const track = (name: string) => (node: ViewRef | null) => {
 			frames[name] = node

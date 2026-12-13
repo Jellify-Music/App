@@ -1,5 +1,5 @@
 import { registerApp } from 'nitro-ui-renderer'
-import './theme/unistyles'
+import './dorisha'
 import './utils/console-override'
 import './utils/logging/sentry'
 import './i18n'

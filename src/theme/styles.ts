@@ -1,4 +1,4 @@
-import './unistyles'
+import '../dorisha'
 import { StyleSheet } from 'unistyles'
 import { fontSizeTokens, type FontSizeToken } from './tokens'
 import type { ThemeKey } from './resolve'

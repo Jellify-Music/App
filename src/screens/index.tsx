@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { InitialState } from '@react-navigation/core'
 import { createStackNavigator, NavigationContainer } from 'nitro-ui-navigation'
-import { useColorScheme } from 'nitro-ui-renderer'
+import { useDisplayMode, usePalette } from 'dorisha/theme'
 import Tabs from './Tabs'
 import type { RootStackParamList } from './types'
 import { getUser } from '../stores/auth/utils'
@@ -9,7 +9,6 @@ import { bottomSheetOptions } from '../utils/navigating/form-sheet'
 import navigationRef from './navigation'
 import { navigationIntegration } from '../utils/logging/sentry'
 import { getJellifyNavTheme } from '../components/theme'
-import { useColorPresetSetting, useThemeSetting } from '../stores/settings/app'
 import LoginStack from './Login'
 import DeletePlaylist from './Library/delete-playlist'
 import OtaScreen from './Ota'
@@ -61,11 +60,8 @@ function RootStackNavigator() {
 }
 
 export default function Root(): React.JSX.Element {
-	const [theme] = useThemeSetting()
-	const [colorPreset] = useColorPresetSetting()
-
-	const isDarkMode = useColorScheme() === 'dark'
-	const resolvedMode = theme === 'system' ? (isDarkMode ? 'dark' : 'light') : theme
+	const colorPreset = usePalette()
+	const resolvedMode = useDisplayMode()
 
 	// Resolved on mount rather than at module load, since Android can recreate the activity
 	// (e.g. after switching app icons) while the JS runtime, and the user's session, live on

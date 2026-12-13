@@ -23,7 +23,7 @@ import {
 	resolveIndicator,
 } from './pager-math'
 import { resolveFigtreeFamily } from './fonts'
-import { useFontFamily } from '../../stores/settings/app'
+import { useFontFamily } from 'dorisha/theme'
 import type { MaterialTopTabBarProps } from './types'
 import { supportedShadow } from '../../utils/shadows'
 

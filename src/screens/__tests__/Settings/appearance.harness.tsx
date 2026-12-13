@@ -5,13 +5,9 @@ import { UnistylesRuntime, useUnistyles } from 'unistyles'
 import Root from '../..'
 import navigationRef from '../../navigation'
 import useJellifyStore from '../../../stores/auth'
-import {
-	useAppSettingsStore,
-	useColorPresetSetting,
-	useThemeSetting,
-} from '../../../stores/settings/app'
+import { useAppSettingsStore } from '../../../stores/settings/app'
 import { mmkvStateStorage } from '../../../constants/storage'
-import { setThemeSettingsSource, ThemeProvider, useThemeName } from '../../../theme'
+import { ThemeProvider, useThemeName } from '../../../theme'
 import {
 	hasPress,
 	press,
@@ -50,7 +46,6 @@ function persistedSettings() {
 
 async function openAppearance() {
 	recordPresses()
-	setThemeSettingsSource({ useThemeSetting, useColorPresetSetting })
 	useJellifyStore.getState().setUser(user)
 	await render(
 		<QueryClientProvider client={new QueryClient()}>

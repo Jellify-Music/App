@@ -1,13 +1,10 @@
-import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
 import { useAppSettingsStore } from '../../../../stores/settings/app'
-import { useTheme } from '../../../../theme/ThemeProvider'
-import { glassTint } from '../../../../utils/glass'
 import { supportedShadow } from '../../../../utils/shadows'
 import Icon from '../icon'
 import type { CardSize } from './types'
 import { View } from 'unistyles'
-import { themed } from '../../../../theme/styles'
+import { Surface, useMaterial } from 'dorisha/material'
 
 const footerTypesNeedingIndicating: BaseItemKind[] = [
 	BaseItemKind.MusicAlbum,
@@ -31,7 +28,7 @@ const shadow = [
 
 export default function ItemCardFooter({ size, type }: ItemCardComponentFooterProps) {
 	const { hideItemIndicators } = useAppSettingsStore()
-	const theme = useTheme()
+	const accent = useMaterial('accent')
 
 	const displayFooter = footerTypesNeedingIndicating.includes(type) && !hideItemIndicators
 
@@ -63,25 +60,16 @@ export default function ItemCardFooter({ size, type }: ItemCardComponentFooterPr
 				width: cornerSize,
 				height: cornerSize,
 			}}>
-			{isLiquidGlassSupported ? (
-				<LiquidGlassView
-					testID='card-footer-background'
-					effect='regular'
-					interactive={false}
-					tintColor={glassTint(theme.primary)}
-					layout={backgroundLayout}
-					style={{ rotate: 45 }}
-				/>
-			) : (
-				<View
-					testID='card-footer-background'
-					layout={backgroundLayout}
-					style={[
-						themed.background('primary'),
-						{ rotate: 45, boxShadow: supportedShadow(shadow) },
-					]}
-				/>
-			)}
+			<Surface
+				testID='card-footer-background'
+				material='accent'
+				layout={backgroundLayout}
+				style={
+					accent.kind === 'glass'
+						? { rotate: 45 }
+						: { rotate: 45, boxShadow: supportedShadow(shadow) }
+				}
+			/>
 			<Icon
 				testID={`card-footer-${iconName}`}
 				size={iconSize}

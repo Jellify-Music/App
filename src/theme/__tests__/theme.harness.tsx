@@ -1,9 +1,7 @@
-import { useState } from 'react'
 import { afterEach, describe, expect, it, render, spyOn, waitFor } from 'nitro-ui-harness'
 import { processColor, View, type ViewRef } from 'nitro-ui-renderer'
 import { UnistylesRuntime, useUnistyles, View as StyledView } from 'unistyles'
-import type { Appearance } from '../../types/theme'
-import { setThemeSettingsSource } from '../settings-source'
+import { useAppSettingsStore } from '../../stores/settings/app'
 import { ThemeProvider, useTheme, useThemeName } from '../ThemeProvider'
 import { themes } from '../resolve'
 import { themed } from '../styles'
@@ -13,13 +11,8 @@ import Icon from '../../components/Global/components/icon'
 import JText from '../../components/Global/components/text'
 import Spinner from '../../components/Global/components/spinner'
 
-const defaultSource = {
-	useThemeSetting: () => ['system'] as const,
-	useColorPresetSetting: () => ['haze'] as const,
-}
-
 afterEach(() => {
-	setThemeSettingsSource(defaultSource)
+	useAppSettingsStore.setState({ theme: 'system', colorPreset: 'haze' })
 	UnistylesRuntime.setTheme('haze_dark')
 })
 
@@ -44,10 +37,7 @@ function Probe() {
 
 describe('theme provider', () => {
 	it('resolves the persisted settings and drives the Unistyles theme', async () => {
-		setThemeSettingsSource({
-			useThemeSetting: () => ['oled'],
-			useColorPresetSetting: () => ['ocean'],
-		})
+		useAppSettingsStore.setState({ theme: 'oled', colorPreset: 'ocean' })
 		await render(
 			<ThemeProvider>
 				<Probe />
@@ -60,15 +50,7 @@ describe('theme provider', () => {
 	})
 
 	it('switches the Unistyles theme without updates from an insertion effect', async () => {
-		let switchTheme: (theme: Appearance) => void = () => {}
-		setThemeSettingsSource({
-			useThemeSetting: () => {
-				const [theme, setTheme] = useState<Appearance>('light')
-				switchTheme = setTheme
-				return [theme]
-			},
-			useColorPresetSetting: () => ['haze'],
-		})
+		useAppSettingsStore.setState({ theme: 'light', colorPreset: 'haze' })
 		const errors = spyOn(console, 'error')
 		try {
 			await render(
@@ -77,7 +59,7 @@ describe('theme provider', () => {
 				</ThemeProvider>,
 			)
 			await waitFor(() => expect(seen.unistyles).toBe('haze_light'))
-			switchTheme('dark')
+			useAppSettingsStore.setState({ theme: 'dark' })
 			await waitFor(() => expect(seen.unistyles).toBe('haze_dark'))
 			await waitFor(() =>
 				expect(swatch!.backgroundColor).toBe(processColor(themes.haze_dark.primary)),
@@ -95,10 +77,7 @@ describe('theme provider', () => {
 
 describe('primitives', () => {
 	it('lays out text, icons, buttons, icon buttons and the spinner', async () => {
-		setThemeSettingsSource({
-			useThemeSetting: () => ['dark'],
-			useColorPresetSetting: () => ['haze'],
-		})
+		useAppSettingsStore.setState({ theme: 'dark', colorPreset: 'haze' })
 		const frames: Record<string, ViewRef | null> = {}
 		const track = (name: string) => (node: ViewRef | null) => {
 			frames[name] = node

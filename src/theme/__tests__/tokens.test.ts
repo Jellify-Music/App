@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import { Platform } from 'nitro-ui-core'
+import { DEFAULT_FONT_METRICS } from 'dorisha/fonts'
 import {
 	bodyLineHeights,
 	lineBoxMetrics,
@@ -10,6 +11,9 @@ import {
 } from '../tokens'
 
 const SCALE = 3
+
+// Upstream was measured in Figtree, before Allo became the default font
+const FIGTREE = DEFAULT_FONT_METRICS
 const originalOS = Platform.OS
 
 afterEach(() => {
@@ -36,7 +40,7 @@ describe('textMeasurementRounding', () => {
 
 describe('sizableTextMetrics on iOS @3x', () => {
 	it('lays a 16 pt line out in 67 px (22.33 pt), as upstream', () => {
-		const metrics = sizableTextMetrics('3')
+		const metrics = sizableTextMetrics('3', {}, undefined, FIGTREE)
 		expect(metrics.lineHeight).toBeCloseTo(20 + 2 / 3, 2)
 		expect(paddingOf(metrics) * SCALE).toBeCloseTo(5, 6)
 		expect(boxPixels(metrics)).toBeCloseTo(67, 6)
@@ -54,7 +58,7 @@ describe('sizableTextMetrics on iOS @3x', () => {
 	] as [FontSizeToken, number, number][])(
 		'font %s in a %d pt line box is %d px tall',
 		(fontSize, lineBox, pixels) => {
-			const metrics = sizableTextMetrics(fontSize, {}, lineBox)
+			const metrics = sizableTextMetrics(fontSize, {}, lineBox, FIGTREE)
 			expect(boxPixels(metrics)).toBeCloseTo(pixels, 6)
 			expect(paddingOf(metrics) * SCALE).toBeCloseTo(
 				Math.round(paddingOf(metrics) * SCALE),
@@ -72,7 +76,7 @@ describe('sizableParagraphMetrics on iOS @3x', () => {
 	it.each([1, 2, 3])(
 		'%d lines of 14 pt text end on the pixel React Native rounds to',
 		(lines) => {
-			const { lineHeight, layout } = sizableParagraphMetrics('2', { flex: 1 }) as {
+			const { lineHeight, layout } = sizableParagraphMetrics('2', { flex: 1 }, FIGTREE) as {
 				lineHeight: number
 				layout: { flex: number; marginTop: number; paddingBottom: number }
 			}
@@ -95,7 +99,7 @@ describe('lineBoxMetrics on iOS @3x', () => {
 	])(
 		'lays a %d pt heading in a %d pt line out in %d px, as upstream',
 		(fontSize, lineBox, pixels) => {
-			expect(boxPixels(lineBoxMetrics(fontSize, lineBox))).toBeCloseTo(pixels, 6)
+			expect(boxPixels(lineBoxMetrics(fontSize, lineBox, {}, FIGTREE))).toBeCloseTo(pixels, 6)
 		},
 	)
 
@@ -113,7 +117,9 @@ describe('lineBoxMetrics on iOS @3x', () => {
 	])(
 		'puts the baseline of "%s" (%d pt in a %d pt line) %d px down, as upstream',
 		(_, fontSize, lineBox, pixels) => {
-			expect(baselinePixels(fontSize, lineBoxMetrics(fontSize, lineBox))).toBe(pixels)
+			expect(baselinePixels(fontSize, lineBoxMetrics(fontSize, lineBox, {}, FIGTREE))).toBe(
+				pixels,
+			)
 		},
 	)
 
@@ -124,7 +130,7 @@ describe('lineBoxMetrics on iOS @3x', () => {
 			[24, 29],
 			[16, 22],
 		] as const) {
-			const { lineHeight } = lineBoxMetrics(fontSize, lineBox)
+			const { lineHeight } = lineBoxMetrics(fontSize, lineBox, {}, FIGTREE)
 			const baseline = (lineHeight - fontSize * 1.2 + fontSize * 0.95) * SCALE
 			expect(baseline).toBeCloseTo(Math.round(baseline), 1)
 		}

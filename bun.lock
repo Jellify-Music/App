@@ -30,6 +30,7 @@
         "app-statusbar": "workspace:*",
         "app-vectorgraphics": "workspace:*",
         "axios": "1.22.0",
+        "dorisha": "0.1.1",
         "i18next": "27.2.11",
         "lodash": "4.18.1",
         "nitro-mmkv": "0.6.0",
@@ -596,6 +597,8 @@
     "devlop": ["devlop@1.1.0", "", { "dependencies": { "dequal": "^2.0.0" } }, "sha512-RWmIqhcFf1lRYBvNmr7qTNuyCt/7/ns2jbpp1+PalgE/rDQcBT0fioSMUpJ93irlUhC5hrg4cYqe6U+0ImW0rA=="],
 
     "doctrine": ["doctrine@2.1.0", "", { "dependencies": { "esutils": "^2.0.2" } }, "sha512-35mSku4ZXK0vfCuHEDAwt55dg2jNajHZ1odvF+8SSr82EsZY4QmXfuWso8oEd8zRhVObSN18aM0CjSdoBX7zIw=="],
+
+    "dorisha": ["dorisha@0.1.1", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8" }, "peerDependencies": { "nitro-ui-core": ">=0.6.1", "nitro-ui-glass": ">=0.6.1", "nitro-ui-renderer": ">=0.6.1", "react": ">=19", "unistyles": ">=0.1.0" } }, "sha512-8P7lhsU/Sg717oJwbPRufiLDt7klgTNhdhJx8iRaEmdKy1nskhRIuWIDQvufFyu8AOWPpfDGwkHS6XioFqYRmQ=="],
 
     "dunder-proto": ["dunder-proto@1.0.1", "", { "dependencies": { "call-bind-apply-helpers": "^1.0.1", "es-errors": "^1.3.0", "gopd": "^1.2.0" } }, "sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A=="],
 
