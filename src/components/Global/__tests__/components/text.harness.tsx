@@ -1,6 +1,6 @@
 import { describe, expect, it, render } from 'nitro-ui-harness'
 import { Text, View } from 'nitro-ui-renderer'
-import { getFigtreeFont } from '../../../../configs/styling/fonts'
+import { getFigtreeFont } from '../../../../theme/fonts'
 
 type Measured = { getFrame: () => { width: number } }
 

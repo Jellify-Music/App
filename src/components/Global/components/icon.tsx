@@ -1,4 +1,4 @@
-import { getDisplayScaleSync } from 'app-deviceinfo'
+import { getDisplayScale } from 'dorisha'
 import { Platform } from 'nitro-ui-core'
 import { View, type ViewProps, type ViewRef } from 'nitro-ui-renderer'
 import { Text } from 'unistyles'
@@ -16,7 +16,7 @@ import { themeKeyOf } from './text'
 export type { MaterialDesignIconsIconName }
 
 export const ICON_HIT_SLOP = 10
-const displayScale = getDisplayScaleSync()
+const displayScale = getDisplayScale()
 const platform = Platform.OS === 'ios' ? 'ios' : 'android'
 
 interface IconProps {

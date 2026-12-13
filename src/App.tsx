@@ -17,11 +17,8 @@ import { WindowSafeAreaProvider } from './providers/WindowSafeArea'
 import { StorageProvider } from './providers/Storage'
 import { DownloadProgressProvider } from './providers/DownloadProgress'
 import { DisplayProvider } from './providers/Display/display-provider'
-import { setThemeSettingsSource, ThemeProvider, useTheme } from './theme'
+import { ThemeProvider, useTheme } from './theme'
 import useImageMemoryWarning from './hooks/use-image-memory-warning'
-import { useColorPresetSetting, useThemeSetting } from './stores/settings/app'
-
-setThemeSettingsSource({ useThemeSetting, useColorPresetSetting })
 
 function Toasts() {
 	const theme = useTheme()

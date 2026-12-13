@@ -27,7 +27,6 @@ import mediumItalic from '../../../assets/fonts/Figtree-MediumItalic.otf'
 import regular from '../../../assets/fonts/Figtree-Regular.otf'
 import semiBold from '../../../assets/fonts/Figtree-SemiBold.otf'
 import semiBoldItalic from '../../../assets/fonts/Figtree-SemiBoldItalic.otf'
-import { fontWeightTokens, type FontWeightToken } from '../../theme/tokens'
 
 export type FontWeight = 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900
 
@@ -63,34 +62,4 @@ export const alloFace: FontFaces = {
 	900: { normal: alloBlack, italic: alloBlackOblique },
 }
 
-export const fontFaces: Record<FontFamily, FontFaces> = {
-	allo: alloFace,
-	figtree: figtreeFace,
-}
-
 export const DEFAULT_FONT_WEIGHT: FontWeight = 300
-
-/** Resolves a Jellify weight token ('4', '6', '8') or a numeric weight to a face of `family`. */
-export function getFont(
-	family: FontFamily,
-	weight: FontWeightToken | FontWeight | undefined,
-	isItalic?: boolean,
-): FontAsset {
-	const resolved =
-		weight === undefined
-			? DEFAULT_FONT_WEIGHT
-			: typeof weight === 'number'
-				? weight
-				: (Number(fontWeightTokens[weight]) as FontWeight)
-	const faces = fontFaces[family] ?? fontFaces[DEFAULT_FONT_FAMILY]
-	const face = faces[resolved] ?? faces[DEFAULT_FONT_WEIGHT]
-	return isItalic ? face.italic : face.normal
-}
-
-/** Resolves a Jellify weight token ('4', '6', '8') or a numeric weight to a Figtree face. */
-export function getFigtreeFont(
-	weight: FontWeightToken | FontWeight | undefined,
-	isItalic?: boolean,
-): FontAsset {
-	return getFont('figtree', weight, isItalic)
-}

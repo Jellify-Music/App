@@ -1,48 +1,32 @@
-import { PRESET_PALETTES } from '../configs/styling/themes'
+import type { ThemeKey as DorishaThemeKey, ThemeValues as DorishaThemeValues } from 'dorisha/config'
+import dorisha, { interactionStates } from '../dorisha'
 import type { Appearance, ColorPreset, ColorPresetPalette, DisplayMode } from '../types/theme'
 
 export type ThemeName = `${ColorPreset}_${DisplayMode}`
 
-export const DEFAULT_THEME_NAME: ThemeName = 'haze_dark'
+export const DEFAULT_THEME_NAME: ThemeName = dorisha.defaultThemeName
 
-export function resolveDisplayMode(
+export const resolveDisplayMode = (
 	theme: Appearance,
 	systemScheme: 'light' | 'dark' | null | undefined,
-): DisplayMode {
-	if (theme === 'system') return systemScheme === 'dark' ? 'dark' : 'light'
-	return theme
-}
+): DisplayMode => dorisha.resolveDisplayMode(theme, systemScheme)
 
-export function resolveThemeName(
+export const resolveThemeName = (
 	theme: Appearance,
 	colorPreset: ColorPreset,
 	systemScheme: 'light' | 'dark' | null | undefined,
-): ThemeName {
-	return `${colorPreset}_${resolveDisplayMode(theme, systemScheme)}`
-}
+): ThemeName => dorisha.resolveThemeName(theme, colorPreset, systemScheme)
 
 export function withInteractionStates(palette: ColorPresetPalette) {
-	return {
-		...palette,
-		'background-focus': palette.background75,
-		'shadow-color': palette.translucent,
-	}
+	return { ...palette, ...interactionStates(palette) }
 }
 
-export type ThemeValues = ReturnType<typeof withInteractionStates>
+export type ThemeValues = DorishaThemeValues
 
-export type ThemeKey = keyof ThemeValues
+export type ThemeKey = DorishaThemeKey
 
-export const themes = {} as Record<ThemeName, ThemeValues>
+export const themes = dorisha.themes
 
-for (const preset of Object.keys(PRESET_PALETTES) as ColorPreset[]) {
-	for (const mode of ['light', 'dark', 'oled'] as DisplayMode[]) {
-		themes[`${preset}_${mode}`] = withInteractionStates(PRESET_PALETTES[preset][mode])
-	}
-}
+export const themeKeys = dorisha.themeKeys
 
-export const themeKeys = Object.keys(themes[DEFAULT_THEME_NAME]) as ThemeKey[]
-
-export function isThemeKey(key: string): key is ThemeKey {
-	return key in themes[DEFAULT_THEME_NAME]
-}
+export const isThemeKey = dorisha.isThemeKey

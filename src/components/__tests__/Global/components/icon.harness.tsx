@@ -1,4 +1,4 @@
-import { getDisplayScaleSync } from 'app-deviceinfo'
+import { getDisplayScale } from 'dorisha'
 import { Platform } from 'nitro-ui-core'
 import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { Text, View, type ViewRef } from 'nitro-ui-renderer'
@@ -16,7 +16,7 @@ const LABEL_PIXELS_AT_UPSTREAM_FONT: Record<string, Record<number, number>> = {
 	'android@2.625': { 28: 74, 34: 90 },
 }
 
-const scale = getDisplayScaleSync()
+const scale = getDisplayScale()
 const device = `${Platform.OS}@${scale}`
 const platform = Platform.OS === 'ios' ? 'ios' : 'android'
 

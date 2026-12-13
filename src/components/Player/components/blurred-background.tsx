@@ -1,6 +1,6 @@
 import React from 'react'
 import { View } from 'nitro-ui-renderer'
-import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
+import { Surface, useMaterial } from 'dorisha/material'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import ItemImage from '../../Global/components/image'
 import Blurhash from '../../Global/components/blurhash'
@@ -23,11 +23,12 @@ export default function BlurredBackground({
 }: BlurredBackgroundProps): React.JSX.Element {
 	const currentTrack = useCurrentTrack()
 	const item = currentTrack && getTrackDto(currentTrack)
+	const glass = useMaterial('backdrop').kind === 'glass'
 
 	return (
 		<View layout={FILL}>
 			{item &&
-				(isLiquidGlassSupported ? (
+				(glass ? (
 					<LiquidGlassBackgroundImage item={item} />
 				) : (
 					<BlurhashBackground item={item} />
@@ -46,7 +47,7 @@ function LiquidGlassBackgroundImage({ item }: BackgroundProps): React.JSX.Elemen
 	return (
 		<View layout={FILL}>
 			<ItemImage item={item} cornered imageOptions={{ maxWidth: 800, maxHeight: 800 }} />
-			<LiquidGlassView effect='regular' interactive={false} layout={FILL} />
+			<Surface material='backdrop' layout={FILL} />
 		</View>
 	)
 }

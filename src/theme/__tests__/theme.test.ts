@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test'
 import { COLOR_PRESETS, DISPLAY_MODES, PRESET_PALETTES } from '../../configs/styling/themes'
 import { getJellifyNavTheme } from '../../components/theme'
-import { alloFace, figtreeFace, getFigtreeFont, getFont } from '../../configs/styling/fonts'
+import { alloFace, figtreeFace } from '../../configs/styling/fonts'
+import { getFigtreeFont, getFont } from '../fonts'
 import { resolveFigtreeFamily } from '../../screens/material-top-tabs/fonts'
 import { resolveThemeName, themes, withInteractionStates } from '../resolve'
 import { fontSizeTokens } from '../tokens'
@@ -77,5 +78,18 @@ describe('navigation theme', () => {
 		expect(light.colors.primary).toBe('#0288D1')
 		expect(light.colors.notification).toBe('rgb(255, 59, 48)')
 		expect(light.fonts.bold.fontFamily).toBe('Figtree-Bold')
+	})
+})
+
+describe('dorisha', () => {
+	it("lays text out with Allo's own metrics, the default font", async () => {
+		const { getActiveFontMetrics } = await import('dorisha/fonts')
+		const { default: dorisha } = await import('../../dorisha')
+		expect(getActiveFontMetrics()).toBe(dorisha.fonts.families.allo.metrics)
+		expect(dorisha.fonts.families.allo.metrics.ascent).toBeCloseTo(0.96875, 6)
+		expect(dorisha.fonts.families.figtree.metrics).toMatchObject({
+			ascent: 0.95,
+			lineHeight: 1.2,
+		})
 	})
 })

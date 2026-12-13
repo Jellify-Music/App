@@ -8,7 +8,7 @@ import { BaseStackOptions } from '../base-stack'
 import { getJellifyNavTheme } from '../../components/theme'
 import useJellifyStore from '../../stores/auth'
 import { useAppSettingsStore } from '../../stores/settings/app'
-import { getFont } from '../../configs/styling/fonts'
+import { getFont } from '../../theme/fonts'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
 

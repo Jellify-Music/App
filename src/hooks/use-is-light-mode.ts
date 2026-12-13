@@ -1,5 +1,4 @@
-import { useColorScheme } from 'nitro-ui-renderer'
-import { useThemeSetting } from '../theme/settings-source'
+import { useDisplayMode } from 'dorisha/theme'
 
 /**
  * A hook that returns whether the user is
@@ -10,17 +9,5 @@ import { useThemeSetting } from '../theme/settings-source'
  * settings
  */
 export default function useIsLightMode() {
-	const [themeSetting] = useThemeSetting()
-
-	const systemSetting = useColorScheme()
-
-	switch (themeSetting) {
-		case 'light':
-			return true
-		case 'dark':
-		case 'oled':
-			return false
-		default:
-			return systemSetting === 'light'
-	}
+	return useDisplayMode() === 'light'
 }

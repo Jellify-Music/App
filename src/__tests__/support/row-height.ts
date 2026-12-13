@@ -1,4 +1,4 @@
-import { getDisplayScaleSync } from 'app-deviceinfo'
+import { getDisplayScale } from 'dorisha'
 import { Platform } from 'nitro-ui-core'
 
 /** Upstream's SizableText line box (22 pt) as React Native lays it out, in device pixels. */
@@ -7,7 +7,7 @@ const UPSTREAM_TEXT_LINE_PIXELS: Record<string, number> = {
 	'android@2.625': 58,
 }
 
-export const displayScale = getDisplayScaleSync()
+export const displayScale = getDisplayScale()
 export const device = `${Platform.OS}@${displayScale}`
 
 /** Track and ItemRow: `padding='2'` around two SizableText lines. */

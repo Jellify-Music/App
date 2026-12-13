@@ -1,5 +1,13 @@
-import { getDisplayScaleSync } from 'app-deviceinfo'
-import { Platform } from 'nitro-ui-core'
+import '../dorisha'
+import {
+	getActiveFontMetrics,
+	lineBoxMetrics,
+	paragraphMetrics,
+	textMeasurementRounding,
+	type FontMetrics,
+} from 'dorisha/fonts'
+
+export { lineBoxMetrics, textMeasurementRounding }
 
 export const bodyLineHeights = {
 	'1': 16,
@@ -23,54 +31,20 @@ export const bodyLineHeights = {
 // SizableText gets lineHeight = body font lineHeight['4'] (size `true`)
 export const sizableTextLineBox = bodyLineHeights['4']
 
-const displayScale = getDisplayScaleSync()
-
-const ceilToPixel = (points: number) => Math.ceil(points * displayScale - 1e-6) / displayScale
-
-/** React Native's iOS text measurement rounding (`TextMeasurementRounding.h`). */
-export const textMeasurementRounding = (points: number) =>
-	Math.ceil((points + 0.001) * displayScale) / displayScale
-
-const FIGTREE_LINE_EM = 1.2
-const FIGTREE_ASCENT_EM = 0.95
-
-// iOS: RN centres glyphs in a taller line box and rounds their baseline up to a pixel; NitroUI puts all the leading above them and rounds to the nearest pixel (#281)
-export const lineBoxMetrics = (
-	fontSize: number,
-	lineBox: number,
-	layout: { flex?: number; flexShrink?: number; flexGrow?: number } = {},
-) => {
-	if (Platform.OS !== 'ios') return { lineHeight: lineBox, layout }
-	const line = fontSize * FIGTREE_LINE_EM
-	const ascent = fontSize * FIGTREE_ASCENT_EM
-	const baseline = ceilToPixel((lineBox - line) / 2 + ascent)
-	const lineHeight = lineBox > line ? line + baseline - ascent - 0.001 : lineBox
-	const paddingBottom = textMeasurementRounding(lineBox) - ceilToPixel(lineHeight)
-	return { lineHeight, layout: { ...layout, paddingBottom } }
-}
-
+/** Tamagui's SizableText line box for a font size token, laid out with the selected font's metrics (#281). */
 export const sizableTextMetrics = (
 	fontSize: FontSizeToken,
 	layout: { flex?: number; flexShrink?: number } = {},
 	lineBox: number = sizableTextLineBox,
-) => lineBoxMetrics(fontSizeTokens[fontSize], lineBox, layout)
+	metrics: FontMetrics = getActiveFontMetrics(),
+) => lineBoxMetrics(fontSizeTokens[fontSize], lineBox, layout, metrics)
 
 /** sizableTextMetrics for text that wraps: every line keeps the full line box. */
 export const sizableParagraphMetrics = (
 	fontSize: FontSizeToken,
 	layout: { flex?: number; flexShrink?: number } = {},
-) => {
-	if (Platform.OS !== 'ios') return { lineHeight: sizableTextLineBox, layout }
-	const above = (sizableTextLineBox - fontSizeTokens[fontSize] * 1.2) / 2
-	return {
-		lineHeight: sizableTextLineBox,
-		layout: {
-			...layout,
-			marginTop: -above,
-			paddingBottom: above + textMeasurementRounding(sizableTextLineBox) - sizableTextLineBox,
-		},
-	}
-}
+	metrics: FontMetrics = getActiveFontMetrics(),
+) => paragraphMetrics(fontSizeTokens[fontSize], sizableTextLineBox, layout, metrics)
 
 export const headingFontSizes = {
 	'1': 12,
@@ -194,12 +168,6 @@ export const fontSizeTokens = {
 	'10': 44,
 } as const
 
-export const fontWeightTokens = {
-	'4': '300',
-	'6': '600',
-	'8': '900',
-} as const
-
 export const colorTokens = {
 	dangerDark: '#FF066F',
 	dangerLight: '#B30077',
@@ -248,5 +216,5 @@ export const colorTokens = {
 } as const
 
 export type FontSizeToken = keyof typeof fontSizeTokens
-export type FontWeightToken = keyof typeof fontWeightTokens
+export { fontWeightTokens, type FontWeightToken } from './font-weights'
 export type ColorToken = keyof typeof colorTokens
