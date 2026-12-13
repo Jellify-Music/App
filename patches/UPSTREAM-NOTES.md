@@ -564,7 +564,9 @@ Fix (spec changed, nitrogen regenerated): `ListView.setDrawDistance(distance, st
 
 Also (Android): artwork of rows rendered ahead loads through the `VisibleImageView` change in the #558 entry above.
 
-Not covered: iOS renders nothing behind the viewport (UIKit drops cells as they leave it) and always renders ahead below or right, also after scrolling back and in right-to-left layouts (the app has no right-to-left localization on iOS); LegendList keeps 0.5x behind and swaps sides after scrolling back. Neither platform reproduces LegendList's backward buffer for a list first shown scrolled past `drawDistance` (Queue's `initialScrollIndex`), or its 50 pt first pass before widening to the full distance.
+Also (Android, #777): like LegendList's first 50 pt pass, the first layout that holds rows uses a draw distance of at most 50 (`FIRST_PASS_DRAW_DISTANCE`), and the full distance is laid out in the message right after that layout, or at the first scroll. On Library's first open the full-distance pass bound 20 artist rows (about 10 ms each on a Galaxy M14) before the first frame; the first pass binds the viewport plus 2 x 50 + the estimated row height, and the rest follow right after the first draw. Rows outside the viewport draw nothing, so settled pixels are unchanged.
+
+Not covered: iOS renders nothing behind the viewport (UIKit drops cells as they leave it) and always renders ahead below or right, also after scrolling back and in right-to-left layouts (the app has no right-to-left localization on iOS); LegendList keeps 0.5x behind and swaps sides after scrolling back. Neither platform reproduces LegendList's backward buffer for a list first shown scrolled past `drawDistance` (Queue's `initialScrollIndex`), on iOS, or its 50 pt first pass before widening to the full distance on iOS.
 
 Remove: once NitroUI's `List` has a draw distance of its own.
 

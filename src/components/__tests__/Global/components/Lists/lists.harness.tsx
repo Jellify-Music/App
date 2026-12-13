@@ -42,8 +42,12 @@ const sections = 'ABCDEFGHIJ'.split('').map((title) => ({
 const views = new Map<string, Set<ViewRef>>()
 const shownLabels = new WeakMap<ViewRef, string>()
 
+const FRAME_GAP_MS = 25
+const mountedAt = new Map<string, number>()
+
 const track = (label: string) => (view: ViewRef | null) => {
 	if (!view) return
+	if (!mountedAt.has(label)) mountedAt.set(label, performance.now())
 	shownLabels.set(view, label)
 	const known = views.get(label) ?? new Set<ViewRef>()
 	known.add(view)
@@ -203,6 +207,31 @@ describe('RecycledList', () => {
 		await waitFor(() => expect(views.get('item-19')).toBeTruthy())
 		expect(views.get('item-20')).toBeUndefined()
 	})
+
+	if (Platform.OS === 'android') {
+		it('lays out the viewport and a short buffer first, then the rest of the draw distance after the first draw', async () => {
+			views.clear()
+			mountedAt.clear()
+			await render(
+				<View layout={{ width: 300, height: 420 }}>
+					<RecycledList
+						data={rows}
+						keyExtractor={(item) => item.Id}
+						renderItem={({ item }) => <Row label={item.Id} />}
+						estimatedItemSize={ROW_HEIGHT}
+					/>
+				</View>,
+			)
+			await waitFor(() => expect(views.get('item-19')).toBeTruthy())
+			const times = Array.from({ length: 20 }, (_, index) => mountedAt.get(`item-${index}`)!)
+			const gaps = times.slice(1).map((time, index) => time - times[index]!)
+			const widest = Math.max(...gaps)
+			const buffered = gaps.indexOf(widest) + 1
+			expect(widest).toBeGreaterThan(FRAME_GAP_MS)
+			expect(buffered).toBeGreaterThanOrEqual(Math.ceil(420 / ROW_HEIGHT))
+			expect(buffered).toBeLessThan(20)
+		})
+	}
 
 	it('measures the start of the list from the first row after the header', async () => {
 		views.clear()
