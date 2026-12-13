@@ -225,7 +225,7 @@ describe('SwipeableRow', () => {
 				</ThemeProvider>,
 			)
 			await waitFor(() => expect(column!.getFrame().height).toBeGreaterThan(0))
-			const artwork = viewOfTestID('artwork')!.parent!
+			const artwork = viewOfTestID('artwork')!
 			const foreground = row!.parent!
 			swipe(column!, 100, 0, [GestureRecognizerState.Began, GestureRecognizerState.Changed])
 			await new Promise((resolve) => setTimeout(resolve, 400))

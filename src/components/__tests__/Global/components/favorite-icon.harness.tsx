@@ -28,7 +28,7 @@ describe('FavoriteIcon', () => {
 
 	it('bounces the heart in when favourited and out when unfavourited', async () => {
 		useJellifyStore.getState().setUser({ id: 'user', name: 'demo', accessToken: 'token' })
-		const { views, stop } = recordViewRefs((props) => props.layout === undefined)
+		const { views, stop } = recordViewRefs((props) => typeof props.ref === 'function')
 		try {
 			await render(
 				<QueryClientProvider client={new QueryClient()}>

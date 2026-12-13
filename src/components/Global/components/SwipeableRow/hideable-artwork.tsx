@@ -13,6 +13,7 @@ interface HideableArtworkProps {
 }
 
 const FADE_SECONDS = 0.3
+const ARTWORK_IMAGE_OPTIONS = { maxWidth: 140, maxHeight: 140, quality: 90 }
 
 /**
  * Artwork wrapper that fades out as soon as the surrounding {@link SwipeableRow} moves
@@ -50,23 +51,22 @@ export default function HideableArtwork({
 	})
 
 	return (
-		<View ref={fadeRef}>
-			<View
-				testID={testID}
-				layout={{
-					marginRight: marginRight ?? 7,
-					marginVertical: 'auto',
-					alignItems: 'center',
-				}}>
-				<ItemImage
-					item={item}
-					height='4'
-					width='4'
-					elevate
-					circular={item.Type === BaseItemKind.MusicArtist || circular}
-					imageOptions={{ maxWidth: 140, maxHeight: 140, quality: 90 }}
-				/>
-			</View>
+		<View
+			ref={fadeRef}
+			testID={testID}
+			layout={{
+				marginRight: marginRight ?? 7,
+				marginVertical: 'auto',
+				alignItems: 'center',
+			}}>
+			<ItemImage
+				item={item}
+				height='4'
+				width='4'
+				elevate
+				circular={item.Type === BaseItemKind.MusicArtist || circular}
+				imageOptions={ARTWORK_IMAGE_OPTIONS}
+			/>
 		</View>
 	)
 }

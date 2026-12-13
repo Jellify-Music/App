@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import { View, type ViewRef } from 'nitro-ui-renderer'
+import type { ViewRef } from 'nitro-ui-renderer'
 import type { SpringPreset } from '../utils/sheet'
 import { useIsFavorite } from '../../../api/queries/user-data'
 import Icon from './icon'
@@ -17,6 +17,16 @@ const BOUNCY: SpringPreset = { duration: 0.586, dampingRatio: 0.5 }
  */
 export default function FavoriteIcon({ item }: { item: BaseItemDto }) {
 	const { data: isFavorite } = useIsFavorite(item)
+	return <FavoriteIconView item={item} isFavorite={isFavorite} />
+}
+
+export function FavoriteIconView({
+	item,
+	isFavorite,
+}: {
+	item: BaseItemDto
+	isFavorite: boolean | undefined
+}) {
 	const [mounted, setMounted] = useState(Boolean(isFavorite))
 	const viewRef = useRef<ViewRef | null>(null)
 	const ready = useRef(false)
@@ -69,8 +79,6 @@ export default function FavoriteIcon({ item }: { item: BaseItemDto }) {
 	if (!mounted) return null
 
 	return (
-		<View key={`favorite-icon-${item.Id}`} ref={enter}>
-			<Icon size='4' name='heart' color='primary' />
-		</View>
+		<Icon key={`favorite-icon-${item.Id}`} ref={enter} size='4' name='heart' color='primary' />
 	)
 }

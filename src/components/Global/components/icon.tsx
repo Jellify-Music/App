@@ -1,6 +1,6 @@
 import { getDisplayScaleSync } from 'app-deviceinfo'
 import { Platform } from 'nitro-ui-core'
-import { View, type ViewProps } from 'nitro-ui-renderer'
+import { View, type ViewProps, type ViewRef } from 'nitro-ui-renderer'
 import { Text } from 'unistyles'
 import { resolveGlyph, type MaterialDesignIconsIconName } from '../../../theme/icon-glyph'
 import mdiFont from '@nitro-ui-vector-icons/material-design-icons/fonts/MaterialDesignIcons.ttf'
@@ -9,7 +9,7 @@ import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
 import type { ThemeKey } from '../../../theme/resolve'
 import { getFontSize } from '../../../theme/helpers'
 import type { FontSizeToken } from '../../../theme/tokens'
-import { iconLineBox } from '../../../theme/icon-line-box'
+import { iconLineBox, type IconLineBox } from '../../../theme/icon-line-box'
 import { themed } from '../../../theme/styles'
 import { themeKeyOf } from './text'
 
@@ -32,6 +32,7 @@ interface IconProps {
 	accessibilityLabel?: string | undefined
 	textOutline?: 'none' | 'strong'
 	layout?: ViewProps['layout']
+	ref?: React.Ref<ViewRef> | undefined
 }
 
 export default function Icon({
@@ -46,6 +47,7 @@ export default function Icon({
 	layout,
 	testID,
 	accessibilityLabel,
+	ref,
 }: IconProps) {
 	const pressable = usePressable({
 		onPress,
@@ -59,8 +61,34 @@ export default function Icon({
 	const slop = pressable ? ICON_HIT_SLOP : 0
 	const fontSize = getFontSize(size)
 
+	if (flex === undefined && layout === undefined) {
+		const box = iconLineBox(fontSize, platform, displayScale)
+		return (
+			<View
+				ref={ref}
+				layout={{
+					width: box.width === undefined ? undefined : box.width + 2 * slop,
+					height: box.height + 2 * slop,
+					alignItems: platform === 'ios' ? 'flex-start' : 'center',
+					padding: slop,
+					margin: marginValue - slop,
+				}}
+				accessibilityLabel={accessibilityLabel}
+				gestureRecognizers={pressable}>
+				<IconGlyphText
+					name={name}
+					size={fontSize}
+					color={colorKey}
+					testID={testID}
+					box={box}
+				/>
+			</View>
+		)
+	}
+
 	return (
 		<View
+			ref={ref}
 			layout={{
 				flex,
 				alignItems: 'center',
@@ -104,21 +132,39 @@ export function IconGlyph({
 				height: box.height,
 				alignItems: platform === 'ios' ? 'flex-start' : 'center',
 			}}>
-			<Text
-				style={themed.text(color)}
-				testID={testID}
-				font={mdiFont}
-				allowFontScaling={false}
-				ellipsizeMode='clip'
-				fontSize={size}
-				layout={
-					platform === 'ios'
-						? { paddingTop: box.baselineShift, width: box.width, height: box.height }
-						: { marginTop: box.baselineShift }
-				}
-				textAlign={platform === 'ios' ? 'start' : 'center'}>
-				{resolveGlyph(name)}
-			</Text>
+			<IconGlyphText name={name} size={size} color={color} testID={testID} box={box} />
 		</View>
+	)
+}
+
+function IconGlyphText({
+	name,
+	size,
+	color,
+	testID,
+	box,
+}: {
+	name: MaterialDesignIconsIconName
+	size: number
+	color: ThemeKey
+	testID?: string | undefined
+	box: IconLineBox
+}) {
+	return (
+		<Text
+			style={themed.text(color)}
+			testID={testID}
+			font={mdiFont}
+			allowFontScaling={false}
+			ellipsizeMode='clip'
+			fontSize={size}
+			layout={
+				platform === 'ios'
+					? { paddingTop: box.baselineShift, width: box.width, height: box.height }
+					: { marginTop: box.baselineShift }
+			}
+			textAlign={platform === 'ios' ? 'start' : 'center'}>
+			{resolveGlyph(name)}
+		</Text>
 	)
 }

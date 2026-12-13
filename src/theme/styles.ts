@@ -25,6 +25,7 @@ export const themed = StyleSheet.create((theme) => ({
 	background: (key: ThemeKey) => ({ background: theme[key] }),
 	border: (key: ThemeKey) => ({ borderColor: theme[key] }),
 	text: (key: ThemeKey) => ({ color: theme[key] }),
+	plainBackground: { background: theme.background },
 	screen: { flex: 1, background: theme.background },
 	hairline: { height: 1, background: theme.borderColor },
 	outlined: { borderWidth: 1, borderColor: theme.borderColor },

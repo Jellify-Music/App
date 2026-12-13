@@ -1,32 +1,20 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import { useDownloadProgress } from 'nitro-ui-player'
 import Icon from '../icon'
-import { useIsDownloaded } from '../../../../hooks/downloads'
 import type { FontSizeToken } from '../../../../theme/tokens'
+import { useTrackDownloadProgress } from '../../../../providers/DownloadProgress'
 import CircularProgressIndicator from './circular-progress-indicator'
 
 interface DownloadIndicatorProps {
 	item: BaseItemDto
 	size: FontSizeToken
+	isDownloaded: boolean
 }
 
-export default function DownloadIndicator({ item, size }: DownloadIndicatorProps) {
-	const itemId = item.Id
-	const isDownloaded = useIsDownloaded(itemId)
-	const trackIds = itemId ? [itemId] : []
+export default function DownloadIndicator({ item, size, isDownloaded }: DownloadIndicatorProps) {
+	const progress = useTrackDownloadProgress(item.Id)
 
-	const { overallProgress, isDownloading } = useDownloadProgress({
-		trackIds,
-		activeOnly: true,
-	})
+	if (isDownloaded) return <Icon size={size} name='download-circle' color='success' />
+	if (progress?.state !== 'downloading') return null
 
-	const isVisible = isDownloaded || isDownloading
-
-	if (!isVisible) return null
-
-	return isDownloaded ? (
-		<Icon size={size} name='download-circle' color='success' />
-	) : (
-		<CircularProgressIndicator progress={overallProgress} size={12} strokeWidth={4} />
-	)
+	return <CircularProgressIndicator progress={progress.progress} size={12} strokeWidth={4} />
 }

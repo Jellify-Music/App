@@ -11,7 +11,8 @@ import { useSwipeSettingsStore } from '../../../../stores/settings/gestures'
 import { buildSwipeConfig } from '../../utils/swipe-actions'
 import { useIsFavorite } from '../../../../api/queries/user-data'
 import { useCurrentTrackId } from '../../../../stores/player/queue'
-import { useAddFavorite, useRemoveFavorite } from '../../../../api/mutations/favorite'
+import { useQueryClient } from '@tanstack/react-query'
+import { addFavoriteOptions, removeFavoriteOptions } from '../../../../api/mutations/favorite'
 import { useHideRunTimesSetting } from '../../../../stores/settings/app'
 import TrackRowContent from './content'
 import { useIsDownloaded } from '../../../../hooks/downloads'
@@ -40,6 +41,8 @@ export interface TrackProps {
 	sortingByPlayCount?: boolean | undefined
 }
 
+const RUNTIME_LAYOUT = { minWidth: 34, alignSelf: 'center' } as const
+
 export default function Track({
 	track,
 	navigation,
@@ -66,8 +69,7 @@ export default function Track({
 
 	const isDownloaded = useIsDownloaded(track.Id)
 
-	const { mutate: addFavorite } = useAddFavorite()
-	const { mutate: removeFavorite } = useRemoveFavorite()
+	const queryClient = useQueryClient()
 	const { data: isFavoriteTrack } = useIsFavorite(track)
 	const leftSettings = useSwipeSettingsStore((s) => s.left)
 	const rightSettings = useSwipeSettingsStore((s) => s.right)
@@ -134,8 +136,11 @@ export default function Track({
 		},
 		toggleFavorite: () => {
 			console.info(`Running ${isFavoriteTrack ? 'Remove' : 'Add'} favorite swipe action`)
-			if (isFavoriteTrack) removeFavorite({ item: track })
-			else addFavorite({ item: track })
+			queryClient
+				.getMutationCache()
+				.build(queryClient, isFavoriteTrack ? removeFavoriteOptions : addFavoriteOptions)
+				.execute({ item: track })
+				.catch(() => {})
 		},
 		addToPlaylist: () => {
 			console.info('Running add to playlist swipe handler')
@@ -157,10 +162,7 @@ export default function Track({
 	})
 
 	const runtimeComponent = hideRunTimes ? null : (
-		<RunTimeTicks
-			key={`${track.Id}-runtime`}
-			textAlign='end'
-			layout={{ minWidth: 34, alignSelf: 'center' }}>
+		<RunTimeTicks textAlign='end' layout={RUNTIME_LAYOUT}>
 			{track.RunTimeTicks}
 		</RunTimeTicks>
 	)
@@ -175,6 +177,8 @@ export default function Track({
 			artistsText={artistsText}
 			runtimeComponent={runtimeComponent}
 			editing={editing}
+			isFavorite={isFavoriteTrack}
+			isDownloaded={isDownloaded}
 			handleIconPress={handleIconPress}
 			onPress={isNested ? onPress : undefined}
 			testID={testID}

@@ -3,8 +3,8 @@ import { AnimationCurve, type ViewSpec } from 'nitro-ui-renderer'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import type { EventHandler } from '../../../../types/Events'
 import Icon from '../icon'
-import JText from '../text'
-import FavoriteIcon from '../favorite-icon'
+import JText, { type JTextProps } from '../text'
+import { FavoriteIconView } from '../favorite-icon'
 import DownloadIndicator from '../DownloadIndicator'
 import { useSwipeableRowContext } from '../SwipeableRow/context'
 import HideableArtwork from '../SwipeableRow/hideable-artwork'
@@ -25,6 +25,8 @@ export interface TrackRowContentProps {
 	artistsText: string
 	runtimeComponent: React.ReactNode
 	editing?: boolean | undefined
+	isFavorite: boolean | undefined
+	isDownloaded: boolean
 	handleIconPress: EventHandler
 	onPress?: EventHandler | undefined
 	testID?: string | undefined
@@ -33,6 +35,34 @@ export interface TrackRowContentProps {
 const ARTWORK_AREA_WIDTH = 44
 const SLIDE_SECONDS = 0.3
 const numberMetrics = sizableTextMetrics('3')
+const nameMetrics = sizableTextMetrics('2', { flexShrink: 1 })
+const artistsMetrics = sizableTextMetrics('2', { flexShrink: 1 })
+const NUMBER_LAYOUT = { ...numberMetrics.layout, minWidth: 36 }
+const NUMBER_FONT_VARIANT: JTextProps['fontVariant'] = ['tabular-nums']
+const ROW_LAYOUT = {
+	flexDirection: 'row',
+	alignItems: 'center',
+	flexGrow: 1,
+	flexShrink: 1,
+	gap: 7,
+	padding: 7,
+} as const
+const SLIDING_LAYOUT = {
+	flex: 1,
+	flexGrow: 1,
+	alignItems: 'flex-start',
+	justifyContent: 'center',
+} as const
+const SUBTITLE_LAYOUT = { flexDirection: 'row', alignItems: 'center', gap: 2 } as const
+const EXPLICIT_LAYOUT = { alignSelf: 'center', paddingTop: 1 } as const
+const TRAILING_LAYOUT = {
+	flexDirection: 'row',
+	justifyContent: 'flex-end',
+	alignItems: 'center',
+	flexGrow: 0,
+	flexShrink: 1,
+	gap: 2,
+} as const
 
 function SlidingTextArea({
 	leftGapWidth,
@@ -60,7 +90,7 @@ function SlidingTextArea({
 	const slideRef = useFollowingRef(tx, slide)
 
 	return (
-		<View ref={slideRef} layout={{ flex: 1, flexGrow: 1 }}>
+		<View ref={slideRef} layout={SLIDING_LAYOUT}>
 			{children}
 		</View>
 	)
@@ -75,6 +105,8 @@ export default function TrackRowContent({
 	artistsText,
 	runtimeComponent,
 	editing,
+	isFavorite,
+	isDownloaded,
 	handleIconPress,
 	onPress,
 	testID,
@@ -84,27 +116,19 @@ export default function TrackRowContent({
 	return (
 		<View
 			testID={testID}
-			style={themed.background('background')}
-			layout={{
-				flexDirection: 'row',
-				alignItems: 'center',
-				flexGrow: 1,
-				flexShrink: 1,
-				gap: 7,
-				padding: 7,
-			}}
+			style={themed.plainBackground}
+			layout={ROW_LAYOUT}
 			gestureRecognizers={pressable}>
 			{showArtwork ? (
 				<HideableArtwork item={track} marginRight={0} />
 			) : (
 				<JText
-					key={`${track.Id}-number`}
 					color={textColor}
 					textAlign='center'
-					fontVariant={['tabular-nums']}
+					fontVariant={NUMBER_FONT_VARIANT}
 					fontSize='3'
 					lineHeight={numberMetrics.lineHeight}
-					layout={{ ...numberMetrics.layout, minWidth: 36 }}>
+					layout={NUMBER_LAYOUT}>
 					{indexNumber}
 				</JText>
 			)}
@@ -112,57 +136,36 @@ export default function TrackRowContent({
 			<SlidingTextArea
 				leftGapWidth={showArtwork ? ARTWORK_AREA_WIDTH : 0}
 				hasArtwork={!!showArtwork}>
-				<View layout={{ alignItems: 'flex-start', justifyContent: 'center' }}>
-					<View layout={{ flexDirection: 'row', alignItems: 'center' }}>
-						<JText
-							key={`${track.Id}-name`}
-							fontWeight='6'
-							color={textColor}
-							numberOfLines={1}
-							fontSize='2'
-							{...sizableTextMetrics('2', { flexShrink: 1 })}>
-							{trackName}
-						</JText>
-					</View>
+				<JText
+					fontWeight='6'
+					color={textColor}
+					numberOfLines={1}
+					fontSize='2'
+					lineHeight={nameMetrics.lineHeight}
+					layout={nameMetrics.layout}>
+					{trackName}
+				</JText>
 
-					<View
-						layout={{
-							flexDirection: 'row',
-							alignItems: 'center',
-							gap: 2,
-						}}>
-						<DownloadIndicator item={track} size='4' />
-						<JText
-							key={`${track.Id}-artists`}
-							numberOfLines={1}
-							color='borderColor'
-							fontSize='2'
-							{...sizableTextMetrics('2', { flexShrink: 1 })}>
-							{artistsText}
-						</JText>
-						{isExplicit(track) && (
-							<View
-								layout={{
-									alignSelf: 'center',
-									paddingTop: 1,
-								}}>
-								<Icon name='alpha-e-box-outline' color='borderColor' size='3' />
-							</View>
-						)}
-					</View>
+				<View layout={SUBTITLE_LAYOUT}>
+					<DownloadIndicator item={track} size='4' isDownloaded={isDownloaded} />
+					<JText
+						numberOfLines={1}
+						color='borderColor'
+						fontSize='2'
+						lineHeight={artistsMetrics.lineHeight}
+						layout={artistsMetrics.layout}>
+						{artistsText}
+					</JText>
+					{isExplicit(track) && (
+						<View layout={EXPLICIT_LAYOUT}>
+							<Icon name='alpha-e-box-outline' color='borderColor' size='3' />
+						</View>
+					)}
 				</View>
 			</SlidingTextArea>
 
-			<View
-				layout={{
-					flexDirection: 'row',
-					justifyContent: 'flex-end',
-					alignItems: 'center',
-					flexGrow: 0,
-					flexShrink: 1,
-					gap: 2,
-				}}>
-				<FavoriteIcon item={track} />
+			<View layout={TRAILING_LAYOUT}>
+				<FavoriteIconView item={track} isFavorite={isFavorite} />
 				{runtimeComponent}
 				{!editing && <Icon name='dots-horizontal' onPress={handleIconPress} />}
 			</View>

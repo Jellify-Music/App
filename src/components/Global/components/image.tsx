@@ -35,6 +35,18 @@ interface ItemImageProps {
 	elevate?: boolean
 }
 
+const ELEVATED_STYLE = {
+	boxShadow: supportedShadow([
+		{
+			offsetY: 2,
+			offsetX: 0,
+			blurRadius: 4,
+			spreadDistance: 1,
+			color: colorTokens.darkBackground75,
+		},
+	]),
+}
+
 const BLURHASH_DECODE_SIZE = Platform.OS === 'android' ? 8 : 32
 
 const fill = {
@@ -90,19 +102,7 @@ function ItemImage({
 
 	const displayImage = !isEmpty(imageUrl) && !failedToLoad
 
-	const shadowStyle = elevate
-		? {
-				boxShadow: supportedShadow([
-					{
-						offsetY: 2,
-						offsetX: 0,
-						blurRadius: 4,
-						spreadDistance: 1,
-						color: colorTokens.darkBackground75,
-					},
-				]),
-			}
-		: undefined
+	const shadowStyle = elevate ? ELEVATED_STYLE : undefined
 
 	useEffect(() => {
 		setFailedToLoad(false)

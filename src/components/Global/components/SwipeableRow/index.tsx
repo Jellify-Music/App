@@ -109,119 +109,63 @@ function QuickActionButton({
 	)
 }
 
-/**
- * Shared swipeable row using a Pan gesture. One action allowed per side for simplicity,
- * consistent thresholds and snap behavior across the app.
- */
-export default function SwipeableRow({
-	children,
-	id: stableId,
-	onPress,
-	onLongPress,
+type SwipeUnderlaysProps = {
+	translation: AnimatedValue
+	isMenuOpen: boolean
+	maxLeft: number
+	maxRight: number
+	measuredLeftWidth: number
+	measuredRightWidth: number
+	leftAction?: SwipeAction | null | undefined
+	leftActions?: QuickAction[] | null | undefined
+	rightAction?: SwipeAction | null | undefined
+	rightActions?: QuickAction[] | null | undefined
+	close: () => void
+}
+
+function useSwiped(translation: AnimatedValue) {
+	const [swiped, setSwiped] = useState(translation.value !== 0)
+	useEffect(() => {
+		if (translation.value !== 0) setSwiped(true)
+		return translation.subscribe(() => setSwiped(true))
+	}, [translation])
+	return swiped
+}
+
+function SwipeUnderlays({ translation, isMenuOpen, ...props }: SwipeUnderlaysProps) {
+	const swiped = useSwiped(translation)
+	if (!swiped && !isMenuOpen) return null
+	return <SwipeUnderlayViews translation={translation} isMenuOpen={isMenuOpen} {...props} />
+}
+
+function SwipeUnderlayViews({
+	translation,
+	isMenuOpen,
+	maxLeft,
+	maxRight,
+	measuredLeftWidth,
+	measuredRightWidth,
 	leftAction,
 	leftActions,
 	rightAction,
 	rightActions,
-	disabled,
-}: SwipeableRowProps) {
-	const [translation] = useState(() => new AnimatedValue(0))
-	const [rowId] = useState(
-		() => stableId ?? `swipeable-row-${Math.random().toString(36).slice(2)}`,
-	)
-	const [isMenuOpen, setIsMenuOpen] = useState(false)
-	const defaultMaxLeft = 120
-	const defaultMaxRight = -120
-
-	const hasRightSide = !!rightAction || (rightActions && rightActions.length > 0)
-	const measuredRightWidth =
-		rightActions && rightActions.length > 0 ? rightActions.length * ACTION_SIZE : 0
-	const maxRight = hasRightSide
-		? rightActions && rightActions.length > 0
-			? -Math.max(0, measuredRightWidth)
-			: defaultMaxRight
-		: 0
-
-	const hasLeftSide = !!leftAction || (leftActions && leftActions.length > 0)
-	const measuredLeftWidth =
-		leftActions && leftActions.length > 0 ? leftActions.length * ACTION_SIZE : 0
-	const maxLeft = hasLeftSide
-		? leftActions && leftActions.length > 0
-			? Math.max(0, measuredLeftWidth)
-			: defaultMaxLeft
-		: 0
-
-	const syncClosedState = () => {
-		setIsMenuOpen(false)
-		notifySwipeableRowClosed(rowId)
-	}
-
-	const close = () => {
-		syncClosedState()
-		translation.timing(0, { duration: 160, easing: Easing.out(Easing.cubic) })
-	}
-
-	const closeRef = useRef(close)
-	useEffect(() => {
-		closeRef.current = close
-	})
-
-	const openMenu = () => {
-		setIsMenuOpen(true)
-		notifySwipeableRowOpened(rowId)
-	}
-
-	useEffect(() => {
-		registerSwipeableRow(rowId, () => closeRef.current())
-		return () => {
-			unregisterSwipeableRow(rowId)
-		}
-	}, [rowId])
-
-	const { panRecognizers, press } = useSwipeableRowGesture({
-		tx: translation,
-		maxLeft,
-		maxRight,
-		hasLeftSide: !!hasLeftSide,
-		hasRightSide: !!hasRightSide,
-		isMenuOpen,
-		disabled,
-		onPress,
-		onLongPress,
-		leftAction,
-		leftActions,
-		rightAction,
-		rightActions,
-		openMenu,
-		close,
-		syncClosedState,
-	})
-
+	close,
+}: SwipeUnderlaysProps) {
 	const applyLeftOpacity: Apply = (view, value) => {
 		view.opacity = leftUnderlayOpacity(value, maxLeft)
 	}
 	const applyRightOpacity: Apply = (view, value) => {
 		view.opacity = rightUnderlayOpacity(value, maxRight)
 	}
-
-	const pressable = usePressable(press)
-	const closePress = usePressable({ onPress: () => closeRef.current() })
-
-	const fgRef = useBoundRef(translation, applyTranslateX)
-	const closeOverlayRef = useBoundRef(translation, applyTranslateX)
+	const hasLeftMenu = !!leftActions && leftActions.length > 0
+	const hasRightMenu = !!rightActions && rightActions.length > 0
 	const leftSingleRef = useBoundRef(translation, applyLeftOpacity)
 	const leftMenuRef = useBoundRef(translation, applyLeftOpacity)
 	const rightSingleRef = useBoundRef(translation, applyRightOpacity)
 	const rightMenuRef = useBoundRef(translation, applyRightOpacity)
 
-	if (disabled) return <>{children}</>
-
-	const hasLeftMenu = !!leftActions && leftActions.length > 0
-	const hasRightMenu = !!rightActions && rightActions.length > 0
-
 	return (
-		<View
-			layout={{ position: 'relative', overflow: 'hidden' }}
-			gestureRecognizers={panRecognizers}>
+		<>
 			{leftAction && !leftActions && (
 				<View ref={leftSingleRef} layout={FILL} isUserInteractionEnabled={false}>
 					<ActionBackground
@@ -320,6 +264,132 @@ export default function SwipeableRow({
 					</View>
 				</View>
 			)}
+		</>
+	)
+}
+
+function CloseOverlay({
+	translation,
+	closeRef,
+}: {
+	translation: AnimatedValue
+	closeRef: React.RefObject<() => void>
+}) {
+	const closePress = usePressable({ onPress: () => closeRef.current() })
+	const ref = useBoundRef(translation, applyTranslateX)
+	return <View ref={ref} layout={FILL} gestureRecognizers={closePress} />
+}
+
+/**
+ * Shared swipeable row using a Pan gesture. One action allowed per side for simplicity,
+ * consistent thresholds and snap behavior across the app.
+ */
+export default function SwipeableRow({
+	children,
+	id: stableId,
+	onPress,
+	onLongPress,
+	leftAction,
+	leftActions,
+	rightAction,
+	rightActions,
+	disabled,
+}: SwipeableRowProps) {
+	const [translation] = useState(() => new AnimatedValue(0))
+	const [rowId] = useState(
+		() => stableId ?? `swipeable-row-${Math.random().toString(36).slice(2)}`,
+	)
+	const [isMenuOpen, setIsMenuOpen] = useState(false)
+	const defaultMaxLeft = 120
+	const defaultMaxRight = -120
+
+	const hasRightSide = !!rightAction || (rightActions && rightActions.length > 0)
+	const measuredRightWidth =
+		rightActions && rightActions.length > 0 ? rightActions.length * ACTION_SIZE : 0
+	const maxRight = hasRightSide
+		? rightActions && rightActions.length > 0
+			? -Math.max(0, measuredRightWidth)
+			: defaultMaxRight
+		: 0
+
+	const hasLeftSide = !!leftAction || (leftActions && leftActions.length > 0)
+	const measuredLeftWidth =
+		leftActions && leftActions.length > 0 ? leftActions.length * ACTION_SIZE : 0
+	const maxLeft = hasLeftSide
+		? leftActions && leftActions.length > 0
+			? Math.max(0, measuredLeftWidth)
+			: defaultMaxLeft
+		: 0
+
+	const syncClosedState = () => {
+		setIsMenuOpen(false)
+		notifySwipeableRowClosed(rowId)
+	}
+
+	const close = () => {
+		syncClosedState()
+		translation.timing(0, { duration: 160, easing: Easing.out(Easing.cubic) })
+	}
+
+	const closeRef = useRef(close)
+	useEffect(() => {
+		closeRef.current = close
+	})
+
+	const openMenu = () => {
+		setIsMenuOpen(true)
+		notifySwipeableRowOpened(rowId)
+	}
+
+	useEffect(() => {
+		registerSwipeableRow(rowId, () => closeRef.current())
+		return () => {
+			unregisterSwipeableRow(rowId)
+		}
+	}, [rowId])
+
+	const { panRecognizers, press } = useSwipeableRowGesture({
+		tx: translation,
+		maxLeft,
+		maxRight,
+		hasLeftSide: !!hasLeftSide,
+		hasRightSide: !!hasRightSide,
+		isMenuOpen,
+		disabled,
+		onPress,
+		onLongPress,
+		leftAction,
+		leftActions,
+		rightAction,
+		rightActions,
+		openMenu,
+		close,
+		syncClosedState,
+	})
+
+	const pressable = usePressable(press)
+
+	const fgRef = useBoundRef(translation, applyTranslateX)
+
+	if (disabled) return <>{children}</>
+
+	return (
+		<View
+			layout={{ position: 'relative', overflow: 'hidden' }}
+			gestureRecognizers={panRecognizers}>
+			<SwipeUnderlays
+				translation={translation}
+				isMenuOpen={isMenuOpen}
+				maxLeft={maxLeft}
+				maxRight={maxRight}
+				measuredLeftWidth={measuredLeftWidth}
+				measuredRightWidth={measuredRightWidth}
+				leftAction={leftAction}
+				leftActions={leftActions}
+				rightAction={rightAction}
+				rightActions={rightActions}
+				close={close}
+			/>
 
 			<SwipeableRowProvider
 				value={{
@@ -336,13 +406,7 @@ export default function SwipeableRow({
 				</View>
 			</SwipeableRowProvider>
 
-			<View ref={closeOverlayRef} layout={FILL} isUserInteractionEnabled={isMenuOpen}>
-				<View
-					layout={{ flex: 1 }}
-					isUserInteractionEnabled={isMenuOpen}
-					gestureRecognizers={closePress}
-				/>
-			</View>
+			{isMenuOpen && <CloseOverlay translation={translation} closeRef={closeRef} />}
 		</View>
 	)
 }
