@@ -60,6 +60,12 @@ describe('fonts', () => {
 		expect(getFont('allo', '6')).not.toBe(getFont('figtree', '6'))
 	})
 
+	it('keeps the requested weight when Bold Text is on, as React Native does for custom fonts', async () => {
+		const { getFont: getDorishaFont } = await import('dorisha/fonts')
+		expect(getDorishaFont('figtree', 300, false, true)).toBe(figtreeFace[300].normal)
+		expect(getDorishaFont('allo', 600, true, true)).toBe(alloFace[600].italic)
+	})
+
 	it('resolves Figtree PostScript names to the selected family', () => {
 		expect(resolveFigtreeFamily('Figtree-Bold', 'allo')).toBe(alloFace[600].normal)
 		expect(resolveFigtreeFamily('Figtree-BoldItalic', 'figtree')).toBe(figtreeFace[600].italic)
