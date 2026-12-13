@@ -3,7 +3,7 @@ import { Platform } from 'nitro-ui-core'
 import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { Text, View, type ViewRef } from 'nitro-ui-renderer'
 import Icon from '../../../Global/components/icon'
-import mdiFont from '../../../../../assets/fonts/MaterialDesignIcons.ttf'
+import mdiFont from '@nitro-ui-vector-icons/material-design-icons/fonts/MaterialDesignIcons.ttf'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import { resolveGlyph } from '../../../../theme/icon-glyph'
 

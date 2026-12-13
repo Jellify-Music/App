@@ -22,7 +22,7 @@
 	"dependencies": {
 		"@jellify-music/audiomuse-ai-jellyfin-sdk": "0.1.1",
 		"@jellyfin/sdk": "1.0.2",
-		"@mdi/svg": "7.4.47",
+		"@nitro-ui-vector-icons/material-design-icons": "0.2.0",
 		"@react-navigation/core": "7.24.0",
 		"@sentry/core": "11.23.0",
 		"@tanstack/query-async-storage-persister": "5.108.6",

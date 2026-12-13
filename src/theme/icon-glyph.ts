@@ -1,4 +1,4 @@
-import glyphMap from './material-design-icons.json'
+import glyphMap from '@nitro-ui-vector-icons/material-design-icons/glyphmaps/MaterialDesignIcons.json'
 
 export type MaterialDesignIconsIconName = keyof typeof glyphMap
 

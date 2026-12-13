@@ -1,6 +1,6 @@
 import { describe, expect, it, render } from 'nitro-ui-harness'
 import { Text, View } from 'nitro-ui-renderer'
-import mdiFont from '../../../../../assets/fonts/MaterialDesignIcons.ttf'
+import mdiFont from '@nitro-ui-vector-icons/material-design-icons/fonts/MaterialDesignIcons.ttf'
 import { resolveGlyph } from '../../../../theme/icon-glyph'
 import Icon from '../../components/icon'
 
