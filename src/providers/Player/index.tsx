@@ -42,6 +42,7 @@ export const PlayerProvider = ({ children }: PlayerProviderProps) => {
 			open={isPlayerOpen}
 			snapPoints={[100]}
 			modal
+			closeOnBack
 			dismissOnOverlayPress
 			dismissOnSnapToBottom
 			onOpenChange={() => usePlayerStore.setState({ isPlayerOpen: false })}
