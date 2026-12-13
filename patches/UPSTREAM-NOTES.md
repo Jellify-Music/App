@@ -1100,3 +1100,17 @@ Fix: the solid background is created and attached by `solidBackground()` the fir
 Remove: once NitroUI attaches the background drawable lazily.
 
 Tracking issue: #787.
+
+## nitro-ui-renderer@0.6.1 (iOS: programmatic refreshing shows no spinner, #344)
+
+Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)
+
+Bug: `HybridListView.setRefreshControl` only called `UIRefreshControl.beginRefreshing()` when `refreshing` turned `true`. UIKit leaves the content offset alone, so the control stayed above the visible content and no spinner showed for lists whose `refreshing` follows a query (the Library lists bind `isFetching`). React Native's `RCTRefreshControl.beginRefreshingProgrammatically` moves the offset first, so upstream shows the spinner.
+
+Fix: when the list is at its top and the user is not dragging, `HybridListView` animates `contentOffset.y` to `-(adjustedContentInset.top + control.frame.height)` over 0.25 s, then calls `beginRefreshing()`, like React Native. When refreshing ends after such a move, it animates back to `-contentInset.top` before `endRefreshing()`. A generation counter drops a begin or end that a later `setRefreshControl` call superseded, and a begin that is still animating is not restarted by the next render. When `refreshing` is already `true` before the list is in a window (cold start), the begin waits for `didMoveToWindow` and then runs the same move on the next run loop. A pull the user started (`refreshing` already `true` natively) and the reset the stable `onRefresh` wrapper sends after it (#581) take the plain `endRefreshing()` path and move nothing.
+
+Verified by `src/components/__tests__/Global/components/Lists/refresh-control.ios.harness.tsx`.
+
+Remove: once NitroUI's iOS list reveals the control for programmatic refreshing.
+
+Tracking issue: #344.

@@ -1,9 +1,3 @@
-diff --git a/node_modules/nitro-ui-renderer/.bun-tag-57acf3074da9486d b/.bun-tag-57acf3074da9486d
-new file mode 100644
-index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
-diff --git a/node_modules/nitro-ui-renderer/.bun-tag-d33be03769a5a163 b/.bun-tag-d33be03769a5a163
-new file mode 100644
-index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 diff --git a/Sources/NitroUIRenderer/Animations/View+Animations.swift b/Sources/NitroUIRenderer/Animations/View+Animations.swift
 index 82fa5ad357e1007c83fff7aa4a953ef87e0a2abb..f0cd4865b9d80b3e0787e1c940a6752cbe8d3516 100644
 --- a/Sources/NitroUIRenderer/Animations/View+Animations.swift
@@ -191,10 +185,10 @@ index 41a67aad8b648f4347b9937913e7cea90425cbc9..21648077cab4ce2aa6023a1523b2b85d
    }
  
 diff --git a/Sources/NitroUIRenderer/Components/List/HybridListView.swift b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
-index cc7d74d95406bdfcf3ea792f859fa3802947307c..6ec628eddfc118f57f33b6632fb7b079aef20d52 100644
+index cc7d74d95406bdfcf3ea792f859fa3802947307c..dc2620bb9591eb98e4fa5fa6a24496e9365f144b 100644
 --- a/Sources/NitroUIRenderer/Components/List/HybridListView.swift
 +++ b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
-@@ -10,10 +10,12 @@ final class HybridListView: HybridListViewSpec {
+@@ -10,13 +10,19 @@ final class HybridListView: HybridListViewSpec {
    var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
  
    func setOnScroll(callback: (any Callback<ScrollEvent, Void>)?) throws {
@@ -208,7 +202,14 @@ index cc7d74d95406bdfcf3ea792f859fa3802947307c..6ec628eddfc118f57f33b6632fb7b079
    private var estimatedItemSize = defaultEstimatedItemSize
    private var contentPadding = UIEdgeInsets.zero
    private var onRefresh: (any Callback<(), Void>)?
-@@ -24,14 +26,20 @@ final class HybridListView: HybridListViewSpec {
++  private var refreshGeneration = 0
++  private var isBeginningRefresh = false
++  private var refreshWaitsForWindow = false
++  private var refreshMovedOffset = false
+   private var pendingUpdate: NativeListUpdate?
+   private let queueMicrotask: any Callback<any Callback<(), Void>, Void>
+   private var isApplyScheduled = false
+@@ -24,14 +30,20 @@ final class HybridListView: HybridListViewSpec {
      self?.applyPendingUpdates()
    }
  
@@ -233,12 +234,15 @@ index cc7d74d95406bdfcf3ea792f859fa3802947307c..6ec628eddfc118f57f33b6632fb7b079
    }
  
    init(queueMicrotask: any Callback<any Callback<(), Void>, Void>) throws {
-@@ -44,6 +52,76 @@ final class HybridListView: HybridListViewSpec {
+@@ -44,6 +56,79 @@ final class HybridListView: HybridListViewSpec {
          UIErrorHandler.report(error)
        }
      }
 +    view.collectionView.onScroll = { [weak self] in
 +      self?.emitScroll()
++    }
++    view.collectionView.onMoveToWindow = { [weak self] in
++      self?.refreshingListMovedToWindow()
 +    }
 +    view.collectionView.onBeginDrag = { [weak self] in
 +      self?.emit(self?.onScrollBeginDrag)
@@ -310,7 +314,77 @@ index cc7d74d95406bdfcf3ea792f859fa3802947307c..6ec628eddfc118f57f33b6632fb7b079
    }
  
    func setHorizontal(horizontal: Bool) throws {
-@@ -90,6 +168,8 @@ final class HybridListView: HybridListViewSpec {
+@@ -83,16 +168,83 @@ final class HybridListView: HybridListViewSpec {
+     } else {
+       control.tintColor = nil
+     }
+-    if refreshing && control.isRefreshing == false {
++    if refreshing && control.isRefreshing == false && isBeginningRefresh == false {
++      beginRefreshing(control, in: list)
++    } else if refreshing == false && (control.isRefreshing || isBeginningRefresh) {
++      endRefreshing(control, in: list)
++    }
++  }
++
++  private func beginRefreshing(_ control: UIRefreshControl, in list: UIScrollView) {
++    refreshGeneration += 1
++    let generation = refreshGeneration
++    guard list.window != nil else {
++      isBeginningRefresh = true
++      refreshWaitsForWindow = true
++      return
++    }
++    list.layoutIfNeeded()
++    guard list.isDragging == false, list.isTracking == false,
++      list.contentOffset.y <= -list.adjustedContentInset.top
++    else {
++      control.beginRefreshing()
++      return
++    }
++    isBeginningRefresh = true
++    refreshMovedOffset = true
++    let target = -(list.adjustedContentInset.top + control.frame.height)
++    UIView.animate(
++      withDuration: 0.25, delay: 0, options: .beginFromCurrentState,
++      animations: { list.contentOffset.y = target }
++    ) { [weak self, weak control] _ in
++      guard let self, let control, generation == self.refreshGeneration else { return }
++      self.isBeginningRefresh = false
+       control.beginRefreshing()
+-    } else if refreshing == false && control.isRefreshing {
++    }
++  }
++
++  private func refreshingListMovedToWindow() {
++    guard refreshWaitsForWindow else { return }
++    refreshWaitsForWindow = false
++    isBeginningRefresh = false
++    let generation = refreshGeneration
++    DispatchQueue.main.async { [weak self] in
++      guard let self, generation == self.refreshGeneration, self.isBeginningRefresh == false else { return }
++      let list = self.view.collectionView
++      guard let control = list.refreshControl, control.isRefreshing == false else { return }
++      self.beginRefreshing(control, in: list)
++    }
++  }
++
++  private func endRefreshing(_ control: UIRefreshControl, in list: UIScrollView) {
++    refreshGeneration += 1
++    let generation = refreshGeneration
++    isBeginningRefresh = false
++    refreshWaitsForWindow = false
++    let moved = refreshMovedOffset
++    refreshMovedOffset = false
++    guard moved, list.isDragging == false, list.contentOffset.y < -list.contentInset.top else {
++      control.endRefreshing()
++      return
++    }
++    UIView.animate(
++      withDuration: 0.25, delay: 0, options: .beginFromCurrentState,
++      animations: { list.contentOffset.y = -list.contentInset.top }
++    ) { [weak self, weak control] _ in
++      guard let self, let control, generation == self.refreshGeneration else { return }
+       control.endRefreshing()
      }
    }
  
@@ -319,7 +393,14 @@ index cc7d74d95406bdfcf3ea792f859fa3802947307c..6ec628eddfc118f57f33b6632fb7b079
    func clearRefreshControl() throws {
      onRefresh = nil
      let list = view.collectionView
-@@ -100,12 +180,23 @@ final class HybridListView: HybridListViewSpec {
++    refreshGeneration += 1
++    isBeginningRefresh = false
++    refreshWaitsForWindow = false
++    refreshMovedOffset = false
+     guard let control = list.refreshControl else { return }
+     control.endRefreshing()
+     list.refreshControl = nil
+@@ -100,12 +252,23 @@ final class HybridListView: HybridListViewSpec {
    }
  
    func setEstimatedItemSize(size: Double?) throws {
@@ -343,7 +424,7 @@ index cc7d74d95406bdfcf3ea792f859fa3802947307c..6ec628eddfc118f57f33b6632fb7b079
    func setContentPadding(padding: EdgeInsets) throws {
      guard padding.top.isFinite, padding.top >= 0,
            padding.right.isFinite, padding.right >= 0,
-diff --git a/node_modules/nitro-ui-renderer/Sources/NitroUIRenderer/Components/List/ListEdgeReachedTracker.swift b/Sources/NitroUIRenderer/Components/List/ListEdgeReachedTracker.swift
+diff --git a/Sources/NitroUIRenderer/Components/List/ListEdgeReachedTracker.swift b/Sources/NitroUIRenderer/Components/List/ListEdgeReachedTracker.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..9d18f5b8c09e7a216e9e3dc7169448531dbda2e8
 --- /dev/null
@@ -414,7 +495,7 @@ index 7a200d3d72630a7b0c61063fe0391c5630e8ee88..a4c2fe9079a1654380111caa457f8fc1
  
    override init(frame: CGRect) {
 diff --git a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift b/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
-index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6eb2bf7d44df29c025cf681bedface443ea5961b 100644
+index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..59f9be59187c9284047a0447c31b71798c3a0e76 100644
 --- a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
 +++ b/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
 @@ -3,10 +3,15 @@ internal import NitroModules
@@ -434,7 +515,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6eb2bf7d44df29c025cf681bedface44
    private var snapshot: NativeListSnapshot?
    // UIKit can request outgoing identifiers until an animated snapshot finishes.
    private var itemsById: [String: ListItemDescriptor] = [:]
-@@ -20,17 +25,52 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -20,17 +25,58 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
    private weak var bindingCell: NativeListCell?
    private var hasScheduledLayoutInvalidation = false
    private(set) var crossAxisSize: CGFloat = 0
@@ -459,6 +540,12 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6eb2bf7d44df29c025cf681bedface44
 +  var onScroll: (() -> Void)?
 +  var itemCount: Int { snapshot?.items.count ?? 0 }
 +  var onBeginDrag: (() -> Void)?
++  var onMoveToWindow: (() -> Void)?
++
++  override func didMoveToWindow() {
++    super.didMoveToWindow()
++    if window != nil { onMoveToWindow?() }
++  }
 +
 +  override var contentSize: CGSize {
 +    didSet {
@@ -489,7 +576,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6eb2bf7d44df29c025cf681bedface44
      diffableDataSource = UICollectionViewDiffableDataSource<Int, String>(collectionView: self) { [weak self] _, indexPath, itemId in
        return self?.makeCell(at: indexPath, itemId: itemId)
      }
-@@ -54,43 +94,171 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -54,43 +100,171 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      setNeedsLayout()
    }
  
@@ -672,7 +759,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6eb2bf7d44df29c025cf681bedface44
        let shift = (viewport - attributes.frame.height) * anchorAlignment
        desired = attributes.frame.minY - insets.top - shift
      }
-@@ -105,15 +273,19 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -105,15 +279,19 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      } else {
        contentOffset.y = offset
      }
@@ -692,7 +779,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6eb2bf7d44df29c025cf681bedface44
    }
  
    func updateFrame(_ frame: CGRect, estimatedItemSize: Double, contentPadding: UIEdgeInsets) -> Bool {
-@@ -125,6 +297,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -125,6 +303,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      crossAxisSize = nextCrossAxisSize
      if flowLayout.sectionInset != contentPadding {
        flowLayout.sectionInset = contentPadding
@@ -700,7 +787,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6eb2bf7d44df29c025cf681bedface44
      }
      let previousEstimate = flowLayout.estimatedItemSize
      if crossAxisChanged || previousEstimate != .zero {
-@@ -135,11 +308,138 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -135,11 +314,138 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
          flowLayout.estimatedItemSize = estimate
        }
      }
@@ -840,7 +927,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6eb2bf7d44df29c025cf681bedface44
      applyGeneration += 1
      let generation = applyGeneration
      var nativeSnapshot = NSDiffableDataSourceSnapshot<Int, String>()
-@@ -171,11 +471,15 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -171,11 +477,15 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
        nativeSnapshot.appendItems(identifiers)
        nativeSnapshot.reconfigureItems(reconfiguredIds)
        snapshot = target
@@ -856,7 +943,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6eb2bf7d44df29c025cf681bedface44
        cellRenderer = nil
        onApplied = nil
        renderableIds.removeAll()
-@@ -188,6 +492,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -188,6 +498,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
        self?.snapshotApplied(generation: generation)
      }
      layoutIfNeeded()
@@ -864,7 +951,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6eb2bf7d44df29c025cf681bedface44
    }
  
    func updateContentLayout(crossAxisChanged: Bool) {
-@@ -198,6 +503,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -198,6 +509,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
        }
        flowLayout.invalidateLayout()
      }
@@ -872,7 +959,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6eb2bf7d44df29c025cf681bedface44
      layoutIfNeeded()
    }
  
-@@ -217,12 +523,14 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -217,12 +529,14 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      DispatchQueue.main.async { [weak self] in
        guard let self else { return }
        self.hasScheduledLayoutInvalidation = false
@@ -887,7 +974,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..6eb2bf7d44df29c025cf681bedface44
      if let snapshot {
        itemsById = snapshot.itemsById
        indices = snapshot.indices
-diff --git a/node_modules/nitro-ui-renderer/Sources/NitroUIRenderer/Components/List/NativeListFlowLayout.swift b/Sources/NitroUIRenderer/Components/List/NativeListFlowLayout.swift
+diff --git a/Sources/NitroUIRenderer/Components/List/NativeListFlowLayout.swift b/Sources/NitroUIRenderer/Components/List/NativeListFlowLayout.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..c198e08fb421c1efa9d08f3b16bc8282011fd609
 --- /dev/null
@@ -935,7 +1022,7 @@ index 0000000000000000000000000000000000000000..c198e08fb421c1efa9d08f3b16bc8282
 +    return (active.indexPath.item, frame, next?.frame.minY)
 +  }
 +}
-diff --git a/node_modules/nitro-ui-renderer/Sources/NitroUIRenderer/Components/List/NativeListScrollIndicators.swift b/Sources/NitroUIRenderer/Components/List/NativeListScrollIndicators.swift
+diff --git a/Sources/NitroUIRenderer/Components/List/NativeListScrollIndicators.swift b/Sources/NitroUIRenderer/Components/List/NativeListScrollIndicators.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..353b7c952645a3de9e6036b7ad2d4691480bfe82
 --- /dev/null
@@ -1044,7 +1131,7 @@ index 0000000000000000000000000000000000000000..353b7c952645a3de9e6036b7ad2d4691
 +    return (trackStart + (track - length) * position / range, length)
 +  }
 +}
-diff --git a/node_modules/nitro-ui-renderer/Sources/NitroUIRenderer/Components/List/NativeListScrollTarget.swift b/Sources/NitroUIRenderer/Components/List/NativeListScrollTarget.swift
+diff --git a/Sources/NitroUIRenderer/Components/List/NativeListScrollTarget.swift b/Sources/NitroUIRenderer/Components/List/NativeListScrollTarget.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..b014707589e6a4fcbb31d7c38f1ea0d5fe5ed344
 --- /dev/null
@@ -1669,7 +1756,7 @@ index 16395f284b42a83ece56e7ef0fa5cf12cf1f485e..78b2eb80c7e41fcd03b8bc3213f26499
    fun attach(activity: FragmentActivity, reload: () -> Unit) {
      check(currentActivity == null || currentActivity === activity) {
        "NitroUI currently supports one Activity per process."
-diff --git a/node_modules/nitro-ui-renderer/android/src/main/java/com/margelo/nitro/renderer/BorderedDrawable.kt b/android/src/main/java/com/margelo/nitro/renderer/BorderedDrawable.kt
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/BorderedDrawable.kt b/android/src/main/java/com/margelo/nitro/renderer/BorderedDrawable.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..e8f00ea851b424d90e6d3c2eed3c94845b2d604f
 --- /dev/null
@@ -3179,7 +3266,7 @@ index 0b230f0fe6b88ff2fae3830f334e3affc6bf7723..3ad354251401f1c71194a5f2e802f0f4
    private val keyboard = KeyboardInsets(nativeView)
    val rootState = ViewState(nativeView)
    override val view: HybridViewSpec = HybridView(rootState)
-diff --git a/node_modules/nitro-ui-renderer/android/src/main/java/com/margelo/nitro/renderer/ListEdgeReachedTracker.kt b/android/src/main/java/com/margelo/nitro/renderer/ListEdgeReachedTracker.kt
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/ListEdgeReachedTracker.kt b/android/src/main/java/com/margelo/nitro/renderer/ListEdgeReachedTracker.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..051b067e3657b8d7bce39bbe7fac729e5d15aff8
 --- /dev/null
@@ -3237,6 +3324,18 @@ index 0000000000000000000000000000000000000000..051b067e3657b8d7bce39bbe7fac729e
 +    return reached
 +  }
 +}
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt b/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt
+index 63f5b99dcf6e8a2879300af3d899b5cabfd8eb4e..f9aac21510e9003959895347a3c40a51af917539 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt
+@@ -12,6 +12,7 @@ class MaskedViewGroup(context: Context) : NitroViewGroup(context) {
+ 
+   init {
+     maskPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
++    setWillNotDraw(false)
+   }
+ 
+   override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt b/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt
 index dddd9caf2c9c9981fb8ea73f9e1edef44eea9aa6..f5cdfecb59f3c7b6ce99a2fe96281bbc587416d7 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/NativeTextInputView.kt
@@ -3270,7 +3369,7 @@ index dddd9caf2c9c9981fb8ea73f9e1edef44eea9aa6..f5cdfecb59f3c7b6ce99a2fe96281bbc
  
    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
-index 1fdd6db..1602c1f 100644
+index 1fdd6db1f29c8de284a8b6a234690ba7922e2989..1602c1fc784d62ad5a0951f1c871956c681ba3e5 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
 @@ -24,6 +24,8 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
@@ -3377,7 +3476,7 @@ index 32997eac56cd649211ed1aa58df823604f77b448..2fb5746dd7d15999d2062850c6ac9daf
 +  ): HybridAnimatorSpec
  }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-index dc7cb05..102c32e 100644
+index dc7cb0589e6839b4f343074cdb282bd672c90cf4..102c32ea86bfbaf41b75cf79d581fdae68f46319 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 @@ -3,7 +3,6 @@ package com.margelo.nitro.renderer
@@ -3749,7 +3848,7 @@ index 99ed42d64cb9d93255a784084adb1d4cbe67c501..02adce68ce88a0445d642b9bb2d504c5
      margelo::nitro::renderer::JCallback_void_ScrollEvent::registerNatives();
      margelo::nitro::renderer::JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double::registerNatives();
      margelo::nitro::renderer::JCallback_void_Callback_void___::registerNatives();
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/JAutoCapitalize.cpp b/nitrogen/generated/android/c++/JAutoCapitalize.cpp
+diff --git a/nitrogen/generated/android/c++/JAutoCapitalize.cpp b/nitrogen/generated/android/c++/JAutoCapitalize.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..1ff56b4ba469906b274f8e1f80b46a3ccb5c19b7
 --- /dev/null
@@ -3813,7 +3912,7 @@ index 0000000000000000000000000000000000000000..1ff56b4ba469906b274f8e1f80b46a3c
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/JAutoComplete.cpp b/nitrogen/generated/android/c++/JAutoComplete.cpp
+diff --git a/nitrogen/generated/android/c++/JAutoComplete.cpp b/nitrogen/generated/android/c++/JAutoComplete.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..2a9ef54528567c308cd40887d529cb24291e8326
 --- /dev/null
@@ -3874,7 +3973,7 @@ index 0000000000000000000000000000000000000000..2a9ef54528567c308cd40887d529cb24
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/JCallback_void_double_double_double.cpp b/nitrogen/generated/android/c++/JCallback_void_double_double_double.cpp
+diff --git a/nitrogen/generated/android/c++/JCallback_void_double_double_double.cpp b/nitrogen/generated/android/c++/JCallback_void_double_double_double.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..65799ad6794798af2288a3e5ddf41f1cf73e54a9
 --- /dev/null
@@ -3936,7 +4035,7 @@ index 0000000000000000000000000000000000000000..65799ad6794798af2288a3e5ddf41f1c
 +  JCallback_void_double_double_double::JCallback_void_double_double_double(CallbackType callback) : HybridBase(std::move(callback)) {}
 +
 +} // namespace margelo::nitro::renderer
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/JClearButtonMode.cpp b/nitrogen/generated/android/c++/JClearButtonMode.cpp
+diff --git a/nitrogen/generated/android/c++/JClearButtonMode.cpp b/nitrogen/generated/android/c++/JClearButtonMode.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..b30bd0c0a57b70a1e27a1f280b173e52291ba1ff
 --- /dev/null
@@ -4508,7 +4607,7 @@ index cd76af27c8994def084044ed14ada8bdc5aebc5d..5d6101895ab7c756f277029aa91208e6
 +  }
  
  } // namespace margelo::nitro::renderer
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/JImportantForAutofill.cpp b/nitrogen/generated/android/c++/JImportantForAutofill.cpp
+diff --git a/nitrogen/generated/android/c++/JImportantForAutofill.cpp b/nitrogen/generated/android/c++/JImportantForAutofill.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..507bc9f64b676a4fb36659cc6095f674abc9355a
 --- /dev/null
@@ -4569,7 +4668,7 @@ index 0000000000000000000000000000000000000000..507bc9f64b676a4fb36659cc6095f674
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/JReturnKeyType.cpp b/nitrogen/generated/android/c++/JReturnKeyType.cpp
+diff --git a/nitrogen/generated/android/c++/JReturnKeyType.cpp b/nitrogen/generated/android/c++/JReturnKeyType.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..be9cb3ce61bd3325de7683dfb2baae612ff509e9
 --- /dev/null
@@ -4639,7 +4738,7 @@ index 0000000000000000000000000000000000000000..be9cb3ce61bd3325de7683dfb2baae61
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/JTextContentType.cpp b/nitrogen/generated/android/c++/JTextContentType.cpp
+diff --git a/nitrogen/generated/android/c++/JTextContentType.cpp b/nitrogen/generated/android/c++/JTextContentType.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..6fdd576b7d807cba739b1af26b9bed5df5497eb4
 --- /dev/null
@@ -4700,7 +4799,7 @@ index 0000000000000000000000000000000000000000..6fdd576b7d807cba739b1af26b9bed5d
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoCapitalize.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoCapitalize.hpp
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoCapitalize.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoCapitalize.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..742946eb63c26d89f303b6974958719954cc3f62
 --- /dev/null
@@ -4788,7 +4887,7 @@ index 0000000000000000000000000000000000000000..742946eb63c26d89f303b69749587199
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoComplete.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoComplete.hpp
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoComplete.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoComplete.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..ab934677686c1287cc5cc8282852752e3aa5b389
 --- /dev/null
@@ -4871,7 +4970,7 @@ index 0000000000000000000000000000000000000000..ab934677686c1287cc5cc8282852752e
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JCallback_void_double_double_double.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JCallback_void_double_double_double.hpp
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JCallback_void_double_double_double.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JCallback_void_double_double_double.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..1d1ab41de91a8aaed5747dbf97394a2769ff5917
 --- /dev/null
@@ -4932,7 +5031,7 @@ index 0000000000000000000000000000000000000000..1d1ab41de91a8aaed5747dbf97394a27
 +  };
 +
 +} // namespace margelo::nitro::renderer
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JClearButtonMode.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JClearButtonMode.hpp
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JClearButtonMode.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JClearButtonMode.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..e91ede5dea2021514349852d8b2d47314f2b1bd4
 --- /dev/null
@@ -5232,7 +5331,7 @@ index 1364b3a7faeb850ce7d7f7dbf0fb10d8fde4378b..b3ec7ed453b81b71071e60042e6bcec9
  
    public:
      // Constructor and static members
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JImportantForAutofill.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JImportantForAutofill.hpp
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JImportantForAutofill.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JImportantForAutofill.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..1742ce1d385ac84288e354e72e61c1344e9aad13
 --- /dev/null
@@ -5315,7 +5414,7 @@ index 0000000000000000000000000000000000000000..1742ce1d385ac84288e354e72e61c134
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JReturnKeyType.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JReturnKeyType.hpp
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JReturnKeyType.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JReturnKeyType.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..aa3743793e17743246b11f282dd318aef2fdc328
 --- /dev/null
@@ -5413,7 +5512,7 @@ index 0000000000000000000000000000000000000000..aa3743793e17743246b11f282dd318ae
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JTextContentType.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JTextContentType.hpp
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JTextContentType.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JTextContentType.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..9bf1791a51fc21e8e50974894e17c4cc0713de90
 --- /dev/null
@@ -5496,7 +5595,7 @@ index 0000000000000000000000000000000000000000..9bf1791a51fc21e8e50974894e17c4cc
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoCapitalize.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoCapitalize.kt
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoCapitalize.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoCapitalize.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..085400d0a173344cd2d8573a3a93014a19d1733a
 --- /dev/null
@@ -5554,7 +5653,7 @@ index 0000000000000000000000000000000000000000..085400d0a173344cd2d8573a3a93014a
 +      }
 +  }
 +}
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoComplete.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoComplete.kt
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoComplete.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoComplete.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..9cbc001147f3a13dfa6fec4c31b1c501c008d165
 --- /dev/null
@@ -5609,7 +5708,7 @@ index 0000000000000000000000000000000000000000..9cbc001147f3a13dfa6fec4c31b1c501
 +      }
 +  }
 +}
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/Callback_void_double_double_double.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/Callback_void_double_double_double.kt
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/Callback_void_double_double_double.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/Callback_void_double_double_double.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..c47319c5ed05aa0a16cfc74abcf78b255f0894af
 --- /dev/null
@@ -5684,7 +5783,7 @@ index 0000000000000000000000000000000000000000..c47319c5ed05aa0a16cfc74abcf78b25
 +  @Keep
 +  private external fun callAndForget_cxx(offset: Double, contentLength: Double, viewportLength: Double): Unit
 +}
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ClearButtonMode.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ClearButtonMode.kt
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ClearButtonMode.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ClearButtonMode.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..be90faf46fbde73355b42e0b4e82ecbc4e9ec17e
 --- /dev/null
@@ -6027,7 +6126,7 @@ index 1b6c65334bfa8426e6ba764b501b20229e554b84..173f4f72be6e1601996bba45a549fb35
    // Default implementation of `HybridObject.toString()`
    override fun toString(): String {
      return "[HybridObject View]"
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ImportantForAutofill.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ImportantForAutofill.kt
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ImportantForAutofill.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ImportantForAutofill.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..cba58e706025f671970698558aa4e1e3bdbd0889
 --- /dev/null
@@ -6082,7 +6181,7 @@ index 0000000000000000000000000000000000000000..cba58e706025f671970698558aa4e1e3
 +      }
 +  }
 +}
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ReturnKeyType.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ReturnKeyType.kt
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ReturnKeyType.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ReturnKeyType.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..ab067dcd8a391187da1249f3ad3b061e105f9b8c
 --- /dev/null
@@ -6146,7 +6245,7 @@ index 0000000000000000000000000000000000000000..ab067dcd8a391187da1249f3ad3b061e
 +      }
 +  }
 +}
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/TextContentType.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/TextContentType.kt
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/TextContentType.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/TextContentType.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..0ec0f2fbb1689bfe910ac79712af830ebc0c3781
 --- /dev/null
@@ -6279,7 +6378,7 @@ index c99aed9dc589b27163e6ad3f69d2da4629325def..d8a65790da2441e18eb0c96153c6c248
    using Callback_void___NitroUIRenderer__ScrollEvent = Callback<void(const ::NitroUIRenderer::ScrollEvent&)>;
    Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void___NitroUIRenderer__ScrollEvent(const Callback_void___NitroUIRenderer__ScrollEvent& callback, const void* NON_NULL param0) noexcept;
    Promise<void> callAsync_Callback_void___NitroUIRenderer__ScrollEvent(const Callback_void___NitroUIRenderer__ScrollEvent& callback, const void* NON_NULL param0);
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/c++/AutoCapitalize-Swift.cpp b/nitrogen/generated/apple/c++/AutoCapitalize-Swift.cpp
+diff --git a/nitrogen/generated/apple/c++/AutoCapitalize-Swift.cpp b/nitrogen/generated/apple/c++/AutoCapitalize-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..39d558f572fa7f39c9a3524512e381370632f04a
 --- /dev/null
@@ -6337,7 +6436,7 @@ index 0000000000000000000000000000000000000000..39d558f572fa7f39c9a3524512e38137
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/c++/AutoComplete-Swift.cpp b/nitrogen/generated/apple/c++/AutoComplete-Swift.cpp
+diff --git a/nitrogen/generated/apple/c++/AutoComplete-Swift.cpp b/nitrogen/generated/apple/c++/AutoComplete-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..ff59232683cb2244354f2712ca08fb533e846863
 --- /dev/null
@@ -6392,7 +6491,7 @@ index 0000000000000000000000000000000000000000..ff59232683cb2244354f2712ca08fb53
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/c++/ClearButtonMode-Swift.cpp b/nitrogen/generated/apple/c++/ClearButtonMode-Swift.cpp
+diff --git a/nitrogen/generated/apple/c++/ClearButtonMode-Swift.cpp b/nitrogen/generated/apple/c++/ClearButtonMode-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..1611a66f71dfb4de72efb7a0ca26c4bdd496416f
 --- /dev/null
@@ -6934,7 +7033,7 @@ index bd6280e4f82a9c7b6945393cdf5ff66c195a875e..6b0d5c212c7146df59642f66c15fea39
      });
      return hybridClass;
    }
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/c++/ImportantForAutofill-Swift.cpp b/nitrogen/generated/apple/c++/ImportantForAutofill-Swift.cpp
+diff --git a/nitrogen/generated/apple/c++/ImportantForAutofill-Swift.cpp b/nitrogen/generated/apple/c++/ImportantForAutofill-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..fa9fb5759c7081024efbd74b480397341e98c5e2
 --- /dev/null
@@ -6989,7 +7088,7 @@ index 0000000000000000000000000000000000000000..fa9fb5759c7081024efbd74b48039734
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/c++/ReturnKeyType-Swift.cpp b/nitrogen/generated/apple/c++/ReturnKeyType-Swift.cpp
+diff --git a/nitrogen/generated/apple/c++/ReturnKeyType-Swift.cpp b/nitrogen/generated/apple/c++/ReturnKeyType-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..3186fd8675825e2d9d2fc3925ea6f6b9c8c71e8c
 --- /dev/null
@@ -7053,7 +7152,7 @@ index 0000000000000000000000000000000000000000..3186fd8675825e2d9d2fc3925ea6f6b9
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/c++/TextContentType-Swift.cpp b/nitrogen/generated/apple/c++/TextContentType-Swift.cpp
+diff --git a/nitrogen/generated/apple/c++/TextContentType-Swift.cpp b/nitrogen/generated/apple/c++/TextContentType-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..173b759366c345bd85791a5d9035ad2240e8dd34
 --- /dev/null
@@ -7108,7 +7207,7 @@ index 0000000000000000000000000000000000000000..173b759366c345bd85791a5d9035ad22
 +  }
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoCapitalize-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoCapitalize-Swift.hpp
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoCapitalize-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoCapitalize-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..b5226f6f68de804fcdd07d5071ea968cdffc18a2
 --- /dev/null
@@ -7137,7 +7236,7 @@ index 0000000000000000000000000000000000000000..b5226f6f68de804fcdd07d5071ea968c
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoComplete-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoComplete-Swift.hpp
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoComplete-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoComplete-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..4c4879b960e9bc00c798587b7f6af7409f29708e
 --- /dev/null
@@ -7166,7 +7265,7 @@ index 0000000000000000000000000000000000000000..4c4879b960e9bc00c798587b7f6af740
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ClearButtonMode-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ClearButtonMode-Swift.hpp
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ClearButtonMode-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ClearButtonMode-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..6916172e42c551e506c7a1859ea9ff5949c93abf
 --- /dev/null
@@ -7350,7 +7449,7 @@ index 90b0663ebb3d870c3e5f766f223e085df9a7ebb0..1320d4da64719da7e4f46e0704a558d2
  
    protected:
      const std::shared_ptr<const HybridClass>& getHybridClass() override {
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ImportantForAutofill-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ImportantForAutofill-Swift.hpp
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ImportantForAutofill-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ImportantForAutofill-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..6068b4cb8b69984f5800417f03801c498fd41f61
 --- /dev/null
@@ -7422,7 +7521,7 @@ index 9091acbcb3ab25bfdfd70b15d13cd2059f6a8346..6911e1a1b7374f0b0dc17cc3ebdbaa9e
  #include <NitroUIRenderer/private/TextInputEdit-Swift.hpp>
  #include <NitroUIRenderer/private/TextInputChange-Swift.hpp>
  #include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ReturnKeyType-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ReturnKeyType-Swift.hpp
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ReturnKeyType-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/ReturnKeyType-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..12336cd79dbb88a5289a17561ab6b8d89fbe19ed
 --- /dev/null
@@ -7451,7 +7550,7 @@ index 0000000000000000000000000000000000000000..12336cd79dbb88a5289a17561ab6b8d8
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/TextContentType-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/TextContentType-Swift.hpp
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/TextContentType-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/TextContentType-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..ce1156d64ca9014d44f4cd23df32b44b9c49d2c9
 --- /dev/null
@@ -7480,7 +7579,7 @@ index 0000000000000000000000000000000000000000..ce1156d64ca9014d44f4cd23df32b44b
 +  };
 +
 +} // namespace margelo::nitro
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/swift/AutoCapitalize.swift b/nitrogen/generated/apple/swift/AutoCapitalize.swift
+diff --git a/nitrogen/generated/apple/swift/AutoCapitalize.swift b/nitrogen/generated/apple/swift/AutoCapitalize.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..efcbbcc8d67a809b5306daca3d08e951700dc558
 --- /dev/null
@@ -7550,7 +7649,7 @@ index 0000000000000000000000000000000000000000..efcbbcc8d67a809b5306daca3d08e951
 +    return stringValue
 +  }
 +}
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/swift/AutoComplete.swift b/nitrogen/generated/apple/swift/AutoComplete.swift
+diff --git a/nitrogen/generated/apple/swift/AutoComplete.swift b/nitrogen/generated/apple/swift/AutoComplete.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..e6688ca271f52dab1827d33dd799f6710694cfee
 --- /dev/null
@@ -7615,7 +7714,7 @@ index 0000000000000000000000000000000000000000..e6688ca271f52dab1827d33dd799f671
 +    return stringValue
 +  }
 +}
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/swift/Callback_void_double_double_double.swift b/nitrogen/generated/apple/swift/Callback_void_double_double_double.swift
+diff --git a/nitrogen/generated/apple/swift/Callback_void_double_double_double.swift b/nitrogen/generated/apple/swift/Callback_void_double_double_double.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..7212ff997b03017bacf4bf8de4c8c62f558eb51a
 --- /dev/null
@@ -7681,7 +7780,7 @@ index 0000000000000000000000000000000000000000..7212ff997b03017bacf4bf8de4c8c62f
 +    }
 +  }
 +}
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/swift/ClearButtonMode.swift b/nitrogen/generated/apple/swift/ClearButtonMode.swift
+diff --git a/nitrogen/generated/apple/swift/ClearButtonMode.swift b/nitrogen/generated/apple/swift/ClearButtonMode.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..76f960b074faf0a1eb741766b48ad96a9f75783c
 --- /dev/null
@@ -8320,7 +8419,7 @@ index 2f79927397902214d917d61d0c2d2c6c3feb24fb..55d7322b9f4262154644cfa044316cf4
 +    }
 +  }
  }
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/swift/ImportantForAutofill.swift b/nitrogen/generated/apple/swift/ImportantForAutofill.swift
+diff --git a/nitrogen/generated/apple/swift/ImportantForAutofill.swift b/nitrogen/generated/apple/swift/ImportantForAutofill.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..c3c7cf53096f9c2d4601d7b3bf46146e4e7f95b1
 --- /dev/null
@@ -8400,7 +8499,7 @@ index 58054153c15a75219a31476db6c5b0e042760403..95fd5532458d11596ca43f00e59597ae
 +  // Imported C++ records' metadata is always complete (MetadataState::Complete).
 +  return (unsafeBitCast(margelo.nitro.renderer.swift_bridge.Callback_void_double_double_double.self as Any.Type, to: UnsafeRawPointer.self), 0)
 +}
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/swift/ReturnKeyType.swift b/nitrogen/generated/apple/swift/ReturnKeyType.swift
+diff --git a/nitrogen/generated/apple/swift/ReturnKeyType.swift b/nitrogen/generated/apple/swift/ReturnKeyType.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..a34a784d4889a49fa3f2369a9f168d0705fb2e1e
 --- /dev/null
@@ -8480,7 +8579,7 @@ index 0000000000000000000000000000000000000000..a34a784d4889a49fa3f2369a9f168d07
 +    return stringValue
 +  }
 +}
-diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/swift/TextContentType.swift b/nitrogen/generated/apple/swift/TextContentType.swift
+diff --git a/nitrogen/generated/apple/swift/TextContentType.swift b/nitrogen/generated/apple/swift/TextContentType.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..614e301719830e15179093503c39d653eb5c22d2
 --- /dev/null
@@ -8856,7 +8955,7 @@ index 0cae7921eced687f01cbddd2bde492b88af52779..732457f6e566dfa56a9ce4ac688d9671
 +    list.setStickyItemIds(ids)
 +  },
  })
-diff --git a/node_modules/nitro-ui-renderer/src/components/List/SectionList.tsx b/src/components/List/SectionList.tsx
+diff --git a/src/components/List/SectionList.tsx b/src/components/List/SectionList.tsx
 new file mode 100644
 index 0000000000000000000000000000000000000000..ac4ed5cfbc2b8bc8ee000ee973d91fada9c226f8
 --- /dev/null
@@ -9544,15 +9643,3 @@ index 3d8d7d63858db28294dc951e2e3a69b2173c8ffa..7c070301cc2fa3cd68583281cfddda5f
 +    animations: () => void
 +  ): Animator
  }
-diff --git a/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt b/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt
-index 63f5b99..f9aac21 100644
---- a/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt
-+++ b/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt
-@@ -12,6 +12,7 @@ class MaskedViewGroup(context: Context) : NitroViewGroup(context) {
- 
-   init {
-     maskPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-+    setWillNotDraw(false)
-   }
- 
-   override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
