@@ -11,7 +11,7 @@ import {
 	useAnimatedValue,
 	useBoundRef,
 } from '../../components/Global/utils/Animated'
-import { PAGE_ANIMATION_MS, canDragFrom, clampPosition, settleIndex } from './pager-math'
+import { canDragFrom, clampPosition, pageAnimation, settleIndex } from './pager-math'
 import { guarded } from '../../utils/logging/globalErrorHandler'
 
 export type TabViewRoute = { key: string }
@@ -115,7 +115,7 @@ export function TabView({
 	})
 
 	const move = (to: number) => {
-		if (animationRef.current) position.timing(to, { duration: PAGE_ANIMATION_MS })
+		if (animationRef.current) position.timing(to, pageAnimation(to - position.value))
 		else position.set(to)
 	}
 
@@ -192,12 +192,16 @@ export function TabView({
 					indexRef.current,
 					total,
 				)
-				position.timing(target, { duration: PAGE_ANIMATION_MS })
+				const animation = pageAnimation(target - position.value)
+				position.timing(target, animation)
 				if (target !== indexRef.current) {
 					indexRef.current = target
 					stateRef.current.onIndexChange(target)
 				}
-				swipeEndTimer = setTimeout(() => stateRef.current.onSwipeEnd?.(), PAGE_ANIMATION_MS)
+				swipeEndTimer = setTimeout(
+					() => stateRef.current.onSwipeEnd?.(),
+					animation.duration,
+				)
 				return
 			}
 		}
