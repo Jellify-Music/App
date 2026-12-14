@@ -10,7 +10,7 @@ import {
 } from 'nitro-ui-harness'
 import { CommonActions } from '@react-navigation/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { View } from 'nitro-ui-renderer'
+import { GestureRecognizerState, View, type ViewRef } from 'nitro-ui-renderer'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import Root from '../../index'
 import navigationRef from '../../navigation'
@@ -29,6 +29,7 @@ import {
 	hasTestID,
 	press,
 	pressTestID,
+	recognizerOf,
 	recordPresses,
 	stopRecordingPresses,
 	viewOfTestID,
@@ -72,6 +73,31 @@ async function renderScreen(withTrack = false) {
 		</ThemeProvider>,
 	)
 	await waitFor(() => expect(hasTestID('swipe-right-chip-play-next')).toBe(true))
+}
+
+type Pan = { onPan: (recognizer: unknown, view: ViewRef) => void }
+
+function swipeRowOpen() {
+	for (let i = 0; i < 40; i++) {
+		const pan = recognizerOf('', i) as unknown as Partial<Pan>
+		if (!pan.onPan) continue
+		Object.defineProperties(pan, {
+			translation: { value: () => ({ x: 100, y: 0 }), configurable: true },
+			velocity: { value: () => ({ x: 0, y: 0 }), configurable: true },
+			location: { value: () => ({ x: 1, y: 1 }), configurable: true },
+		})
+		const row = viewOfTestID('swipe-right-chip-play-next')!
+		for (const state of [
+			GestureRecognizerState.Began,
+			GestureRecognizerState.Changed,
+			GestureRecognizerState.Ended,
+		]) {
+			Object.defineProperty(pan, 'state', { value: state, configurable: true })
+			pan.onPan(pan, row)
+		}
+		return
+	}
+	throw new Error('No pan recognizer')
 }
 
 function persisted() {
@@ -163,7 +189,10 @@ describe('Gestures settings', () => {
 
 	it('updates the swipe actions of a track row immediately', async () => {
 		await renderScreen(true)
+		expect(hasTestID('quick-action-left-0')).toBe(false)
+		swipeRowOpen()
 		await waitFor(() => expect(hasTestID('quick-action-left-1')).toBe(true))
+		expect(hasTestID('quick-action-left-2')).toBe(false)
 		expect(hasTestID('quick-action-right-0')).toBe(false)
 
 		pressTestID('swipe-right-chip-play-next')
