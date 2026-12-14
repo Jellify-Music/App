@@ -1130,3 +1130,17 @@ Verified by `src/components/__tests__/Global/utils/input-text-props.harness.tsx`
 Remove: once NitroUI's TextInput has `textAlign` and `keyboardType`.
 
 Tracking issues: #456, #458.
+
+## nitro-ui-navigation@0.6.1 (Android: the tab bar inflates its item views 15 times at start-up, #791)
+
+Patch file: `nitro-ui-navigation@0.6.1.patch` (same file as above)
+
+Bug: React appends the tab screens to `HybridNavigationTabs` one by one, and every `appendChild` called `updateMenu`, which added that screen's `BottomNavigationView` menu item. Each added item makes the bar's presenter rebuild every item view, so five tabs inflated 1 + 2 + 3 + 4 + 5 = 15 item views on the main thread during a cold start. Batching inside `updateMenu` with `stopDispatchingItemsChanged`/`startDispatchingItemsChanged` (the first attempts on #791) cannot help: `NavigationBarMenu.addInternal` stops and starts dispatching around every added item itself, which ends the outer hold after the first add, and the screens arrive through separate `appendChild` calls anyway.
+
+Fix (Android only): `updateMenu` only schedules one `rebuildMenu` with `bar.post`, which runs at the start of the bar's next traversal, before it is measured, after all the screens of the commit are appended. `rebuildMenu` holds back the bar's presenter with `NavigationBarPresenter.setUpdateSuspended` while it adds, removes and updates the items, then updates the bar once (a full rebuild only when the number of tabs changed). Titles, icons, badges, test IDs and selection are applied as before.
+
+Measured effect (perfetto, cold start, x86_64 Release on the perf emulator, 2 starts per build): item view inflations 15 to 5 (one build with all five tabs), main-thread time in them 48 and 58 ms to 11 and 17 ms. The tab bar is pixel-identical to the previous build and exposes the same test IDs, labels and selection.
+
+Remove: once NitroUI builds the tab bar's menu once for all its screens.
+
+Tracking issue: #791.
