@@ -12,6 +12,7 @@ export type PanOptions = {
 	activeOffsetY?: Range
 	failOffsetX?: Range
 	failOffsetY?: Range
+	shouldBegin?: (e: GestureEvent) => boolean
 	onBegin?: (e: GestureEvent) => void
 	onActivate?: (e: GestureEvent) => void
 	onUpdate?: (e: GestureEvent) => void
@@ -88,7 +89,7 @@ export const createPanMachine = (getOptions: () => PanOptions) => {
 		leaf,
 		shouldBegin(e: GestureEvent) {
 			const options = getOptions()
-			if (options.enabled === false) return false
+			if (options.enabled === false || options.shouldBegin?.(e) === false) return false
 			if (
 				outside(e.translationX, options.failOffsetX) ||
 				outside(e.translationY, options.failOffsetY)

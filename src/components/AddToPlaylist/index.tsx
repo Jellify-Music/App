@@ -50,6 +50,7 @@ function AddToPlaylist({ tracks, source }: AddToPlaylistSheetParams): React.JSX.
 	} = useRecentlyUpdatedPlaylists()
 
 	const { bottom } = useSafeAreaInsets()
+	const handoff = Sheet.useListHandoff()
 
 	const renderItem = ({ item: playlist }: RecycledListRenderItemInfo<BaseItemDto>) => (
 		<AddToPlaylistRow playlist={playlist} tracks={tracks} />
@@ -64,6 +65,7 @@ function AddToPlaylist({ tracks, source }: AddToPlaylistSheetParams): React.JSX.
 					data={playlists}
 					itemLayoutAnimation
 					renderItem={renderItem}
+					{...handoff}
 					layout={{ flex: 1 }}
 					contentPadding={{ left: ROW_INSET, right: ROW_INSET, bottom }}
 				/>

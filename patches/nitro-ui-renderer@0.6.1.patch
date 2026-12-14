@@ -147,6 +147,64 @@ index a1e022a6178ed7a443aef77c4b223dcad689a020..edb9d693763ae436091e7dbc6dddd232
        layoutNode.markDirty()
      case .coreText:
        let style = TextLine.Style(font: resolvedFont,
+diff --git a/Sources/NitroUIRenderer/Components/HybridScrollView.swift b/Sources/NitroUIRenderer/Components/HybridScrollView.swift
+index 6c52f25fd046b6ba3f0aad45475ffd6c61ce1ab9..7127b719d36458153ed94868809dcfa40e2d8ad3 100644
+--- a/Sources/NitroUIRenderer/Components/HybridScrollView.swift
++++ b/Sources/NitroUIRenderer/Components/HybridScrollView.swift
+@@ -10,10 +10,19 @@ import Foundation
+ import UIKit
+ import NitroModules
+ 
++/// With `allowsAncestorPan`, a pan recognizer on an enclosing view, such as a sheet's drag, recognizes alongside this scroll view's own pan (also on a nested list).
++protocol AncestorPanScrollView: UIScrollView {
++  var allowsAncestorPan: Bool { get }
++}
++
++final class NestedScrollView: UIScrollView, AncestorPanScrollView {
++  var allowsAncestorPan = false
++}
++
+ final class HybridScrollView: HybridScrollViewSpec {
+   typealias AllowedChildrenType = any ScrollViewContent
+ 
+-  let view = UIScrollView()
++  let view = NestedScrollView()
+ 
+   private var scrollDelegate: ScrollEventDelegate?
+ 
+@@ -26,6 +35,22 @@ final class HybridScrollView: HybridScrollViewSpec {
+   var parentReference: (any HybridViewSpec)?
+   var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
+ 
++  var scrollEnabled: Bool {
++    get { view.isScrollEnabled }
++    set { view.isScrollEnabled = newValue }
++  }
++
++  func scrollToOffset(x: Double, y: Double, animated: Bool) throws {
++    let inset = view.adjustedContentInset
++    let maxX = max(-inset.left, view.contentSize.width - view.bounds.width + inset.right)
++    let maxY = max(-inset.top, view.contentSize.height - view.bounds.height + inset.bottom)
++    let target = CGPoint(
++      x: min(max(CGFloat(x), -inset.left), maxX),
++      y: min(max(CGFloat(y), -inset.top), maxY)
++    )
++    view.setContentOffset(target, animated: animated)
++  }
++
+   var showsVerticalScrollIndicator: Bool {
+     get { view.showsVerticalScrollIndicator }
+     set { view.showsVerticalScrollIndicator = newValue }
+@@ -47,6 +72,7 @@ final class HybridScrollView: HybridScrollViewSpec {
+     }
+   }
+ 
+-  // Only Android uses this.
+-  var isNestedScrollingEnabled: Bool?
++  var isNestedScrollingEnabled: Bool? {
++    didSet { view.allowsAncestorPan = isNestedScrollingEnabled == true }
++  }
+ }
 diff --git a/Sources/NitroUIRenderer/Components/LabelView.swift b/Sources/NitroUIRenderer/Components/LabelView.swift
 index 41a67aad8b648f4347b9937913e7cea90425cbc9..21648077cab4ce2aa6023a1523b2b85d3e06841d 100644
 --- a/Sources/NitroUIRenderer/Components/LabelView.swift
@@ -185,7 +243,7 @@ index 41a67aad8b648f4347b9937913e7cea90425cbc9..21648077cab4ce2aa6023a1523b2b85d
    }
  
 diff --git a/Sources/NitroUIRenderer/Components/List/HybridListView.swift b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
-index cc7d74d95406bdfcf3ea792f859fa3802947307c..dc2620bb9591eb98e4fa5fa6a24496e9365f144b 100644
+index cc7d74d95406bdfcf3ea792f859fa3802947307c..804aa527b24b2df938543eff2bd1bd00d91a5941 100644
 --- a/Sources/NitroUIRenderer/Components/List/HybridListView.swift
 +++ b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
 @@ -10,13 +10,19 @@ final class HybridListView: HybridListViewSpec {
@@ -209,7 +267,7 @@ index cc7d74d95406bdfcf3ea792f859fa3802947307c..dc2620bb9591eb98e4fa5fa6a24496e9
    private var pendingUpdate: NativeListUpdate?
    private let queueMicrotask: any Callback<any Callback<(), Void>, Void>
    private var isApplyScheduled = false
-@@ -24,14 +30,20 @@ final class HybridListView: HybridListViewSpec {
+@@ -24,14 +30,30 @@ final class HybridListView: HybridListViewSpec {
      self?.applyPendingUpdates()
    }
  
@@ -218,6 +276,16 @@ index cc7d74d95406bdfcf3ea792f859fa3802947307c..dc2620bb9591eb98e4fa5fa6a24496e9
 +  var onEdgeReached: (any Callback<(Double, Double, Double), Void>)?
 +
 +  private var edgeReached = ListEdgeReachedTracker()
++
++  var scrollEnabled: Bool {
++    get { view.collectionView.isScrollEnabled }
++    set { view.collectionView.isScrollEnabled = newValue }
++  }
++
++  var isNestedScrollingEnabled: Bool {
++    get { view.collectionView.allowsAncestorPan }
++    set { view.collectionView.allowsAncestorPan = newValue }
++  }
 +
    var showsVerticalScrollIndicator: Bool {
 -    get { view.collectionView.showsVerticalScrollIndicator }
@@ -234,7 +302,7 @@ index cc7d74d95406bdfcf3ea792f859fa3802947307c..dc2620bb9591eb98e4fa5fa6a24496e9
    }
  
    init(queueMicrotask: any Callback<any Callback<(), Void>, Void>) throws {
-@@ -44,6 +56,79 @@ final class HybridListView: HybridListViewSpec {
+@@ -44,6 +66,79 @@ final class HybridListView: HybridListViewSpec {
          UIErrorHandler.report(error)
        }
      }
@@ -314,7 +382,7 @@ index cc7d74d95406bdfcf3ea792f859fa3802947307c..dc2620bb9591eb98e4fa5fa6a24496e9
    }
  
    func setHorizontal(horizontal: Bool) throws {
-@@ -83,16 +168,83 @@ final class HybridListView: HybridListViewSpec {
+@@ -83,16 +178,83 @@ final class HybridListView: HybridListViewSpec {
      } else {
        control.tintColor = nil
      }
@@ -400,7 +468,7 @@ index cc7d74d95406bdfcf3ea792f859fa3802947307c..dc2620bb9591eb98e4fa5fa6a24496e9
      guard let control = list.refreshControl else { return }
      control.endRefreshing()
      list.refreshControl = nil
-@@ -100,12 +252,23 @@ final class HybridListView: HybridListViewSpec {
+@@ -100,12 +262,23 @@ final class HybridListView: HybridListViewSpec {
    }
  
    func setEstimatedItemSize(size: Double?) throws {
@@ -495,14 +563,17 @@ index 7a200d3d72630a7b0c61063fe0391c5630e8ee88..a4c2fe9079a1654380111caa457f8fc1
  
    override init(frame: CGRect) {
 diff --git a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift b/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
-index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..59f9be59187c9284047a0447c31b71798c3a0e76 100644
+index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..d4bca8a17712328537c1a622fbbfbec910068db3 100644
 --- a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
 +++ b/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
-@@ -3,10 +3,15 @@ internal import NitroModules
+@@ -2,11 +2,17 @@ internal import Dispatch
+ internal import NitroModules
  internal import UIKit
  
- final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate {
+-final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate {
 -  private let flowLayout: UICollectionViewFlowLayout
++final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate, AncestorPanScrollView {
++  var allowsAncestorPan = false
 +  private let flowLayout: NativeListFlowLayout
    private var diffableDataSource: UICollectionViewDiffableDataSource<Int, String>!
    private var anchorId: String?
@@ -515,7 +586,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..59f9be59187c9284047a0447c31b7179
    private var snapshot: NativeListSnapshot?
    // UIKit can request outgoing identifiers until an animated snapshot finishes.
    private var itemsById: [String: ListItemDescriptor] = [:]
-@@ -20,17 +25,58 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -20,17 +26,58 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
    private weak var bindingCell: NativeListCell?
    private var hasScheduledLayoutInvalidation = false
    private(set) var crossAxisSize: CGFloat = 0
@@ -576,7 +647,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..59f9be59187c9284047a0447c31b7179
      diffableDataSource = UICollectionViewDiffableDataSource<Int, String>(collectionView: self) { [weak self] _, indexPath, itemId in
        return self?.makeCell(at: indexPath, itemId: itemId)
      }
-@@ -54,43 +100,171 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -54,43 +101,171 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      setNeedsLayout()
    }
  
@@ -759,7 +830,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..59f9be59187c9284047a0447c31b7179
        let shift = (viewport - attributes.frame.height) * anchorAlignment
        desired = attributes.frame.minY - insets.top - shift
      }
-@@ -105,15 +279,19 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -105,15 +280,19 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      } else {
        contentOffset.y = offset
      }
@@ -779,7 +850,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..59f9be59187c9284047a0447c31b7179
    }
  
    func updateFrame(_ frame: CGRect, estimatedItemSize: Double, contentPadding: UIEdgeInsets) -> Bool {
-@@ -125,6 +303,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -125,6 +304,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      crossAxisSize = nextCrossAxisSize
      if flowLayout.sectionInset != contentPadding {
        flowLayout.sectionInset = contentPadding
@@ -787,7 +858,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..59f9be59187c9284047a0447c31b7179
      }
      let previousEstimate = flowLayout.estimatedItemSize
      if crossAxisChanged || previousEstimate != .zero {
-@@ -135,11 +314,138 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -135,11 +315,138 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
          flowLayout.estimatedItemSize = estimate
        }
      }
@@ -927,7 +998,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..59f9be59187c9284047a0447c31b7179
      applyGeneration += 1
      let generation = applyGeneration
      var nativeSnapshot = NSDiffableDataSourceSnapshot<Int, String>()
-@@ -171,11 +477,15 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -171,11 +478,15 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
        nativeSnapshot.appendItems(identifiers)
        nativeSnapshot.reconfigureItems(reconfiguredIds)
        snapshot = target
@@ -943,7 +1014,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..59f9be59187c9284047a0447c31b7179
        cellRenderer = nil
        onApplied = nil
        renderableIds.removeAll()
-@@ -188,6 +498,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -188,6 +499,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
        self?.snapshotApplied(generation: generation)
      }
      layoutIfNeeded()
@@ -951,7 +1022,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..59f9be59187c9284047a0447c31b7179
    }
  
    func updateContentLayout(crossAxisChanged: Bool) {
-@@ -198,6 +509,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -198,6 +510,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
        }
        flowLayout.invalidateLayout()
      }
@@ -959,7 +1030,7 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..59f9be59187c9284047a0447c31b7179
      layoutIfNeeded()
    }
  
-@@ -217,12 +529,14 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -217,12 +530,14 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      DispatchQueue.main.async { [weak self] in
        guard let self else { return }
        self.hasScheduledLayoutInvalidation = false
@@ -1598,7 +1669,7 @@ index 5ec28f7ce6ce1ab21e2208aa744e2957ee88e4ae..dc5b5e3705baf3894162f3a123ab2266
      get {
        return view.alpha
 diff --git a/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift b/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift
-index c14de497653683f13e833ae71b86160ded91d31b..d8059d41dd20dadde4914ac0cbfca8dd20171de4 100644
+index c14de497653683f13e833ae71b86160ded91d31b..eedb1f9bb7fc7a0a718d36ad88e60d114f9ee229 100644
 --- a/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift
 +++ b/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift
 @@ -2,12 +2,24 @@ internal import UIKit
@@ -1627,13 +1698,18 @@ index c14de497653683f13e833ae71b86160ded91d31b..d8059d41dd20dadde4914ac0cbfca8dd
    }
  
    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-@@ -18,4 +30,32 @@ final class GestureRecognizerDelegate: NSObject, UIGestureRecognizerDelegate {
+@@ -18,4 +30,37 @@ final class GestureRecognizerDelegate: NSObject, UIGestureRecognizerDelegate {
        return false
      }
    }
 +
 +  /// Runs alongside every enclosing pan (a scroll view's or a pan recognizer's) and is cancelled once any of them begins, like a UIButton in nested UIScrollViews.
 +  func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
++    if gestureRecognizer is UIPanGestureRecognizer, let scrollView = other.view as? AncestorPanScrollView,
++       scrollView.allowsAncestorPan, other === scrollView.panGestureRecognizer,
++       let view = gestureRecognizer.view, scrollView !== view, scrollView.isDescendant(of: view) {
++      return true
++    }
 +    guard other is UIPanGestureRecognizer, let panView = other.view, panView !== gestureRecognizer.view,
 +          gestureRecognizer.view?.isDescendant(of: panView) == true,
 +          yieldsToScrolling(gestureRecognizer) else { return false }
@@ -2376,13 +2452,14 @@ index 00e7b1a433b80bb968d4a06f94c48466a3f9d0bc..3cc841e5067619473686c79015554c10
        label.ellipsize = TextUtils.TruncateAt.END
        val measure = textMeasure(label)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
-index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db10303ae1 100644
+index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034c61303b1 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
-@@ -1,11 +1,13 @@
+@@ -1,11 +1,14 @@
  package com.margelo.nitro.renderer
  
  import android.content.Context
++import android.os.SystemClock
 +import android.view.MotionEvent
  import android.view.View
  import android.view.ViewGroup
@@ -2393,7 +2470,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
  import android.graphics.Color
  import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
  import androidx.recyclerview.widget.RecyclerView
-@@ -13,6 +15,7 @@ import com.margelo.nitro.core.Callback
+@@ -13,16 +16,126 @@ import com.margelo.nitro.core.Callback
  import com.margelo.nitro.core.RuntimeResources
  import com.margelo.nitro.core.callSync
  import com.margelo.nitro.core.createMainHandler
@@ -2401,11 +2478,26 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
  import kotlin.math.roundToInt
  
  class HybridListView private constructor(
-@@ -20,9 +23,104 @@ class HybridListView private constructor(
+   private val shell: ListViewShell,
    override val nativeState: ViewState,
  ) : HybridListViewSpec(), NativeView, ViewOperations by nativeState, AutoCloseable {
-   private val recyclerView = RecyclerView(shell.context)
+-  private val recyclerView = RecyclerView(shell.context)
 -  private val layoutManager = LinearLayoutManager(shell.context)
++  private val recyclerView = object : RecyclerView(shell.context) {
++    var userScrollEnabled = true
++
++    override fun onInterceptTouchEvent(event: MotionEvent) = userScrollEnabled && super.onInterceptTouchEvent(event)
++
++    override fun onTouchEvent(event: MotionEvent) = userScrollEnabled && super.onTouchEvent(event)
++
++    /** Ends a drag in progress, which the disabled view would otherwise never see end. */
++    fun cancelTouch() {
++      val now = SystemClock.uptimeMillis()
++      val cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
++      super.onTouchEvent(cancel)
++      cancel.recycle()
++    }
++  }
 +  private var drawDistance = 0.0
 +  private var firstPass = true
 +  private var drawItemSize = DEFAULT_DRAW_ITEM_SIZE
@@ -2508,7 +2600,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
    private var offsetX = 0L
    private var offsetY = 0L
    // The first and last laid out rows at the last offset update, and where they were then.
-@@ -30,6 +128,7 @@ class HybridListView private constructor(
+@@ -30,6 +143,7 @@ class HybridListView private constructor(
    private val trackedLast = TrackedRow()
    private var refreshLayout: SwipeRefreshLayout? = null
    private var refreshOffset: Int? = null
@@ -2516,7 +2608,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
    private val adapter = CellAdapter()
    private val itemAnimator = DefaultItemAnimator()
    private val handler = createMainHandler()
-@@ -52,7 +151,18 @@ class HybridListView private constructor(
+@@ -52,7 +166,18 @@ class HybridListView private constructor(
    private var nextCellId = 0
    private var nextItemId = 0L
    private val viewTypes = mutableMapOf<String, Int>()
@@ -2536,7 +2628,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
  
    init {
      nativeState.bind(this)
-@@ -60,16 +170,26 @@ class HybridListView private constructor(
+@@ -60,16 +185,26 @@ class HybridListView private constructor(
      recyclerView.layoutManager = layoutManager
      recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
        override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
@@ -2564,7 +2656,24 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
      recyclerView.isVerticalScrollBarEnabled = true
      recyclerView.isHorizontalScrollBarEnabled = true
      itemAnimator.supportsChangeAnimations = false
-@@ -91,7 +211,7 @@ class HybridListView private constructor(
+@@ -82,6 +217,16 @@ class HybridListView private constructor(
+     }
+   }
+ 
++  override var scrollEnabled: Boolean
++    get() = recyclerView.userScrollEnabled
++    set(value) {
++      if (!value && recyclerView.userScrollEnabled) recyclerView.cancelTouch()
++      recyclerView.userScrollEnabled = value
++    }
++
++  // A sheet's drag recognizer on an enclosing view sees the touches before the list on Android.
++  override var isNestedScrollingEnabled: Boolean = false
++
+   override var showsVerticalScrollIndicator: Boolean
+     get() = recyclerView.isVerticalScrollBarEnabled
+     set(value) { recyclerView.isVerticalScrollBarEnabled = value }
+@@ -91,7 +236,7 @@ class HybridListView private constructor(
      set(value) { recyclerView.isHorizontalScrollBarEnabled = value }
  
    override fun setOnScroll(callback: Callback<(ScrollEvent) -> Unit>?) {
@@ -2573,7 +2682,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
    }
  
    /** How far the row's leading edge sits before the padded leading edge of the viewport, in pixels. */
-@@ -168,7 +288,7 @@ class HybridListView private constructor(
+@@ -168,7 +313,7 @@ class HybridListView private constructor(
      if (x == offsetX && y == offsetY) return
      offsetX = x
      offsetY = y
@@ -2582,7 +2691,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
    }
  
    override fun setHorizontal(horizontal: Boolean) {
-@@ -180,7 +300,7 @@ class HybridListView private constructor(
+@@ -180,7 +325,7 @@ class HybridListView private constructor(
      if (horizontal) return
      require(offset.isFinite()) { "List refresh indicator offset must be finite." }
      val control = refreshLayout ?: attachRefreshLayout()
@@ -2591,7 +2700,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
      val density = nativeState.density
      val top = (offset * density).roundToInt()
      if (refreshOffset != top) {
-@@ -189,21 +309,53 @@ class HybridListView private constructor(
+@@ -189,21 +334,53 @@ class HybridListView private constructor(
        control.setProgressViewOffset(false, top - diameter, top + target - diameter)
        refreshOffset = top
      }
@@ -2648,7 +2757,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
    override fun clearRefreshControl() {
      val control = refreshLayout ?: return
      control.setOnRefreshListener(null)
-@@ -211,12 +363,37 @@ class HybridListView private constructor(
+@@ -211,12 +388,37 @@ class HybridListView private constructor(
      control.removeView(recyclerView)
      shell.removeView(control)
      shell.addView(recyclerView)
@@ -2687,7 +2796,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
  
    override fun setAnchorItemId(id: String?, alignment: Double?) {
      anchorAlignment = alignment ?: 0.0
-@@ -252,6 +429,161 @@ class HybridListView private constructor(
+@@ -252,6 +454,161 @@ class HybridListView private constructor(
      }
    }
  
@@ -2849,7 +2958,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
    override fun setContentPadding(padding: EdgeInsets) {
      val validTop = padding.top.isFinite() && padding.top >= 0
      val validRight = padding.right.isFinite() && padding.right >= 0
-@@ -285,6 +617,7 @@ class HybridListView private constructor(
+@@ -285,6 +642,7 @@ class HybridListView private constructor(
      cellRenderer = null
      anchorId = null
      anchorPosition = RecyclerView.NO_POSITION
@@ -2857,7 +2966,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
      needsClearDataSource = true
      scheduleApply()
    }
-@@ -339,8 +672,15 @@ class HybridListView private constructor(
+@@ -339,8 +697,15 @@ class HybridListView private constructor(
        pendingSnapshot = null
        if (snapshot != null) applySnapshotUpdate(snapshot)
        val generation = snapshotGeneration
@@ -2874,7 +2983,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
        // An offscreen self-sizing cell must be attached before its alignment is known.
        if (hasAnchor && layoutManager.findViewByPosition(anchorPosition) == null) {
          layoutManager.scrollToPositionWithOffset(anchorPosition, 0)
-@@ -353,6 +693,9 @@ class HybridListView private constructor(
+@@ -353,6 +718,9 @@ class HybridListView private constructor(
        // Take in what the layout moved before aligning the anchor, which scrolls from there.
        updateScrollOffset(0, 0)
        if (hasAnchor) positionMeasuredAnchor()
@@ -2884,7 +2993,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
        if (snapshot != null) {
          val animator = recyclerView.itemAnimator
          if (animator == null) {
-@@ -373,6 +716,9 @@ class HybridListView private constructor(
+@@ -373,6 +741,9 @@ class HybridListView private constructor(
      recyclerView.itemAnimator?.endAnimations()
      val previousCount = items.size
      items = emptyList()
@@ -2894,7 +3003,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
      if (isClosed) {
        recyclerView.adapter = null
      } else {
-@@ -405,19 +751,25 @@ class HybridListView private constructor(
+@@ -405,19 +776,25 @@ class HybridListView private constructor(
        }
      })
      recyclerView.itemAnimator?.endAnimations()
@@ -2921,7 +3030,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
      if (snapshotGeneration != generation) return
      val completion = snapshotCompletion
      snapshotCompletion = null
-@@ -427,7 +779,7 @@ class HybridListView private constructor(
+@@ -427,7 +804,7 @@ class HybridListView private constructor(
    override fun close() {
      if (isClosed) return
      isClosed = true
@@ -2930,7 +3039,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
      trackedFirst.holder = null
      trackedLast.holder = null
      shell.onLayoutRequested = null
-@@ -490,6 +842,14 @@ class HybridListView private constructor(
+@@ -490,6 +867,14 @@ class HybridListView private constructor(
      }
    }
  
@@ -2945,7 +3054,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
    private data class CellItem(
      val descriptor: ListItemDescriptor,
      val stableId: Long,
-@@ -520,6 +880,7 @@ class HybridListView private constructor(
+@@ -520,6 +905,7 @@ class HybridListView private constructor(
  
    private class CellView(context: Context, private val content: ViewState) : ViewGroup(context) {
      init {
@@ -2953,7 +3062,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
        addView(content.view)
      }
  
-@@ -543,7 +904,7 @@ class HybridListView private constructor(
+@@ -543,7 +929,7 @@ class HybridListView private constructor(
      }
    }
  
@@ -2962,7 +3071,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..42fe949380ce198bb90600f138c286db
      override var hasPendingLayout = false
      var onLayoutRequested: (() -> Unit)? = null
  
-@@ -560,6 +921,10 @@ class HybridListView private constructor(
+@@ -560,6 +946,10 @@ class HybridListView private constructor(
    }
  
    companion object : HybridListViewSpec.Companion {
@@ -3045,6 +3154,54 @@ index 740cc70ac72acfc878dde915553bd6d3da00301b..5533e53dd0cd4d127b27f8ac8a5cc2d7
      when (event.actionMasked) {
        MotionEvent.ACTION_DOWN -> {
          tracker?.recycle()
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt
+index 6e6ea5437849d1ce31545b5e75c242dea5b630d7..2e961ce8eae74ead4a1fa380d19ade3cde7b5900 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt
+@@ -1,6 +1,7 @@
+ package com.margelo.nitro.renderer
+ 
+ import com.margelo.nitro.core.Callback
++import kotlin.math.roundToInt
+ 
+ class HybridScrollView private constructor(
+   private val scrollView: NitroScrollView,
+@@ -27,10 +28,34 @@ class HybridScrollView private constructor(
+       nativeState.view.isNestedScrollingEnabled = value == true
+     }
+ 
++  override var scrollEnabled: Boolean
++    get() = scrollView.userScrollEnabled
++    set(value) { scrollView.userScrollEnabled = value }
++
++  override fun scrollToOffset(x: Double, y: Double, animated: Boolean) {
++    val density = nativeState.density
++    scrollView.scrollToOffset((x * density).roundToInt(), (y * density).roundToInt(), animated)
++  }
++
++  private var pendingX = 0
++  private var pendingY = 0
++  private var isScrollReportQueued = false
++
+   override fun setOnScroll(callback: Callback<(ScrollEvent) -> Unit>?) {
+     // The scroll view keeps its horizontal offset on an inner scroller, so it reports both axes itself.
++    // Offsets that change within a frame are reported once, with the latest value.
+     scrollView.onContentOffsetChange = callback?.let {
+-      { x: Int, y: Int -> it.reportScroll(x.toLong(), y.toLong(), nativeState.density) }
++      { x: Int, y: Int ->
++        pendingX = x
++        pendingY = y
++        if (!isScrollReportQueued) {
++          isScrollReportQueued = true
++          scrollView.postOnAnimation {
++            isScrollReportQueued = false
++            it.reportScroll(pendingX.toLong(), pendingY.toLong(), nativeState.density)
++          }
++        }
++      }
+     }
+   }
+ 
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridTapGestureRecognizer.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridTapGestureRecognizer.kt
 index 85fd4be01640581c4b5deaf23f2948bc7522d3e5..0eef6594af78bc7cbc1cfa60d009bfbe76b3d265 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridTapGestureRecognizer.kt
@@ -3451,6 +3608,94 @@ index dddd9caf2c9c9981fb8ea73f9e1edef44eea9aa6..f5cdfecb59f3c7b6ce99a2fe96281bbc
    }
  
    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/NitroScrollView.kt b/android/src/main/java/com/margelo/nitro/renderer/NitroScrollView.kt
+index 214e7bce6bed721b4a8ea92f85d500ff7b752325..15511c11bd8fb67ee67d73b17b4898389752dff3 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/NitroScrollView.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/NitroScrollView.kt
+@@ -2,6 +2,7 @@ package com.margelo.nitro.renderer
+ 
+ import android.content.Context
+ import android.graphics.Canvas
++import android.os.SystemClock
+ import android.view.MotionEvent
+ import android.view.View
+ import android.view.ViewGroup
+@@ -19,6 +20,13 @@ class NitroScrollView(context: Context) : ScrollView(context), GestureHost {
+   /** Called with the content offset in pixels when either axis scrolls. */
+   var onContentOffsetChange: ((x: Int, y: Int) -> Unit)? = null
+ 
++  /** Whether touches can scroll the content. Programmatic scrolling is not affected. */
++  var userScrollEnabled = true
++    set(value) {
++      if (!value && field) cancelTouch()
++      field = value
++    }
++
+   private val horizontal = HorizontalScroller(context)
+   private var downX = 0f
+   private var downY = 0f
+@@ -51,7 +59,19 @@ class NitroScrollView(context: Context) : ScrollView(context), GestureHost {
+     return handled || observeTouch != null
+   }
+ 
++  override fun onTouchEvent(event: MotionEvent) = userScrollEnabled && super.onTouchEvent(event)
++
++  /** Ends a drag in progress, which the disabled view would otherwise never see end. */
++  private fun cancelTouch() {
++    val now = SystemClock.uptimeMillis()
++    val cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
++    super.onTouchEvent(cancel)
++    horizontal.dispatchCancel(cancel)
++    cancel.recycle()
++  }
++
+   override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
++    if (!userScrollEnabled) return false
+     when (event.actionMasked) {
+       MotionEvent.ACTION_DOWN -> {
+         downX = event.x
+@@ -75,6 +95,16 @@ class NitroScrollView(context: Context) : ScrollView(context), GestureHost {
+     reportContentOffset()
+   }
+ 
++  fun scrollToOffset(x: Int, y: Int, animated: Boolean) {
++    if (animated) {
++      horizontal.smoothScrollTo(x, 0)
++      smoothScrollTo(0, y)
++    } else {
++      horizontal.scrollTo(x, 0)
++      scrollTo(0, y)
++    }
++  }
++
+   internal fun horizontalOffsetChanged() {
+     awakenScrollBars()
+     reportContentOffset()
+@@ -106,15 +136,22 @@ private class HorizontalScroller(context: Context) : HorizontalScrollView(contex
+ 
+   // HorizontalScrollView takes sideways drags even when the content fits, which would block vertical scrolling and
+   // sideways gestures in the content.
+-  override fun onInterceptTouchEvent(event: MotionEvent) = scrolls && super.onInterceptTouchEvent(event)
++  private val userScrolls: Boolean
++    get() = scrolls && (parent as? NitroScrollView)?.userScrollEnabled != false
++
++  override fun onInterceptTouchEvent(event: MotionEvent) = userScrolls && super.onInterceptTouchEvent(event)
+ 
+-  override fun onTouchEvent(event: MotionEvent) = scrolls && super.onTouchEvent(event)
++  override fun onTouchEvent(event: MotionEvent) = userScrolls && super.onTouchEvent(event)
+ 
+   override fun onScrollChanged(left: Int, top: Int, oldLeft: Int, oldTop: Int) {
+     super.onScrollChanged(left, top, oldLeft, oldTop)
+     (parent as? NitroScrollView)?.horizontalOffsetChanged()
+   }
+ 
++  fun dispatchCancel(event: MotionEvent) {
++    super.onTouchEvent(event)
++  }
++
+   fun horizontalRange() = computeHorizontalScrollRange()
+ 
+   fun horizontalOffset() = computeHorizontalScrollOffset()
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
 index 1fdd6db1f29c8de284a8b6a234690ba7922e2989..1602c1fc784d62ad5a0951f1c871956c681ba3e5 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
@@ -4296,7 +4541,7 @@ index b23a383f4d4b6a46d0f11bc6d7adba4a4be23d2f..26fb1f11eb8c60b412ec361b010aca65
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getNumberOfLines");
      auto __result = __method(_javaPart, CxxPart::getClass());
 diff --git a/nitrogen/generated/android/c++/JHybridListViewSpec.cpp b/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
-index f8a0a8a809e097f5128d62ba8028b76bc4da1185..ee07c38e485c184a136ea47940192fe88b51cc40 100644
+index f8a0a8a809e097f5128d62ba8028b76bc4da1185..119cb8865533fc2db27070ebf64ede6f4d077c8b 100644
 --- a/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
 @@ -8,11 +8,12 @@
@@ -4314,8 +4559,12 @@ index f8a0a8a809e097f5128d62ba8028b76bc4da1185..ee07c38e485c184a136ea47940192fe8
  #include <NitroUIRenderer/private/JCallback_void.hpp>
  #include <NitroModules/JNIConverter+String.hpp>
  #include <NitroModules/JSIConverter+JString.hpp>
-@@ -41,14 +42,23 @@ namespace margelo::nitro::renderer {
+@@ -39,16 +40,27 @@ namespace margelo::nitro::renderer {
+ 
+   const std::shared_ptr<const HybridClass>& JHybridListViewSpec::Class::get() {
      static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
++      clazz.registerHybridProperty("scrollEnabled", &JHybridListViewSpec::getScrollEnabled, &JHybridListViewSpec::setScrollEnabled);
++      clazz.registerHybridProperty("isNestedScrollingEnabled", &JHybridListViewSpec::getIsNestedScrollingEnabled, &JHybridListViewSpec::setIsNestedScrollingEnabled);
        clazz.registerHybridProperty("showsVerticalScrollIndicator", &JHybridListViewSpec::getShowsVerticalScrollIndicator, &JHybridListViewSpec::setShowsVerticalScrollIndicator);
        clazz.registerHybridProperty("showsHorizontalScrollIndicator", &JHybridListViewSpec::getShowsHorizontalScrollIndicator, &JHybridListViewSpec::setShowsHorizontalScrollIndicator);
 +      clazz.registerHybridProperty("onListScroll", &JHybridListViewSpec::getOnListScroll, &JHybridListViewSpec::setOnListScroll);
@@ -4338,7 +4587,32 @@ index f8a0a8a809e097f5128d62ba8028b76bc4da1185..ee07c38e485c184a136ea47940192fe8
        clazz.registerHybridMethod("clearDataSource", &JHybridListViewSpec::clearDataSource);
        clazz.registerHybridConstructor(&JHybridListViewSpec::constructor);
      });
-@@ -107,6 +117,33 @@ namespace margelo::nitro::renderer {
+@@ -89,6 +101,24 @@ namespace margelo::nitro::renderer {
+   }
+ 
+   // Properties
++  jboolean JHybridListViewSpec::getScrollEnabled() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getScrollEnabled");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridListViewSpec::setScrollEnabled(jboolean scrollEnabled) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* scrollEnabled */)>("setScrollEnabled");
++    __method(_javaPart, CxxPart::getClass(), scrollEnabled);
++  }
++  jboolean JHybridListViewSpec::getIsNestedScrollingEnabled() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("isNestedScrollingEnabled");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridListViewSpec::setIsNestedScrollingEnabled(jboolean isNestedScrollingEnabled) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* isNestedScrollingEnabled */)>("setNestedScrollingEnabled");
++    __method(_javaPart, CxxPart::getClass(), isNestedScrollingEnabled);
++  }
+   jboolean JHybridListViewSpec::getShowsVerticalScrollIndicator() {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getShowsVerticalScrollIndicator");
+     auto __result = __method(_javaPart, CxxPart::getClass());
+@@ -107,6 +137,33 @@ namespace margelo::nitro::renderer {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* showsHorizontalScrollIndicator */)>("setShowsHorizontalScrollIndicator");
      __method(_javaPart, CxxPart::getClass(), showsHorizontalScrollIndicator);
    }
@@ -4372,7 +4646,7 @@ index f8a0a8a809e097f5128d62ba8028b76bc4da1185..ee07c38e485c184a136ea47940192fe8
  
    // Methods
    void JHybridListViewSpec::setOnScroll(const jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_ScrollEvent::JavaPart>>>& callback) {
-@@ -125,10 +162,18 @@ namespace margelo::nitro::renderer {
+@@ -125,10 +182,18 @@ namespace margelo::nitro::renderer {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("clearRefreshControl");
      __method(_javaPart, CxxPart::getClass());
    }
@@ -4391,7 +4665,7 @@ index f8a0a8a809e097f5128d62ba8028b76bc4da1185..ee07c38e485c184a136ea47940192fe8
    void JHybridListViewSpec::setAnchorItemId(const jni::local_ref<JOptional<jni::JString>>& id, const jni::local_ref<JOptional<jni::JDouble>>& alignment) {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* id */, jni::alias_ref<JOptional<jni::JDouble>> /* alignment */)>("setAnchorItemId");
      __method(_javaPart, CxxPart::getClass(), id, alignment);
-@@ -141,6 +186,22 @@ namespace margelo::nitro::renderer {
+@@ -141,6 +206,22 @@ namespace margelo::nitro::renderer {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JArrayClass<JListItemDescriptor>> /* items */, jboolean /* animated */, jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double::JavaPart>> /* renderer */, jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>> /* onApplied */)>("applySnapshot");
      __method(_javaPart, CxxPart::getClass(), items, animated, renderer, onApplied);
    }
@@ -4466,6 +4740,50 @@ index 5abae57b55cfc9b19cb70456ab7584d3e1d0aa42..33e3a552b2cefec3e360f3fc87c82d68
 +    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JPoint>(jni::alias_ref<JHybridViewSpecJavaPart> /* inView */)>("location");
 +    auto __result = __method(_javaPart, CxxPart::getClass(), inView);
 +    return __result;
++  }
+ 
+ } // namespace margelo::nitro::renderer
+diff --git a/nitrogen/generated/android/c++/JHybridScrollViewSpec.cpp b/nitrogen/generated/android/c++/JHybridScrollViewSpec.cpp
+index df496f0e222ac8a5b4d0977f96bddd2260262170..0fdcb0190c330ec5bbdaf4ab8012b8cdc9ce70f5 100644
+--- a/nitrogen/generated/android/c++/JHybridScrollViewSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridScrollViewSpec.cpp
+@@ -29,11 +29,13 @@ namespace margelo::nitro::renderer {
+ 
+   const std::shared_ptr<const HybridClass>& JHybridScrollViewSpec::Class::get() {
+     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
++      clazz.registerHybridProperty("scrollEnabled", &JHybridScrollViewSpec::getScrollEnabled, &JHybridScrollViewSpec::setScrollEnabled);
+       clazz.registerHybridProperty("showsVerticalScrollIndicator", &JHybridScrollViewSpec::getShowsVerticalScrollIndicator, &JHybridScrollViewSpec::setShowsVerticalScrollIndicator);
+       clazz.registerHybridProperty("showsHorizontalScrollIndicator", &JHybridScrollViewSpec::getShowsHorizontalScrollIndicator, &JHybridScrollViewSpec::setShowsHorizontalScrollIndicator);
+       clazz.registerHybridProperty("contentInsetAdjustmentBehavior", &JHybridScrollViewSpec::getContentInsetAdjustmentBehavior, &JHybridScrollViewSpec::setContentInsetAdjustmentBehavior);
+       clazz.registerHybridProperty("isNestedScrollingEnabled", &JHybridScrollViewSpec::getIsNestedScrollingEnabled, &JHybridScrollViewSpec::setIsNestedScrollingEnabled);
+       clazz.registerHybridMethod("setOnScroll", &JHybridScrollViewSpec::setOnScroll);
++      clazz.registerHybridMethod("scrollToOffset", &JHybridScrollViewSpec::scrollToOffset);
+       clazz.registerHybridConstructor(&JHybridScrollViewSpec::constructor);
+     });
+     return hybridClass;
+@@ -73,6 +75,15 @@ namespace margelo::nitro::renderer {
+   }
+ 
+   // Properties
++  jboolean JHybridScrollViewSpec::getScrollEnabled() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getScrollEnabled");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridScrollViewSpec::setScrollEnabled(jboolean scrollEnabled) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* scrollEnabled */)>("setScrollEnabled");
++    __method(_javaPart, CxxPart::getClass(), scrollEnabled);
++  }
+   jboolean JHybridScrollViewSpec::getShowsVerticalScrollIndicator() {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getShowsVerticalScrollIndicator");
+     auto __result = __method(_javaPart, CxxPart::getClass());
+@@ -115,5 +126,9 @@ namespace margelo::nitro::renderer {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_ScrollEvent::JavaPart>>> /* callback */)>("setOnScroll");
+     __method(_javaPart, CxxPart::getClass(), callback);
+   }
++  void JHybridScrollViewSpec::scrollToOffset(jdouble x, jdouble y, jboolean animated) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* x */, jdouble /* y */, jboolean /* animated */)>("scrollToOffset");
++    __method(_javaPart, CxxPart::getClass(), x, y, animated);
 +  }
  
  } // namespace margelo::nitro::renderer
@@ -5435,7 +5753,7 @@ index 7a8a51bb0695b38fea38ac0896a4da4294c991fc..94010580fe5a39361a77694cf01dd4ef
      void setNumberOfLines(jdouble numberOfLines);
      jni::local_ref<JEllipsizeMode> getEllipsizeMode();
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
-index ee5257696e9f0cf75f1dd1689cdbb641d74c3a62..99293fe1abd837f95c1a1425cbe70a1b43925053 100644
+index ee5257696e9f0cf75f1dd1689cdbb641d74c3a62..5653190df095173d22bde2eda593cfe9d605cbf5 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
 @@ -14,11 +14,12 @@
@@ -5453,7 +5771,15 @@ index ee5257696e9f0cf75f1dd1689cdbb641d74c3a62..99293fe1abd837f95c1a1425cbe70a1b
  #include <NitroUIRenderer/private/JCallback_void.hpp>
  #include <NitroModules/JNIConverter+String.hpp>
  #include <NitroModules/JSIConverter+JString.hpp>
-@@ -85,6 +86,12 @@ namespace margelo::nitro::renderer {
+@@ -81,10 +82,20 @@ namespace margelo::nitro::renderer {
+ 
+   public:
+     // Properties
++    jboolean getScrollEnabled();
++    void setScrollEnabled(jboolean scrollEnabled);
++    jboolean getIsNestedScrollingEnabled();
++    void setIsNestedScrollingEnabled(jboolean isNestedScrollingEnabled);
+     jboolean getShowsVerticalScrollIndicator();
      void setShowsVerticalScrollIndicator(jboolean showsVerticalScrollIndicator);
      jboolean getShowsHorizontalScrollIndicator();
      void setShowsHorizontalScrollIndicator(jboolean showsHorizontalScrollIndicator);
@@ -5466,7 +5792,7 @@ index ee5257696e9f0cf75f1dd1689cdbb641d74c3a62..99293fe1abd837f95c1a1425cbe70a1b
  
    public:
      // Methods
-@@ -92,10 +99,16 @@ namespace margelo::nitro::renderer {
+@@ -92,10 +103,16 @@ namespace margelo::nitro::renderer {
      void setHorizontal(jboolean horizontal);
      void setRefreshControl(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>>& onRefresh, jboolean refreshing, jdouble offset, const jni::local_ref<JOptional<jni::JDouble>>& tint);
      void clearRefreshControl();
@@ -5513,6 +5839,27 @@ index d2f5a8f8bba9963e48c3f05f63f9ec353d25b014..7acd864f32c1dda7c7e24d1faa53072e
      jni::local_ref<JPoint> translation(const jni::local_ref<JHybridViewSpecJavaPart>& inParent);
      jni::local_ref<JPoint> velocity(const jni::local_ref<JHybridViewSpecJavaPart>& inParent);
 +    jni::local_ref<JPoint> location(const jni::local_ref<JHybridViewSpecJavaPart>& inView);
+ 
+   public:
+     // Constructor and static members
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridScrollViewSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridScrollViewSpec.hpp
+index 37d7da1ad995a3576a1a8319839a8ef5fb451250..2fbb0bba880f91b925648ffb559e702cdcff2be1 100644
+--- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridScrollViewSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridScrollViewSpec.hpp
+@@ -71,6 +71,8 @@ namespace margelo::nitro::renderer {
+ 
+   public:
+     // Properties
++    jboolean getScrollEnabled();
++    void setScrollEnabled(jboolean scrollEnabled);
+     jboolean getShowsVerticalScrollIndicator();
+     void setShowsVerticalScrollIndicator(jboolean showsVerticalScrollIndicator);
+     jboolean getShowsHorizontalScrollIndicator();
+@@ -83,6 +85,7 @@ namespace margelo::nitro::renderer {
+   public:
+     // Methods
+     void setOnScroll(const jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_ScrollEvent::JavaPart>>>& callback);
++    void scrollToOffset(jdouble x, jdouble y, jboolean animated);
  
    public:
      // Constructor and static members
@@ -6365,10 +6712,29 @@ index 42fc48c04ff0b774610ccf50e8189c660f9495d5..07b846b5c2fc9bc2a5c3693f08c7dc94
    @get:Keep
    @set:DoNotStrip
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
-index bf481fd029efe2585e53b966fee390c605ed65aa..655fe2858b4c56214f79a9b55d985035fc9bf592 100644
+index bf481fd029efe2585e53b966fee390c605ed65aa..8b51b806e8c2b6e9dbdf11494ee588d6cb019abc 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
-@@ -40,6 +40,24 @@ abstract class HybridListViewSpec: HybridViewSpec() {
+@@ -28,6 +28,18 @@ import com.margelo.nitro.core.HybridObject
+ )
+ abstract class HybridListViewSpec: HybridViewSpec() {
+   // Properties
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var scrollEnabled: Boolean
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var isNestedScrollingEnabled: Boolean
++
+   @get:DoNotStrip
+   @get:Keep
+   @set:DoNotStrip
+@@ -40,6 +52,24 @@ abstract class HybridListViewSpec: HybridViewSpec() {
    @set:Keep
    abstract var showsHorizontalScrollIndicator: Boolean
  
@@ -6393,7 +6759,7 @@ index bf481fd029efe2585e53b966fee390c605ed65aa..655fe2858b4c56214f79a9b55d985035
    // Methods
    @DoNotStrip
    @Keep
-@@ -57,10 +75,18 @@ abstract class HybridListViewSpec: HybridViewSpec() {
+@@ -57,10 +87,18 @@ abstract class HybridListViewSpec: HybridViewSpec() {
    @Keep
    abstract fun clearRefreshControl(): Unit
  
@@ -6412,7 +6778,7 @@ index bf481fd029efe2585e53b966fee390c605ed65aa..655fe2858b4c56214f79a9b55d985035
    @DoNotStrip
    @Keep
    abstract fun setAnchorItemId(id: String?, alignment: Double?): Unit
-@@ -73,6 +99,22 @@ abstract class HybridListViewSpec: HybridViewSpec() {
+@@ -73,6 +111,22 @@ abstract class HybridListViewSpec: HybridViewSpec() {
    @Keep
    abstract fun applySnapshot(items: Array<ListItemDescriptor>, animated: Boolean, renderer: Callback<(cellId: Double, container: HybridViewSpec, itemId: String, index: Double) -> Unit>, onApplied: Callback<() -> Unit>): Unit
  
@@ -6465,6 +6831,34 @@ index 81d3d38323829e0ecbd1bb8a6e446a85b3c1694d..dc159425032a3f715e05832386a78019
    // Default implementation of `HybridObject.toString()`
    override fun toString(): String {
      return "[HybridObject PanGestureRecognizer]"
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridScrollViewSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridScrollViewSpec.kt
+index 064d52f3e1204c04db7d80e79d02b627706df65e..9b1dd9443922b0fbc3a74a1ba4a021b274a413ac 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridScrollViewSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridScrollViewSpec.kt
+@@ -28,6 +28,12 @@ import com.margelo.nitro.core.HybridObject
+ )
+ abstract class HybridScrollViewSpec: HybridViewSpec() {
+   // Properties
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var scrollEnabled: Boolean
++
+   @get:DoNotStrip
+   @get:Keep
+   @set:DoNotStrip
+@@ -57,6 +63,10 @@ abstract class HybridScrollViewSpec: HybridViewSpec() {
+   @Keep
+   abstract fun setOnScroll(callback: Callback<(event: ScrollEvent) -> Unit>?): Unit
+ 
++  @DoNotStrip
++  @Keep
++  abstract fun scrollToOffset(x: Double, y: Double, animated: Boolean): Unit
++
+   // Default implementation of `HybridObject.toString()`
+   override fun toString(): String {
+     return "[HybridObject ScrollView]"
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTapGestureRecognizerSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTapGestureRecognizerSpec.kt
 index 1efc4e8bece20757a17b5cfe12de388a3ac011dc..2d5f81fdca9cd4c895e4fe9b016fbf04c63a3416 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTapGestureRecognizerSpec.kt
@@ -7229,10 +7623,33 @@ index 02ffb77e04f6ff713ec3d43ae3283e005221a32d..0e22986a206a9ebbeade3d4eb46f7a28
        clazz.registerHybridProperty("ellipsizeMode", &HybridLabelSpecSwift::getEllipsizeMode, &HybridLabelSpecSwift::setEllipsizeMode);
        clazz.registerHybridProperty("iosRenderer", &HybridLabelSpecSwift::getIosRenderer);
 diff --git a/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
-index 6ea9e3d220d52a871d534875294e5b88720f3417..76691305492dd5a5f1961366f35889ab934a074b 100644
+index 6ea9e3d220d52a871d534875294e5b88720f3417..c1ce4082739c135f04b82d9cf4ab5c00bba79311 100644
 --- a/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
-@@ -34,6 +34,30 @@ namespace margelo::nitro::renderer {
+@@ -18,6 +18,22 @@ namespace margelo::nitro::renderer {
+ 
+   // Properties
+ 
++  bool HybridListViewSpecSwift::getScrollEnabled() {
++    return _swiftPart.getScrollEnabled();
++  }
++
++  void HybridListViewSpecSwift::setScrollEnabled(bool scrollEnabled) {
++    return _swiftPart.setScrollEnabled(scrollEnabled);
++  }
++
++  bool HybridListViewSpecSwift::getIsNestedScrollingEnabled() {
++    return _swiftPart.getIsNestedScrollingEnabled();
++  }
++
++  void HybridListViewSpecSwift::setIsNestedScrollingEnabled(bool isNestedScrollingEnabled) {
++    return _swiftPart.setIsNestedScrollingEnabled(isNestedScrollingEnabled);
++  }
++
+   bool HybridListViewSpecSwift::getShowsVerticalScrollIndicator() {
+     return _swiftPart.getShowsVerticalScrollIndicator();
+   }
+@@ -34,6 +50,30 @@ namespace margelo::nitro::renderer {
      return _swiftPart.setShowsHorizontalScrollIndicator(showsHorizontalScrollIndicator);
    }
  
@@ -7263,7 +7680,7 @@ index 6ea9e3d220d52a871d534875294e5b88720f3417..76691305492dd5a5f1961366f35889ab
    // Methods
  
    void HybridListViewSpecSwift::setOnScroll(const swift::Optional<Callback<void(const ::NitroUIRenderer::ScrollEvent&)>>& callback) {
-@@ -66,6 +90,13 @@ namespace margelo::nitro::renderer {
+@@ -66,6 +106,13 @@ namespace margelo::nitro::renderer {
      }
    }
  
@@ -7277,7 +7694,7 @@ index 6ea9e3d220d52a871d534875294e5b88720f3417..76691305492dd5a5f1961366f35889ab
    void HybridListViewSpecSwift::setEstimatedItemSize(const swift::Optional<double>& size) {
      auto __result = _swiftPart.setEstimatedItemSize(size);
      if (__result.hasError()) [[unlikely]] {
-@@ -73,6 +104,13 @@ namespace margelo::nitro::renderer {
+@@ -73,6 +120,13 @@ namespace margelo::nitro::renderer {
      }
    }
  
@@ -7291,7 +7708,7 @@ index 6ea9e3d220d52a871d534875294e5b88720f3417..76691305492dd5a5f1961366f35889ab
    void HybridListViewSpecSwift::setAnchorItemId(const swift::Optional<swift::String>& id, const swift::Optional<double>& alignment) {
      auto __result = _swiftPart.setAnchorItemId(id, alignment);
      if (__result.hasError()) [[unlikely]] {
-@@ -98,6 +136,34 @@ namespace margelo::nitro::renderer {
+@@ -98,6 +152,34 @@ namespace margelo::nitro::renderer {
      }
    }
  
@@ -7326,8 +7743,12 @@ index 6ea9e3d220d52a871d534875294e5b88720f3417..76691305492dd5a5f1961366f35889ab
    void HybridListViewSpecSwift::clearDataSource() {
      auto __result = _swiftPart.clearDataSource();
      if (__result.hasError()) [[unlikely]] {
-@@ -121,14 +187,23 @@ namespace margelo::nitro::renderer {
+@@ -119,16 +201,27 @@ namespace margelo::nitro::renderer {
+ 
+   const std::shared_ptr<const HybridClass>& HybridListViewSpecSwift::Class::get() {
      static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
++      clazz.registerHybridProperty("scrollEnabled", &HybridListViewSpecSwift::getScrollEnabled, &HybridListViewSpecSwift::setScrollEnabled);
++      clazz.registerHybridProperty("isNestedScrollingEnabled", &HybridListViewSpecSwift::getIsNestedScrollingEnabled, &HybridListViewSpecSwift::setIsNestedScrollingEnabled);
        clazz.registerHybridProperty("showsVerticalScrollIndicator", &HybridListViewSpecSwift::getShowsVerticalScrollIndicator, &HybridListViewSpecSwift::setShowsVerticalScrollIndicator);
        clazz.registerHybridProperty("showsHorizontalScrollIndicator", &HybridListViewSpecSwift::getShowsHorizontalScrollIndicator, &HybridListViewSpecSwift::setShowsHorizontalScrollIndicator);
 +      clazz.registerHybridProperty("onListScroll", &HybridListViewSpecSwift::getOnListScroll, &HybridListViewSpecSwift::setOnListScroll);
@@ -7406,6 +7827,53 @@ index fe82df9949a1ad3e1ca3482654463ebfbfd52bce..1177626765a66cd266c8bdcfe3d1e794
        clazz.registerHybridMethod("velocity", &HybridPanGestureRecognizerSpecSwift::velocity);
 +      clazz.registerHybridMethod("location", &HybridPanGestureRecognizerSpecSwift::location);
        clazz.registerHybridConstructor(&HybridPanGestureRecognizerSpecSwift::constructor);
+     });
+     return hybridClass;
+diff --git a/nitrogen/generated/apple/c++/HybridScrollViewSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridScrollViewSpecSwift.cpp
+index dd6e1ebcfd45c37cc100e5922fc424cd58157b4d..cc397b20d3897ec09196066e607cb2b130159aeb 100644
+--- a/nitrogen/generated/apple/c++/HybridScrollViewSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridScrollViewSpecSwift.cpp
+@@ -18,6 +18,14 @@ namespace margelo::nitro::renderer {
+ 
+   // Properties
+ 
++  bool HybridScrollViewSpecSwift::getScrollEnabled() {
++    return _swiftPart.getScrollEnabled();
++  }
++
++  void HybridScrollViewSpecSwift::setScrollEnabled(bool scrollEnabled) {
++    return _swiftPart.setScrollEnabled(scrollEnabled);
++  }
++
+   bool HybridScrollViewSpecSwift::getShowsVerticalScrollIndicator() {
+     return _swiftPart.getShowsVerticalScrollIndicator();
+   }
+@@ -59,6 +67,13 @@ namespace margelo::nitro::renderer {
+     }
+   }
+ 
++  void HybridScrollViewSpecSwift::scrollToOffset(double x, double y, bool animated) {
++    auto __result = _swiftPart.scrollToOffset(x, y, animated);
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++  }
++
+   // Constructor
+ 
+   ::NitroUIRenderer::HybridScrollViewSpec_cxx HybridScrollViewSpecSwift::constructor() {
+@@ -71,11 +86,13 @@ namespace margelo::nitro::renderer {
+ 
+   const std::shared_ptr<const HybridClass>& HybridScrollViewSpecSwift::Class::get() {
+     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
++      clazz.registerHybridProperty("scrollEnabled", &HybridScrollViewSpecSwift::getScrollEnabled, &HybridScrollViewSpecSwift::setScrollEnabled);
+       clazz.registerHybridProperty("showsVerticalScrollIndicator", &HybridScrollViewSpecSwift::getShowsVerticalScrollIndicator, &HybridScrollViewSpecSwift::setShowsVerticalScrollIndicator);
+       clazz.registerHybridProperty("showsHorizontalScrollIndicator", &HybridScrollViewSpecSwift::getShowsHorizontalScrollIndicator, &HybridScrollViewSpecSwift::setShowsHorizontalScrollIndicator);
+       clazz.registerHybridProperty("contentInsetAdjustmentBehavior", &HybridScrollViewSpecSwift::getContentInsetAdjustmentBehavior, &HybridScrollViewSpecSwift::setContentInsetAdjustmentBehavior);
+       clazz.registerHybridProperty("isNestedScrollingEnabled", &HybridScrollViewSpecSwift::getIsNestedScrollingEnabled, &HybridScrollViewSpecSwift::setIsNestedScrollingEnabled);
+       clazz.registerHybridMethod("setOnScroll", &HybridScrollViewSpecSwift::setOnScroll);
++      clazz.registerHybridMethod("scrollToOffset", &HybridScrollViewSpecSwift::scrollToOffset);
+       clazz.registerHybridConstructor(&HybridScrollViewSpecSwift::constructor);
      });
      return hybridClass;
 diff --git a/nitrogen/generated/apple/c++/HybridTapGestureRecognizerSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridTapGestureRecognizerSpecSwift.cpp
@@ -8080,10 +8548,18 @@ index b772f4a4dea168caa9df71e7d3ba3efba76625b9..fa3cd9dd1e98c223bfc7e83553e2939e
      void setNumberOfLines(double numberOfLines);
      ::NitroUIRenderer::EllipsizeMode getEllipsizeMode();
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
-index 6785d2c68123f0746e3b332f39f96153b1e08ffb..c16ba1791c3942d5bb64d619794bc00598bcbfec 100644
+index 6785d2c68123f0746e3b332f39f96153b1e08ffb..9b9aa53084fefeca914fdd9ccb83eac52c47d572 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
-@@ -60,15 +60,27 @@ namespace margelo::nitro::renderer {
+@@ -56,19 +56,35 @@ namespace margelo::nitro::renderer {
+     std::string toString() override;
+ 
+     // Properties
++    bool getScrollEnabled();
++    void setScrollEnabled(bool scrollEnabled);
++    bool getIsNestedScrollingEnabled();
++    void setIsNestedScrollingEnabled(bool isNestedScrollingEnabled);
+     bool getShowsVerticalScrollIndicator();
      void setShowsVerticalScrollIndicator(bool showsVerticalScrollIndicator);
      bool getShowsHorizontalScrollIndicator();
      void setShowsHorizontalScrollIndicator(bool showsHorizontalScrollIndicator);
@@ -8134,6 +8610,27 @@ index f7c2f84d201b8302c9a53f09dfef95fbd894e8ed..758adb1a43adadd689592f27f2767f20
 +    ::NitroUIRenderer::Point location(const ::NitroUIRenderer::HybridViewSpec_cxx& inView);
      // Constructor
      static ::NitroUIRenderer::HybridPanGestureRecognizerSpec_cxx constructor();
+ 
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridScrollViewSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridScrollViewSpecSwift.hpp
+index f548c501c0f1211881e7275e532bb2fb6ed69fe1..1d889214b587fc9c5ac61e07eefa1001e974e9b6 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridScrollViewSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridScrollViewSpecSwift.hpp
+@@ -56,6 +56,8 @@ namespace margelo::nitro::renderer {
+     std::string toString() override;
+ 
+     // Properties
++    bool getScrollEnabled();
++    void setScrollEnabled(bool scrollEnabled);
+     bool getShowsVerticalScrollIndicator();
+     void setShowsVerticalScrollIndicator(bool showsVerticalScrollIndicator);
+     bool getShowsHorizontalScrollIndicator();
+@@ -66,6 +68,7 @@ namespace margelo::nitro::renderer {
+     void setIsNestedScrollingEnabled(const swift::Optional<bool>& isNestedScrollingEnabled);
+     // Methods
+     void setOnScroll(const swift::Optional<Callback<void(const ::NitroUIRenderer::ScrollEvent&)>>& callback);
++    void scrollToOffset(double x, double y, bool animated);
+     // Constructor
+     static ::NitroUIRenderer::HybridScrollViewSpec_cxx constructor();
  
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTapGestureRecognizerSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTapGestureRecognizerSpecSwift.hpp
 index 230833d92641901e8ddaf912c28d7b4b4334e14b..76ac7b08885e06958c5adfe4f92361a517afaf10 100644
@@ -8741,11 +9238,15 @@ index e74016af3fd821c3ba787e7caae004f8e0e7a25a..c46847a3df3008190e061500338c95b2
      let value = __implementation.numberOfLines
      return value
 diff --git a/nitrogen/generated/apple/swift/HybridListViewSpec.swift b/nitrogen/generated/apple/swift/HybridListViewSpec.swift
-index 3933c533fa2a9dcac41b19add7b04883a925cc9a..28707107318f0fb034b109f068d634ff4d8e5e42 100644
+index 3933c533fa2a9dcac41b19add7b04883a925cc9a..5f581bb9de8b2c6d42fc03abd3ef7bc2d57a3562 100644
 --- a/nitrogen/generated/apple/swift/HybridListViewSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridListViewSpec.swift
-@@ -15,16 +15,25 @@ public protocol HybridListViewSpec_protocol: HybridListViewSpec_base, HybridObje
+@@ -13,18 +13,29 @@ public protocol HybridListViewSpec_protocol: HybridListViewSpec_base, HybridObje
+   init(queueMicrotask: any Callback<(/* apply */ any Callback<(), Void>), Void>) throws
+ 
    // Properties
++  var scrollEnabled: Bool { get set }
++  var isNestedScrollingEnabled: Bool { get set }
    var showsVerticalScrollIndicator: Bool { get set }
    var showsHorizontalScrollIndicator: Bool { get set }
 +  var onListScroll: (any Callback<(/* offset */ Double, /* contentLength */ Double, /* viewportLength */ Double), Void>)? { get set }
@@ -8771,10 +9272,35 @@ index 3933c533fa2a9dcac41b19add7b04883a925cc9a..28707107318f0fb034b109f068d634ff
  
    // Static Properties
 diff --git a/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift
-index 544162e378a64bc08b72984b1e3a916e15048950..e97d57b4fd50ee71585c3308169a740b7267d601 100644
+index 544162e378a64bc08b72984b1e3a916e15048950..af728087b6d165014f34bd9ae5973f0aa9f777cc 100644
 --- a/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift
-@@ -151,6 +151,33 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
+@@ -133,6 +133,24 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
+ 
+   // Properties
+ 
++  public final func getScrollEnabled() -> Bool {
++    let value = __implementation.scrollEnabled
++    return value
++  }
++
++  public final func setScrollEnabled(scrollEnabled: Bool) -> Void {
++    __implementation.scrollEnabled = scrollEnabled
++  }
++
++  public final func getIsNestedScrollingEnabled() -> Bool {
++    let value = __implementation.isNestedScrollingEnabled
++    return value
++  }
++
++  public final func setIsNestedScrollingEnabled(isNestedScrollingEnabled: Bool) -> Void {
++    __implementation.isNestedScrollingEnabled = isNestedScrollingEnabled
++  }
++
+   public final func getShowsVerticalScrollIndicator() -> Bool {
+     let value = __implementation.showsVerticalScrollIndicator
+     return value
+@@ -151,6 +169,33 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
      __implementation.showsHorizontalScrollIndicator = showsHorizontalScrollIndicator
    }
  
@@ -8808,7 +9334,7 @@ index 544162e378a64bc08b72984b1e3a916e15048950..e97d57b4fd50ee71585c3308169a740b
    // Methods
  
    public final func setOnScroll(callback: (margelo.nitro.renderer.swift_bridge.Callback_void___NitroUIRenderer__ScrollEvent)?) -> bridge.Result_void {
-@@ -189,6 +216,15 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
+@@ -189,6 +234,15 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
      }
    }
  
@@ -8824,7 +9350,7 @@ index 544162e378a64bc08b72984b1e3a916e15048950..e97d57b4fd50ee71585c3308169a740b
    public final func setEstimatedItemSize(size: Double?) -> bridge.Result_void {
      do {
        try __implementation.setEstimatedItemSize(size: size)
-@@ -198,6 +234,15 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
+@@ -198,6 +252,15 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
      }
    }
  
@@ -8840,7 +9366,7 @@ index 544162e378a64bc08b72984b1e3a916e15048950..e97d57b4fd50ee71585c3308169a740b
    public final func setAnchorItemId(id: String?, alignment: Double?) -> bridge.Result_void {
      do {
        try __implementation.setAnchorItemId(id: id, alignment: alignment)
-@@ -225,6 +270,42 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
+@@ -225,6 +288,42 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
      }
    }
  
@@ -8953,6 +9479,62 @@ index a1ba4f36f0166f455ae3ac38e05aa18f03f985bc..7d674731877129af2342326e4e6c3514
 +      withUnsafePointer(to: value) { pointer in
 +        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
 +      }
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
+   // Constructor
+ 
+   public class func constructor() -> bridge.Result_void_ {
+diff --git a/nitrogen/generated/apple/swift/HybridScrollViewSpec.swift b/nitrogen/generated/apple/swift/HybridScrollViewSpec.swift
+index 7fdcdf95804a8a4b4fce3920407729d34dbf4b9e..4bb02fb6325e615c6af6fd79dc42b6713ea8dce7 100644
+--- a/nitrogen/generated/apple/swift/HybridScrollViewSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridScrollViewSpec.swift
+@@ -13,6 +13,7 @@ public protocol HybridScrollViewSpec_protocol: HybridScrollViewSpec_base, Hybrid
+   init() throws
+ 
+   // Properties
++  var scrollEnabled: Bool { get set }
+   var showsVerticalScrollIndicator: Bool { get set }
+   var showsHorizontalScrollIndicator: Bool { get set }
+   var contentInsetAdjustmentBehavior: ContentInsetAdjustmentBehavior { get set }
+@@ -20,6 +21,7 @@ public protocol HybridScrollViewSpec_protocol: HybridScrollViewSpec_base, Hybrid
+ 
+   // Methods
+   func setOnScroll(callback: (any Callback<(/* event */ ScrollEvent), Void>)?) throws -> Void
++  func scrollToOffset(x: Double, y: Double, animated: Bool) throws -> Void
+ 
+   // Static Properties
+ 
+diff --git a/nitrogen/generated/apple/swift/HybridScrollViewSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridScrollViewSpec_cxx.swift
+index 8ee62ef9b5302d621b5151e046cfab621e35fd31..9da4ba7e293db254f49fef6dc77aecc973bf1636 100644
+--- a/nitrogen/generated/apple/swift/HybridScrollViewSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridScrollViewSpec_cxx.swift
+@@ -133,6 +133,15 @@ public final class HybridScrollViewSpec_cxx: HybridViewSpec_cxx {
+ 
+   // Properties
+ 
++  public final func getScrollEnabled() -> Bool {
++    let value = __implementation.scrollEnabled
++    return value
++  }
++
++  public final func setScrollEnabled(scrollEnabled: Bool) -> Void {
++    __implementation.scrollEnabled = scrollEnabled
++  }
++
+   public final func getShowsVerticalScrollIndicator() -> Bool {
+     let value = __implementation.showsVerticalScrollIndicator
+     return value
+@@ -180,6 +189,15 @@ public final class HybridScrollViewSpec_cxx: HybridViewSpec_cxx {
+     }
+   }
+ 
++  public final func scrollToOffset(x: Double, y: Double, animated: Bool) -> bridge.Result_void {
++    do {
++      try __implementation.scrollToOffset(x: x, y: y, animated: animated)
 +      return bridge.Result_void.withValue()
 +    } catch {
 +      return bridge.Result_void.withError(error.toCpp())
@@ -9678,7 +10260,7 @@ index 1559456fe3b692b628f844a0e2f2064ff443f685..7b6533582c10d558fb71deaa856a87b7
 +  },
  };
 diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
-index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..0c061a29003f0f54325a5b1e0b676c2d6e54b0c4 100644
+index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..7326e126ae0f4d2b29f2dc66c86a057d2fe04874 100644
 --- a/src/components/List/List.tsx
 +++ b/src/components/List/List.tsx
 @@ -1,6 +1,5 @@
@@ -9723,7 +10305,7 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..0c061a29003f0f54325a5b1e0b676c2d
  
  type CellSlot<Types> = {
    id: number
-@@ -52,19 +75,52 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
+@@ -52,19 +75,59 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
     * This hint is used by iOS Flow Layout.
     */
    estimatedItemSize?: number
@@ -9744,6 +10326,13 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..0c061a29003f0f54325a5b1e0b676c2d
 -  onScroll?: (event: ScrollEvent) => void
    /** Enables native pull-to-refresh on vertical lists. Removing it disables the gesture. */
    refreshControl?: RefreshControl
++  /** Lets the user scroll by touch. Defaults to true; removing the prop restores it. */
++  scrollEnabled?: boolean
++  /**
++   * Lets this list scroll before a scrolling parent, such as a modal sheet, takes over the drag.
++   * On iOS a pan recognizer on an enclosing view recognizes alongside the list's own pan. Defaults to false.
++   */
++  isNestedScrollingEnabled?: boolean
    /** Shows the vertical scroll indicator. Defaults to true; removing the prop restores it. */
    showsVerticalScrollIndicator?: boolean
    /** Shows the horizontal scroll indicator. Defaults to true; removing the prop restores it. */
@@ -9778,7 +10367,7 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..0c061a29003f0f54325a5b1e0b676c2d
  }
  
  function renderItem<Types, Type extends keyof Types & string>(
-@@ -84,12 +140,19 @@ function ListCell<Types>({ entry, index, renderers }: {
+@@ -84,12 +147,19 @@ function ListCell<Types>({ entry, index, renderers }: {
    return useMemo(() => renderItem(renderers, entry.item, index), [entry, index, renderers])
  }
  
@@ -9798,7 +10387,7 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..0c061a29003f0f54325a5b1e0b676c2d
    const [instance, setInstance] = useState(() => ({ dataSource: props.dataSource, key: 0 }))
    if (instance.dataSource !== props.dataSource) {
      setInstance({ dataSource: props.dataSource, key: instance.key + 1 })
-@@ -101,8 +164,11 @@ export function List<Types>(props: ListProps<Types>) {
+@@ -101,8 +171,11 @@ export function List<Types>(props: ListProps<Types>) {
  function ListInstance<Types>(props: ListProps<Types>) {
    // The React Compiler skips this component, because it changes the slots Map in place.
    'use no memo'
@@ -9812,7 +10401,7 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..0c061a29003f0f54325a5b1e0b676c2d
    const contextRenderer = useContext(RendererContext)
    if (contextRenderer === undefined) {
      throw new Error('List must be used inside a NitroUI root.')
-@@ -112,6 +178,52 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -112,6 +185,52 @@ function ListInstance<Types>(props: ListProps<Types>) {
      return new Map<number, CellSlot<Types>>()
    })
    const [, setRevision] = useState(0)
@@ -9865,7 +10454,7 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..0c061a29003f0f54325a5b1e0b676c2d
  
    const attachList = useCallback((view: ListView | null) => {
      listRef.current = view
-@@ -280,7 +392,10 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -280,7 +399,10 @@ function ListInstance<Types>(props: ListProps<Types>) {
      <>
        <ListHost
          {...viewProps}
@@ -9877,15 +10466,17 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..0c061a29003f0f54325a5b1e0b676c2d
          horizontal={horizontal}
          layout={{ flex: 1, overflow: 'hidden', ...layout }}
 diff --git a/src/components/List/ListHost.ts b/src/components/List/ListHost.ts
-index 0cae7921eced687f01cbddd2bde492b88af52779..732457f6e566dfa56a9ce4ac688d9671dc5dba23 100644
+index 0cae7921eced687f01cbddd2bde492b88af52779..2c6ad6e54e8793078c181b25e2d612bf4b99a036 100644
 --- a/src/components/List/ListHost.ts
 +++ b/src/components/List/ListHost.ts
-@@ -12,9 +12,28 @@ export type ListHostProps = Omit<SharedViewProps, 'children'> & {
+@@ -12,9 +12,30 @@ export type ListHostProps = Omit<SharedViewProps, 'children'> & {
    anchorItem?: { type: string; key: string; alignment?: number }
    refreshControl?: RefreshControl
    estimatedItemSize?: number
 +  drawDistance?: { distance?: number; startItem?: { type: string; key: string } }
    contentPadding?: Partial<EdgeInsets>
++  scrollEnabled?: boolean
++  isNestedScrollingEnabled?: boolean
    showsVerticalScrollIndicator?: boolean
    showsHorizontalScrollIndicator?: boolean
 +  onScroll?: (event: ListScrollEvent) => void
@@ -9909,7 +10500,7 @@ index 0cae7921eced687f01cbddd2bde492b88af52779..732457f6e566dfa56a9ce4ac688d9671
  }
  
  export const ListHost = registerView('ListView', (props) => {
-@@ -42,6 +61,8 @@ export const ListHost = registerView('ListView', (props) => {
+@@ -42,6 +63,8 @@ export const ListHost = registerView('ListView', (props) => {
      if (Number.isFinite(offset) === false) {
        throw new RangeError('List refreshControl progressViewOffset must be finite.')
      }
@@ -9918,7 +10509,20 @@ index 0cae7921eced687f01cbddd2bde492b88af52779..732457f6e566dfa56a9ce4ac688d9671
      if (previous?.onRefresh === value.onRefresh && previous.refreshing === value.refreshing &&
          previous.tintColor === value.tintColor && (previous.progressViewOffset ?? 0) === offset) return
      const tint = value.tintColor === undefined ? undefined : processColor(value.tintColor)
-@@ -72,4 +93,36 @@ export const ListHost = registerView('ListView', (props) => {
+@@ -63,6 +86,12 @@ export const ListHost = registerView('ListView', (props) => {
+     const padding: EdgeInsets = { top: top, right: right, bottom: bottom, left: left }
+     list.setContentPadding(padding)
+   },
++  scrollEnabled(list, value) {
++    list.scrollEnabled = value ?? true
++  },
++  isNestedScrollingEnabled(list, value) {
++    list.isNestedScrollingEnabled = value ?? false
++  },
+   showsVerticalScrollIndicator(list, value) {
+     list.showsVerticalScrollIndicator = value ?? true
+   },
+@@ -72,4 +101,36 @@ export const ListHost = registerView('ListView', (props) => {
    estimatedItemSize(list, value) {
      list.setEstimatedItemSize(value)
    },
@@ -10190,6 +10794,38 @@ index 3069e06ef60b3ce7232a00e1008d101073b508b4..4fe5e4a2b76de9f464996d01476c4ea6
 +  /** Android: whether a pull that starts below the rows of a list that fits can refresh. Defaults to true. */
 +  pullBelowContent?: boolean
  }
+diff --git a/src/components/ScrollView.tsx b/src/components/ScrollView.tsx
+index 916c8e83d4f2b6bdc216a33a94b0396ab960a59f..39c5ff11d2ccb5f0fef1c461eff71ad413a213c7 100644
+--- a/src/components/ScrollView.tsx
++++ b/src/components/ScrollView.tsx
+@@ -13,6 +13,8 @@ export type { ContentInsetAdjustmentBehavior };
+ export interface ScrollViewProps extends SharedViewProps, RefAttributes<ScrollViewHybrid> {
+   /** Called when the native content offset changes. */
+   onScroll?: (event: ScrollEvent) => void;
++  /** Lets the user scroll by touch. Defaults to true; removing the prop restores it. */
++  scrollEnabled?: boolean;
+   /** Shows the vertical scroll indicator. Defaults to true; removing the prop restores it. */
+   showsVerticalScrollIndicator?: boolean;
+   /** Shows the horizontal scroll indicator. Defaults to true; removing the prop restores it. */
+@@ -24,7 +26,7 @@ export interface ScrollViewProps extends SharedViewProps, RefAttributes<ScrollVi
+   contentInsetAdjustmentBehavior?: ContentInsetAdjustmentBehavior;
+   /**
+    * Lets this view scroll before a scrolling parent, such as a modal sheet, takes over the drag.
+-   * Android only. iOS ignores it. Defaults to false.
++   * On iOS a pan recognizer on an enclosing view recognizes alongside this view's own pan. Defaults to false.
+    */
+   isNestedScrollingEnabled?: boolean;
+ }
+@@ -34,6 +36,9 @@ const ScrollViewHostComponent = registerView(
+   () => new ScrollViewHybrid(),
+   {
+     ...viewPropsSetters,
++    scrollEnabled(view, propValue) {
++      view.scrollEnabled = propValue ?? true;
++    },
+     showsVerticalScrollIndicator(view, propValue) {
+       view.showsVerticalScrollIndicator = propValue ?? true;
+     },
 diff --git a/src/components/Text.tsx b/src/components/Text.tsx
 index eac6310ec57b774519cf38bb7acdbaae6f9bd342..6dcacb6a30070dfb41c9dce506fcab93d9407ad7 100644
 --- a/src/components/Text.tsx
@@ -10469,10 +11105,10 @@ index ff48416ad9075d8aac2a4fa314040712b23ee430..1fb01f2c0cc61aa89fbebbd9f8a75ca6
    numberOfLines: number
    /** Truncation at the line limit. Defaults to tail. */
 diff --git a/src/specs/ListView.nitro.ts b/src/specs/ListView.nitro.ts
-index 0fbe8682a74ac1b2aa90807dd65cbaacaf3426b9..18b0622b22e3bdc08b8e5d63a85d3230cbba1d79 100644
+index 0fbe8682a74ac1b2aa90807dd65cbaacaf3426b9..168f45f6d436cc258c02d94710e4db0c8af196b5 100644
 --- a/src/specs/ListView.nitro.ts
 +++ b/src/specs/ListView.nitro.ts
-@@ -35,8 +35,19 @@ export declare class ListView extends View {
+@@ -35,14 +35,35 @@ export declare class ListView extends View {
    setRefreshControl(onRefresh: () => void, refreshing: boolean, offset: number, tint: number | undefined): void
    clearRefreshControl(): void
  
@@ -10492,7 +11128,23 @@ index 0fbe8682a74ac1b2aa90807dd65cbaacaf3426b9..18b0622b22e3bdc08b8e5d63a85d3230
    /** Aligns the snapshot identifier inside the padded viewport until the user drags. Defaults to its leading edge. */
    setAnchorItemId(id: string | undefined, alignment?: number): void
  
-@@ -57,6 +68,39 @@ export declare class ListView extends View {
+   /** Sets scrollable space inside the list in points. Each edge must be finite and non-negative. */
+   setContentPadding(padding: EdgeInsets): void
+ 
++  /** Whether the user can scroll by touch. Programmatic scrolling still works. Defaults to true. */
++  scrollEnabled: boolean
++
++  /**
++   * Lets this view scroll before a scrolling parent, such as a modal sheet, takes over the drag.
++   * On iOS a pan recognizer on an enclosing view recognizes alongside this view's own pan.
++   * @default false
++   */
++  isNestedScrollingEnabled: boolean
++
+   /** Whether the vertical scroll indicator can be shown. Defaults to true. */
+   showsVerticalScrollIndicator: boolean
+ 
+@@ -57,6 +78,39 @@ export declare class ListView extends View {
      onApplied: () => void,
    ): void
  
@@ -10532,6 +11184,32 @@ index 0fbe8682a74ac1b2aa90807dd65cbaacaf3426b9..18b0622b22e3bdc08b8e5d63a85d3230
    /** Disconnects the borrowed data source and releases its renderer callbacks. */
    clearDataSource(): void
  }
+diff --git a/src/specs/ScrollView.nitro.ts b/src/specs/ScrollView.nitro.ts
+index 9fa416c8073146459811186eebc754e0a0be64ac..09e77190f3eb4ced722e2b6b22a6d2c4b6d5e1c4 100644
+--- a/src/specs/ScrollView.nitro.ts
++++ b/src/specs/ScrollView.nitro.ts
+@@ -28,6 +28,12 @@ export declare class ScrollView extends View {
+ 
+   setOnScroll(callback: ((event: ScrollEvent) => void) | undefined): void
+ 
++  /** Whether the user can scroll by touch. Programmatic scrolling still works. Defaults to true. */
++  scrollEnabled: boolean
++
++  /** Scrolls to a content offset in points, clamped to the scrollable range. */
++  scrollToOffset(x: number, y: number, animated: boolean): void
++
+   /** Whether the vertical scroll indicator can be shown. Defaults to true. */
+   showsVerticalScrollIndicator: boolean
+ 
+@@ -39,7 +45,7 @@ export declare class ScrollView extends View {
+ 
+   /**
+    * Lets this view scroll before a scrolling parent, such as a modal sheet, takes over the drag.
+-   * Android only. iOS ignores it.
++   * On iOS a pan recognizer on an enclosing view recognizes alongside this view's own pan.
+    * @default false
+    */
+   isNestedScrollingEnabled?: boolean
 diff --git a/src/specs/TextInput/TextInput.nitro.ts b/src/specs/TextInput/TextInput.nitro.ts
 index d20153c8e6cf0b8b2d51f6ba3a4cffd602e7bdba..775577afaa411321d5152c3ab1803611589de020 100644
 --- a/src/specs/TextInput/TextInput.nitro.ts

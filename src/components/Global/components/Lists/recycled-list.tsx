@@ -47,6 +47,8 @@ export type RecycledListProps<T> = Pick<
 	| 'drawDistance'
 	| 'contentPadding'
 	| 'refreshControl'
+	| 'scrollEnabled'
+	| 'isNestedScrollingEnabled'
 	| 'showsVerticalScrollIndicator'
 	| 'showsHorizontalScrollIndicator'
 	| 'layout'

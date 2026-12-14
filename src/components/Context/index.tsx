@@ -96,7 +96,7 @@ function ItemContext({
 	return (
 		<View>
 			<ModalHeader item={item} />
-			<Sheet.ScrollView layout={{ flex: 0 }}>
+			<Sheet.ScrollView dragHandoff={false} layout={{ flex: 0 }}>
 				<ScrollViewContent layout={{ paddingBottom: bottom }}>
 					<FavoriteContextMenuRow item={item} />
 

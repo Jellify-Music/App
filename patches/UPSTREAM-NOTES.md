@@ -125,6 +125,25 @@ Used by `src/components/Global/components/slider.tsx` through a zero-duration lo
 
 Tracking issue: #216 (`upstream:nitro-ui`).
 
+## nitro-ui-renderer@0.6.1 (ScrollView and List scroll control, nested drags)
+
+Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)
+
+Gap: `ScrollView` and `List` have no way to stop touch scrolling, `ScrollView` has no `scrollTo`, and on iOS a drag that starts on either never reaches a pan recognizer on an enclosing view because the scroll view's own pan wins the race. The overlay `Sheet` could not hand a downward drag from the scroll top to drag-to-dismiss (#243). margelo/nitro-ui#1064 adds `scrollTo` and #852 lets lists disable scrolling; neither covers the nested drag.
+
+Fix (specs changed, nitrogen regenerated):
+
+- `ScrollView.scrollEnabled` and `List.scrollEnabled` (prop, default true) turn touch scrolling off; programmatic scrolling still works. iOS sets `isScrollEnabled`. On Android the view stops intercepting and handling touches, and a drag in progress gets an `ACTION_CANCEL` so it ends (no stuck edge effect).
+- `ScrollView.scrollToOffset(x, y, animated)` scrolls to a content offset in points, clamped to the scrollable range (iOS `setContentOffset` within the adjusted inset, Android `scrollTo` / `smoothScrollTo`). Reachable through the `ref`.
+- `ScrollView.onScroll` on Android reports at most once per frame, with the latest offset, instead of queueing a JavaScript call for every scroll change.
+- `isNestedScrollingEnabled` (default false) on `ScrollView` and `List`: on iOS the scroll view's pan recognizes alongside a pan recognizer on an enclosing view (`AncestorPanScrollView`, `GestureRecognizerDelegate`). Android already delivers the touches to the enclosing view first, so it needs nothing there.
+
+`Sheet.ScrollView` and `Sheet.useListHandoff()` (`src/components/Global/components/sheet.tsx`) read the scroll offset and enable the sheet's drag only while the content is at the top: a downward drag at the top drags the sheet, an upward one fails the pan and scrolls. The scroll view or list is locked with `scrollEnabled=false` while the sheet is dragged.
+
+Upstream (tamagui, checked on Android 14 and iOS 27): Add to Playlist uses `Sheet.ScrollView` and drags the sheet from the list at its top on both platforms; the port's Add to Playlist list uses `Sheet.useListHandoff()` to match. The Context menu uses a plain `ScrollView`: on Android its rows never drag the sheet, on iOS they do while the content fits. The port's Context menu uses `Sheet.ScrollView dragHandoff={false}` to keep exactly that.
+
+Tracking issue: #243.
+
 ## nitro-ui-renderer@0.6.1 (cubic Bézier animations)
 
 Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)

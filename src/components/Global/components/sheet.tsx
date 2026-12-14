@@ -13,10 +13,12 @@ import { useBackHandler } from 'app-backhandler'
 import { StatusBar } from 'app-statusbar'
 import {
 	ScrollView as NitroScrollView,
+	type ScrollEvent,
 	type ScrollViewProps,
 	type ViewRef,
 } from 'nitro-ui-renderer'
 import { usePanGesture, useTapGesture } from '../../../hooks/gestures'
+import type { FinalizeEvent, GestureEvent } from '../../../hooks/gestures/types'
 import { useReducedMotion } from '../../../hooks/use-reduced-motion'
 import { settleIndex } from '../../../screens/material-top-tabs/pager-math'
 import type { ThemeKey } from '../../../theme/resolve'
@@ -60,6 +62,8 @@ type SheetContextValue = {
 	dismissOnOverlayPress: boolean
 	close: () => void
 	setScrolledToTop: (atTop: boolean | undefined) => void
+	setScrollLock: (lock: ((locked: boolean) => void) | undefined) => void
+	setDragBlocker: (blocker: (() => Frame) | undefined) => void
 }
 
 const SheetContext = createContext<SheetContextValue | null>(null)
@@ -161,9 +165,99 @@ function SheetContainer({
 	)
 }
 
-/** Scroll handoff to drag-to-dismiss is missing: https://github.com/Jellify-Music/Re-Jellify/issues/243 */
-function SheetScrollView({ layout, ...props }: ScrollViewProps) {
-	return <NitroScrollView isNestedScrollingEnabled layout={{ flex: 1, ...layout }} {...props} />
+type Frame = { x: number; y: number; width: number; height: number }
+
+type ScrollViewHandle = NonNullable<ScrollViewProps['ref']> extends React.Ref<infer T> ? T : never
+
+/**
+ * A scroll view inside a sheet. By default it hands a downward drag from its top to the sheet and
+ * scrolls otherwise. With `dragHandoff={false}` it keeps its drags to itself, like a plain scroll view
+ * in a tamagui sheet: a drag that starts on it never drags the sheet on Android, and on iOS only does
+ * while its content does not scroll.
+ */
+function SheetScrollView({
+	layout,
+	onScroll,
+	ref,
+	dragHandoff = true,
+	...props
+}: ScrollViewProps & { dragHandoff?: boolean }): React.JSX.Element {
+	const { setScrolledToTop, setScrollLock, setDragBlocker } = useSheetContext()
+	const scrollRef = useRef<ScrollViewHandle | null>(null)
+	useImperativeHandle(ref, () => scrollRef.current as ScrollViewHandle, [])
+
+	useEffect(() => {
+		if (!dragHandoff) return
+		setScrolledToTop(true)
+		return () => setScrolledToTop(undefined)
+	}, [dragHandoff, setScrolledToTop])
+
+	useEffect(() => {
+		if (!dragHandoff) return
+		setScrollLock((locked) => {
+			if (scrollRef.current) scrollRef.current.scrollEnabled = !locked
+		})
+		return () => setScrollLock(undefined)
+	}, [dragHandoff, setScrollLock])
+
+	useEffect(() => {
+		if (dragHandoff || Platform.OS !== 'android') return
+		setDragBlocker(() => scrollRef.current!.getFrameInWindow())
+		return () => setDragBlocker(undefined)
+	}, [dragHandoff, setDragBlocker])
+
+	const atTop = useRef(true)
+	const handleScroll = (event: ScrollEvent) => {
+		const top = event.contentOffset.y <= 0
+		if (top !== atTop.current) {
+			atTop.current = top
+			setScrolledToTop(top)
+		}
+		onScroll?.(event)
+	}
+
+	if (!dragHandoff)
+		return <NitroScrollView ref={scrollRef} layout={{ flex: 1, ...layout }} {...props} />
+
+	return (
+		<NitroScrollView
+			ref={scrollRef}
+			isNestedScrollingEnabled
+			layout={{ flex: 1, ...layout }}
+			onScroll={handleScroll}
+			{...props}
+		/>
+	)
+}
+
+/**
+ * Props that make a list in a sheet hand a downward drag from its top to the sheet and scroll
+ * otherwise, like {@link SheetScrollView}.
+ */
+function useSheetListHandoff() {
+	const { setScrolledToTop, setScrollLock } = useSheetContext()
+	const [locked, setLocked] = useState(false)
+	const atTop = useRef(true)
+
+	useEffect(() => {
+		setScrolledToTop(true)
+		setScrollLock(setLocked)
+		return () => {
+			setScrolledToTop(undefined)
+			setScrollLock(undefined)
+		}
+	}, [setScrolledToTop, setScrollLock])
+
+	return {
+		scrollEnabled: !locked,
+		isNestedScrollingEnabled: true,
+		onScroll: (event: { offset: number }) => {
+			const top = event.offset <= 0
+			if (top === atTop.current) return
+			atTop.current = top
+			setScrolledToTop(top)
+		},
+	}
 }
 
 export type PagingScrollViewRef = {
@@ -362,20 +456,37 @@ function SheetRoot({
 
 	const startY = useRef(0)
 	const currentY = useRef(0)
-	const pan = usePanGesture({
+	const scrollLock = useRef<((locked: boolean) => void) | undefined>(undefined)
+	const dragBlocker = useRef<(() => Frame) | undefined>(undefined)
+	const dragOptions = {
 		enabled: scrolledToTop !== false,
 		activeOffsetY: DRAG_ACTIVE_OFFSET_Y,
 		failOffsetX: DRAG_FAIL_OFFSET_X,
 		...(scrolledToTop ? { failOffsetY: SCROLL_HANDOFF_FAIL_OFFSET_Y } : {}),
+		shouldBegin: (e: GestureEvent) => {
+			const blocked = dragBlocker.current?.()
+			if (!blocked || !e.view) return true
+			const origin = e.view.getFrameInWindow()
+			const startX = origin.x + e.x - e.translationX
+			const startY = origin.y + e.y - e.translationY
+			return !(
+				startX >= blocked.x &&
+				startX <= blocked.x + blocked.width &&
+				startY >= blocked.y &&
+				startY <= blocked.y + blocked.height
+			)
+		},
 		onActivate: () => {
 			machine.dragStart()
 			startY.current = y.value
+			scrollLock.current?.(true)
 		},
-		onUpdate: (e) => {
+		onUpdate: (e: GestureEvent) => {
 			currentY.current = resisted(startY.current + e.translationY, positions[0]!)
 			y.set(currentY.current)
 		},
-		onDeactivate: (e) => {
+		onDeactivate: (e: FinalizeEvent) => {
+			scrollLock.current?.(false)
 			if (!machine.dragEnd()) return
 			const index = e.canceled
 				? 0
@@ -387,7 +498,8 @@ function SheetRoot({
 			}
 			machine.settle(positions[index]!, e.canceled ? 0 : e.velocityY)
 		},
-	})
+	}
+	const pan = usePanGesture(dragOptions)
 
 	const close = () => latest.current.onOpenChange(false)
 	useBackHandler(Platform.OS === 'android' && closeOnBack && open, close)
@@ -399,6 +511,12 @@ function SheetRoot({
 		dismissOnOverlayPress,
 		close,
 		setScrolledToTop,
+		setScrollLock: (lock) => {
+			scrollLock.current = lock
+		},
+		setDragBlocker: (blocker) => {
+			dragBlocker.current = blocker
+		},
 	}
 
 	if (!visible) return null
@@ -449,6 +567,7 @@ export const Sheet = Object.assign(SheetRoot, {
 	Background: SheetBackground,
 	Container: SheetContainer,
 	ScrollView: SheetScrollView,
+	useListHandoff: useSheetListHandoff,
 	PagingScrollView: SheetPagingScrollView,
 })
 
