@@ -39,14 +39,27 @@ describe('configureJellifyToasts', () => {
 
 	it('styles toasts with the theme background and text colours', () => {
 		expect(options.style(theme, 'light', undefined)).toEqual({
-			background: '#000000ff',
-			title: '#ffffffff',
-			message: '#808080ff',
+			background: '#000000',
+			title: '#ffffff',
+			message: '#808080',
 			font: { icon: TOAST_ICON_FONT },
 			titleSize: 14,
 			messageSize: 12,
 			iconSize: 24,
 			cornerRadius: 22,
+			shadowOpacity: undefined,
+			shadowRadius: undefined,
+		})
+	})
+
+	it('strengthens the shadow in dark and OLED', () => {
+		expect(options.style(theme, 'dark', undefined)).toMatchObject({
+			shadowOpacity: 0.5,
+			shadowRadius: 16,
+		})
+		expect(options.style(theme, 'oled', undefined)).toMatchObject({
+			shadowOpacity: 0.5,
+			shadowRadius: 16,
 		})
 	})
 
@@ -58,15 +71,15 @@ describe('configureJellifyToasts', () => {
 		expect(presets).toEqual({
 			success: {
 				icon: resolveGlyph('check'),
-				tint: { light: '#00ff00ff', dark: '#00ff00ff' },
+				tint: { light: '#00ff00', dark: '#00ff00' },
 			},
 			info: {
 				icon: resolveGlyph('information'),
-				tint: { light: '#0000ffff', dark: '#0000ffff' },
+				tint: { light: '#0000ff', dark: '#0000ff' },
 			},
 			error: {
 				icon: resolveGlyph('alert'),
-				tint: { light: '#ff0000ff', dark: '#ff0000ff' },
+				tint: { light: '#ff0000', dark: '#ff0000' },
 			},
 		})
 	})
