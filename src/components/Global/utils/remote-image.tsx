@@ -28,6 +28,11 @@ export function RemoteImage({ url, onFailure, recyclingKey, ...props }: RemoteIm
 	)
 
 	return (
-		<Image {...props} image={current.handle.image} recyclingKey={recyclingKey ?? current.url} />
+		<Image
+			androidEnableHardwareBitmap
+			{...props}
+			image={current.handle.image}
+			recyclingKey={recyclingKey ?? current.url}
+		/>
 	)
 }
