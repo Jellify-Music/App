@@ -60,7 +60,7 @@
 		"nitro-ui-navigation": "0.6.1",
 		"nitro-ui-player": "0.1.0",
 		"nitro-ui-renderer": "0.6.1",
-		"nitro-ui-toasts": "0.4.0",
+		"nitro-ui-toasts": "0.5.0",
 		"react": "19.3.0",
 		"react-i18next": "18.0.3",
 		"react-native-uuid": "3.0.0",

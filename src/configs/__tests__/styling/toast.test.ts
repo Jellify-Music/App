@@ -37,7 +37,7 @@ describe('configureJellifyToasts', () => {
 		expect(options.duration).toBe(4000)
 	})
 
-	it('styles toasts with the theme background and text colours', () => {
+	it('styles toasts as glass and snackbars with the theme colours', () => {
 		expect(options.style(theme, 'light', undefined)).toEqual({
 			background: '#000000',
 			title: '#ffffff',
@@ -47,6 +47,8 @@ describe('configureJellifyToasts', () => {
 			messageSize: 12,
 			iconSize: 24,
 			cornerRadius: 22,
+			glass: true,
+			snackbar: true,
 			shadowOpacity: undefined,
 			shadowRadius: undefined,
 		})
