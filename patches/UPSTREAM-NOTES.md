@@ -1177,3 +1177,17 @@ The transition takes 60 ms instead of upstream's 150 ms (#775: the port's tab sw
 Remove: once NitroUI's tab host has a transition option.
 
 Tracking issue: #240.
+
+## nitro-ui-renderer@0.6.1 (touches on children outside a parent that does not clip, #575)
+
+Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)
+
+Bug: NitroUI hands a touch only to views whose frame, and every ancestor's frame, contain it. Android's `ViewGroup` asks each child `pointInView` before it dispatches the touch, and UIKit's `hitTest(_:with:)` skips a view that does not contain the point, so a child that lies outside a parent that does not clip (`overflow: 'visible'`, the default) cannot be touched there. React Native reaches it (`TouchTargetHelper` on Android, `RCTView.hitTest` on iOS), so hit slop done with negative margins leaves dead bands in NitroUI.
+
+Fix: a view that does not clip its content also contains the points of its children's overflowing parts. Android: `NitroViewGroup` and the list's `CellView` declare `pointInView(Float, Float)`, which the framework's own `pointInView` call in `ViewGroup.isTransformedTouchPointInView` reaches (hidden API, called by virtual dispatch only), and `OverflowHitTesting` looks for a visible, enabled child whose own (recursive) hit area contains the point, through the child's scroll offset and transform; both are `@Keep` because R8 removes a method that is absent from android.jar and overrides nothing it knows (release builds); a view with `clipsToBounds` (`overflow: 'hidden' | 'scroll'`), the mask view and non-Nitro groups such as lists and scroll views stay bounded. The dispatch itself is Android's, so z-order, `isEnabled` (`isUserInteractionEnabled`), interception by scroll views and `claimTouch` are unchanged. iOS: `NativeContainerView`, its shadow content view, the scroll view's content view, the list cell's content host and `NativeListCell` override `hitTest` like `RCTView`: when the view does not clip, subviews are tested even if the point is outside the bounds, topmost first. Gesture recognizers on the overflowing view receive the touch because it is the hit view. A list cell's overflow into the next row stays dead on iOS (the collection view hit-tests siblings by bounds, as React Native's does), while Android lets it through.
+
+Verified by `src/__tests__/touch-overflow.android.harness.tsx` (real touches through the device server) and `src/__tests__/touch-overflow.harness.tsx` (every visited screen has no touch target outside the views that clip it).
+
+Remove: once NitroUI hit-tests children outside a parent that does not clip.
+
+Tracking issue: #575.

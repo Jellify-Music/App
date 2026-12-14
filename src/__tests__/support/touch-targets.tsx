@@ -5,7 +5,10 @@ type Jsx = (...args: unknown[]) => unknown
 type Runtime = Record<'jsx' | 'jsxs', Jsx>
 type Recognizer = object
 type Props = { gestureRecognizers?: readonly Recognizer[]; ref?: unknown }
-type NativeView = Pick<ViewRef, 'getFrameInWindow' | 'layoutNodePtr'> & { parent?: NativeView }
+type NativeView = Pick<ViewRef, 'getFrameInWindow' | 'layoutNodePtr'> & {
+	parent?: NativeView
+	clipsToBounds?: boolean
+}
 
 const runtime = jsxRuntime as unknown as Runtime
 const targets = new Map<Recognizer, ViewRef>()
@@ -96,7 +99,10 @@ function boxOf(view: NativeView): Box {
 	return { left: x, top: y, right: x + width, bottom: y + height }
 }
 
-/** How far each side of a recorded touch target lies outside the area its ancestors (and the screen) contain. */
+/**
+ * How far each side of a recorded touch target lies outside the area it can be touched in: the screen and
+ * every ancestor that clips its content. Views that do not clip pass a touch on to children outside their frame.
+ */
 export function deadTouchBands(screen: Box) {
 	const dead: {
 		view: ViewRef
@@ -117,6 +123,7 @@ export function deadTouchBands(screen: Box) {
 		if (visible.right <= visible.left || visible.bottom <= visible.top) continue
 		const allowed = { ...screen }
 		for (let node = view.parent as NativeView | undefined; node; node = node.parent) {
+			if (!node.clipsToBounds) continue
 			const box = boxOf(node)
 			allowed.left = Math.max(allowed.left, box.left)
 			allowed.top = Math.max(allowed.top, box.top)

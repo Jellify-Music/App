@@ -205,6 +205,19 @@ index 6c52f25fd046b6ba3f0aad45475ffd6c61ce1ab9..7127b719d36458153ed94868809dcfa4
 +    didSet { view.allowsAncestorPan = isNestedScrollingEnabled == true }
 +  }
  }
+diff --git a/Sources/NitroUIRenderer/Components/HybridScrollViewContent.swift b/Sources/NitroUIRenderer/Components/HybridScrollViewContent.swift
+index 715423d9a826fd8cbd734a6af12a205c57b38cbc..b82227911c28765d14ce300724cccc6758aea3cb 100644
+--- a/Sources/NitroUIRenderer/Components/HybridScrollViewContent.swift
++++ b/Sources/NitroUIRenderer/Components/HybridScrollViewContent.swift
+@@ -19,7 +19,7 @@ protocol ScrollViewContent: View {}
+ final class HybridScrollViewContent: HybridScrollViewContentSpec, ScrollViewContent {
+   typealias AllowedChildrenType = any View
+ 
+-  let view = UIView()
++  let view = OverflowHitTestingView()
+   let layoutNode = LayoutNode()
+   var parentReference: (any HybridViewSpec)?
+   var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
 diff --git a/Sources/NitroUIRenderer/Components/LabelView.swift b/Sources/NitroUIRenderer/Components/LabelView.swift
 index 41a67aad8b648f4347b9937913e7cea90425cbc9..21648077cab4ce2aa6023a1523b2b85d3e06841d 100644
 --- a/Sources/NitroUIRenderer/Components/LabelView.swift
@@ -551,7 +564,7 @@ index 0000000000000000000000000000000000000000..9d18f5b8c09e7a216e9e3dc716944853
 +  }
 +}
 diff --git a/Sources/NitroUIRenderer/Components/List/NativeListCell.swift b/Sources/NitroUIRenderer/Components/List/NativeListCell.swift
-index 7a200d3d72630a7b0c61063fe0391c5630e8ee88..a4c2fe9079a1654380111caa457f8fc1dc3c049e 100644
+index 7a200d3d72630a7b0c61063fe0391c5630e8ee88..35ea87afdb7954f94d47531dbe8290daf2e1772c 100644
 --- a/Sources/NitroUIRenderer/Components/List/NativeListCell.swift
 +++ b/Sources/NitroUIRenderer/Components/List/NativeListCell.swift
 @@ -5,6 +5,7 @@ final class NativeListCell: UICollectionViewCell {
@@ -562,6 +575,20 @@ index 7a200d3d72630a7b0c61063fe0391c5630e8ee88..a4c2fe9079a1654380111caa457f8fc1
    weak var collectionView: NativeListCollectionView?
  
    override init(frame: CGRect) {
+@@ -19,6 +20,13 @@ final class NativeListCell: UICollectionViewCell {
+     fatalError("init(coder:) has not been implemented")
+   }
+ 
++  override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
++    if let hit = super.hitTest(point, with: event) { return hit }
++    guard isUserInteractionEnabled, !isHidden, alpha > 0.01 else { return nil }
++    let host = container.view
++    return host.hitTest(host.convert(point, from: self), with: event)
++  }
++
+   func setLayoutConstraints(width: Double?, height: Double?) {
+     let node = container.layoutNode.ref
+     var size = container.view.bounds.size
 diff --git a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift b/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
 index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..d4bca8a17712328537c1a622fbbfbec910068db3 100644
 --- a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
@@ -1045,6 +1072,18 @@ index 2cff4bcb5a48e0c54830fad217fa65b1406efdaa..d4bca8a17712328537c1a622fbbfbec9
      if let snapshot {
        itemsById = snapshot.itemsById
        indices = snapshot.indices
+diff --git a/Sources/NitroUIRenderer/Components/List/NativeListContentView.swift b/Sources/NitroUIRenderer/Components/List/NativeListContentView.swift
+index 361fc2538b98503843505aaeabf1b3a79096b40b..78490cd49d7e8f4bc9d730d4352a8ac9aec98a8e 100644
+--- a/Sources/NitroUIRenderer/Components/List/NativeListContentView.swift
++++ b/Sources/NitroUIRenderer/Components/List/NativeListContentView.swift
+@@ -1,6 +1,6 @@
+ internal import UIKit
+ 
+-final class NativeListContentView: UIView {
++final class NativeListContentView: OverflowHitTestingView {
+   weak var cell: NativeListCell?
+ 
+   override var bounds: CGRect {
 diff --git a/Sources/NitroUIRenderer/Components/List/NativeListFlowLayout.swift b/Sources/NitroUIRenderer/Components/List/NativeListFlowLayout.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..c198e08fb421c1efa9d08f3b16bc8282011fd609
@@ -1252,10 +1291,18 @@ index 319f86ae33bfeeb8761694c72f39cda1e48763de..dc0e3d0a17538074eb4b42d2b8f41861
    }
  }
 diff --git a/Sources/NitroUIRenderer/Components/NativeContainerView.swift b/Sources/NitroUIRenderer/Components/NativeContainerView.swift
-index 61ea3c786a46c30fcac7496cf5656a7b0ab6505c..4f6ce9899b6793fe96888fe76930447bdccd6e10 100644
+index 61ea3c786a46c30fcac7496cf5656a7b0ab6505c..ffd81648c87212e52bfba852583fb1e84c1e9fb0 100644
 --- a/Sources/NitroUIRenderer/Components/NativeContainerView.swift
 +++ b/Sources/NitroUIRenderer/Components/NativeContainerView.swift
-@@ -8,6 +8,28 @@ final class NativeContainerView: UIView, ShadowContentHost {
+@@ -1,13 +1,35 @@
+ internal import NitroModules
+ internal import UIKit
+ 
+-final class NativeContainerView: UIView, ShadowContentHost {
++final class NativeContainerView: OverflowHitTestingView, ShadowContentHost {
+   private var shadowContent: UIView?
+   private var shadows: [NativeBoxShadow] = []
+   private var shadowGeometry: BoxShadowGeometry?
    private var opaqueFill = false
    var styledContent: UIView { shadowContent ?? self }
  
@@ -1284,6 +1331,43 @@ index 61ea3c786a46c30fcac7496cf5656a7b0ab6505c..4f6ce9899b6793fe96888fe76930447b
    var requestedCornerRadius: CGFloat = 0 {
      didSet { updateCornerRadius() }
    }
+@@ -122,7 +144,7 @@ final class NativeContainerView: UIView, ShadowContentHost {
+ 
+   private func installShadowContent() -> UIView {
+     if let shadowContent { return shadowContent }
+-    let content = UIView(frame: bounds)
++    let content = OverflowHitTestingView(frame: bounds)
+     content.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+     let children = subviews
+     addSubview(content)
+diff --git a/Sources/NitroUIRenderer/Components/OverflowHitTesting.swift b/Sources/NitroUIRenderer/Components/OverflowHitTesting.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..9dda3ff0cc01442d03c7bce315f77487903999f2
+--- /dev/null
++++ b/Sources/NitroUIRenderer/Components/OverflowHitTesting.swift
+@@ -0,0 +1,22 @@
++internal import UIKit
++
++extension UIView {
++  /// Hit testing like React Native's `RCTView`: a view that does not clip its subviews also hands a touch to subviews
++  /// that lie outside its bounds, where UIKit's `hitTest(_:with:)` would skip them.
++  func hitTestIncludingOverflow(_ point: CGPoint, with event: UIEvent?) -> UIView? {
++    guard isUserInteractionEnabled, !isHidden, alpha > 0.01 else { return nil }
++    let inside = self.point(inside: point, with: event)
++    guard inside || !clipsToBounds else { return nil }
++    for subview in subviews.reversed() {
++      if let hit = subview.hitTest(subview.convert(point, from: self), with: event) { return hit }
++    }
++    return inside ? self : nil
++  }
++}
++
++/// A plain container whose children may lie outside its bounds.
++class OverflowHitTestingView: UIView {
++  override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
++    hitTestIncludingOverflow(point, with: event)
++  }
++}
 diff --git a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
 index 2c888df47875060857e816a82afd7b2c9efb8ae3..caa2496b9aa8587af37a62eebd52177524a9862d 100644
 --- a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
@@ -2452,14 +2536,15 @@ index 00e7b1a433b80bb968d4a06f94c48466a3f9d0bc..3cc841e5067619473686c79015554c10
        label.ellipsize = TextUtils.TruncateAt.END
        val measure = textMeasure(label)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
-index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034c61303b1 100644
+index 945081000bda76cb86de3c93b04c544d1a8550e6..3a564a65f874053eb081cd3c3fddfe5d3eb7d52e 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
-@@ -1,11 +1,14 @@
+@@ -1,11 +1,15 @@
  package com.margelo.nitro.renderer
  
  import android.content.Context
 +import android.os.SystemClock
++import androidx.annotation.Keep
 +import android.view.MotionEvent
  import android.view.View
  import android.view.ViewGroup
@@ -2470,7 +2555,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
  import android.graphics.Color
  import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
  import androidx.recyclerview.widget.RecyclerView
-@@ -13,16 +16,126 @@ import com.margelo.nitro.core.Callback
+@@ -13,16 +17,126 @@ import com.margelo.nitro.core.Callback
  import com.margelo.nitro.core.RuntimeResources
  import com.margelo.nitro.core.callSync
  import com.margelo.nitro.core.createMainHandler
@@ -2600,7 +2685,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
    private var offsetX = 0L
    private var offsetY = 0L
    // The first and last laid out rows at the last offset update, and where they were then.
-@@ -30,6 +143,7 @@ class HybridListView private constructor(
+@@ -30,6 +144,7 @@ class HybridListView private constructor(
    private val trackedLast = TrackedRow()
    private var refreshLayout: SwipeRefreshLayout? = null
    private var refreshOffset: Int? = null
@@ -2608,7 +2693,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
    private val adapter = CellAdapter()
    private val itemAnimator = DefaultItemAnimator()
    private val handler = createMainHandler()
-@@ -52,7 +166,18 @@ class HybridListView private constructor(
+@@ -52,7 +167,18 @@ class HybridListView private constructor(
    private var nextCellId = 0
    private var nextItemId = 0L
    private val viewTypes = mutableMapOf<String, Int>()
@@ -2628,7 +2713,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
  
    init {
      nativeState.bind(this)
-@@ -60,16 +185,26 @@ class HybridListView private constructor(
+@@ -60,16 +186,26 @@ class HybridListView private constructor(
      recyclerView.layoutManager = layoutManager
      recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
        override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
@@ -2656,7 +2741,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
      recyclerView.isVerticalScrollBarEnabled = true
      recyclerView.isHorizontalScrollBarEnabled = true
      itemAnimator.supportsChangeAnimations = false
-@@ -82,6 +217,16 @@ class HybridListView private constructor(
+@@ -82,6 +218,16 @@ class HybridListView private constructor(
      }
    }
  
@@ -2673,7 +2758,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
    override var showsVerticalScrollIndicator: Boolean
      get() = recyclerView.isVerticalScrollBarEnabled
      set(value) { recyclerView.isVerticalScrollBarEnabled = value }
-@@ -91,7 +236,7 @@ class HybridListView private constructor(
+@@ -91,7 +237,7 @@ class HybridListView private constructor(
      set(value) { recyclerView.isHorizontalScrollBarEnabled = value }
  
    override fun setOnScroll(callback: Callback<(ScrollEvent) -> Unit>?) {
@@ -2682,7 +2767,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
    }
  
    /** How far the row's leading edge sits before the padded leading edge of the viewport, in pixels. */
-@@ -168,7 +313,7 @@ class HybridListView private constructor(
+@@ -168,7 +314,7 @@ class HybridListView private constructor(
      if (x == offsetX && y == offsetY) return
      offsetX = x
      offsetY = y
@@ -2691,7 +2776,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
    }
  
    override fun setHorizontal(horizontal: Boolean) {
-@@ -180,7 +325,7 @@ class HybridListView private constructor(
+@@ -180,7 +326,7 @@ class HybridListView private constructor(
      if (horizontal) return
      require(offset.isFinite()) { "List refresh indicator offset must be finite." }
      val control = refreshLayout ?: attachRefreshLayout()
@@ -2700,7 +2785,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
      val density = nativeState.density
      val top = (offset * density).roundToInt()
      if (refreshOffset != top) {
-@@ -189,21 +334,53 @@ class HybridListView private constructor(
+@@ -189,21 +335,53 @@ class HybridListView private constructor(
        control.setProgressViewOffset(false, top - diameter, top + target - diameter)
        refreshOffset = top
      }
@@ -2757,7 +2842,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
    override fun clearRefreshControl() {
      val control = refreshLayout ?: return
      control.setOnRefreshListener(null)
-@@ -211,12 +388,37 @@ class HybridListView private constructor(
+@@ -211,12 +389,37 @@ class HybridListView private constructor(
      control.removeView(recyclerView)
      shell.removeView(control)
      shell.addView(recyclerView)
@@ -2796,7 +2881,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
  
    override fun setAnchorItemId(id: String?, alignment: Double?) {
      anchorAlignment = alignment ?: 0.0
-@@ -252,6 +454,161 @@ class HybridListView private constructor(
+@@ -252,6 +455,161 @@ class HybridListView private constructor(
      }
    }
  
@@ -2958,7 +3043,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
    override fun setContentPadding(padding: EdgeInsets) {
      val validTop = padding.top.isFinite() && padding.top >= 0
      val validRight = padding.right.isFinite() && padding.right >= 0
-@@ -285,6 +642,7 @@ class HybridListView private constructor(
+@@ -285,6 +643,7 @@ class HybridListView private constructor(
      cellRenderer = null
      anchorId = null
      anchorPosition = RecyclerView.NO_POSITION
@@ -2966,7 +3051,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
      needsClearDataSource = true
      scheduleApply()
    }
-@@ -339,8 +697,15 @@ class HybridListView private constructor(
+@@ -339,8 +698,15 @@ class HybridListView private constructor(
        pendingSnapshot = null
        if (snapshot != null) applySnapshotUpdate(snapshot)
        val generation = snapshotGeneration
@@ -2983,7 +3068,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
        // An offscreen self-sizing cell must be attached before its alignment is known.
        if (hasAnchor && layoutManager.findViewByPosition(anchorPosition) == null) {
          layoutManager.scrollToPositionWithOffset(anchorPosition, 0)
-@@ -353,6 +718,9 @@ class HybridListView private constructor(
+@@ -353,6 +719,9 @@ class HybridListView private constructor(
        // Take in what the layout moved before aligning the anchor, which scrolls from there.
        updateScrollOffset(0, 0)
        if (hasAnchor) positionMeasuredAnchor()
@@ -2993,7 +3078,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
        if (snapshot != null) {
          val animator = recyclerView.itemAnimator
          if (animator == null) {
-@@ -373,6 +741,9 @@ class HybridListView private constructor(
+@@ -373,6 +742,9 @@ class HybridListView private constructor(
      recyclerView.itemAnimator?.endAnimations()
      val previousCount = items.size
      items = emptyList()
@@ -3003,7 +3088,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
      if (isClosed) {
        recyclerView.adapter = null
      } else {
-@@ -405,19 +776,25 @@ class HybridListView private constructor(
+@@ -405,19 +777,25 @@ class HybridListView private constructor(
        }
      })
      recyclerView.itemAnimator?.endAnimations()
@@ -3030,7 +3115,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
      if (snapshotGeneration != generation) return
      val completion = snapshotCompletion
      snapshotCompletion = null
-@@ -427,7 +804,7 @@ class HybridListView private constructor(
+@@ -427,7 +805,7 @@ class HybridListView private constructor(
    override fun close() {
      if (isClosed) return
      isClosed = true
@@ -3039,7 +3124,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
      trackedFirst.holder = null
      trackedLast.holder = null
      shell.onLayoutRequested = null
-@@ -490,6 +867,14 @@ class HybridListView private constructor(
+@@ -490,6 +868,14 @@ class HybridListView private constructor(
      }
    }
  
@@ -3054,15 +3139,24 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
    private data class CellItem(
      val descriptor: ListItemDescriptor,
      val stableId: Long,
-@@ -520,6 +905,7 @@ class HybridListView private constructor(
+@@ -518,8 +904,15 @@ class HybridListView private constructor(
+     var constrainedHeight: Double? = null
+   }
  
-   private class CellView(context: Context, private val content: ViewState) : ViewGroup(context) {
+-  private class CellView(context: Context, private val content: ViewState) : ViewGroup(context) {
++  private class CellView(context: Context, private val content: ViewState) : ViewGroup(context), OverflowTouchHost {
++    override val clipsTouchesToBounds: Boolean get() = false
++
++    @Keep
++    fun pointInView(localX: Float, localY: Float, slop: Float): Boolean =
++      OverflowHitTesting.contains(this, localX, localY, slop)
++
      init {
 +      clipChildren = false
        addView(content.view)
      }
  
-@@ -543,7 +929,7 @@ class HybridListView private constructor(
+@@ -543,7 +936,7 @@ class HybridListView private constructor(
      }
    }
  
@@ -3071,7 +3165,7 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..44438fe2bb72ca2ec9aea5f72a2a4034
      override var hasPendingLayout = false
      var onLayoutRequested: (() -> Unit)? = null
  
-@@ -560,6 +946,10 @@ class HybridListView private constructor(
+@@ -560,6 +953,10 @@ class HybridListView private constructor(
    }
  
    companion object : HybridListViewSpec.Companion {
@@ -3565,11 +3659,15 @@ index 0000000000000000000000000000000000000000..051b067e3657b8d7bce39bbe7fac729e
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt b/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt
-index 63f5b99dcf6e8a2879300af3d899b5cabfd8eb4e..f9aac21510e9003959895347a3c40a51af917539 100644
+index 63f5b99dcf6e8a2879300af3d899b5cabfd8eb4e..2c934f6d414463580f7b3eaa89a64500cc895139 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/MaskedViewGroup.kt
-@@ -12,6 +12,7 @@ class MaskedViewGroup(context: Context) : NitroViewGroup(context) {
+@@ -10,8 +10,11 @@ import android.view.View
+ class MaskedViewGroup(context: Context) : NitroViewGroup(context) {
+   private val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG)
  
++  override val clipsTouchesToBounds: Boolean get() = true
++
    init {
      maskPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
 +    setWillNotDraw(false)
@@ -3697,10 +3795,23 @@ index 214e7bce6bed721b4a8ea92f85d500ff7b752325..15511c11bd8fb67ee67d73b17b489838
  
    fun horizontalOffset() = computeHorizontalScrollOffset()
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
-index 1fdd6db1f29c8de284a8b6a234690ba7922e2989..1602c1fc784d62ad5a0951f1c871956c681ba3e5 100644
+index 1fdd6db1f29c8de284a8b6a234690ba7922e2989..91b0315a164304c52e1ba3d877c9f33433467560 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
-@@ -24,6 +24,8 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
+@@ -6,10 +6,11 @@ import android.graphics.RectF
+ import android.view.MotionEvent
+ import android.view.View
+ import android.view.ViewGroup
++import androidx.annotation.Keep
+ import androidx.annotation.RequiresApi
+ import kotlin.math.roundToInt
+ 
+-open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
++open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost, OverflowTouchHost {
+   private var shadows: BoxShadowRenderer? = null
+   internal val hasBoxShadows: Boolean get() = shadows != null
+   private var contentClip: ContentClip? = null
+@@ -24,6 +25,8 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
        }
        if (shadows?.matches(options, useRenderEffectForOutsets) == true) return
        shadows = BoxShadowRenderer(options, useRenderEffectForOutsets)
@@ -3709,7 +3820,7 @@ index 1fdd6db1f29c8de284a8b6a234690ba7922e2989..1602c1fc784d62ad5a0951f1c871956c
        paintAlpha = (alpha * 255).toInt()
      }
      val state = tag as ViewState
-@@ -101,9 +103,28 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
+@@ -101,9 +104,28 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
  
    override var observeTouch: ((MotionEvent) -> Unit)? = null
  
@@ -3738,6 +3849,67 @@ index 1fdd6db1f29c8de284a8b6a234690ba7922e2989..1602c1fc784d62ad5a0951f1c871956c
      val handled = super.dispatchTouchEvent(event)
      return handled || observeTouch != null
    }
+@@ -113,6 +135,13 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
+     return super.onTouchEvent(event)
+   }
+ 
++  override val clipsTouchesToBounds: Boolean get() = (tag as? ViewState)?.clipsContent != false
++
++  // Hidden View method that ViewGroup calls on each child before dispatching a touch; @Keep stops R8 removing it.
++  @Keep
++  fun pointInView(localX: Float, localY: Float, slop: Float): Boolean =
++    OverflowHitTesting.contains(this, localX, localY, slop)
++
+   init {
+     clipChildren = false
+     clipToPadding = false
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/OverflowHitTesting.kt b/android/src/main/java/com/margelo/nitro/renderer/OverflowHitTesting.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..1780f2da6ba5b560809b59fe8eebb33faa5cb3e8
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitro/renderer/OverflowHitTesting.kt
+@@ -0,0 +1,41 @@
++package com.margelo.nitro.renderer
++
++import android.graphics.Matrix
++import android.view.View
++import android.view.ViewGroup
++
++/** A view group whose children can receive touches outside its bounds, like React Native's overflow visible. */
++interface OverflowTouchHost {
++  val clipsTouchesToBounds: Boolean
++}
++
++/** Hit testing like React Native's `TouchTargetHelper`: a view that does not clip contains its children's overflow. */
++object OverflowHitTesting {
++  private val inverse = Matrix()
++  private val point = FloatArray(2)
++
++  fun contains(view: View, x: Float, y: Float, slop: Float = 0f): Boolean =
++    x >= -slop && x < view.width + slop && y >= -slop && y < view.height + slop ||
++      reachesChild(view, x, y)
++
++  private fun reachesChild(view: View, x: Float, y: Float): Boolean {
++    if (view !is ViewGroup || view !is OverflowTouchHost || view.clipsTouchesToBounds) return false
++    for (index in view.childCount - 1 downTo 0) {
++      val child = view.getChildAt(index)
++      if (child.visibility != View.VISIBLE || !child.isEnabled) continue
++      var childX = x + view.scrollX - child.left
++      var childY = y + view.scrollY - child.top
++      val matrix = child.matrix
++      if (!matrix.isIdentity) {
++        if (!matrix.invert(inverse)) continue
++        point[0] = childX
++        point[1] = childY
++        inverse.mapPoints(point)
++        childX = point[0]
++        childY = point[1]
++      }
++      if (contains(child, childX, childY)) return true
++    }
++    return false
++  }
++}
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ShadowMask.kt b/android/src/main/java/com/margelo/nitro/renderer/ShadowMask.kt
 index f19d7f7876680ccf0cbc8ea5d05078a507060b6f..8a15e5de2e6d2cf68286d04276589a703f4d5561 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ShadowMask.kt
