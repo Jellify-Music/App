@@ -9,5 +9,5 @@ export default function useFont(
 	weight: FontWeightToken | FontWeight | undefined,
 	isItalic?: boolean,
 ): FontAsset {
-	return useDorishaFont(toFontWeight(weight), isItalic) as FontAsset
+	return useDorishaFont(toFontWeight(weight), isItalic)
 }
