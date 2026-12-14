@@ -1,11 +1,10 @@
 import { StackActions } from '@react-navigation/core'
 import { View } from 'nitro-ui-renderer'
-import SheetContent from '../Global/components/sheet-content'
+import SheetContent, { useNativeSheetBottomInset } from '../Global/components/sheet-content'
 import ItemRow from '../Global/components/item-row'
 import navigationRef from '../../screens/navigation'
 import usePlayerStore, { useMultipleArtists } from '../../stores/player'
 import { useLastDefined } from '../../screens/sheets'
-import { useSheetBottomInset } from '../../providers/WindowSafeArea'
 
 /**
  * Sheet listing the artists on the current track. A native sheet on the root stack, opened by
@@ -14,7 +13,7 @@ import { useSheetBottomInset } from '../../providers/WindowSafeArea'
 export default function MultipleArtistsSheet(): React.JSX.Element {
 	const artists = useLastDefined(useMultipleArtists())
 
-	const bottom = useSheetBottomInset()
+	const bottom = useNativeSheetBottomInset()
 
 	return (
 		<SheetContent>

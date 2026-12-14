@@ -5,9 +5,8 @@ import { useAlbum, useAlbumDiscs } from '../../api/queries/album'
 import { usePlaylistTracks } from '../../api/queries/playlist'
 import { useContextSheet, type ContextSheetParams } from '../../stores/context'
 import { useLastDefined } from '../../screens/sheets'
-import { useSheetBottomInset } from '../../providers/WindowSafeArea'
 import { applyHapticFeedback } from '../../utils/haptics'
-import SheetContent from '../Global/components/sheet-content'
+import SheetContent, { useNativeSheetBottomInset } from '../Global/components/sheet-content'
 import ModalHeader from '../Global/components/modal-header'
 import FavoriteContextMenuRow from './components/user-data'
 import AddToQueueMenuRows from './components/queue'
@@ -36,7 +35,7 @@ function ItemContext({
 	downloadedMediaSourceInfo,
 	navigation: stackNavigation,
 }: ContextSheetParams): React.JSX.Element {
-	const bottom = useSheetBottomInset()
+	const bottom = useNativeSheetBottomInset()
 
 	const isArtist = item.Type === BaseItemKind.MusicArtist
 	const isAlbum = item.Type === BaseItemKind.MusicAlbum

@@ -13,7 +13,7 @@ import LoginStack from './Login'
 import DeletePlaylist from './Library/delete-playlist'
 import OtaScreen from './Ota'
 import PrivacyPolicyScreen from './PrivacyPolicy'
-import { stackScreenLayout } from './screen-layout'
+import { sheetScreenLayout, stackScreenLayout } from './screen-layout'
 import i18n from '../i18n'
 import PlayerScreen from '../components/Player'
 import MultipleArtistsSheet from '../components/Context/multiple-artists'
@@ -64,15 +64,17 @@ function RootStackNavigator() {
 			<RootStack.Screen
 				name='Player'
 				component={PlayerScreen}
-				options={nativeSheetOptions([1])}
+				options={{ ...nativeSheetOptions([1]), sheetGrabberVisible: false }}
 			/>
 			<RootStack.Screen
 				name='MultipleArtists'
+				layout={sheetScreenLayout}
 				component={MultipleArtistsSheet}
 				options={nativeSheetOptions()}
 			/>
 			<RootStack.Screen
 				name='Context'
+				layout={sheetScreenLayout}
 				component={ContextSheet}
 				options={nativeSheetOptions()}
 			/>
@@ -83,6 +85,7 @@ function RootStackNavigator() {
 			/>
 			<RootStack.Screen
 				name='AudioSpecs'
+				layout={sheetScreenLayout}
 				component={AudioSpecsSheet}
 				options={nativeSheetOptions()}
 			/>

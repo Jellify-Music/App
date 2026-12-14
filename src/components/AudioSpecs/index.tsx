@@ -3,14 +3,13 @@ import { capitalize } from 'lodash'
 import { View } from 'nitro-ui-renderer'
 import type { MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
 import Icon from '../Global/components/icon'
-import SheetContent from '../Global/components/sheet-content'
+import SheetContent, { useNativeSheetBottomInset } from '../Global/components/sheet-content'
 import ModalHeader from '../Global/components/modal-header'
 import JText from '../Global/components/text'
 import { sizableTextMetrics } from '../../theme/tokens'
 import type { SourceType } from '../../types/JellifyTrack'
 import { type AudioSpecsSheetParams, useAudioSpecsSheet } from '../../stores/audio-specs'
 import { useLastDefined } from '../../screens/sheets'
-import { useSheetBottomInset } from '../../providers/WindowSafeArea'
 import { getMediaSourceSpecs } from './specs'
 
 /**
@@ -27,7 +26,7 @@ function AudioSpecs({
 	streamingMediaSourceInfo,
 	downloadedMediaSourceInfo,
 }: AudioSpecsSheetParams): React.JSX.Element {
-	const bottom = useSheetBottomInset()
+	const bottom = useNativeSheetBottomInset()
 
 	return (
 		<SheetContent>

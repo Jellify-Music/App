@@ -13,6 +13,9 @@ import Queue from '../Queue'
 import PlayerHeading from './components/heading'
 import BlurredBackground from './components/blurred-background'
 
+/** Keeps the heading clear of the sheet's rounded top edge. */
+const SHEET_TOP_INSET = 18
+
 const controlsInset = {
 	marginTop: 18,
 	paddingHorizontal: 18,
@@ -42,7 +45,7 @@ export function Player(): React.JSX.Element {
 		<View
 			layout={{
 				justifyContent: 'center',
-				paddingTop: top,
+				paddingTop: top + SHEET_TOP_INSET,
 				paddingBottom: bottom,
 				height: pageHeight,
 			}}>

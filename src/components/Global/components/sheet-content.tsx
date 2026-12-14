@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Platform } from 'nitro-ui-core'
 import { View } from 'nitro-ui-renderer'
+import { useSheetBottomInset } from '../../../providers/WindowSafeArea'
 
 /** Keeps content clear of a native sheet's rounded edges. */
 export const SHEET_CONTENT_INSET = 8
@@ -26,4 +27,13 @@ export default function SheetContent({
 			{children}
 		</View>
 	)
+}
+
+/**
+ * Bottom padding for a native sheet's content. iOS already sizes the sheet above the home
+ * indicator, so only Android pads for the navigation bar.
+ */
+export function useNativeSheetBottomInset(): number {
+	const bottom = useSheetBottomInset()
+	return Platform.OS === 'ios' ? 0 : bottom
 }
