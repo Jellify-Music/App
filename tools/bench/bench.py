@@ -144,11 +144,14 @@ class Android(Device):
     def tap_id(self, rid, tries=40):
         rx = re.compile(r"<node [^>]*resource-id=\"" + re.escape(rid) + r"\"[^>]*>")
         for _ in range(tries):
-            m = rx.search(self.dump())
+            xml = self.dump()
+            m = rx.search(xml)
             if m:
                 b = list(map(int, re.findall(r"\d+", re.search(r'bounds="([^"]*)"', m.group(0)).group(1))))
                 self.sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}")
                 return
+            if "android:id/autofill_save" in xml:
+                self.sh("input keyevent KEYCODE_BACK")
             time.sleep(2)
         raise RuntimeError(f"not on screen: {rid}")
 
@@ -166,6 +169,8 @@ class Android(Device):
         raise RuntimeError(f"text not on screen: {needle}")
 
     def library_loads(self):
+        if 'resource-id="server_address_input"' in self.dump():
+            return False
         self.tap_id("library-tab-button")
         for _ in range(12):
             if 'resource-id="artist-item-0"' in self.dump():
@@ -193,18 +198,19 @@ class Android(Device):
         self.sh(f"am force-stop {APPS[app]['id']}; am start -n {self.act(app)}")
         time.sleep(15)
         if not self.library_loads():
-            self.tap_id("settings-tab-button")
-            time.sleep(3)
-            self.tap_text("Sign Out")
-            time.sleep(2)
-            for _ in range(2):
-                if 'resource-id="server_address_input"' in self.dump():
-                    break
-                try:
-                    self.tap_text("Sign Out", scroll=1)
-                except RuntimeError:
-                    self.tap_text("Yes", scroll=1)
+            if 'resource-id="server_address_input"' not in self.dump():
+                self.tap_id("settings-tab-button")
+                time.sleep(3)
+                self.tap_text("Sign Out")
                 time.sleep(2)
+                for _ in range(2):
+                    if 'resource-id="server_address_input"' in self.dump():
+                        break
+                    try:
+                        self.tap_text("Sign Out", scroll=1)
+                    except RuntimeError:
+                        self.tap_text("Yes", scroll=1)
+                    time.sleep(2)
             self.sign_in_ui()
             for _ in range(60):
                 if 'resource-id="recently-played-0"' in self.dump():
