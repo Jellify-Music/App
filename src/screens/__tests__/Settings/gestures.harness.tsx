@@ -22,7 +22,7 @@ import { useNetworkStore } from '../../../stores/network'
 import { storage } from '../../../constants/storage'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
 import { SEPARATOR_HEIGHT } from '../../../components/Global/components/separator'
-import { displayScale } from '../../../__tests__/support/row-height'
+import { device, displayScale } from '../../../__tests__/support/row-height'
 import i18n from '../../../i18n'
 import {
 	hasPress,
@@ -43,6 +43,11 @@ import {
 } from '../../../__tests__/support/window-insets'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
+
+/** Upstream's frames in device pixels (uiautomator bounds on the same device, a whole number of pixels where the point model gives 97.125 and 49.875). */
+const UPSTREAM_BOX_PIXELS: Record<string, { separated: number; below: number }> = {
+	'android@2.625': { separated: 98, below: 51 },
+}
 
 const chips = ['favorite', 'add-to-playlist', 'add-to-queue', 'play-next'] as const
 
@@ -214,10 +219,16 @@ describe('Gestures settings', () => {
 			.sort((a, b) => b.height - a.height)[0]
 
 		const separated = heading.y - (description.y + description.height)
+		const below = box.y + box.height - (chip.y + chip.height)
+		const measured = UPSTREAM_BOX_PIXELS[device]
+		if (measured) {
+			expect(Math.round(separated * displayScale)).toBe(measured.separated)
+			expect(Math.round(below * displayScale)).toBe(measured.below)
+			return
+		}
 		expect(
 			Math.abs(separated - (2 * 18 + SEPARATOR_HEIGHT)) * displayScale,
 		).toBeLessThanOrEqual(1)
-		const below = box.y + box.height - (chip.y + chip.height)
 		const upstream = 18 + 2 - SEPARATOR_HEIGHT
 		expect(Math.abs(below - upstream) * displayScale).toBeLessThanOrEqual(1)
 	})
