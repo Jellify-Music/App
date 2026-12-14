@@ -418,7 +418,9 @@ Gap: on Android a single-line `Text` can be laid out 1px narrower than the width
 
 Fix: `textMeasure` in `TextMeasurement.kt` added `0.01px` to the measured width of every text, so the rounded frame was never narrower than the text. That made every single-line `Text` frame whose width is a whole number of pixels 1px wider than upstream (Gestures chip glyph boxes, #597). Once Starlight rounded text like Yoga (floor the origin, ceil a fractional far edge, #652) the slack was no longer needed for `Text`: `textMeasure` returns `measuredWidth / density` again. A `TextInput` keeps the fraction: its upstream frame is one pixel wider than the editor's measured text (`text.harness.tsx`, "draws TextInput size ..."). iOS is unaffected.
 
-Tracking issue: #277 (`upstream:nitro-ui`), #597.
+Rounding: the measured width is a whole number of pixels, and `measuredWidth / density` multiplied back by the density in float can land just above it (352 / 2.625 * 2.625 = 352.00003), which the pixel grid then ceils to the next pixel: "Play it again" at 24 sp was 353 px against upstream's 352, "Recent Artists" at 28 sp 490 against 489. `textMeasure` takes 0.001 px off a `Text` width so the ceil returns the measured pixels. A `TextInput` keeps its +0.01 px.
+
+Tracking issue: #277 (`upstream:nitro-ui`), #597, #841.
 
 Tracking issue: #417 (`upstream:nitro-ui`).
 
@@ -1114,15 +1116,3 @@ Verified by `src/components/__tests__/Global/components/Lists/refresh-control.io
 Remove: once NitroUI's iOS list reveals the control for programmatic refreshing.
 
 Tracking issue: #344.
-
-## nitro-ui-renderer@0.6.1 (Android box shadow drawn in one call, #621)
-
-Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)
-
-Gap: `ShadowMask` draws each outset shadow as a nine-slice of one cached mask bitmap, nine `drawBitmap` calls per shadow, and every call becomes its own HWUI `TextureOp`. The Home screen's cards draw about 14 shadows, so a frame carried about 126 `TextureOp`s, each costing about 0.9 ms on the emulator's software GL. Cards share one geometry, so a single whole-size mask would already be shared by all of them.
-
-Fix: when the shadow's bounds hold at most 262144 px (512 x 512), `ShadowMask.record` rasterises the whole shadow into the cached mask and draws it with one `drawBitmap`. Larger shadows keep the nine-slice. A `BoxShadowRenderer` that has seen its view change size (sheet drags, progress bars, layout animations) goes back to the nine-slice for good, because a whole mask is keyed on the exact size and would be rasterised again for every size.
-
-Remove: once NitroUI draws small box shadows in one call.
-
-Tracking issue: #831.

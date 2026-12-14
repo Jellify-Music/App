@@ -3470,10 +3470,10 @@ index f19d7f7876680ccf0cbc8ea5d05078a507060b6f..8a15e5de2e6d2cf68286d04276589a70
 +  }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
-index 9c19fa457adbb6ff2e27626e3dcfc452bde84bb6..7f3dec33fd80f30bac3e1d83f5f074d5a6d71ce2 100644
+index 9c19fa457adbb6ff2e27626e3dcfc452bde84bb6..6625247425fac87aa50d0aaaa2397c4e56406f7a 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
-@@ -1,7 +1,14 @@
+@@ -1,7 +1,17 @@
  package com.margelo.nitro.renderer
  
 +import android.graphics.Paint
@@ -3485,15 +3485,19 @@ index 9c19fa457adbb6ff2e27626e3dcfc452bde84bb6..7f3dec33fd80f30bac3e1d83f5f074d5
 +
 +/** Upstream's TextInput frame is one pixel wider than the editor's measured text: a fraction the pixel grid rounds up. */
 +private const val EDITOR_WIDTH_SLACK_PX = 0.01f
++
++/** Dividing a whole pixel width by the density and multiplying back in float can land above it, and the pixel grid then ceils it one pixel up. */
++private const val LABEL_WIDTH_BIAS_PX = -0.001f
  
  internal fun textMeasure(label: TextView): LayoutNode.Measure =
    LayoutNode.Measure { width, widthMode, height, heightMode ->
-@@ -15,12 +22,18 @@ internal fun textMeasure(label: TextView): LayoutNode.Measure =
+@@ -15,12 +25,19 @@ internal fun textMeasure(label: TextView): LayoutNode.Measure =
      val bottom = label.paddingBottom
      label.setPadding(0, 0, 0, 0)
      label.measure(widthSpec, heightSpec)
 -    val measuredWidth = label.measuredWidth / density
-+    val slack = if (label is EditText && label.measuredWidth > 0) EDITOR_WIDTH_SLACK_PX else 0f
++    val slack =
++      if (label.measuredWidth == 0) 0f else if (label is EditText) EDITOR_WIDTH_SLACK_PX else LABEL_WIDTH_BIAS_PX
 +    val measuredWidth = (label.measuredWidth + slack) / density
      val measuredHeight = label.measuredHeight / density
      label.setPadding(left, top, right, bottom)

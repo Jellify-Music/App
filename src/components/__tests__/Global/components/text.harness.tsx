@@ -106,6 +106,24 @@ if (Platform.OS === 'android') {
 			expect(await widthOf((ref) => <Icon ref={ref} name='heart' size='7' />)).toBe(width)
 		})
 
+		const HOME_HEADINGS: Record<string, number> = {
+			'Recent Artists': 416,
+			'Play it again': 352,
+			'Your Playlists': 386,
+			'Most Played': 355,
+		}
+
+		for (const [heading, expected] of Object.entries(HOME_HEADINGS)) {
+			it(`draws the Home heading ${heading} at upstream's ${expected} px`, async () => {
+				const width = await widthOf((ref) => (
+					<JText ref={ref} fontSize='6' fontWeight='6'>
+						{heading}
+					</JText>
+				))
+				expect(width).toBe(expected)
+			})
+		}
+
 		const CHIP_LABELS: Record<string, number> = {
 			Favorite: 140,
 			'Add to Playlist': 247,
