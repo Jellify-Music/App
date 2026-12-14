@@ -2,8 +2,13 @@ import { describe, expect, it } from 'bun:test'
 import { applyOverrides, portOverrides } from '../../lib/overrides'
 
 describe('portOverrides', () => {
-	it('only the rewrite on iOS gets the collapsed tab bar step', () => {
-		expect(portOverrides('rewrite', 'ios')).toHaveLength(1)
+	it('only the rewrite on iOS gets the collapsed tab bar and leave search steps', () => {
+		expect(portOverrides('rewrite', 'ios').map(({ file }) => file)).toEqual([
+			'flows/settings/flow.yaml',
+			'flows/quick-actions/flow.yaml',
+			'flows/discover/flow.yaml',
+			'flows/quick-actions/flow.yaml',
+		])
 		expect(portOverrides('upstream', 'ios')).toEqual([])
 		expect(portOverrides('rewrite', 'android')).toEqual([])
 	})
