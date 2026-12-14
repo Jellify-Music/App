@@ -50,8 +50,19 @@ describe('NitroActivity patch', () => {
 	})
 
 	it('does not make the main thread wait for the native library load', () => {
-		expect(activity).toContain('RuntimeLibrary.whenLoaded { startRuntime() }')
+		expect(activity).toContain(
+			'RuntimeLibrary.whenLoaded { afterSplashHandover(::startRuntime) }',
+		)
 		expect(runtime).toContain('fun whenLoaded(action: () -> Unit)')
 		expect(runtime).toContain('main.post {')
+	})
+
+	it('starts JavaScript only after the system has handed the splash view over, so a slow start cannot outlast the transfer', () => {
+		const body = activity.slice(activity.indexOf('private fun afterSplashHandover'))
+		expect(activity).toContain('private const val HANDOVER_WAIT_MS = 300L')
+		expect(activity).toContain('onHandover?.invoke()')
+		expect(body).toContain('if (exitingSplash != null) return action()')
+		expect(body).toContain('window.decorView.postDelayed(run, HANDOVER_WAIT_MS)')
+		expect(body).toContain('if (!done)')
 	})
 })

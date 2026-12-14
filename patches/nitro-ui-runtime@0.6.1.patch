@@ -116,7 +116,7 @@ index 5b7e2863442f3a98ee8f54990564179a35760a1a..7af52cb1020e1c5ddb9f5e838262ead9
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
-index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..190159fda542bdcf673218172941c8f9f0bf2d25 100644
+index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..b905d2a08a72e1b2b3f169487ba8fb2803d3a394 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
 @@ -3,10 +3,17 @@ package com.margelo.nitroui.runtime
@@ -137,13 +137,14 @@ index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..190159fda542bdcf673218172941c8f9
  import androidx.core.view.doOnLayout
  import androidx.fragment.app.FragmentContainerView
  import androidx.lifecycle.Lifecycle
-@@ -14,11 +21,17 @@ import androidx.lifecycle.LifecycleEventObserver
+@@ -14,11 +21,19 @@ import androidx.lifecycle.LifecycleEventObserver
  import androidx.lifecycle.ViewModelProvider
  import com.margelo.nitro.renderer.AndroidHost
  import com.margelo.nitro.renderer.HybridApplication
 +import java.io.File
 +
 +private const val SPLASH_TIMEOUT_MS = 4000L
++private const val HANDOVER_WAIT_MS = 300L
  
  /** Hosts a JS application whose runtime survives Activity recreation. */
  open class NitroActivity : AppCompatActivity() {
@@ -152,10 +153,11 @@ index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..190159fda542bdcf673218172941c8f9
 +  protected open val bundleFile: File? get() = (application as? NitroApplication)?.bundleFile
 +  private var contentReady = false
 +  private var exitingSplash: SplashScreenViewProvider? = null
++  private var onHandover: (() -> Unit)? = null
    private val reloadOnStart = LifecycleEventObserver { _, event ->
      if (event == Lifecycle.Event.ON_START) reload()
    }
-@@ -29,33 +42,125 @@ open class NitroActivity : AppCompatActivity() {
+@@ -29,33 +44,143 @@ open class NitroActivity : AppCompatActivity() {
      // After process death there is no runtime, so JS reconstructs the application.
      super.onCreate(null)
      enableEdgeToEdge()
@@ -169,7 +171,10 @@ index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..190159fda542bdcf673218172941c8f9
      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 -      splashScreen.setOnExitAnimationListener { splashView -> splashView.remove() }
 +      splashScreen.setOnExitAnimationListener { splashView ->
-+        if (deferred && !contentReady) exitingSplash = splashView else splashView.remove()
++        if (deferred && !contentReady) {
++          exitingSplash = splashView
++          onHandover?.invoke()
++        } else splashView.remove()
 +      }
      }
      for (initializer in activityInitializers) initializer.onCreate(this)
@@ -214,11 +219,26 @@ index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..190159fda542bdcf673218172941c8f9
 +          started = true
 +          decor.post {
 +            decor.viewTreeObserver.removeOnDrawListener(this)
-+            RuntimeLibrary.whenLoaded { startRuntime() }
++            RuntimeLibrary.whenLoaded { afterSplashHandover(::startRuntime) }
 +          }
 +        }
 +      }
 +    )
++  }
++
++  // The system drops the splash 2 s after the first draw unless the main thread has taken the view over by then, and the runtime start blocks the main thread.
++  private fun afterSplashHandover(action: () -> Unit) {
++    if (exitingSplash != null) return action()
++    var done = false
++    val run = {
++      if (!done) {
++        done = true
++        onHandover = null
++        action()
++      }
++    }
++    onHandover = run
++    window.decorView.postDelayed(run, HANDOVER_WAIT_MS)
 +  }
 +
 +  private fun startRuntime() {
@@ -286,7 +306,7 @@ index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..190159fda542bdcf673218172941c8f9
    private fun start() {
      if (BuildConfig.DEBUG) DevServerStart.start(this) else startBundled()
    }
-@@ -64,7 +169,12 @@ open class NitroActivity : AppCompatActivity() {
+@@ -64,7 +189,12 @@ open class NitroActivity : AppCompatActivity() {
      session.close()
      val runtime = JSRuntime(this)
      session.runtime = runtime
