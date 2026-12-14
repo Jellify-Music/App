@@ -95,7 +95,7 @@ export type ColorPresetPalette = {
 /**
  * The available color presets for Jellify's theme.
  */
-export type ColorPreset = 'haze' | 'ocean' | 'forest' | 'sunset' | 'peanut'
+export type ColorPreset = 'haze' | 'ocean' | 'forest' | 'sunset' | 'peanut' | 'cyberpunk'
 
 /**
  * The palettes for each color preset, including light, dark, and OLED variants.
