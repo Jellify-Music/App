@@ -48,4 +48,7 @@ screenshots:
     - path: setup/*
       reason: Allo is the default typeface instead of Figtree (parity deviation)
       issue: https://github.com/Jellify-Music/Re-Jellify/issues/691
+    - path: player/*
+      reason: The now-playing artist line is bold and primary-coloured instead of regular weight in the default text colour, in the player and the miniplayer, with every font setting (approved in the typography issue, commit 32140a95)
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/691
 requests: []
