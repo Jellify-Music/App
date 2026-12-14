@@ -1,4 +1,5 @@
 import { registerApp } from 'nitro-ui-renderer'
+import './utils/logging/installGlobalErrorHandler'
 import './dorisha'
 import './utils/console-override'
 import './utils/logging/sentry'

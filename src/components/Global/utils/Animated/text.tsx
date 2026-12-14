@@ -16,6 +16,7 @@ import {
 	type TickerOptions,
 	type TickerState,
 } from './ticker-controller'
+import { guarded } from '../../../../utils/logging/globalErrorHandler'
 
 export interface TextTickerProps extends Partial<
 	Omit<TickerOptions, 'onMarqueeComplete' | 'onScrollStart'>
@@ -106,7 +107,7 @@ export function TextTicker({ children, layout, testID, centered, ...props }: Tex
 		bound.current = view ? value.bind(view as ViewSpec, applyTranslateX) : undefined
 	}
 
-	const pan = new PanGestureRecognizer()
+	const pan = guarded(new PanGestureRecognizer())
 	pan.gestureRecognizerShouldBegin = (self, view) => {
 		const ticker = controller.current
 		if (!ticker) return false

@@ -14,6 +14,7 @@ import {
 	type Gesture,
 	type GestureEvent,
 } from './types'
+import { guarded } from '../../utils/logging/globalErrorHandler'
 
 export type TapOptions = {
 	enabled?: boolean
@@ -41,6 +42,19 @@ export type LongPressOptions = {
 }
 
 export type PressPhase = 'began' | 'changed' | 'ended' | 'cancelled'
+
+/** Runs every step even when an earlier one throws, then rethrows the first error. */
+const runAll = (...steps: (() => void)[]) => {
+	let failure: { error: unknown } | undefined
+	for (const step of steps) {
+		try {
+			step()
+		} catch (error) {
+			failure ??= { error }
+		}
+	}
+	if (failure) throw failure.error
+}
 
 const ZERO = { translationX: 0, translationY: 0, velocityX: 0, velocityY: 0, x: 0, y: 0 }
 
@@ -75,10 +89,12 @@ export const createTapMachine = (
 		timer = undefined
 		if (!leaf.tryActivate()) return finalize(true)
 		const options = getOptions()
-		options.onActivate?.(ev())
-		options.onDeactivate?.({ ...ev(), canceled: false })
-		finalize(false)
-		onRelease?.()
+		runAll(
+			() => options.onActivate?.(ev()),
+			() => options.onDeactivate?.({ ...ev(), canceled: false }),
+			() => finalize(false),
+			() => onRelease?.(),
+		)
 	}
 
 	const leaf = new GestureLeaf(() => finalize(true), {
@@ -122,9 +138,15 @@ export const createLongPressMachine = (getOptions: () => LongPressOptions) => {
 		begun = false
 		activated = false
 		leaf.release()
-		if (wasActivated && !canceled) options.onDeactivate?.({ ...ev(), canceled: false })
-		if (canceled) options.onTouchesCancel?.(ev())
-		options.onFinalize?.({ ...ev(), canceled })
+		runAll(
+			() => {
+				if (wasActivated && !canceled) options.onDeactivate?.({ ...ev(), canceled: false })
+			},
+			() => {
+				if (canceled) options.onTouchesCancel?.(ev())
+			},
+			() => options.onFinalize?.({ ...ev(), canceled }),
+		)
 	}
 
 	const leaf = new GestureLeaf(() => finalize(true))
@@ -144,10 +166,14 @@ export const createLongPressMachine = (getOptions: () => LongPressOptions) => {
 				begun = true
 				activated = false
 				const options = getOptions()
-				options.onBegin?.(ev())
-				if (!leaf.tryActivate()) return finalize(true)
-				activated = true
-				options.onActivate?.(ev())
+				runAll(
+					() => options.onBegin?.(ev()),
+					() => {
+						if (!leaf.tryActivate()) return finalize(true)
+						activated = true
+						options.onActivate?.(ev())
+					},
+				)
 				return
 			}
 			if (!begun) return
@@ -171,7 +197,7 @@ const phaseOf = (state: GestureRecognizerState): PressPhase | undefined => {
 const useTapRecognizer = (getOptions: () => TapOptions, numberOfTaps: number): Gesture => {
 	const releaseScrollView = useScrollViewRelease()
 	const machine = createTapMachine(getOptions, numberOfTaps, releaseScrollView)
-	const recognizer = new TapGestureRecognizer()
+	const recognizer = guarded(new TapGestureRecognizer())
 	recognizer.numberOfTapsRequired = numberOfTaps
 	recognizer.gestureRecognizerShouldBegin = () => machine.shouldBegin()
 	recognizer.onTap = (_, view) => {
@@ -201,7 +227,7 @@ const useLongPressRecognizer = (
 	maxDistance: number | undefined,
 ): Gesture => {
 	const machine = createLongPressMachine(getOptions)
-	const recognizer = new LongPressGestureRecognizer()
+	const recognizer = guarded(new LongPressGestureRecognizer())
 	recognizer.minimumPressDuration = minDuration / 1000
 	if (maxDistance !== undefined) recognizer.allowableMovement = maxDistance
 	recognizer.gestureRecognizerShouldBegin = (_, view) =>
@@ -232,7 +258,7 @@ export const useLongPressGesture = (options: LongPressOptions): Gesture => {
 const useTouchDownPressRecognizer = (getOptions: () => PressOptions): Gesture => {
 	const releaseScrollView = useScrollViewRelease()
 	const machine = createTapMachine(getOptions, 1, releaseScrollView)
-	const recognizer = new LongPressGestureRecognizer()
+	const recognizer = guarded(new LongPressGestureRecognizer())
 	recognizer.minimumPressDuration = 0
 	recognizer.gestureRecognizerShouldBegin = () => machine.shouldBegin()
 	recognizer.onLongPress = (r, view) => {

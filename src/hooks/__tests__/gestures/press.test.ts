@@ -194,3 +194,49 @@ describe('long press shouldBegin', () => {
 		expect(createLongPressMachine(() => ({})).shouldBegin()).toBe(true)
 	})
 })
+
+describe('callbacks that throw', () => {
+	test('a tap whose onActivate throws still finalizes, releases the touch and takes the next tap', () => {
+		const release = mock()
+		let first = true
+		const o = {
+			onActivate: mock(() => {
+				if (first) {
+					first = false
+					throw new Error('activate')
+				}
+			}),
+			onDeactivate: mock(),
+			onFinalize: mock(),
+		}
+		const m = createTapMachine(() => o, 1, release)
+		const group = new GestureGroup('competing', [m.leaf])
+		m.handle('began')
+		expect(() => m.handle('ended')).toThrow('activate')
+		expect(o.onDeactivate).toHaveBeenCalledTimes(1)
+		expect(o.onFinalize).toHaveBeenCalledTimes(1)
+		expect(release).toHaveBeenCalledTimes(1)
+		expect(group.winner).toBeNull()
+		m.handle('began')
+		m.handle('ended')
+		expect(o.onActivate).toHaveBeenCalledTimes(2)
+		expect(o.onFinalize).toHaveBeenCalledTimes(2)
+	})
+
+	test('a long press whose onBegin throws still activates and finalizes', () => {
+		const o = {
+			onBegin: mock(() => {
+				throw new Error('begin')
+			}),
+			onActivate: mock(),
+			onFinalize: mock(),
+		}
+		const m = createLongPressMachine(() => o)
+		const group = new GestureGroup('competing', [m.leaf])
+		expect(() => m.handle('began')).toThrow('begin')
+		expect(o.onActivate).toHaveBeenCalledTimes(1)
+		m.handle('ended')
+		expect(o.onFinalize).toHaveBeenCalledTimes(1)
+		expect(group.winner).toBeNull()
+	})
+})

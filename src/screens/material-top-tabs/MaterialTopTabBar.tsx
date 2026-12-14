@@ -26,6 +26,7 @@ import { resolveFigtreeFamily } from './fonts'
 import { useFontFamily } from 'dorisha/theme'
 import type { MaterialTopTabBarProps } from './types'
 import { supportedShadow } from '../../utils/shadows'
+import { guarded } from '../../utils/logging/globalErrorHandler'
 
 const LABEL_FONT_SIZE = 14
 const LABEL_MARGIN = 4
@@ -72,7 +73,7 @@ function usePressFeedback(pressOpacity: number, onPress: () => void) {
 	useInsertionEffect(() => {
 		latest.current = onPress
 	})
-	const press = new LongPressGestureRecognizer()
+	const press = guarded(new LongPressGestureRecognizer())
 	press.minimumPressDuration = 0
 	press.onLongPress = ({ state }, view) => {
 		const began = state === GestureRecognizerState.Began

@@ -12,6 +12,7 @@ import {
 	useBoundRef,
 } from '../../components/Global/utils/Animated'
 import { PAGE_ANIMATION_MS, canDragFrom, clampPosition, settleIndex } from './pager-math'
+import { guarded } from '../../utils/logging/globalErrorHandler'
 
 export type TabViewRoute = { key: string }
 
@@ -144,7 +145,7 @@ export function TabView({
 		}
 	})
 
-	const recognizer = new PanGestureRecognizer()
+	const recognizer = guarded(new PanGestureRecognizer())
 	let start = 0
 	let enterNotified = false
 	let swipeEndTimer: ReturnType<typeof setTimeout> | undefined

@@ -9,6 +9,7 @@ import {
 import { setToastHandlers } from './toast-ref'
 import Toast from './toast-ref'
 import type { ToastConfig, ToastShowParams } from './types'
+import { guarded } from '../../utils/logging/globalErrorHandler'
 
 export { Toast }
 export type { ToastConfig, ToastProps, ToastShowParams, ToastType } from './types'
@@ -86,7 +87,7 @@ export function ToastHost({ config, topOffset = DEFAULT_TOP_OFFSET }: ToastHostP
 		}
 	}, [toast])
 
-	const pan = new PanGestureRecognizer()
+	const pan = guarded(new PanGestureRecognizer())
 	pan.onPan = (recognizer, node) => {
 		const { y } = recognizer.translation(node)
 		if (recognizer.state === GestureRecognizerState.Changed) {

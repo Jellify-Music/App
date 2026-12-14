@@ -12,6 +12,7 @@ import { AnimatedValue, useAnimatedValue, type Apply, type SpringConfig } from '
 import { clamp, sliderPositionFromX, snapToStep } from '../utils/slider'
 import { supportedShadow } from '../../../utils/shadows'
 import { useMeasureOnLayout } from '../../../hooks/use-measure-on-layout'
+import { guarded } from '../../../utils/logging/globalErrorHandler'
 
 export const SLIDER_HIT_SLOP = 20
 const STEP_RESISTANCE = 0.3
@@ -148,7 +149,7 @@ export default function Slider({
 		}, GESTURE_RELEASE_DELAY_MS)
 	}
 
-	const recognizer = new LongPressGestureRecognizer()
+	const recognizer = guarded(new LongPressGestureRecognizer())
 	recognizer.minimumPressDuration = 0
 	recognizer.allowableMovement = UNBOUNDED_MOVEMENT
 	recognizer.onLongPress = (r) => {

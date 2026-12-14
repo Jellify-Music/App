@@ -2,6 +2,7 @@ import { useEffect, useInsertionEffect, useRef } from 'react'
 import { GestureRecognizerState, PanGestureRecognizer, type ViewSpec } from 'nitro-ui-renderer'
 import { GestureLeaf } from './arbiter'
 import type { FinalizeEvent, Gesture, GestureEvent } from './types'
+import { guarded } from '../../utils/logging/globalErrorHandler'
 
 type Range = [number, number]
 
@@ -117,7 +118,7 @@ export const createPanMachine = (getOptions: () => PanOptions) => {
 
 const usePanRecognizer = (getOptions: () => PanOptions): Gesture => {
 	const machine = createPanMachine(getOptions)
-	const recognizer = new PanGestureRecognizer()
+	const recognizer = guarded(new PanGestureRecognizer())
 	const read = (view: ViewSpec): GestureEvent => {
 		const translation = recognizer.translation(view)
 		const velocity = recognizer.velocity(view)

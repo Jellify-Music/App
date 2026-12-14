@@ -10,6 +10,7 @@ import {
 import { useAppSettingsStore } from '../../stores/settings/app'
 import i18n from '../../i18n'
 import { captureException } from '@sentry/core'
+import { guarded } from '../../utils/logging/globalErrorHandler'
 
 type Props = {
 	reloader: number
@@ -24,9 +25,9 @@ type State = {
 }
 
 function RetryButton({ onPress }: { onPress: () => void }) {
-	const tap = new TapGestureRecognizer()
+	const tap = guarded(new TapGestureRecognizer())
 	tap.onTap = () => onPress()
-	const press = new LongPressGestureRecognizer()
+	const press = guarded(new LongPressGestureRecognizer())
 	press.minimumPressDuration = 0
 	press.onLongPress = ({ state }, view) => {
 		let opacity: number

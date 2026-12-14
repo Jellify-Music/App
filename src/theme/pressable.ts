@@ -18,6 +18,7 @@ import {
 	useScrollViewRelease,
 	type KeyboardShouldPersistTaps,
 } from './keyboard-taps'
+import { guarded } from '../utils/logging/globalErrorHandler'
 
 export interface PressableOptions {
 	onPress?: (() => void) | undefined
@@ -85,7 +86,7 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 
 	if (!interactive) return undefined
 
-	const press = new LongPressGestureRecognizer()
+	const press = guarded(new LongPressGestureRecognizer())
 	let longPressTimer: ReturnType<typeof setTimeout> | undefined
 	let longPressed = false
 	let pressed = false
@@ -167,7 +168,7 @@ export function useScrollViewKeyboardTaps(own?: KeyboardShouldPersistTaps) {
 	const keyboardShouldPersistTaps = useKeyboardShouldPersistTaps(own)
 	const dismissibleTextInput = useDismissibleTextInput()
 
-	const tap = new TapGestureRecognizer()
+	const tap = guarded(new TapGestureRecognizer())
 	tap.gestureRecognizerShouldBegin = (recognizer) => {
 		if (keyboardShouldPersistTaps === 'always' || responder !== undefined) return false
 		const input = dismissibleTextInput()

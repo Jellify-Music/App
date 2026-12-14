@@ -6,6 +6,7 @@ import type { ToastConfig, ToastProps } from '../../components/Toast/types'
 import type { ThemeValues } from '../../theme/resolve'
 import { applyHapticFeedback } from '../../utils/haptics'
 import { supportedShadow } from '../../utils/shadows'
+import { guarded } from '../../utils/logging/globalErrorHandler'
 
 const TOAST_HEIGHT = 60
 const TOAST_RADIUS = 6
@@ -25,7 +26,7 @@ interface JellifyToastProps extends ToastProps {
 function JellifyToast({ theme, icon, accent, text1, text2, onPress }: JellifyToastProps) {
 	let press: TapGestureRecognizer[] | undefined
 	if (onPress) {
-		const tap = new TapGestureRecognizer()
+		const tap = guarded(new TapGestureRecognizer())
 		tap.onTap = onPress
 		press = [tap]
 	}
