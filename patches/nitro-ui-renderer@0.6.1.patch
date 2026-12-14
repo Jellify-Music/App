@@ -3411,28 +3411,31 @@ index 1fdd6db1f29c8de284a8b6a234690ba7922e2989..1602c1fc784d62ad5a0951f1c871956c
      return handled || observeTouch != null
    }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
-index 9c19fa457adbb6ff2e27626e3dcfc452bde84bb6..3cf680800fadb990a69c90fc7e05f1e97bd529e0 100644
+index 9c19fa457adbb6ff2e27626e3dcfc452bde84bb6..7f3dec33fd80f30bac3e1d83f5f074d5a6d71ce2 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
-@@ -1,7 +1,12 @@
+@@ -1,7 +1,14 @@
  package com.margelo.nitro.renderer
  
 +import android.graphics.Paint
 +import android.util.TypedValue
  import android.view.View
++import android.widget.EditText
  import android.widget.TextView
 +import kotlin.math.ceil
 +
-+private const val WIDTH_SLACK_PX = 0.01f
++/** Upstream's TextInput frame is one pixel wider than the editor's measured text: a fraction the pixel grid rounds up. */
++private const val EDITOR_WIDTH_SLACK_PX = 0.01f
  
  internal fun textMeasure(label: TextView): LayoutNode.Measure =
    LayoutNode.Measure { width, widthMode, height, heightMode ->
-@@ -15,12 +20,17 @@ internal fun textMeasure(label: TextView): LayoutNode.Measure =
+@@ -15,12 +22,18 @@ internal fun textMeasure(label: TextView): LayoutNode.Measure =
      val bottom = label.paddingBottom
      label.setPadding(0, 0, 0, 0)
      label.measure(widthSpec, heightSpec)
 -    val measuredWidth = label.measuredWidth / density
-+    val measuredWidth = if (label.measuredWidth == 0) 0f else (label.measuredWidth + WIDTH_SLACK_PX) / density
++    val slack = if (label is EditText && label.measuredWidth > 0) EDITOR_WIDTH_SLACK_PX else 0f
++    val measuredWidth = (label.measuredWidth + slack) / density
      val measuredHeight = label.measuredHeight / density
      label.setPadding(left, top, right, bottom)
      LayoutNode.measuredSize(measuredWidth, measuredHeight)
