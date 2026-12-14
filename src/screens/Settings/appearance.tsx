@@ -40,6 +40,7 @@ const COLOR_PRESET_OPTIONS: ColorPresetConfig[] = [
 	{ value: 'forest' },
 	{ value: 'sunset' },
 	{ value: 'peanut' },
+	{ value: 'cyberpunk' },
 ]
 
 const CARD_PRESS_SCALE = 0.97
