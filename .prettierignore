@@ -8,6 +8,7 @@ src/global.css
 src/uniwind-types.d.ts
 patches/
 src/configs/env.generated.ts
+src/configs/styling/toast-icon-font.generated.ts
 maestro/
 parity-out/
 parity-work/

@@ -26,7 +26,7 @@ const { storage } = await import('../../../../constants/storage')
 const { default: useJellifyStore } = await import('../../../../stores/auth')
 const { default: useAuthenticateWithQuickConnect, useInitiateQuickConnect } =
 	await import('../../../mutations/quickconnect')
-const { default: Toast } = await import('../../../../components/Toast/toast-ref')
+const { toast } = await import('nitro-ui-toasts')
 const authenticationApi = await import('@jellyfin/sdk/lib/utils/api')
 const { Haptics } = await import('../../../../configs/haptics.config')
 
@@ -76,14 +76,14 @@ describe('useInitiateQuickConnect', () => {
 	})
 
 	it('shows the initiate error toast', async () => {
-		const show = spyOn(Toast, 'show').mockImplementation(() => {})
+		const show = spyOn(toast, 'show').mockImplementation(() => 'toast-1')
 		const options = useInitiateQuickConnect() as unknown as InitiateOptions
 		await options.onError(new Error('Request failed with status code 401'))
 		expect(show).toHaveBeenCalledWith(
 			expect.objectContaining({
-				type: 'error',
-				text1: 'Unable to initiate Quick Connect',
-				text2: 'Request failed with status code 401',
+				preset: 'error',
+				title: 'Unable to initiate Quick Connect',
+				message: 'Request failed with status code 401',
 			}),
 		)
 	})
@@ -141,13 +141,13 @@ describe('useAuthenticateWithQuickConnect', () => {
 	})
 
 	it('shows the sign in error toast', async () => {
-		const show = spyOn(Toast, 'show').mockImplementation(() => {})
+		const show = spyOn(toast, 'show').mockImplementation(() => 'toast-1')
 		await options().onError(new Error('Invalid Secret'))
 		expect(show).toHaveBeenCalledWith(
 			expect.objectContaining({
-				type: 'error',
-				text1: 'Unable to sign in with Quick Connect',
-				text2: 'Invalid Secret',
+				preset: 'error',
+				title: 'Unable to sign in with Quick Connect',
+				message: 'Invalid Secret',
 			}),
 		)
 	})

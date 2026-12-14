@@ -6,7 +6,7 @@ import type { NativeStackNavigationProp } from '../types'
 import type { SettingsStackParamList } from './types'
 import { QueryKeys } from '../../enums/query-keys'
 import { queryClient } from '../../api/client'
-import Toast from '../../components/Toast/toast-ref'
+import { toast } from 'nitro-ui-toasts'
 import LibrarySelector from '../../components/LibrarySelector'
 import { useJellifyLibrary } from '../../stores/auth'
 
@@ -53,12 +53,12 @@ export default function LibrarySelectionScreen(): React.JSX.Element {
 		queryClient.invalidateQueries({ queryKey: [QueryKeys.RecentlyAdded] })
 		queryClient.invalidateQueries({ queryKey: [QueryKeys.RefreshHome] })
 
-		Toast.show({
-			text1: t('settings.library.changed'),
-			text2: selectedLibrary
+		toast.show({
+			title: t('settings.library.changed'),
+			message: selectedLibrary
 				? t('settings.library.nowUsing', { name: selectedLibrary.Name })
 				: t('settings.library.nowUsingAll'),
-			type: 'success',
+			preset: 'success',
 		})
 
 		navigation.goBack()

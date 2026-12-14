@@ -9,7 +9,7 @@ import useAuthenticateWithQuickConnect, {
 import useGetQuickConnectState from '../../api/queries/quickconnect'
 import type { NativeStackNavigationProp } from '../../screens/types'
 import type LoginStackParamList from '../../screens/Login/types'
-import Toast from '../Toast/toast-ref'
+import { toast } from 'nitro-ui-toasts'
 import Icon, { type MaterialDesignIconsIconName } from '../Global/components/icon'
 import Spinner from '../Global/components/spinner'
 import JText from '../Global/components/text'
@@ -34,9 +34,9 @@ export function useCopyCode(code: string) {
 		applyHapticFeedback('info')
 		Clipboard.setString(code)
 		setCopyIconName('check')
-		Toast.show({
-			type: 'info',
-			text1: t('login.copiedToClipboard'),
+		toast.show({
+			preset: 'info',
+			title: t('login.copiedToClipboard'),
 		})
 		setTimeout(() => setCopyIconName('clipboard-outline'), 1500)
 	}

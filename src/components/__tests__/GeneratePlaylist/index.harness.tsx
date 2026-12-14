@@ -1,23 +1,14 @@
 import { useEffect } from 'react'
-import { afterEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import { afterEach, describe, expect, it, render, spyOn, waitFor } from 'nitro-ui-harness'
 import { CommonActions } from '@react-navigation/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { View } from 'nitro-ui-renderer'
+import { toast } from 'nitro-ui-toasts'
 import Root from '../../../screens'
 import navigationRef from '../../../screens/navigation'
 import useJellifyStore from '../../../stores/auth'
-import { Toast, ToastHost, type ToastConfig, type ToastProps } from '../../Toast'
 import { useGeneratePlaylistWithAudioMuseAI } from '../../../api/mutations/audiomuse-ai'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
-
-function probeConfig(shown: (string | undefined)[]): ToastConfig {
-	const probe = (props: ToastProps) => {
-		shown.push(props.text1)
-		return <View layout={{ width: 100, height: 60 }} />
-	}
-	return { success: probe, info: probe, error: probe }
-}
 
 function currentRouteName() {
 	return navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined
@@ -48,6 +39,10 @@ describe('GeneratePlaylist', () => {
 	it('shows the failure toast when generating without an api', async () => {
 		useJellifyStore.getState().setServer(undefined)
 		const shown: (string | undefined)[] = []
+		const show = spyOn(toast, 'show').mockImplementation((options) => {
+			shown.push(options.title)
+			return 'toast-1'
+		})
 		const state: { error?: boolean } = {}
 
 		function Probe() {
@@ -61,12 +56,11 @@ describe('GeneratePlaylist', () => {
 
 		await render(
 			<QueryClientProvider client={new QueryClient()}>
-				<ToastHost config={probeConfig(shown)} />
 				<Probe />
 			</QueryClientProvider>,
 		)
 		await waitFor(() => expect(state.error).toBe(true))
 		await waitFor(() => expect(shown).toContain('Failed to generate playlist'))
-		Toast.hide()
+		show.mockRestore()
 	})
 })

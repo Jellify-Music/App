@@ -17,7 +17,7 @@ import Root from '../../../screens'
 import navigationRef from '../../../screens/navigation'
 import { queryClient } from '../../../api/client'
 import AXIOS_INSTANCE from '../../../configs/networking/axios.config'
-import Toast from '../../Toast/toast-ref'
+import { toast } from 'nitro-ui-toasts'
 import useJellifyStore from '../../../stores/auth'
 
 const SERVER = 'http://quick-connect.test'
@@ -167,11 +167,11 @@ describe('Quick Connect screen', () => {
 			connect: () => ({ status: 200, data: { Authenticated: true } }),
 			authenticate: () => ({ status: 200, data: { AccessToken: 'token' } }),
 		})
-		const show = spyOn(Toast, 'show')
+		const show = spyOn(toast, 'show').mockImplementation(() => 'toast-1')
 		await openQuickConnect()
 		await waitFor(() =>
 			expect(show).toHaveBeenCalledWith(
-				expect.objectContaining({ text1: 'Unable to sign in with Quick Connect' }),
+				expect.objectContaining({ title: 'Unable to sign in with Quick Connect' }),
 			),
 		)
 		expect(currentRouteName()).toBe('QuickConnect')
@@ -199,14 +199,14 @@ describe('Quick Connect screen', () => {
 
 	it('shows the error toast and does not poll when Quick Connect is disabled', async () => {
 		server = newServer({ initiate: () => ({ status: 401, data: {} }) })
-		const show = spyOn(Toast, 'show')
+		const show = spyOn(toast, 'show').mockImplementation(() => 'toast-1')
 		await openQuickConnect()
 		await waitFor(() =>
 			expect(show).toHaveBeenCalledWith(
 				expect.objectContaining({
-					type: 'error',
-					text1: 'Unable to initiate Quick Connect',
-					text2: 'Request failed with status code 401',
+					preset: 'error',
+					title: 'Unable to initiate Quick Connect',
+					message: 'Request failed with status code 401',
 				}),
 			),
 		)
@@ -215,7 +215,7 @@ describe('Quick Connect screen', () => {
 
 	it('copies the code, shows the toast and resets the icon after 1.5 seconds', async () => {
 		Clipboard.clear()
-		const show = spyOn(Toast, 'show')
+		const show = spyOn(toast, 'show').mockImplementation(() => 'toast-1')
 		let latest: ReturnType<typeof useCopyCode> | undefined
 		function Probe() {
 			latest = useCopyCode('123456')
@@ -227,7 +227,7 @@ describe('Quick Connect screen', () => {
 		latest!.onCodePress()
 
 		expect(Clipboard.hasString()).toBe(true)
-		expect(show).toHaveBeenCalledWith({ type: 'info', text1: 'Copied to clipboard' })
+		expect(show).toHaveBeenCalledWith({ preset: 'info', title: 'Copied to clipboard' })
 		await waitFor(() => expect(latest!.copyIconName).toBe('check'))
 		await new Promise((resolve) => setTimeout(resolve, 1200))
 		expect(latest!.copyIconName).toBe('check')

@@ -1,10 +1,19 @@
-import { afterEach, beforeEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	render,
+	spyOn,
+	waitFor,
+} from 'nitro-ui-harness'
 import { getActiveIcon, setIcon } from 'app-appicon'
 import jsxRuntime from 'react/jsx-runtime'
+import { toast, type ToastOptions } from 'nitro-ui-toasts'
 import AppIconSettings from '../../../../../Settings/components/settings/AppIcon'
 import AppIconCard from '../../../../../Settings/components/settings/AppIcon/card'
 import { ThemeProvider } from '../../../../../../theme/ThemeProvider'
-import { setToastHandlers } from '../../../../../Toast/toast-ref'
 import {
 	hasPress,
 	pressTestID,
@@ -15,7 +24,8 @@ import { APP_ICONS } from '../../../../../../configs/styling/icon'
 
 const nativeName = (value: string) => APP_ICONS.find((icon) => icon.value === value)!.nativeName
 
-let toasts: { type?: string; text1?: string }[] = []
+let toasts: ToastOptions[] = []
+let show: ReturnType<typeof spyOn> | undefined
 const selected = new Map<string, boolean>()
 
 function recordSelection() {
@@ -42,12 +52,16 @@ async function openPicker() {
 
 beforeEach(() => {
 	toasts = []
-	setToastHandlers({ show: (params) => toasts.push(params), hide: () => {} })
+	show = spyOn(toast, 'show').mockImplementation((options: ToastOptions) => {
+		toasts.push(options)
+		return 'toast-1'
+	})
 })
 
 afterEach(async () => {
 	stopRecordingPresses()
-	setToastHandlers(undefined)
+	show?.mockRestore()
+	show = undefined
 	await setIcon('Default').catch(() => {})
 })
 
@@ -72,7 +86,7 @@ describe('App icon picker on Android', () => {
 		pressTestID('app-icon-Pride')
 		await waitFor(async () => expect(await getActiveIcon()).toBe(nativeName('Pride')))
 		await waitFor(() =>
-			expect(toasts).toEqual([{ type: 'success', text1: 'Updated app icon to pride' }]),
+			expect(toasts).toEqual([{ preset: 'success', title: 'Updated app icon to pride' }]),
 		)
 	})
 })

@@ -9,6 +9,7 @@ android/local.properties
 android/**/build/
 android/**/.cxx/
 src/configs/env.generated.ts
+src/configs/styling/toast-icon-font.generated.ts
 parity-out/
 parity-work/
 

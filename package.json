@@ -7,8 +7,9 @@
 		"Modules/*"
 	],
 	"scripts": {
-		"postinstall": "nitro-ui prepare && bun scripts/generate-config.ts",
+		"postinstall": "nitro-ui prepare && bun scripts/generate-config.ts && bun scripts/generate-toast-icon-font.ts",
 		"generate-config": "bun scripts/generate-config.ts",
+		"generate-toast-icon-font": "bun scripts/generate-toast-icon-font.ts",
 		"start": "nitro-ui start",
 		"ios": "nitro-ui ios",
 		"android": "nitro-ui android",
@@ -59,6 +60,7 @@
 		"nitro-ui-navigation": "0.6.1",
 		"nitro-ui-player": "0.1.0",
 		"nitro-ui-renderer": "0.6.1",
+		"nitro-ui-toasts": "0.5.0",
 		"react": "19.3.0",
 		"react-i18next": "18.0.3",
 		"react-native-uuid": "3.0.0",
@@ -86,6 +88,7 @@
 		"pixelmatch": "8.0.0",
 		"pngjs": "7.0.0",
 		"prettier": "3",
+		"subset-font": "2.10.0",
 		"typescript": "7.0.2"
 	},
 	"packageManager": "bun@1.4.2",

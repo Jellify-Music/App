@@ -7,7 +7,7 @@ import useJellifyStore from '../../../stores/auth'
 import { queryClient } from '../../../api/client'
 import { LibrariesQueryKey } from '../../../api/queries/libraries/keys'
 import { QueryKeys } from '../../../enums/query-keys'
-import Toast from '../../../components/Toast/toast-ref'
+import { toast } from 'nitro-ui-toasts'
 import type { JellifyLibrary } from '../../../types/JellifyLibrary'
 import {
 	hasPress,
@@ -70,9 +70,9 @@ async function openLibrarySelection(library?: JellifyLibrary) {
 }
 
 function spyOnEffects() {
-	const toast = spyOn(Toast, 'show')
+	const show = spyOn(toast, 'show').mockImplementation(() => 'toast-1')
 	const invalidate = spyOn(queryClient, 'invalidateQueries')
-	return { toast, invalidate }
+	return { toast: show, invalidate }
 }
 
 afterEach(() => {
@@ -102,9 +102,9 @@ describe('Select Library screen', () => {
 			invalidatedKeys.map((key) => ({ queryKey: [key] })),
 		)
 		expect(toast).toHaveBeenCalledWith({
-			text1: 'Library changed',
-			text2: 'Now using Music',
-			type: 'success',
+			title: 'Library changed',
+			message: 'Now using Music',
+			preset: 'success',
 		})
 	})
 
@@ -119,9 +119,9 @@ describe('Select Library screen', () => {
 		await waitFor(() => expect(currentRouteName()).toBe('Settings'))
 		expect(useJellifyStore.getState().library).toBeUndefined()
 		expect(toast).toHaveBeenCalledWith({
-			text1: 'Library changed',
-			text2: 'Now using all music libraries',
-			type: 'success',
+			title: 'Library changed',
+			message: 'Now using all music libraries',
+			preset: 'success',
 		})
 	})
 

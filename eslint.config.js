@@ -16,6 +16,7 @@ export default defineConfig([
 		'**/nitrogen/**',
 		'**/node_modules/**',
 		'src/configs/env.generated.ts',
+		'src/configs/styling/toast-icon-font.generated.ts',
 	]),
 	js.configs.recommended,
 	react.configs.flat.recommended,

@@ -1,6 +1,11 @@
 {
 	"name": "Jellify",
-	"modules": ["Modules/*", "node_modules/nitro-ui-glass", "node_modules/dorisha"],
+	"modules": [
+		"Modules/*",
+		"node_modules/nitro-ui-glass",
+		"node_modules/nitro-ui-toasts",
+		"node_modules/dorisha"
+	],
 	"bundler": {
 		"plugins": ["unistyles/bundler", "dorisha/bundler"]
 	},

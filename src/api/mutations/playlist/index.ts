@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import Toast from '../../../components/Toast/toast-ref'
+import { toast } from 'nitro-ui-toasts'
 import { useNavigation } from 'nitro-ui-navigation'
 import { refreshAndroidAutoLibrary } from '../../../services/auto/android-auto'
 import { refreshCarPlayLibrary } from '../../../services/auto/carplay'
@@ -56,10 +56,10 @@ export const useAddPlaylist = () => {
 			refreshCarPlayLibrary('playlists')
 			applyHapticFeedback('success')
 
-			Toast.show({
-				text1: i18n.t('playlist.created'),
-				text2: i18n.t('playlist.createdMessage', { name }),
-				type: 'success',
+			toast.show({
+				title: i18n.t('playlist.created'),
+				message: i18n.t('playlist.createdMessage', { name }),
+				preset: 'success',
 			})
 
 			libraryStackNavigation.goBack()
