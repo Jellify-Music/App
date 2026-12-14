@@ -127,3 +127,35 @@ describe('pan machine', () => {
 		expect(o.onActivate).not.toHaveBeenCalled()
 	})
 })
+
+describe('stuck pan recovery', () => {
+	test('a pan that begins while the last never ended finalizes it and frees the arbiter', () => {
+		const o = rowOptions()
+		const m = machine(o)
+		const group = new GestureGroup('competing', [m.leaf])
+		m.handle('began', at(20))
+		expect(o.onActivate).toHaveBeenCalledTimes(1)
+		expect(group.winner).toBe(0)
+		m.handle('began', at(0))
+		expect(o.onDeactivate).toHaveBeenCalledTimes(1)
+		expect(o.onDeactivate.mock.calls[0]?.[0].canceled).toBe(true)
+		expect(group.winner).toBeNull()
+	})
+})
+
+describe('stale finish on a new begin', () => {
+	test('a throwing stale onDeactivate neither swallows the new touch nor skips onFinalize', () => {
+		const o = rowOptions()
+		o.onDeactivate.mockImplementationOnce(() => {
+			throw new Error('stale')
+		})
+		const m = machine(o)
+		m.handle('began', at(20))
+		expect(() => m.handle('began', at(0))).toThrow('stale')
+		expect(o.onFinalize).toHaveBeenCalledTimes(1)
+		expect(o.onBegin).toHaveBeenCalledTimes(2)
+		m.handle('changed', at(20))
+		m.handle('ended', at(20))
+		expect(o.onDeactivate).toHaveBeenCalledTimes(2)
+	})
+})

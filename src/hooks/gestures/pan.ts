@@ -1,6 +1,6 @@
 import { useEffect, useInsertionEffect, useRef } from 'react'
 import { GestureRecognizerState, PanGestureRecognizer, type ViewSpec } from 'nitro-ui-renderer'
-import { GestureLeaf } from './arbiter'
+import { GestureLeaf, runAll } from './arbiter'
 import type { FinalizeEvent, Gesture, GestureEvent } from './types'
 import { guarded } from '../../utils/logging/globalErrorHandler'
 
@@ -46,8 +46,12 @@ export const createPanMachine = (getOptions: () => PanOptions) => {
 		activated = false
 		dead = false
 		leaf.release()
-		if (wasActivated) options.onDeactivate?.({ ...last, canceled })
-		options.onFinalize?.({ ...last, canceled: canceled || failed })
+		runAll(
+			() => {
+				if (wasActivated) options.onDeactivate?.({ ...last, canceled })
+			},
+			() => options.onFinalize?.({ ...last, canceled: canceled || failed }),
+		)
 	}
 
 	const leaf = new GestureLeaf(() => finish(true))
@@ -99,11 +103,16 @@ export const createPanMachine = (getOptions: () => PanOptions) => {
 		handle(phase: PanPhase, e: GestureEvent) {
 			last = e
 			if (phase === 'began') {
-				begun = true
-				activated = false
-				dead = false
-				getOptions().onBegin?.(e)
-				evaluate()
+				runAll(
+					() => begun && finish(true),
+					() => {
+						begun = true
+						activated = false
+						dead = false
+						getOptions().onBegin?.(e)
+					},
+					evaluate,
+				)
 				return
 			}
 			if (!begun) return
@@ -147,6 +156,9 @@ const usePanRecognizer = (getOptions: () => PanOptions): Gesture => {
 				return machine.handle('cancelled', e)
 		}
 	}
+	machine.leaf.isLive = () =>
+		recognizer.state === GestureRecognizerState.Began ||
+		recognizer.state === GestureRecognizerState.Changed
 	const gesture = { recognizers: [recognizer], node: machine.leaf }
 
 	useEffect(() => () => gesture.recognizers[0]?.dispose(), [gesture])

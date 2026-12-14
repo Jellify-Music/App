@@ -1,3 +1,16 @@
+/** Runs every step even when an earlier one throws, then rethrows the first error. */
+export const runAll = (...steps: (() => void)[]) => {
+	let failure: { error: unknown } | undefined
+	for (const step of steps) {
+		try {
+			step()
+		} catch (error) {
+			failure ??= { error }
+		}
+	}
+	if (failure) throw failure.error
+}
+
 export type GestureMode = 'competing' | 'simultaneous' | 'exclusive'
 
 export class GestureGroup {
@@ -37,6 +50,8 @@ const ancestry = (leaf: GestureLeaf) => {
 export class GestureLeaf {
 	parent: GestureGroup | null = null
 	active = false
+	/** Whether the native recognizer behind an active leaf is still tracking; a leaf that is not holds a stale win. */
+	isLive: () => boolean = () => true
 
 	constructor(
 		readonly cancel: () => void,
@@ -45,6 +60,20 @@ export class GestureLeaf {
 
 	tryActivate() {
 		const chain = ancestry(this)
+		for (const { group, index } of chain) {
+			if (group.mode === 'simultaneous' || group.winner === null || group.winner === index)
+				continue
+			const winner = group.children[group.winner]
+			const held = winner instanceof GestureLeaf ? [winner] : (winner?.leaves() ?? [])
+			const active = held.filter((leaf) => leaf.active)
+			if (active.some((leaf) => leaf.isLive())) continue
+			const stale = group.winner
+			try {
+				runAll(...active.map((leaf) => () => leaf.cancel()))
+			} finally {
+				if (group.winner === stale) group.winner = null
+			}
+		}
 		const blocked = chain.some(
 			({ group, index }) =>
 				group.mode !== 'simultaneous' && group.winner !== null && group.winner !== index,
@@ -64,6 +93,7 @@ export class GestureLeaf {
 	}
 
 	release() {
+		this.active = false
 		for (const { group, index } of ancestry(this))
 			if (group.winner === index) group.winner = null
 	}

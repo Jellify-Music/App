@@ -7,7 +7,7 @@ import {
 	type ViewSpec,
 } from 'nitro-ui-renderer'
 import { useScrollViewRelease } from '../../theme/keyboard-taps'
-import { GestureLeaf } from './arbiter'
+import { GestureLeaf, runAll } from './arbiter'
 import {
 	EXCLUSIVE_TAP_DELAY_MS,
 	type FinalizeEvent,
@@ -42,19 +42,6 @@ export type LongPressOptions = {
 }
 
 export type PressPhase = 'began' | 'changed' | 'ended' | 'cancelled'
-
-/** Runs every step even when an earlier one throws, then rethrows the first error. */
-const runAll = (...steps: (() => void)[]) => {
-	let failure: { error: unknown } | undefined
-	for (const step of steps) {
-		try {
-			step()
-		} catch (error) {
-			failure ??= { error }
-		}
-	}
-	if (failure) throw failure.error
-}
 
 const ZERO = { translationX: 0, translationY: 0, velocityX: 0, velocityY: 0, x: 0, y: 0 }
 
@@ -109,8 +96,13 @@ export const createTapMachine = (
 			view = target ?? view
 			point = location ?? point
 			if (phase === 'began') {
-				begun = true
-				getOptions().onBegin?.(ev())
+				runAll(
+					() => begun && finalize(true),
+					() => {
+						begun = true
+						getOptions().onBegin?.(ev())
+					},
+				)
 				return
 			}
 			if (!begun || phase === 'changed') return
@@ -163,10 +155,13 @@ export const createLongPressMachine = (getOptions: () => LongPressOptions) => {
 			view = target ?? view
 			point = location ?? point
 			if (phase === 'began') {
-				begun = true
-				activated = false
 				const options = getOptions()
 				runAll(
+					() => begun && finalize(true),
+					() => {
+						begun = true
+						activated = false
+					},
 					() => options.onBegin?.(ev()),
 					() => {
 						if (!leaf.tryActivate()) return finalize(true)
@@ -185,6 +180,9 @@ export const createLongPressMachine = (getOptions: () => LongPressOptions) => {
 		},
 	}
 }
+
+const isTracking = (state: GestureRecognizerState) =>
+	state === GestureRecognizerState.Began || state === GestureRecognizerState.Changed
 
 const phaseOf = (state: GestureRecognizerState): PressPhase | undefined => {
 	if (state === GestureRecognizerState.Began) return 'began'
@@ -236,6 +234,7 @@ const useLongPressRecognizer = (
 		const phase = phaseOf(r.state)
 		if (phase) machine.handle(phase, view, recognizer.location(view))
 	}
+	machine.leaf.isLive = () => isTracking(recognizer.state)
 	const gesture = { recognizers: [recognizer], node: machine.leaf }
 
 	useEffect(() => () => gesture.recognizers[0]?.dispose(), [gesture])

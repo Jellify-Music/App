@@ -1,5 +1,16 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, mock, test } from 'bun:test'
 import { GestureGroup, GestureLeaf } from '../../gestures/arbiter'
+import { createPanMachine } from '../../gestures/pan'
+import { createLongPressMachine, createTapMachine } from '../../gestures/press'
+
+const at = (translationX: number) => ({
+	translationX,
+	translationY: 0,
+	velocityX: 0,
+	velocityY: 0,
+	x: 0,
+	y: 0,
+})
 
 const leaf = (options?: { tap?: boolean; multiTap?: boolean }) => {
 	let cancelled = 0
@@ -59,5 +70,74 @@ describe('arbiter', () => {
 		const single = leaf({ tap: true })
 		new GestureGroup('competing', [double.node, single.node])
 		expect(single.node.waitsForHigherPriorityTap()).toBe(false)
+	})
+})
+
+describe('stale winners', () => {
+	test('a pan that won and lost its end no longer blocks the tap', () => {
+		const pan = createPanMachine(() => ({}))
+		const activate = mock()
+		const t = createTapMachine(() => ({ onActivate: activate }))
+		const group = new GestureGroup('competing', [pan.leaf, t.leaf])
+		let live = true
+		pan.leaf.isLive = () => live
+		pan.handle('began', at(0))
+		expect(group.winner).toBe(0)
+		live = false
+		t.handle('began')
+		t.handle('ended')
+		expect(activate).toHaveBeenCalledTimes(1)
+		expect(group.winner).toBeNull()
+	})
+
+	test('a pan that is still tracking keeps blocking the tap', () => {
+		const pan = createPanMachine(() => ({}))
+		const activate = mock()
+		const t = createTapMachine(() => ({ onActivate: activate }))
+		const group = new GestureGroup('competing', [pan.leaf, t.leaf])
+		pan.leaf.isLive = () => true
+		pan.handle('began', at(0))
+		t.handle('began')
+		t.handle('ended')
+		expect(activate).not.toHaveBeenCalled()
+		expect(group.winner).toBe(0)
+	})
+
+	test('the stale pan is cancelled and finalized when its win is dropped', () => {
+		const onFinalize = mock()
+		const pan = createPanMachine(() => ({ onFinalize }))
+		const t = createTapMachine(() => ({}))
+		new GestureGroup('competing', [pan.leaf, t.leaf])
+		pan.leaf.isLive = () => false
+		pan.handle('began', at(0))
+		t.handle('began')
+		t.handle('ended')
+		expect(onFinalize).toHaveBeenCalledTimes(1)
+		expect(onFinalize.mock.calls[0]?.[0].canceled).toBe(true)
+	})
+
+	test('exclusive groups drop a stale winner too', () => {
+		const pan = createPanMachine(() => ({}))
+		const double = createTapMachine(() => ({}), 2)
+		const single = createTapMachine(() => ({ onActivate: mock() }))
+		const group = new GestureGroup('exclusive', [pan.leaf, double.leaf, single.leaf])
+		pan.leaf.isLive = () => false
+		pan.handle('began', at(0))
+		expect(group.winner).toBe(0)
+		expect(single.leaf.tryActivate()).toBe(true)
+		expect(group.winner).toBe(2)
+	})
+
+	test('a nested stale winner is dropped', () => {
+		const pan = createPanMachine(() => ({}))
+		const press = createLongPressMachine(() => ({}))
+		const tap = createTapMachine(() => ({}))
+		const inner = new GestureGroup('competing', [pan.leaf, press.leaf])
+		const outer = new GestureGroup('exclusive', [inner, tap.leaf])
+		pan.leaf.isLive = () => false
+		pan.handle('began', at(0))
+		expect(outer.winner).toBe(0)
+		expect(tap.leaf.tryActivate()).toBe(true)
+		expect(outer.winner).toBe(1)
 	})
 })

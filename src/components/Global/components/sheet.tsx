@@ -43,6 +43,7 @@ import {
 	snapPointsFor,
 	type SnapPointsMode,
 } from '../utils/sheet'
+import { createSheetMachine } from '../utils/sheet-machine'
 import { View } from 'unistyles'
 import { themed } from '../../../theme/styles'
 
@@ -240,9 +241,53 @@ function SheetPagingScrollView({
 	)
 }
 
+function frameHeight(view: ViewRef | null) {
+	try {
+		return view ? Math.round(view.getFrame().height) : 0
+	} catch {
+		return 0
+	}
+}
+
 function parseOverlayOpacity(value: string | undefined) {
 	const parsed = value === undefined ? NaN : parseFloat(value)
 	return Number.isNaN(parsed) ? OVERLAY_OPACITY : parsed
+}
+
+type SheetLatest = {
+	open: boolean
+	reducedMotion: boolean
+}
+
+function useSheetMachine(
+	getLatest: () => SheetLatest,
+	y: AnimatedValue,
+	setVisible: (visible: boolean) => void,
+) {
+	const [machine] = useState(() =>
+		createSheetMachine({
+			isOpen: () => getLatest().open,
+			jumpTo: (position) => y.set(position),
+			moveTo: (position, velocityY) => {
+				if (getLatest().reducedMotion) {
+					y.set(position)
+					return 0
+				}
+				const distance = position - y.value
+				const speed = distance === 0 ? 0 : velocityY * Math.sign(distance)
+				return y.timing(position, {
+					duration: easeDuration(distance, speed) * 1000,
+					easing: Easing.bezier(...SHEET_CURVE),
+				})
+			},
+			hide: () => setVisible(false),
+			after: (ms, callback) => {
+				const timer = setTimeout(callback, ms)
+				return () => clearTimeout(timer)
+			},
+		}),
+	)
+	return machine
 }
 
 function SheetRoot({
@@ -273,9 +318,9 @@ function SheetRoot({
 	const y = useAnimatedValue(HIDDEN_OFFSET)
 	const bindSheet = useBoundRef(y, applyTranslateY)
 
-	const latest = useRef({ open, onOpenChange, dismissOnSnapToBottom })
+	const latest = useRef({ open, onOpenChange, dismissOnSnapToBottom, reducedMotion })
 	useInsertionEffect(() => {
-		latest.current = { open, onOpenChange, dismissOnSnapToBottom }
+		latest.current = { open, onOpenChange, dismissOnSnapToBottom, reducedMotion }
 	})
 
 	useEffect(() => {
@@ -283,8 +328,8 @@ function SheetRoot({
 		let timer: ReturnType<typeof setTimeout>
 		// No per-view layout event yet: https://github.com/Jellify-Music/Re-Jellify/issues/247
 		const measure = () => {
-			const screen = Math.round(rootRef.current?.getFrame().height ?? 0)
-			const sheet = Math.round(sheetRef.current?.getFrame().height ?? 0)
+			const screen = frameHeight(rootRef.current)
+			const sheet = frameHeight(sheetRef.current)
 			setSize((previous) =>
 				previous.screen === screen && previous.sheet === sheet
 					? previous
@@ -307,45 +352,13 @@ function SheetRoot({
 	const positions = sheetPositions(snapPointsMode, points, size.screen, frameSize)
 	const measured = size.screen > 0 && frameSize > 0
 
-	const shown = useRef(false)
-	const dragging = useRef(false)
-	const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-	const releaseVelocity = useRef(0)
-
-	const moveTo = (to: number, velocityY = 0) => {
-		if (reducedMotion) {
-			y.set(to)
-			return 0
-		}
-		const distance = to - y.value
-		const speed = distance === 0 ? 0 : velocityY * Math.sign(distance)
-		return y.timing(to, {
-			duration: easeDuration(distance, speed) * 1000,
-			easing: Easing.bezier(...SHEET_CURVE),
-		})
-	}
+	const machine = useSheetMachine(() => latest.current, y, setVisible)
 
 	useEffect(() => {
-		if (!measured || dragging.current) return
-		clearTimeout(hideTimer.current)
-		if (open) {
-			if (!shown.current) {
-				shown.current = true
-				y.set(size.screen)
-			}
-			moveTo(positions[0]!)
-			return
-		}
-		if (!shown.current) return
-		const duration = moveTo(size.screen, releaseVelocity.current)
-		releaseVelocity.current = 0
-		hideTimer.current = setTimeout(() => {
-			shown.current = false
-			setVisible(false)
-		}, duration)
-	}, [open, measured, positions[0], size.screen, reducedMotion])
+		machine.sync({ open, measured, screenSize: size.screen, openPosition: positions[0]! })
+	}, [machine, open, measured, positions[0], size.screen, reducedMotion])
 
-	useEffect(() => () => clearTimeout(hideTimer.current), [])
+	useEffect(() => () => machine.dispose(), [machine])
 
 	const startY = useRef(0)
 	const currentY = useRef(0)
@@ -355,7 +368,7 @@ function SheetRoot({
 		failOffsetX: DRAG_FAIL_OFFSET_X,
 		...(scrolledToTop ? { failOffsetY: SCROLL_HANDOFF_FAIL_OFFSET_Y } : {}),
 		onActivate: () => {
-			dragging.current = true
+			machine.dragStart()
 			startY.current = y.value
 		},
 		onUpdate: (e) => {
@@ -363,16 +376,16 @@ function SheetRoot({
 			y.set(currentY.current)
 		},
 		onDeactivate: (e) => {
-			dragging.current = false
+			if (!machine.dragEnd()) return
 			const index = e.canceled
 				? 0
 				: releasePosition(positions, currentY.current, e.velocityY, frameSize)
 			if (latest.current.dismissOnSnapToBottom && index === positions.length - 1) {
-				releaseVelocity.current = e.velocityY
+				machine.releaseVelocity(e.velocityY)
 				latest.current.onOpenChange(false)
 				return
 			}
-			moveTo(positions[index]!, e.canceled ? 0 : e.velocityY)
+			machine.settle(positions[index]!, e.canceled ? 0 : e.velocityY)
 		},
 	})
 

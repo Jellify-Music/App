@@ -240,3 +240,59 @@ describe('callbacks that throw', () => {
 		expect(group.winner).toBeNull()
 	})
 })
+
+describe('stuck press recovery', () => {
+	test('a touch that begins while the last never ended finalizes the last as canceled', () => {
+		const o = { onFinalize: mock(), onActivate: mock() }
+		const m = createTapMachine(() => o)
+		m.handle('began')
+		m.handle('began')
+		expect(o.onFinalize).toHaveBeenCalledTimes(1)
+		expect(o.onFinalize.mock.calls[0]?.[0].canceled).toBe(true)
+		m.handle('ended')
+		expect(o.onActivate).toHaveBeenCalledTimes(1)
+	})
+
+	test('a long press that begins while the last never ended releases the arbiter', () => {
+		const press = createLongPressMachine(() => ({}))
+		const tap = createTapMachine(() => ({}))
+		const group = new GestureGroup('competing', [press.leaf, tap.leaf])
+		press.handle('began')
+		press.handle('began')
+		expect(group.winner).toBe(0)
+		press.handle('ended')
+		expect(group.winner).toBeNull()
+	})
+})
+
+describe('stale finalize on a new begin', () => {
+	test('a throwing stale tap finalize still lets the new tap begin and succeed', () => {
+		const o = {
+			onBegin: mock(),
+			onActivate: mock(),
+			onFinalize: mock(() => {
+				if (o.onFinalize.mock.calls.length === 1) throw new Error('stale')
+			}),
+		}
+		const m = createTapMachine(() => o)
+		m.handle('began')
+		expect(() => m.handle('began')).toThrow('stale')
+		expect(o.onBegin).toHaveBeenCalledTimes(2)
+		m.handle('ended')
+		expect(o.onActivate).toHaveBeenCalledTimes(1)
+	})
+
+	test('a throwing stale long press finalize still lets the new press activate', () => {
+		const o = {
+			onActivate: mock(),
+			onFinalize: mock(() => {
+				if (o.onFinalize.mock.calls.length === 1) throw new Error('stale')
+			}),
+		}
+		const m = createLongPressMachine(() => o)
+		new GestureGroup('competing', [m.leaf])
+		m.handle('began')
+		expect(() => m.handle('began')).toThrow('stale')
+		expect(o.onActivate).toHaveBeenCalledTimes(2)
+	})
+})

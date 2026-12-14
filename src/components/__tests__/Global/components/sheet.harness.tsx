@@ -7,12 +7,24 @@ import { ThemeProvider } from '../../../../theme/ThemeProvider'
 let closed = 0
 let setOpenFromTest: ((open: boolean) => void) | undefined
 
-function Harness({ mode, initialOpen = true }: { mode: 'fit' | 'percent'; initialOpen?: boolean }) {
+let setHeightFromTest: ((height: number) => void) | undefined
+
+function Harness({
+	mode,
+	initialOpen = true,
+	initialHeight = 800,
+}: {
+	mode: 'fit' | 'percent'
+	initialOpen?: boolean
+	initialHeight?: number
+}) {
+	const [height, setHeight] = useState(initialHeight)
+	setHeightFromTest = setHeight
 	const [open, setOpen] = useState(initialOpen)
 	setOpenFromTest = setOpen
 	return (
 		<ThemeProvider>
-			<View layout={{ width: 400, height: 800 }}>
+			<View layout={{ width: 400, height }}>
 				<Sheet
 					open={open}
 					snapPointsMode={mode}
@@ -44,6 +56,8 @@ function Harness({ mode, initialOpen = true }: { mode: 'fit' | 'percent'; initia
 }
 
 let content: ViewRef | null = null
+
+const contentTop = () => content?.getFrameInWindow().y
 
 const SCREEN_HEIGHT = 800
 /** One 120 Hz frame. Zero-delay timers sample tens of thousands of times a second and exhaust the Hermes heap. */
@@ -108,5 +122,69 @@ describe('Sheet', () => {
 		content = null
 		await render(<Harness mode='fit' initialOpen={false} />)
 		expect(content).toBeNull()
+	})
+
+	it('opens when reopened while the close slide is still running', async () => {
+		content = null
+		await render(<Harness mode='percent' />)
+		await waitFor(() => expect(content?.getFrameInWindow().y).toBeCloseTo(RESTING_TOP, 0))
+		setOpenFromTest?.(false)
+		await new Promise((resolve) => setTimeout(resolve, 120))
+		setOpenFromTest?.(true)
+		await waitFor(() => expect(content?.getFrameInWindow().y).toBeCloseTo(RESTING_TOP, 0))
+		await new Promise((resolve) => setTimeout(resolve, 800))
+		expect(contentTop()).toBeCloseTo(RESTING_TOP, 0)
+	})
+
+	it('opens when reopened after it was hidden', async () => {
+		content = null
+		await render(<Harness mode='percent' />)
+		await waitFor(() => expect(content?.getFrameInWindow().y).toBeCloseTo(RESTING_TOP, 0))
+		setOpenFromTest?.(false)
+		await waitFor(() => expect(content).toBeNull())
+		setOpenFromTest?.(true)
+		await waitFor(() => expect(content?.getFrameInWindow().y).toBeCloseTo(RESTING_TOP, 0))
+	})
+
+	it('ends open after rapid open and close toggles', async () => {
+		content = null
+		await render(<Harness mode='percent' />)
+		await waitFor(() => expect(content?.getFrameInWindow().y).toBeCloseTo(RESTING_TOP, 0))
+		for (let i = 0; i < 6; i++) {
+			setOpenFromTest?.(false)
+			await new Promise((resolve) => setTimeout(resolve, 40 + i * 60))
+			setOpenFromTest?.(true)
+			await new Promise((resolve) => setTimeout(resolve, 40))
+		}
+		await new Promise((resolve) => setTimeout(resolve, 900))
+		expect(contentTop()).toBeCloseTo(RESTING_TOP, 0)
+	})
+
+	it('stays open when asked to open twice', async () => {
+		content = null
+		await render(<Harness mode='percent' initialOpen={false} />)
+		setOpenFromTest?.(true)
+		setOpenFromTest?.(true)
+		await waitFor(() => expect(content?.getFrameInWindow().y).toBeCloseTo(RESTING_TOP, 0))
+	})
+
+	it('opens once the container has a size when opened before layout', async () => {
+		content = null
+		await render(<Harness mode='percent' initialHeight={0} />)
+		await new Promise((resolve) => setTimeout(resolve, 300))
+		setHeightFromTest?.(800)
+		await waitFor(() => expect(content?.getFrameInWindow().y).toBeCloseTo(RESTING_TOP, 0))
+	})
+
+	it('can be closed and opened again many times', async () => {
+		content = null
+		await render(<Harness mode='percent' />)
+		for (let i = 0; i < 3; i++) {
+			await waitFor(() => expect(content?.getFrameInWindow().y).toBeCloseTo(RESTING_TOP, 0))
+			setOpenFromTest?.(false)
+			await waitFor(() => expect(content).toBeNull())
+			setOpenFromTest?.(true)
+		}
+		await waitFor(() => expect(content?.getFrameInWindow().y).toBeCloseTo(RESTING_TOP, 0))
 	})
 })
