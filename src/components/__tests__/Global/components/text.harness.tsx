@@ -18,17 +18,18 @@ import {
 } from '../../../../theme/tokens'
 
 type Measurable = { getFrame(): { x: number; y: number; width: number; height: number } }
-type UpstreamPixels = { font: number; width: number }
+/** `width`: a TextInput frame; `label`: the same string as a Text (uiautomator bounds of upstream's "Recently Played" header: 393 at size 20). */
+type UpstreamPixels = { font: number; width: number; label: number }
 
 const UPSTREAM_PIXELS: Record<string, Partial<Record<FontSizeToken, UpstreamPixels>>> = {
 	'android@2.625': {
-		'1': { font: 32, width: 238 },
-		'2': { font: 37, width: 275 },
-		'3': { font: 42, width: 313 },
-		'4': { font: 48, width: 357 },
-		'5': { font: 53, width: 394 },
-		'7': { font: 74, width: 550 },
-		'8': { font: 90, width: 668 },
+		'1': { font: 32, width: 238, label: 237 },
+		'2': { font: 37, width: 275, label: 274 },
+		'3': { font: 42, width: 313, label: 312 },
+		'4': { font: 48, width: 357, label: 356 },
+		'5': { font: 53, width: 394, label: 393 },
+		'7': { font: 74, width: 550, label: 549 },
+		'8': { font: 90, width: 668, label: 667 },
 	},
 }
 
@@ -89,7 +90,7 @@ if (Platform.OS === 'android') {
 						{SAMPLE}
 					</JText>
 				))
-				expect(Math.abs(width - pixels.width)).toBeLessThanOrEqual(1)
+				expect(width).toBe(pixels.label)
 			})
 
 			it(`draws TextInput size ${size} at upstream's ${pixels.font} px`, async () => {
