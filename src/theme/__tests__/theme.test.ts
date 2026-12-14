@@ -10,7 +10,7 @@ import { fontSizeTokens } from '../tokens'
 
 describe('theme resolution', () => {
 	it('has 15 themes with the palette values and interaction keys', () => {
-		expect(Object.keys(themes)).toHaveLength(15)
+		expect(Object.keys(themes)).toHaveLength(18)
 		for (const preset of COLOR_PRESETS) {
 			for (const mode of DISPLAY_MODES) {
 				const palette = PRESET_PALETTES[preset][mode]
@@ -26,7 +26,7 @@ describe('theme resolution', () => {
 	})
 
 	it('keeps the preset and mode order', () => {
-		expect(COLOR_PRESETS).toEqual(['haze', 'ocean', 'forest', 'sunset', 'peanut'])
+		expect(COLOR_PRESETS).toEqual(['haze', 'ocean', 'forest', 'sunset', 'peanut', 'cyberpunk'])
 		expect(DISPLAY_MODES).toEqual(['light', 'dark', 'oled'])
 	})
 
