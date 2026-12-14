@@ -47,14 +47,6 @@ describe('configureJellifyToasts', () => {
 			messageSize: 12,
 			iconSize: 24,
 			cornerRadius: 22,
-			shadowColor: undefined,
-		})
-	})
-
-	it.each(['dark', 'oled'])('gives %s toasts a light shadow on the theme background', (mode) => {
-		expect(options.style(theme, mode, undefined)).toMatchObject({
-			background: '#000000ff',
-			shadowColor: '#ffffffff',
 		})
 	})
 

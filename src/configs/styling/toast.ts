@@ -25,15 +25,14 @@ const tintOf = (themes: { light: ThemeValues; dark: ThemeValues }, key: keyof Th
 /**
  * Styles the native toasts from the current Dorisha theme and keeps them in sync
  * with the user's settings, with Material Design Icons in the `success`, `info`
- * and `error` presets. In dark and OLED, the shadow takes the light text colour so
- * the card stands out from the dark screen behind it.
+ * and `error` presets.
  * @returns A function that stops following the user's settings
  */
 export default function configureJellifyToasts(): () => void {
 	registerToastIconFont(TOAST_ICON_FONT, TOAST_ICON_FONT_DATA)
 
 	return dorishaToasts(dorisha, {
-		style: (theme, mode) => ({
+		style: (theme) => ({
 			background: hex(theme.background),
 			title: hex(theme.color),
 			message: hex(theme.neutral),
@@ -42,7 +41,6 @@ export default function configureJellifyToasts(): () => void {
 			messageSize: TOAST_MESSAGE_SIZE,
 			iconSize: TOAST_ICON_SIZE,
 			cornerRadius: TOAST_RADIUS,
-			shadowColor: mode === 'light' ? undefined : hex(theme.color),
 		}),
 		presets: (themes) => ({
 			success: { icon: resolveGlyph(TOAST_ICONS.success), tint: tintOf(themes, 'success') },
