@@ -12,7 +12,6 @@ import LibraryStack from '../Library'
 import HomeStack from '../Home'
 import type TabParamList from './types'
 import i18n from '../../i18n'
-import { withShiftTransition } from './shift-transition'
 import { usesNativeSearchField } from '../../components/Search/native-search-field'
 import Jellyfish from '@nitro-ui-vector-icons/material-design-icons/svg/jellyfish.svg'
 import JellyfishOutline from '@nitro-ui-vector-icons/material-design-icons/svg/jellyfish-outline.svg'
@@ -25,12 +24,6 @@ import CogOutline from '@nitro-ui-vector-icons/material-design-icons/svg/cog-out
 
 const Tab = createBottomTabNavigator<TabParamList>()
 
-const HomeTab = withShiftTransition(HomeStack)
-const LibraryTab = withShiftTransition(LibraryStack)
-const SearchTab = withShiftTransition(SearchStack)
-const DiscoverTab = withShiftTransition(DiscoverStack)
-const SettingsTab = withShiftTransition(SettingsStack)
-
 export default function Tabs() {
 	const theme = useTheme()
 	const isMiniPlayerActive = useIsMiniPlayerActive()
@@ -42,6 +35,7 @@ export default function Tabs() {
 		<Tab.Navigator
 			initialRouteName='HomeTab'
 			screenOptions={{
+				animation: 'shift',
 				lazy: true,
 				tabBarActiveTintColor: theme.primary,
 				tabBarInactiveTintColor: theme.borderColor,
@@ -75,7 +69,7 @@ export default function Tabs() {
 			}>
 			<Tab.Screen
 				name='HomeTab'
-				component={HomeTab}
+				component={HomeStack}
 				options={{
 					title: i18n.t('navigation.home'),
 					tabBarIcon: JellyfishOutline,
@@ -85,7 +79,7 @@ export default function Tabs() {
 			/>
 			<Tab.Screen
 				name='LibraryTab'
-				component={LibraryTab}
+				component={LibraryStack}
 				options={{
 					title: i18n.t('navigation.library'),
 					tabBarIcon: MusicBoxMultipleOutline,
@@ -95,7 +89,7 @@ export default function Tabs() {
 			/>
 			<Tab.Screen
 				name='SearchTab'
-				component={SearchTab}
+				component={SearchStack}
 				options={{
 					title: i18n.t('navigation.search'),
 					tabBarIcon: Magnify,
@@ -105,7 +99,7 @@ export default function Tabs() {
 			/>
 			<Tab.Screen
 				name='DiscoverTab'
-				component={DiscoverTab}
+				component={DiscoverStack}
 				options={{
 					title: i18n.t('navigation.discover'),
 					tabBarIcon: Radar,
@@ -114,7 +108,7 @@ export default function Tabs() {
 			/>
 			<Tab.Screen
 				name='SettingsTab'
-				component={SettingsTab}
+				component={SettingsStack}
 				options={{
 					title: i18n.t('navigation.settings'),
 					tabBarIcon: CogOutline,
