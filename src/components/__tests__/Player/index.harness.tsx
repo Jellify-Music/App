@@ -18,7 +18,7 @@ import navigationRef from '../../../screens/navigation'
 import PlayerScreen from '../../Player'
 import { PlayerProvider, usePlayerContext } from '../../../providers/Player'
 import { usePlayerQueueStore } from '../../../stores/player/queue'
-import usePlayerStore from '../../../stores/player'
+import usePlayerStore, { useIsPlayerOpen } from '../../../stores/player'
 import useJellifyStore from '../../../stores/auth'
 import i18n from '../../../i18n'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
@@ -151,24 +151,23 @@ afterEach(async () => {
 	stopRecordingPresses()
 })
 
-describe('Player sheet', () => {
-	it('opens and closes with isPlayerOpen', async () => {
+describe('Player pages', () => {
+	it('fills the sheet with the player page', async () => {
 		await renderPages()
-		expect(pages[0]).toBe(null)
-		usePlayerStore.getState().setPlayerOpen(true)
 		await waitFor(() => {
 			expect(topOf(0)).toBeCloseTo(0, 0)
 			expect(pages[0]!.getFrame().height).toBeCloseTo(SCREEN_HEIGHT, 0)
 			expect(context?.pageHeight).toBeCloseTo(SCREEN_HEIGHT, 0)
 		}, SHEET_SETTLED)
-		usePlayerStore.getState().setPlayerOpen(false)
-		await waitFor(() => expect(pages[0]).toBe(null), SHEET_SETTLED)
 	})
 
 	it('pages between the player and the queue', async () => {
 		await renderPages()
-		usePlayerStore.getState().setPlayerOpen(true)
-		await waitFor(() => expect(topOf(0)).toBeCloseTo(0, 0), SHEET_SETTLED)
+		await waitFor(
+			() => expect(context?.pageHeight).toBeCloseTo(SCREEN_HEIGHT, 0),
+			SHEET_SETTLED,
+		)
+		expect(topOf(0)).toBeCloseTo(0, 0)
 		expect(topOf(1)).toBeCloseTo(SCREEN_HEIGHT, 0)
 
 		context!.scrollViewRef.current!.scrollTo({ x: 0, y: context!.pageHeight, animated: true })
@@ -468,6 +467,11 @@ describe('Player Cast button touch area', () => {
 	})
 })
 
+/** The player screen while its sheet route is on the stack, as the root stack mounts it. */
+function PlayerSheet() {
+	return useIsPlayerOpen() ? <PlayerScreen /> : null
+}
+
 describe('Player artwork after the window resizes while the player is closed', () => {
 	const PORTRAIT = { width: 400, height: 860 }
 	const LANDSCAPE = { width: 860, height: 480 }
@@ -519,7 +523,7 @@ describe('Player artwork after the window resizes while the player is closed', (
 				<QueryClientProvider client={testQueryClient}>
 					<ThemeProvider>
 						<ResizableWindow size={first}>
-							<PlayerScreen />
+							<PlayerSheet />
 						</ResizableWindow>
 					</ThemeProvider>
 				</QueryClientProvider>,

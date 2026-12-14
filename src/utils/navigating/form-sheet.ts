@@ -32,3 +32,17 @@ export const bottomSheetOptions: StackNavigationOptions =
 /** Upstream's `presentation: 'modal'`; react-native-screens ignores the grabber on a plain page sheet. */
 export const modalOptions: StackNavigationOptions =
 	Platform.OS === 'ios' ? { presentation: 'modal' } : { presentation: 'card' }
+
+/**
+ * A native sheet on every platform and API level (parity deviation): a Liquid Glass sheet on iOS and
+ * a Material bottom sheet on Android, with their own drag, dismiss and Back handling, in place of
+ * upstream's Tamagui sheets.
+ */
+export const nativeSheetOptions = (
+	sheetAllowedDetents: number[] | 'fitToContents' = 'fitToContents',
+): StackNavigationOptions => ({
+	presentation: 'modal',
+	headerShown: false,
+	sheetAllowedDetents,
+	sheetGrabberVisible: true,
+})

@@ -1,11 +1,13 @@
 import { useEffect } from 'react'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import { ScrollViewContent, useSafeAreaInsets, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import { useAlbum, useAlbumDiscs } from '../../api/queries/album'
 import { usePlaylistTracks } from '../../api/queries/playlist'
-import { closeContextSheet, useContextSheet, type ContextSheetParams } from '../../stores/context'
+import { useContextSheet, type ContextSheetParams } from '../../stores/context'
+import { useLastDefined } from '../../screens/sheets'
+import { useSheetBottomInset } from '../../providers/WindowSafeArea'
 import { applyHapticFeedback } from '../../utils/haptics'
-import Sheet from '../Global/components/sheet'
+import SheetContent from '../Global/components/sheet-content'
 import ModalHeader from '../Global/components/modal-header'
 import FavoriteContextMenuRow from './components/user-data'
 import AddToQueueMenuRows from './components/queue'
@@ -19,27 +21,12 @@ import ViewAlbumMenuRow from './components/album'
 import ArtistMenuRows from './components/artist'
 
 /**
- * Context menu sheet. Mounted alongside the navigator in {@link Root}, and opened
- * via {@link openContextSheet}.
+ * Context menu sheet. A native sheet on the root stack, opened via {@link openContextSheet}.
  */
 export default function ContextSheet(): React.JSX.Element {
-	const context = useContextSheet()
+	const context = useLastDefined(useContextSheet())
 
-	return (
-		<Sheet
-			open={!!context}
-			snapPointsMode='fit'
-			modal
-			closeOnBack
-			dismissOnOverlayPress
-			dismissOnSnapToBottom
-			onOpenChange={(open: boolean) => !open && closeContextSheet()}
-			transition='quickLessBouncy'>
-			<Sheet.Overlay transition='medium' opacity='0.5 enter:0 exit:0' />
-			<Sheet.Background backgroundColor='background' />
-			<Sheet.Container>{context && <ItemContext {...context} />}</Sheet.Container>
-		</Sheet>
-	)
+	return context ? <ItemContext {...context} /> : <></>
 }
 
 function ItemContext({
@@ -49,7 +36,7 @@ function ItemContext({
 	downloadedMediaSourceInfo,
 	navigation: stackNavigation,
 }: ContextSheetParams): React.JSX.Element {
-	const { bottom } = useSafeAreaInsets()
+	const bottom = useSheetBottomInset()
 
 	const isArtist = item.Type === BaseItemKind.MusicArtist
 	const isAlbum = item.Type === BaseItemKind.MusicAlbum
@@ -94,9 +81,9 @@ function ItemContext({
 	}, [item?.Id])
 
 	return (
-		<View>
+		<SheetContent>
 			<ModalHeader item={item} />
-			<Sheet.ScrollView dragHandoff={false} layout={{ flex: 0 }}>
+			<ScrollView isNestedScrollingEnabled layout={{ flex: 0 }}>
 				<ScrollViewContent layout={{ paddingBottom: bottom }}>
 					<FavoriteContextMenuRow item={item} />
 
@@ -132,7 +119,7 @@ function ItemContext({
 
 					{renderDeletePlaylistRow && <DeletePlaylistRow playlist={item} />}
 				</ScrollViewContent>
-			</Sheet.ScrollView>
-		</View>
+			</ScrollView>
+		</SheetContent>
 	)
 }

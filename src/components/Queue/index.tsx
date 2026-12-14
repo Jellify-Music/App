@@ -5,7 +5,7 @@ import { useCurrentIndex, usePlayQueue } from '../../stores/player/queue'
 import { itemDraxViewProps } from '../../configs/styling/drax'
 import { ITEM_ROW_HEIGHT } from '../../configs/styling/dimensions'
 import { usePlayerContext } from '../../providers/Player'
-import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
+import { useSafeAreaInsets } from 'nitro-ui-renderer'
 import reorderQueue from '../../player/queuing/reorder'
 import ReorderableList, { type ReorderEvent } from '../Global/components/Lists/reorderable-list'
 import QueuedTrack from './components/track'
@@ -16,7 +16,7 @@ import { themed } from '../../theme/styles'
 const keyExtractor = (item: TrackItem) => `${item.id}`
 
 export default function Queue(): React.JSX.Element {
-	const { bottom } = useWindowSafeAreaInsets()
+	const { bottom } = useSafeAreaInsets()
 
 	const { pageHeight } = usePlayerContext()
 

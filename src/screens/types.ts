@@ -67,6 +67,12 @@ export type RootStackParamList = {
 	PrivacyPolicy: undefined
 
 	Ota: { pullRequest?: boolean } | undefined
+
+	Player: undefined
+	MultipleArtists: undefined
+	Context: undefined
+	AddToPlaylist: undefined
+	AudioSpecs: undefined
 }
 
 export type LoginProps = NativeStackNavigationProp<RootStackParamList, 'Login'>
