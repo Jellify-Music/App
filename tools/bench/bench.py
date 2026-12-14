@@ -31,7 +31,7 @@ RDIR = "/data/local/tmp/issue-749"
 
 SEARCH_TERM = "blue"
 FLING_SWIPES = 12
-SETTLE = 8
+SETTLE = 4
 
 # Layout on a 1080x2400 screen (Pixel 8 emulator), scaled to the device size at run time.
 REF = (1080, 2400)
@@ -67,6 +67,10 @@ METRICS = [
     ("open_artist", "Open Artist to content", "ms"),
     ("open_playlist", "Open Playlist to content", "ms"),
     ("search", "Search results after typing", "ms"),
+    ("tab_settings", "First open of Settings tab", "ms"),
+    ("tab_search", "First open of Search tab", "ms"),
+    ("tab_discover", "First open of Discover tab", "ms"),
+    ("home_return", "Return to Home tab", "ms"),
     ("play", "Play track to audio start", "ms"),
     ("jank_p95", "Scroll fling Tracks: p95 frame time", "ms"),
     ("jank_slow_pct", "Scroll fling Tracks: slow frames", "%"),
@@ -173,7 +177,7 @@ class Android(Device):
             return False
         self.tap_id("library-tab-button")
         for _ in range(12):
-            if 'resource-id="artist-item-0"' in self.dump():
+            if re.search(r'resource-id="[a-z]+-item-0"', self.dump()):
                 return True
             time.sleep(2)
         return False
@@ -197,7 +201,7 @@ class Android(Device):
         """The upstream app on a physical device is the user's own install: never cleared, signed out and in through the UI."""
         self.sh(f"am force-stop {APPS[app]['id']}; am start -n {self.act(app)}")
         time.sleep(15)
-        if not self.library_loads():
+        if not (self.library_loads() or self.library_loads()):
             if 'resource-id="server_address_input"' not in self.dump():
                 self.tap_id("settings-tab-button")
                 time.sleep(3)
@@ -232,6 +236,8 @@ class Android(Device):
         return True
 
     def ensure_session(self, app):
+        if self.physical:
+            subprocess.run(["adb", "-s", self.serial, "reverse", "tcp:8096", "tcp:8096"], env=self.env, capture_output=True)
         if self.physical and app == "upstream":
             return self.resume_user_install(app)
         if self.keep_data and app == "port" and self.resume_port():
@@ -325,12 +331,12 @@ class Android(Device):
     def warm_start(self, app):
         self.sh("input keyevent KEYCODE_HOME")
         time.sleep(3)
-        return self.record(f"am start -W -n {self.act(app)}", 12, SCREEN_REGION, "warm")[0]
+        return self.record(f"am start -W -n {self.act(app)}", 8, SCREEN_REGION, "warm")[0]
 
     def start_ready(self, app):
         self.stop(app)
         self.sh(f"am start -W -n {self.act(app)}")
-        time.sleep(12)
+        time.sleep(7)
 
     def goto_tab(self, tab):
         self.tap(TABS[tab], TAB_BAR_Y, SETTLE)
@@ -340,21 +346,24 @@ class Android(Device):
             x, y = TABS["library"], TAB_BAR_Y
         else:
             x, y = LIB_TABS[tab], LIB_TAB_Y
-        return self.record(self.tap_cmd(x, y), 15, LIST_REGION, f"lib-{tab}")[0]
+        return self.record(self.tap_cmd(x, y), 9, LIST_REGION, f"lib-{tab}")[0]
 
     def open_item(self, kind):
         tab = OPEN_TAB[kind]
         self.goto_tab("library")
         self.tap(LIB_TABS[tab], LIB_TAB_Y, SETTLE)
-        ms, _ = self.record(self.tap_cmd(*FIRST_ITEM[tab]), 15, SCREEN_REGION, f"open-{kind}")
+        ms, _ = self.record(self.tap_cmd(*FIRST_ITEM[tab]), 9, SCREEN_REGION, f"open-{kind}")
         self.sh("input keyevent KEYCODE_BACK")
         time.sleep(2)
         return ms
 
+    def tab_first_open(self, tab):
+        return self.record(self.tap_cmd(TABS[tab], TAB_BAR_Y), 9, SCREEN_REGION, f"tab-{tab}")[0]
+
     def search(self):
         self.goto_tab("search")
         self.tap(*SEARCH_INPUT, 2)
-        return self.record(f"input text {SEARCH_TERM}", 15, SEARCH_REGION, "search")[0]
+        return self.record(f"input text {SEARCH_TERM}", 9, SEARCH_REGION, "search")[0]
 
     def play(self):
         if not self.silent:
@@ -514,10 +523,16 @@ def run_app(dev, app, scenarios):
     if "play" in scenarios:
         dev.start_ready(app)
         put("play", dev.play())
+    if "tabs" in scenarios and hasattr(dev, "tab_first_open"):
+        for tab in ("settings", "search", "discover"):
+            dev.start_ready(app)
+            put(f"tab_{tab}", dev.tab_first_open(tab))
+            if tab == "settings":
+                put("home_return", dev.tab_first_open("home"))
     return res
 
 
-ALL = {"cold", "trace", "warm", "library", "open", "search", "play", "jank"}
+ALL = {"cold", "trace", "warm", "library", "open", "search", "play", "jank", "tabs"}
 
 
 COLD_SCENARIOS = {"cold", "trace"}
