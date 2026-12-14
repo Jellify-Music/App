@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import { View } from 'nitro-ui-renderer'
 import { Platform } from 'nitro-ui-core'
 import { type BaseItemDto, ImageType } from '@jellyfin/sdk/lib/generated-client/models'
@@ -33,6 +33,9 @@ interface ItemImageProps {
 	/** Image resolution options for requesting higher quality images */
 	imageOptions?: ImageUrlOptions
 	elevate?: boolean
+	containerRef?: ComponentProps<typeof View>['ref']
+	containerTestID?: string | undefined
+	containerMargin?: { marginRight?: number; marginVertical?: 'auto' } | undefined
 }
 
 const ELEVATED_STYLE = {
@@ -75,6 +78,9 @@ function ItemImage({
 	testID,
 	imageOptions,
 	elevate,
+	containerRef,
+	containerTestID,
+	containerMargin,
 }: ItemImageProps): React.JSX.Element {
 	const { color, neutral } = useTheme()
 
@@ -94,6 +100,7 @@ function ItemImage({
 		height: toLength(height),
 		alignSelf: 'center',
 		overflow: 'hidden',
+		...containerMargin,
 	} as const
 
 	const borderRadius: number = cornered
@@ -109,7 +116,11 @@ function ItemImage({
 	}, [item.Id])
 
 	return displayImage ? (
-		<View layout={layout} style={{ cornerRadius: borderRadius, ...shadowStyle }}>
+		<View
+			ref={containerRef}
+			testID={containerTestID}
+			layout={layout}
+			style={{ cornerRadius: borderRadius, ...shadowStyle }}>
 			<Blurhash
 				blurhash={blurhash}
 				layout={fill}
@@ -127,6 +138,8 @@ function ItemImage({
 		</View>
 	) : (
 		<View
+			ref={containerRef}
+			testID={containerTestID}
 			layout={{ ...layout, alignItems: 'center', justifyContent: 'center' }}
 			style={{ background: neutral, cornerRadius: borderRadius }}>
 			<JellifyLogo size='67%' color={color} />

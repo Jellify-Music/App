@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react'
-import { AnimationCurve, View, type Animator, type ViewSpec } from 'nitro-ui-renderer'
+import { AnimationCurve, type Animator, type ViewSpec } from 'nitro-ui-renderer'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useFollowingRef } from '../../utils/Animated'
 import ItemImage from '../image'
@@ -51,22 +51,16 @@ export default function HideableArtwork({
 	})
 
 	return (
-		<View
-			ref={fadeRef}
-			testID={testID}
-			layout={{
-				marginRight: marginRight ?? 7,
-				marginVertical: 'auto',
-				alignItems: 'center',
-			}}>
-			<ItemImage
-				item={item}
-				height='4'
-				width='4'
-				elevate
-				circular={item.Type === BaseItemKind.MusicArtist || circular}
-				imageOptions={ARTWORK_IMAGE_OPTIONS}
-			/>
-		</View>
+		<ItemImage
+			item={item}
+			height='4'
+			width='4'
+			elevate
+			circular={item.Type === BaseItemKind.MusicArtist || circular}
+			imageOptions={ARTWORK_IMAGE_OPTIONS}
+			containerRef={fadeRef}
+			containerTestID={testID}
+			containerMargin={{ marginRight: marginRight ?? 7, marginVertical: 'auto' }}
+		/>
 	)
 }

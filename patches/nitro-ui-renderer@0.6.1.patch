@@ -3600,6 +3600,27 @@ index 0b230f0fe6b88ff2fae3830f334e3affc6bf7723..3ad354251401f1c71194a5f2e802f0f4
    private val keyboard = KeyboardInsets(nativeView)
    val rootState = ViewState(nativeView)
    override val view: HybridViewSpec = HybridView(rootState)
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
+index 4cd6de77d64a3e53fdc4048cbfbec87f48377998..c6a0e772b2d239682c6beffb02be947bfd022548 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
+@@ -28,14 +28,14 @@ private constructor(
+     isSplashScreenHeld = false
+   }
+ 
+-  fun shouldKeepSplashScreen(): Boolean {
++  fun shouldKeepSplashScreen(waitForLists: Boolean = true): Boolean {
+     if (isSplashScreenHeld) return true
+     val view = controller.rootState.view
+     if (view.isAttachedToWindow == false || view.isLaidOut == false) return true
+     // requestLayout() flags every ancestor, so a layout the next pass will run shows on the root. A descendant's
+     // own flag stays set when its parent never lays it out (Compose's frame-rate view on API 35+).
+     if (view.visibility != View.GONE && view.isLayoutRequested) return true
+-    return hasPendingLayout(view)
++    return waitForLists && hasPendingLayout(view)
+   }
+ 
+   private fun hasPendingLayout(view: View): Boolean {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ListEdgeReachedTracker.kt b/android/src/main/java/com/margelo/nitro/renderer/ListEdgeReachedTracker.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..051b067e3657b8d7bce39bbe7fac729e5d15aff8
@@ -4279,18 +4300,20 @@ index dc7cb0589e6839b4f343074cdb282bd672c90cf4..102c32ea86bfbaf41b75cf79d581fdae
  
    internal fun applyAnimatedRadius(radius: Double) {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt b/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt
-index 4f2fbccc95e69a4c6bd74996388b1dfc46f5dc87..bddcd4737897256f1cd9ceecde9c38ed557a202b 100644
+index 4f2fbccc95e69a4c6bd74996388b1dfc46f5dc87..bcc38601c367031144cda00aa52c4112e67f21b2 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt
-@@ -2,7 +2,6 @@ package com.margelo.nitro.renderer
+@@ -2,8 +2,8 @@ package com.margelo.nitro.renderer
  
  import android.content.Context
  import android.graphics.Canvas
 -import android.graphics.Rect
  import android.graphics.RectF
++import android.graphics.drawable.Drawable
  import android.view.View
  import android.view.ViewTreeObserver
-@@ -11,7 +10,6 @@ import androidx.annotation.RequiresApi
+ import android.widget.ImageView
+@@ -11,7 +11,6 @@ import androidx.annotation.RequiresApi
  
  internal class VisibleImageView(context: Context) :
    ImageView(context),
@@ -4298,8 +4321,26 @@ index 4f2fbccc95e69a4c6bd74996388b1dfc46f5dc87..bddcd4737897256f1cd9ceecde9c38ed
    ViewTreeObserver.OnGlobalLayoutListener {
    private var shadows: DropShadowRenderer? = null
    internal val hasDropShadows: Boolean get() = shadows != null
-@@ -64,18 +62,15 @@ internal class VisibleImageView(context: Context) :
+@@ -62,20 +61,33 @@ internal class VisibleImageView(context: Context) :
+     renderer.end(canvas)
+   }
  
++  private var settingDrawable = false
++
++  override fun setImageDrawable(drawable: Drawable?) {
++    settingDrawable = true
++    try {
++      super.setImageDrawable(drawable)
++    } finally {
++      settingDrawable = false
++    }
++  }
++
++  // The frame comes from the layout node, so a new drawable never changes the view's size.
++  override fun requestLayout() {
++    if (!settingDrawable) super.requestLayout()
++  }
++
    var onSizeChange: (() -> Unit)? = null
    var onVisibility: ((Boolean) -> Unit)? = null
 -  private val visibleRect = Rect()
@@ -4317,7 +4358,7 @@ index 4f2fbccc95e69a4c6bd74996388b1dfc46f5dc87..bddcd4737897256f1cd9ceecde9c38ed
      viewTreeObserver.removeOnGlobalLayoutListener(this)
      setVisible(false)
      super.onDetachedFromWindow()
-@@ -96,8 +91,6 @@ internal class VisibleImageView(context: Context) :
+@@ -96,8 +108,6 @@ internal class VisibleImageView(context: Context) :
      onSizeChange?.invoke()
    }
  
@@ -4326,7 +4367,7 @@ index 4f2fbccc95e69a4c6bd74996388b1dfc46f5dc87..bddcd4737897256f1cd9ceecde9c38ed
    override fun onGlobalLayout() = updateVisibility()
  
    private fun updateVisibility() {
-@@ -105,7 +98,8 @@ internal class VisibleImageView(context: Context) :
+@@ -105,7 +115,8 @@ internal class VisibleImageView(context: Context) :
        isAttachedToWindow &&
          isShown &&
          windowVisibility == VISIBLE &&
@@ -11507,24 +11548,3 @@ index 3d8d7d63858db28294dc951e2e3a69b2173c8ffa..7c070301cc2fa3cd68583281cfddda5f
 +    animations: () => void
 +  ): Animator
  }
-diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
-index 4cd6de7..c6a0e77 100644
---- a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
-+++ b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
-@@ -28,14 +28,14 @@ private constructor(
-     isSplashScreenHeld = false
-   }
- 
--  fun shouldKeepSplashScreen(): Boolean {
-+  fun shouldKeepSplashScreen(waitForLists: Boolean = true): Boolean {
-     if (isSplashScreenHeld) return true
-     val view = controller.rootState.view
-     if (view.isAttachedToWindow == false || view.isLaidOut == false) return true
-     // requestLayout() flags every ancestor, so a layout the next pass will run shows on the root. A descendant's
-     // own flag stays set when its parent never lays it out (Compose's frame-rate view on API 35+).
-     if (view.visibility != View.GONE && view.isLayoutRequested) return true
--    return hasPendingLayout(view)
-+    return waitForLists && hasPendingLayout(view)
-   }
- 
-   private fun hasPendingLayout(view: View): Boolean {

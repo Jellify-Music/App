@@ -1219,3 +1219,15 @@ Fix: when the shadow's bounds hold at most 262144 px (512 x 512), `ShadowMask.re
 Remove: once NitroUI draws small box shadows in one call.
 
 Tracking issue: #831.
+
+## nitro-ui-renderer@0.6.1 (Android: setting an image does not relayout the window, #776)
+
+Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)
+
+Gap: `ImageView.setImageDrawable` calls `requestLayout()` whenever the drawable's intrinsic size changes, and a list cell shows a new bitmap, or none, on every bind. Each call flagged the ancestors up to the `RecyclerView`, so the next traversal ran a full `RV OnLayout` and a measure/layout pass of the window: 272 relayouts of 0.8 ms each in a 12 s Tracks fling on the Galaxy M14, against 15 with a coloured box instead of the artwork.
+
+Fix: `VisibleImageView` drops the layout request raised from inside `setImageDrawable`. The view's frame comes from its layout node and is measured `EXACTLY`, so a new drawable never changes its size. Requests from anywhere else still go through.
+
+Remove: once NitroUI's image view stops requesting layout when its image changes.
+
+Tracking issue: #776.
