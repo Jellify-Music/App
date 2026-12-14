@@ -4,7 +4,8 @@ import { getJellifyNavTheme } from '../../components/theme'
 import { alloFace, figtreeFace } from '../../configs/styling/fonts'
 import { getFigtreeFont, getFont } from '../fonts'
 import { resolveFigtreeFamily } from '../../screens/material-top-tabs/fonts'
-import { resolveThemeName, themes, withInteractionStates } from '../resolve'
+import dorisha, { interactionStates } from '../../dorisha'
+import { themes } from '../resolve'
 import { fontSizeTokens } from '../tokens'
 
 describe('theme resolution', () => {
@@ -12,9 +13,11 @@ describe('theme resolution', () => {
 		expect(Object.keys(themes)).toHaveLength(15)
 		for (const preset of COLOR_PRESETS) {
 			for (const mode of DISPLAY_MODES) {
-				expect(themes[`${preset}_${mode}`]).toEqual(
-					withInteractionStates(PRESET_PALETTES[preset][mode]),
-				)
+				const palette = PRESET_PALETTES[preset][mode]
+				expect(themes[`${preset}_${mode}`]).toEqual({
+					...palette,
+					...interactionStates(palette),
+				})
 			}
 		}
 		expect(themes.haze_dark.primary).toBe('#887BFF')
@@ -28,11 +31,11 @@ describe('theme resolution', () => {
 	})
 
 	it('resolves system to dark or light only', () => {
-		expect(resolveThemeName('system', 'haze', 'dark')).toBe('haze_dark')
-		expect(resolveThemeName('system', 'ocean', 'light')).toBe('ocean_light')
-		expect(resolveThemeName('system', 'forest', null)).toBe('forest_light')
-		expect(resolveThemeName('oled', 'sunset', 'light')).toBe('sunset_oled')
-		expect(resolveThemeName('light', 'peanut', 'dark')).toBe('peanut_light')
+		expect(dorisha.resolveThemeName('system', 'haze', 'dark')).toBe('haze_dark')
+		expect(dorisha.resolveThemeName('system', 'ocean', 'light')).toBe('ocean_light')
+		expect(dorisha.resolveThemeName('system', 'forest', null)).toBe('forest_light')
+		expect(dorisha.resolveThemeName('oled', 'sunset', 'light')).toBe('sunset_oled')
+		expect(dorisha.resolveThemeName('light', 'peanut', 'dark')).toBe('peanut_light')
 	})
 })
 
@@ -60,6 +63,12 @@ describe('fonts', () => {
 		expect(getFont('allo', '6')).not.toBe(getFont('figtree', '6'))
 	})
 
+	it('keeps the requested weight when Bold Text is on, as React Native does for custom fonts', async () => {
+		const { getFont: getDorishaFont } = await import('dorisha/fonts')
+		expect(getDorishaFont('figtree', 300, false, true)).toBe(figtreeFace[300].normal)
+		expect(getDorishaFont('allo', 600, true, true)).toBe(alloFace[600].italic)
+	})
+
 	it('resolves Figtree PostScript names to the selected family', () => {
 		expect(resolveFigtreeFamily('Figtree-Bold', 'allo')).toBe(alloFace[600].normal)
 		expect(resolveFigtreeFamily('Figtree-BoldItalic', 'figtree')).toBe(figtreeFace[600].italic)
@@ -84,7 +93,6 @@ describe('navigation theme', () => {
 describe('dorisha', () => {
 	it("lays text out with Allo's own metrics, the default font", async () => {
 		const { getActiveFontMetrics } = await import('dorisha/fonts')
-		const { default: dorisha } = await import('../../dorisha')
 		expect(getActiveFontMetrics()).toBe(dorisha.fonts.families.allo.metrics)
 		expect(dorisha.fonts.families.allo.metrics.ascent).toBeCloseTo(0.96875, 6)
 		expect(dorisha.fonts.families.figtree.metrics).toMatchObject({
