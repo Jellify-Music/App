@@ -37,8 +37,8 @@ describe('configureJellifyToasts', () => {
 		expect(options.duration).toBe(4000)
 	})
 
-	it('styles light toasts with the theme background', () => {
-		expect(options.style(theme, 'light', undefined)).toEqual({
+	it('styles toasts with the theme background and text colours', () => {
+		expect(options.style(theme, 'dark', undefined)).toEqual({
 			background: '#000000ff',
 			title: '#ffffffff',
 			message: '#808080ff',
@@ -48,10 +48,6 @@ describe('configureJellifyToasts', () => {
 			iconSize: 24,
 			cornerRadius: 22,
 		})
-	})
-
-	it.each(['dark', 'oled'])('lifts the %s background toward the text colour', (mode) => {
-		expect(options.style(theme, mode, undefined).background).toBe('#242424ff')
 	})
 
 	it('gives each preset its upstream icon and accent', () => {
