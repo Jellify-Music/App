@@ -38,7 +38,7 @@ describe('configureJellifyToasts', () => {
 	})
 
 	it('styles toasts with the theme background and text colours', () => {
-		expect(options.style(theme, 'dark', undefined)).toEqual({
+		expect(options.style(theme, 'light', undefined)).toEqual({
 			background: '#000000ff',
 			title: '#ffffffff',
 			message: '#808080ff',
@@ -47,6 +47,14 @@ describe('configureJellifyToasts', () => {
 			messageSize: 12,
 			iconSize: 24,
 			cornerRadius: 22,
+			shadowColor: undefined,
+		})
+	})
+
+	it.each(['dark', 'oled'])('gives %s toasts a light shadow on the theme background', (mode) => {
+		expect(options.style(theme, mode, undefined)).toMatchObject({
+			background: '#000000ff',
+			shadowColor: '#ffffffff',
 		})
 	})
 
