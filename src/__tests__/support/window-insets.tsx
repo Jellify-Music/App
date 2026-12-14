@@ -41,6 +41,12 @@ export function recordedWindowHeight(): number {
 	return windowView.getFrame().height
 }
 
+/** The frame of the app's root view in window coordinates. */
+export function recordedWindowFrame() {
+	if (!windowView) throw new Error('WithWindowSafeArea has not rendered')
+	return windowView.getFrameInWindow()
+}
+
 function currentRouteName() {
 	return navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined
 }

@@ -62,6 +62,8 @@ const TRAILING_LAYOUT = {
 	flexGrow: 0,
 	flexShrink: 1,
 	gap: 2,
+	margin: -8,
+	padding: 8,
 } as const
 
 function SlidingTextArea({

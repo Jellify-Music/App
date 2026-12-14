@@ -88,3 +88,48 @@ export function touchTargetsAt(container: NativeView, x: number, y: number): Vie
 	)
 	return reached.filter((view) => !reached.some((other) => isAncestor(view, other)))
 }
+
+type Box = { left: number; top: number; right: number; bottom: number }
+
+function boxOf(view: NativeView): Box {
+	const { x, y, width, height } = view.getFrameInWindow()
+	return { left: x, top: y, right: x + width, bottom: y + height }
+}
+
+/** How far each side of a recorded touch target lies outside the area its ancestors (and the screen) contain. */
+export function deadTouchBands(screen: Box) {
+	const dead: {
+		view: ViewRef
+		frame: Box
+		left: number
+		top: number
+		right: number
+		bottom: number
+	}[] = []
+	for (const view of targets.values()) {
+		const frame = boxOf(view)
+		const visible = {
+			left: Math.max(frame.left, screen.left),
+			top: Math.max(frame.top, screen.top),
+			right: Math.min(frame.right, screen.right),
+			bottom: Math.min(frame.bottom, screen.bottom),
+		}
+		if (visible.right <= visible.left || visible.bottom <= visible.top) continue
+		const allowed = { ...screen }
+		for (let node = view.parent as NativeView | undefined; node; node = node.parent) {
+			const box = boxOf(node)
+			allowed.left = Math.max(allowed.left, box.left)
+			allowed.top = Math.max(allowed.top, box.top)
+			allowed.right = Math.min(allowed.right, box.right)
+			allowed.bottom = Math.min(allowed.bottom, box.bottom)
+		}
+		const bands = {
+			left: Math.max(0, allowed.left - visible.left),
+			top: Math.max(0, allowed.top - visible.top),
+			right: Math.max(0, visible.right - allowed.right),
+			bottom: Math.max(0, visible.bottom - allowed.bottom),
+		}
+		if (Object.values(bands).some((band) => band > 0.5)) dead.push({ view, frame, ...bands })
+	}
+	return dead
+}

@@ -23,7 +23,16 @@ export default function LookaheadSettings() {
 	const [initialLookahead] = useState(lookahead)
 
 	return (
-		<View layout={{ gap: 13 }}>
+		<View
+			layout={{
+				gap: 13,
+				marginTop: -13,
+				marginBottom: -18,
+				marginHorizontal: -16,
+				paddingTop: 13,
+				paddingBottom: 18,
+				paddingHorizontal: 16,
+			}}>
 			<View
 				layout={{
 					flexDirection: 'row',

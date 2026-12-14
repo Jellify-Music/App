@@ -158,6 +158,8 @@ export default function ItemRow({
 					justifyContent: 'flex-end',
 					alignItems: 'center',
 					flexShrink: 1,
+					margin: -8,
+					padding: 8,
 				}}>
 				{renderRunTime ? (
 					<RunTimeTicks>{item.RunTimeTicks}</RunTimeTicks>
