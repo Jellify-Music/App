@@ -16,6 +16,7 @@ const getNetworkState = mock()
 const applyHapticFeedback = mock()
 const resolveTrackUrls = mock()
 const updateTrackMediaInfo = mock()
+const ensureDownloadedTracks = mock(async () => [] as { trackId: string }[])
 
 mock.module('../../../stores/player/queue', () => ({
 	usePlayerQueueStore: { getState: getQueueState, setState: setQueueState },
@@ -27,9 +28,7 @@ mock.module('../../utils/queue', () => ({
 	filterTracksOnNetworkStatus,
 }))
 mock.module('../../../stores/network', () => ({ useNetworkStore: { getState: getNetworkState } }))
-mock.module('../../../hooks/downloads/utils', () => ({
-	ensureDownloadedTracks: mock(async () => []),
-}))
+mock.module('../../../hooks/downloads/utils', () => ({ ensureDownloadedTracks }))
 mock.module('../../../utils/haptics', () => ({ applyHapticFeedback }))
 mock.module('../../../utils/fetching/track-media-info', () => ({
 	__esModule: true,
@@ -55,6 +54,7 @@ const createTrackItem = (id: string, url = ''): TrackItem =>
 	}) as unknown as TrackItem
 
 describe('Queue - loadNewQueue', () => {
+	const asMock = (fn: unknown) => fn as ReturnType<typeof mock>
 	beforeEach(() => {
 		resetNitroPlayerMock()
 		for (const fn of [
@@ -68,6 +68,10 @@ describe('Queue - loadNewQueue', () => {
 		])
 			fn.mockReset()
 
+		resolveTrackUrls.mockReset()
+		resolveTrackUrls.mockImplementation(async (tracks: TrackItem[]) => tracks)
+		ensureDownloadedTracks.mockReset()
+		ensureDownloadedTracks.mockResolvedValue([])
 		getQueueState.mockReturnValue({ setUnshuffledQueue: mock(), setIsQueuing: mock() })
 		getNetworkState.mockReturnValue({ networkStatus: 'ONLINE' })
 		;(PlayerQueue.createPlaylist as ReturnType<typeof mock>).mockResolvedValue(
@@ -76,6 +80,84 @@ describe('Queue - loadNewQueue', () => {
 		mapDtosToTracks.mockImplementation((items: BaseItemDto[]) =>
 			items.map((item) => mapDtoToTrack(item)),
 		)
+	})
+
+	it('resolves the starting track URL before adding it to the playlist', async () => {
+		const dtos = [createDto('a'), createDto('b')]
+		filterTracksOnNetworkStatus.mockReturnValue(dtos)
+		mapDtoToTrack.mockImplementation((dto: BaseItemDto) => createTrackItem(dto.Id!))
+		resolveTrackUrls.mockImplementation(async (tracks: TrackItem[]) =>
+			tracks.map((track) => ({ ...track, url: `https://server/${track.id}` })),
+		)
+
+		await loadNewQueue({
+			track: dtos[1],
+			index: 1,
+			tracklist: dtos,
+			queue: 'Library',
+			startPlayback: false,
+		})
+
+		expect(resolveTrackUrls).toHaveBeenCalledTimes(1)
+		expect(resolveTrackUrls.mock.calls[0][0].map((t: TrackItem) => t.id)).toEqual(['b'])
+		const added = (PlayerQueue.addTracksToPlaylist as ReturnType<typeof mock>).mock.calls[0][1]
+		expect(added.map((t: TrackItem) => t.url)).toEqual(['', 'https://server/b'])
+	})
+
+	it('does not resolve a downloaded starting track', async () => {
+		const dto = createDto('a')
+		ensureDownloadedTracks.mockResolvedValue([{ trackId: 'a' }])
+		filterTracksOnNetworkStatus.mockReturnValue([dto])
+		mapDtoToTrack.mockReturnValue(createTrackItem('a'))
+
+		await loadNewQueue({
+			track: dto,
+			index: 0,
+			tracklist: [dto],
+			queue: 'Library',
+			startPlayback: false,
+		})
+
+		expect(resolveTrackUrls).not.toHaveBeenCalled()
+	})
+
+	it('still loads the playlist with an empty URL when resolving fails', async () => {
+		const dto = createDto('a')
+		resolveTrackUrls.mockRejectedValue(new Error('offline'))
+		filterTracksOnNetworkStatus.mockReturnValue([dto])
+		mapDtoToTrack.mockReturnValue(createTrackItem('a'))
+
+		await loadNewQueue({
+			track: dto,
+			index: 0,
+			tracklist: [dto],
+			queue: 'Library',
+			startPlayback: true,
+		})
+
+		const added = (PlayerQueue.addTracksToPlaylist as ReturnType<typeof mock>).mock.calls[0][1]
+		expect(added[0].url).toBe('')
+		expect(PlayerQueue.loadPlaylist).toHaveBeenCalledWith('test-playlist-id', 0)
+		expect(TrackPlayer.play).toHaveBeenCalled()
+	})
+
+	it('pauses the old queue before loading the new playlist', async () => {
+		const order: string[] = []
+		const dto = createDto('a')
+		asMock(TrackPlayer.pause).mockImplementation(async () => void order.push('pause'))
+		asMock(PlayerQueue.loadPlaylist).mockImplementation(async () => void order.push('load'))
+		filterTracksOnNetworkStatus.mockReturnValue([dto])
+		mapDtoToTrack.mockReturnValue(createTrackItem('a'))
+
+		await loadNewQueue({
+			track: dto,
+			index: 0,
+			tracklist: [dto],
+			queue: 'Library',
+			startPlayback: false,
+		})
+
+		expect(order).toEqual(['pause', 'load'])
 	})
 
 	it('does not call skipToIndex when starting index is 0', async () => {
@@ -124,7 +206,6 @@ describe('Queue - loadNewQueue', () => {
 			startPlayback: false,
 		})
 
-		expect(resolveTrackUrls).not.toHaveBeenCalled()
 		expect(updateTrackMediaInfo).not.toHaveBeenCalled()
 	})
 

@@ -62,21 +62,25 @@ export async function skip(index: number | undefined): Promise<void> {
 	try {
 		applyHapticFeedback('info')
 
-		const { currentIndex } = await TrackPlayer.getState()
-
 		if (!isUndefined(index)) {
+			const { currentIndex } = await TrackPlayer.getState()
+
 			if (index === currentIndex) return
 			await TrackPlayer.skipToIndex(index)
-		} else {
-			const { repeatMode } = usePlayerQueueStore.getState()
-			const queue = await TrackPlayer.getActualQueue()
+		} else if (usePlayerQueueStore.getState().repeatMode === 'Playlist') {
+			const [{ currentIndex }, queue] = await Promise.all([
+				TrackPlayer.getState(),
+				TrackPlayer.getActualQueue(),
+			])
 			const isLastTrack = !isUndefined(currentIndex) && currentIndex >= queue.length - 1
 
-			if (repeatMode === 'Playlist' && isLastTrack && queue.length > 0) {
+			if (isLastTrack && queue.length > 0) {
 				await TrackPlayer.skipToIndex(0)
 			} else {
 				await TrackPlayer.skipToNext()
 			}
+		} else {
+			await TrackPlayer.skipToNext()
 		}
 
 		await TrackPlayer.play()

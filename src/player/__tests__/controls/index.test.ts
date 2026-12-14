@@ -151,6 +151,27 @@ describe('Player Controls', () => {
 			expect(TrackPlayer.play).toHaveBeenCalled()
 		})
 
+		it('does not read the player state or queue for a plain skip with repeat off', async () => {
+			await skip(undefined)
+
+			expect(TrackPlayer.getState).not.toHaveBeenCalled()
+			expect(TrackPlayer.getActualQueue).not.toHaveBeenCalled()
+			expect(TrackPlayer.skipToNext).toHaveBeenCalled()
+			expect(TrackPlayer.play).toHaveBeenCalled()
+		})
+
+		it('does nothing when skipping to the track that is playing', async () => {
+			;(TrackPlayer.getState as Mock<() => Promise<unknown>>).mockResolvedValue({
+				currentIndex: 3,
+				currentState: 'playing',
+			})
+
+			await skip(3)
+
+			expect(TrackPlayer.skipToIndex).not.toHaveBeenCalled()
+			expect(TrackPlayer.play).not.toHaveBeenCalled()
+		})
+
 		it('should skip to index 0 and start playback', async () => {
 			;(TrackPlayer.getState as Mock<() => Promise<unknown>>).mockResolvedValue({
 				currentIndex: 2,

@@ -4,6 +4,7 @@ import { useNetworkStore } from '../../stores/network'
 import { setPlaybackPosition } from '../../stores/player/playback'
 import { usePlayerQueueStore, setNewQueue } from '../../stores/player/queue'
 import { mapDtosToTracks } from '../../utils/mapping/item-to-track'
+import resolveTrackUrls from '../../utils/fetching/track-media-info'
 import { TrackPlayer, PlayerQueue } from 'nitro-ui-player'
 import { filterTracksOnNetworkStatus, clearPlaylists } from '../utils/queue'
 import { shuffleJellifyTracks } from '../utils/shuffle'
@@ -17,7 +18,7 @@ export default async function loadQueue({
 	queue,
 	shuffled = false,
 }: QueueMutation): Promise<LoadQueueResult> {
-	await TrackPlayer.pause()
+	const pausing = TrackPlayer.pause()
 
 	const networkStatus = useNetworkStore.getState().networkStatus ?? networkStatusTypes.ONLINE
 
@@ -56,19 +57,36 @@ export default async function loadQueue({
 	const rawStartIndex = playlist.findIndex((item) => item.id === startingTrack.Id)
 	const finalStartIndex = rawStartIndex >= 0 ? rawStartIndex : 0
 
-	await clearPlaylists()
+	const isStreamedStart =
+		rawStartIndex >= 0 &&
+		!playlist[finalStartIndex].url &&
+		!downloadedTracks?.some((track) => track.trackId === startingTrack.Id)
+
+	const resolvingStart = isStreamedStart
+		? resolveTrackUrls([playlist[finalStartIndex]], 'stream').catch(() => undefined)
+		: undefined
+
+	const clearing = clearPlaylists()
 
 	const playlistId = await PlayerQueue.createPlaylist(uuid.v4(), undefined, undefined)
 
-	await PlayerQueue.addTracksToPlaylist(playlistId, playlist)
+	const [resolvedStart] = (await resolvingStart) ?? []
 
-	setNewQueue(playlist, queue, finalStartIndex, shuffled)
+	const tracks = resolvedStart?.url
+		? playlist.map((track, i) => (i === finalStartIndex ? resolvedStart : track))
+		: playlist
+
+	await PlayerQueue.addTracksToPlaylist(playlistId, tracks)
+
+	setNewQueue(tracks, queue, finalStartIndex, shuffled)
 	setPlaybackPosition(0)
+
+	await Promise.all([pausing, clearing])
 
 	await PlayerQueue.loadPlaylist(playlistId, finalStartIndex)
 
 	return {
 		finalStartIndex,
-		tracks: playlist,
+		tracks,
 	}
 }
