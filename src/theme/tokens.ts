@@ -1,4 +1,3 @@
-import '../dorisha'
 import {
 	getActiveFontMetrics,
 	lineBoxMetrics,
@@ -45,44 +44,6 @@ export const sizableParagraphMetrics = (
 	layout: { flex?: number; flexShrink?: number } = {},
 	metrics: FontMetrics = getActiveFontMetrics(),
 ) => paragraphMetrics(fontSizeTokens[fontSize], sizableTextLineBox, layout, metrics)
-
-export const headingFontSizes = {
-	'1': 12,
-	'2': 13,
-	'3': 14,
-	'4': 15,
-	'5': 16,
-	'6': 18,
-	'7': 22,
-	'8': 26,
-	'9': 30,
-	'10': 40,
-	'11': 46,
-	'12': 52,
-	'13': 60,
-	'14': 70,
-	'15': 85,
-	'16': 100,
-} as const
-
-export const headingLineHeights = {
-	'1': 18,
-	'2': 20,
-	'3': 21,
-	'4': 22,
-	'5': 23,
-	'6': 25,
-	'7': 30,
-	'8': 34,
-	'9': 39,
-	'10': 50,
-	'11': 57,
-	'12': 63,
-	'13': 72,
-	'14': 83,
-	'15': 100,
-	'16': 117,
-} as const
 
 export const defaultSizing = {
 	default: 'md',
@@ -217,4 +178,3 @@ export const colorTokens = {
 
 export type FontSizeToken = keyof typeof fontSizeTokens
 export { fontWeightTokens, type FontWeightToken } from './font-weights'
-export type ColorToken = keyof typeof colorTokens
