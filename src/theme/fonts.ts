@@ -1,4 +1,3 @@
-import '../dorisha'
 import type { FontAsset } from 'nitro-ui-renderer'
 import { getFont as getDorishaFont } from 'dorisha/fonts'
 import { DEFAULT_FONT_WEIGHT, type FontFamily, type FontWeight } from '../configs/styling/fonts'
@@ -16,7 +15,7 @@ export function getFont(
 	weight: FontWeightToken | FontWeight | undefined,
 	isItalic?: boolean,
 ): FontAsset {
-	return getDorishaFont(family, toFontWeight(weight), isItalic) as FontAsset
+	return getDorishaFont(family, toFontWeight(weight), isItalic)
 }
 
 /** Resolves a Jellify weight token ('4', '6', '8') or a numeric weight to a Figtree face. */
