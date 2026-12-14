@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PNG } from 'pngjs'
-import { testedApp, type TestedApp } from './devices'
+import { simulatorOf, testedApp, type TestedApp } from './devices'
 
 const port = Number(process.env.PORT ?? 9879)
 
@@ -217,22 +217,18 @@ async function screenColumn({ serial, app }: TestedApp, x: number, top: number, 
 	return column
 }
 
-async function simulatorScreenColumn(x: number, top: number, bottom: number) {
-	const list = Bun.spawn(['xcrun', 'simctl', 'list', 'devices', 'booted', '-j'], {
-		stdout: 'pipe',
-		stderr: 'ignore',
-	})
-	const { devices } = JSON.parse(await new Response(list.stdout).text()) as {
-		devices: Record<string, { udid: string }[]>
-	}
-	const booted = Object.values(devices).flat()
+async function run(...command: string[]) {
+	const child = Bun.spawn(command, { stdout: 'pipe', stderr: 'ignore' })
+	return new Response(child.stdout).text()
+}
+
+async function simulatorScreenColumn(harness: number, x: number, top: number, bottom: number) {
+	const udid = await simulatorOf(run, harness)
 	let png: Buffer
-	if (booted.length !== 1)
-		throw new Error(`Expected one booted simulator, found ${booted.length}`)
 	const folder = await mkdtemp(join(tmpdir(), 'device-server-'))
 	const file = join(folder, 'screen.png')
 	try {
-		const child = Bun.spawn(['xcrun', 'simctl', 'io', booted[0]!.udid, 'screenshot', file], {
+		const child = Bun.spawn(['xcrun', 'simctl', 'io', udid, 'screenshot', file], {
 			stdout: 'ignore',
 			stderr: 'ignore',
 		})
@@ -366,7 +362,10 @@ Bun.serve({
 					number,
 				]
 				if (top > bottom) return reply('bad rows', 400)
-				return reply(JSON.stringify(await simulatorScreenColumn(x, top, bottom)))
+				if (harness === null) return reply('missing harness port', 400)
+				return reply(
+					JSON.stringify(await simulatorScreenColumn(Number(harness), x, top, bottom)),
+				)
 			}
 		} catch (error) {
 			return reply(String(error), 500)

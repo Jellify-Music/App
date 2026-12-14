@@ -54,3 +54,23 @@ export async function testedApp(adb: Adb, port: number, harness?: number): Promi
 	}
 	return requesting[0]
 }
+
+export type Run = (...command: string[]) => Promise<string>
+
+/** The simulator whose app is connected to the harness server on `harness`. */
+export async function simulatorOf(run: Run, harness: number): Promise<string> {
+	const pids = (await run('lsof', '-nP', `-iTCP:${harness}`, '-sTCP:ESTABLISHED', '-Fp'))
+		.split('\n')
+		.flatMap((line) => line.match(/^p(\d+)$/)?.[1] ?? [])
+	const udids = new Set<string>()
+	for (const pid of pids) {
+		const command = await run('ps', '-o', 'command=', '-p', pid)
+		const udid = command.match(/\/CoreSimulator\/Devices\/([0-9A-Fa-f-]{36})\//)?.[1]
+		if (udid !== undefined) udids.add(udid)
+	}
+	if (udids.size !== 1)
+		throw new Error(
+			`Expected one simulator app connected to harness port ${harness}, found ${udids.size}`,
+		)
+	return [...udids][0]!
+}

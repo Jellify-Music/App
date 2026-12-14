@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { testedApp, type Adb } from '../../device-server/devices'
+import { simulatorOf, testedApp, type Adb, type Run } from '../../device-server/devices'
 
 const PORT = 9879
 
@@ -75,6 +75,39 @@ describe('testedApp', () => {
 	it('rejects a harness port that no device forwards', async () => {
 		await expect(testedApp(fakeAdb([first, second]), PORT, 50000)).rejects.toThrow(
 			'Expected one app connected to tcp:9879 from harness port 50000, found 0',
+		)
+	})
+})
+
+describe('simulatorOf', () => {
+	const A = '5FE39816-BB9A-4EEB-8EF0-62FF3B41BD0F'
+	const B = 'B34DC1DB-E3FC-4B09-AE24-DE1C2EB96880'
+	const app = (udid: string) =>
+		`/Users/x/Library/Developer/CoreSimulator/Devices/${udid}/data/Containers/Bundle/Application/1/NitroUI.app/NitroUI`
+
+	function fakeRun(processes: Record<string, string>): Run {
+		return async (...command) => {
+			if (command[0] === 'lsof') {
+				return Object.keys(processes)
+					.map((pid) => `p${pid}`)
+					.join('\n')
+			}
+			return processes[command[4]!] ?? ''
+		}
+	}
+
+	it('finds the simulator of the app connected to the harness port', async () => {
+		const run = fakeRun({ '10': '/usr/bin/bun nitro-ui test', '11': app(B) })
+		expect(await simulatorOf(run, 58682)).toBe(B)
+	})
+
+	it('fails when no simulator app is connected', async () => {
+		await expect(simulatorOf(fakeRun({ '10': 'bun' }), 58682)).rejects.toThrow('found 0')
+	})
+
+	it('fails when apps of two simulators are connected', async () => {
+		await expect(simulatorOf(fakeRun({ '11': app(A), '12': app(B) }), 58682)).rejects.toThrow(
+			'found 2',
 		)
 	})
 })
