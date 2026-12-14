@@ -1919,19 +1919,20 @@ index 0000000000000000000000000000000000000000..e8f00ea851b424d90e6d3c2eed3c9484
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt b/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt
-index 44988961e12071ae61d2d0ecf7f1a077c1dc3af8..ec0f3181ae053f04a2d7c73fee19f833493d85ed 100644
+index 44988961e12071ae61d2d0ecf7f1a077c1dc3af8..09ce5bfda1ba3e71d55fb961c8d9f993a0bc73ef 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/BoxShadowRenderer.kt
-@@ -28,7 +28,7 @@ internal class BoxShadowRenderer(
+@@ -28,7 +28,8 @@ internal class BoxShadowRenderer(
    private var windowRoot: WeakReference<View>? = null
    private var width = -1
    private var height = -1
 -  private var border = -1
++  private var resized = false
 +  private var border = -1f
    private var corners: FloatArray? = null
    private var density = 0f
    private var borderPath = Path()
-@@ -54,9 +54,9 @@ internal class BoxShadowRenderer(
+@@ -54,10 +55,11 @@ internal class BoxShadowRenderer(
      update(w, h, root, state.borderPixels, state.cornerPixels, state.density)
    }
  
@@ -1941,9 +1942,11 @@ index 44988961e12071ae61d2d0ecf7f1a077c1dc3af8..ec0f3181ae053f04a2d7c73fee19f833
 -    if (sameRoot && w == width && h == height && edge == border && corners === radii && density == scale) return
 +    if (sameRoot && w == width && h == height && edge == border && corners === radii && density == scale && isRecorded()) return
      if (!sameRoot) windowRoot = WeakReference(root)
++    if (width > 0 && height > 0 && (w != width || h != height)) resized = true
      width = w
      height = h
-@@ -72,7 +72,7 @@ internal class BoxShadowRenderer(
+     border = edge
+@@ -72,7 +74,7 @@ internal class BoxShadowRenderer(
      val outerRadii = fitRadii(bounds.width(), bounds.height(), radii)
      borderPath = roundedPath(bounds, outerRadii)
      val padding = RectF(bounds)
@@ -1952,7 +1955,7 @@ index 44988961e12071ae61d2d0ecf7f1a077c1dc3af8..ec0f3181ae053f04a2d7c73fee19f833
      val innerRadii = FloatArray(8) { (outerRadii[it] - edge).coerceAtLeast(0f) }
      paddingPath = roundedPath(padding, innerRadii)
  
-@@ -91,6 +91,9 @@ internal class BoxShadowRenderer(
+@@ -91,6 +93,9 @@ internal class BoxShadowRenderer(
      }
    }
  
@@ -1962,6 +1965,15 @@ index 44988961e12071ae61d2d0ecf7f1a077c1dc3af8..ec0f3181ae053f04a2d7c73fee19f833
    private fun record(
      root: View,
      shadow: BoxShadowOptions,
+@@ -124,7 +129,7 @@ internal class BoxShadowRenderer(
+       val masks = ShadowMaskCache.forRoot(root)
+       val mask = ShadowMask(pixels, silhouette, fittedRadii, sigma, blur, color)
+       val canvas = node.beginRecording()
+-      mask.record(canvas, masks, density)
++      mask.record(canvas, masks, density, whole = !resized)
+       node.endRecording()
+       nodes.add(node)
+       return
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt b/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
 index b730f04ff673166ad9ac45ff5ffb85522b23788b..7ff91abb28a8c74fdf4d26f2e90690f0c3ff9fa7 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/GestureDispatcher.kt
@@ -3410,6 +3422,53 @@ index 1fdd6db1f29c8de284a8b6a234690ba7922e2989..1602c1fc784d62ad5a0951f1c871956c
      val handled = super.dispatchTouchEvent(event)
      return handled || observeTouch != null
    }
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/ShadowMask.kt b/android/src/main/java/com/margelo/nitro/renderer/ShadowMask.kt
+index f19d7f7876680ccf0cbc8ea5d05078a507060b6f..8a15e5de2e6d2cf68286d04276589a703f4d5561 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/ShadowMask.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/ShadowMask.kt
+@@ -15,7 +15,7 @@ internal class ShadowMask(
+   private val blur: Float,
+   private val color: Int,
+ ) {
+-  fun record(canvas: Canvas, cache: ShadowMaskCache, density: Float) {
++  fun record(canvas: Canvas, cache: ShadowMaskCache, density: Float, whole: Boolean) {
+     val width = pixels.width()
+     val height = pixels.height()
+     val margin = ceil(4f * sigma).toInt() + 2
+@@ -27,8 +27,9 @@ internal class ShadowMask(
+     val right = ceil(pixels.right - shape.right + rightRadius).toInt() + margin
+     val top = ceil(shape.top - pixels.top + topRadius).toInt() + margin
+     val bottom = ceil(pixels.bottom - shape.bottom + bottomRadius).toInt() + margin
+-    val xs = cuts(width, left, right)
+-    val ys = cuts(height, top, bottom)
++    val single = whole && width.toLong() * height <= WHOLE_MASK_PIXELS
++    val xs = if (single) uncut(width) else cuts(width, left, right)
++    val ys = if (single) uncut(height) else cuts(height, top, bottom)
+     val sourceWidth = xs.first.last()
+     val sourceHeight = ys.first.last()
+     val removedWidth = width - sourceWidth
+@@ -52,6 +53,11 @@ internal class ShadowMask(
+     }
+   }
+ 
++  private fun uncut(size: Int): Pair<IntArray, IntArray> {
++    val edges = intArrayOf(0, size)
++    return Pair(edges, edges)
++  }
++
+   private fun cuts(size: Int, leading: Int, trailing: Int): Pair<IntArray, IntArray> {
+     val stretch = size - leading - trailing
+     if (stretch <= 1) {
+@@ -62,4 +68,9 @@ internal class ShadowMask(
+     val dest = intArrayOf(0, leading, size - trailing, size)
+     return Pair(source, dest)
+   }
++
++  private companion object {
++    // One draw call per shadow instead of nine; the cache keeps a single bitmap for every view of this size.
++    const val WHOLE_MASK_PIXELS = 512L * 512L
++  }
+ }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
 index 9c19fa457adbb6ff2e27626e3dcfc452bde84bb6..7f3dec33fd80f30bac3e1d83f5f074d5a6d71ce2 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt

@@ -43,6 +43,35 @@ const root = (child: React.ReactNode) => (
 	</View>
 )
 
+const shadowed = (size: { width: number; height: number }) => (
+	<View
+		ref={(node) => {
+			target = node
+		}}
+		layout={size}
+		style={{
+			boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 10, color: '#000000' }],
+		}}
+	/>
+)
+
+const sum = (hex: string) => {
+	const { r, g, b } = channels(hex)
+	return r + g + b
+}
+
+async function expectShadowBelowBottomEdge() {
+	const at = await frame()
+	const column = at.x + Math.round(at.width / 2)
+	const near = at.y + at.height + Math.round(3 * displayScale)
+	const far = at.y + at.height + Math.round(80 * displayScale)
+	await waitFor(
+		async () =>
+			expect(sum(await pixel(column, near)) + 60).toBeLessThan(sum(await pixel(column, far))),
+		{ timeout: 5000 },
+	)
+}
+
 describe('views drawn only through draw() on Android', () => {
 	it('casts the shadow of a view that has no background', async () => {
 		await render(
@@ -102,5 +131,19 @@ describe('views drawn only through draw() on Android', () => {
 			timeout: 5000,
 		})
 		expect(isRed(await pixel(at.x + at.width - 10, middle))).toBe(false)
+	}, 60000)
+
+	it('casts the shadow of a view too large for a single mask', async () => {
+		await render(root(shadowed({ width: 200, height: 300 })))
+		await expectShadowBelowBottomEdge()
+	}, 60000)
+
+	it('moves the shadow with a view that grows', async () => {
+		const { rerender } = await render(root(shadowed({ width: SIZE, height: SIZE })))
+		await expectShadowBelowBottomEdge()
+		const before = await frame()
+		await rerender(root(shadowed({ width: 140, height: 140 })))
+		await waitFor(async () => expect((await frame()).height).toBeGreaterThan(before.height))
+		await expectShadowBelowBottomEdge()
 	}, 60000)
 })

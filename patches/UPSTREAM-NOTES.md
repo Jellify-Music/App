@@ -1114,3 +1114,15 @@ Verified by `src/components/__tests__/Global/components/Lists/refresh-control.io
 Remove: once NitroUI's iOS list reveals the control for programmatic refreshing.
 
 Tracking issue: #344.
+
+## nitro-ui-renderer@0.6.1 (Android box shadow drawn in one call, #621)
+
+Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)
+
+Gap: `ShadowMask` draws each outset shadow as a nine-slice of one cached mask bitmap, nine `drawBitmap` calls per shadow, and every call becomes its own HWUI `TextureOp`. The Home screen's cards draw about 14 shadows, so a frame carried about 126 `TextureOp`s, each costing about 0.9 ms on the emulator's software GL. Cards share one geometry, so a single whole-size mask would already be shared by all of them.
+
+Fix: when the shadow's bounds hold at most 262144 px (512 x 512), `ShadowMask.record` rasterises the whole shadow into the cached mask and draws it with one `drawBitmap`. Larger shadows keep the nine-slice. A `BoxShadowRenderer` that has seen its view change size (sheet drags, progress bars, layout animations) goes back to the nine-slice for good, because a whole mask is keyed on the exact size and would be rasterised again for every size.
+
+Remove: once NitroUI draws small box shadows in one call.
+
+Tracking issue: #831.
