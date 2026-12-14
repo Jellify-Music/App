@@ -942,6 +942,22 @@ Remove: once NitroUI draws a content-free first frame itself, or holds the splas
 
 Tracking issue: #682 (`upstream:nitro-ui`).
 
+## nitro-ui-runtime@0.6.1, nitro-ui-renderer@0.6.1 (Android first frame before JavaScript, #786)
+
+Patch files: `nitro-ui-runtime@0.6.1.patch`, `nitro-ui-renderer@0.6.1.patch` (same files as above)
+
+Gap: `NitroActivity` held the Android 12+ splash until the JavaScript tree existed, so the Activity's first frame was drawn only after the runtime had been created, the bundle evaluated and the window shown, all inside the first layout pass. Displayed therefore included the whole JavaScript start, and the first layout pass called `RuntimeLibrary.load()`, which blocks the main thread on the background library load when that has not finished.
+
+Fix: on a Release cold start on Android 12+ the splash is no longer held for the first frame, so the Activity draws a bare window at once and the system hands the splash to the Activity (the exit listener stores the view). JavaScript starts from a `post` after that first draw, once `RuntimeLibrary.whenLoaded` reports the native library loaded, so the main thread never waits for it. A pre-draw gate on `HybridWindow.shouldKeepSplashScreen(waitForLists = false)` (new parameter, default `true`, in the renderer patch) finds the first frame that draws the laid-out tree, the chrome; the splash view is removed from the first `Window.addOnFrameMetricsAvailableListener` callback registered in that pre-draw, which fires after the frame has been rendered, so a slow first render (cold shader cache, software GL) keeps the splash on screen instead of a blank window (the reason #778 was closed; `registerFrameCommitCallback` was not enough, it fires when the draw commands reach the RenderThread). The splash is also removed after 4 s if that frame never comes. Debug builds, Android 11 and older and Activity recreation keep the earlier behaviour (the #663 `INVISIBLE` container).
+
+Caveat: the splash is released before the list cells are laid out, as before, so the first visible Home frame is the chrome with a spinner and the lists follow.
+
+Verified by `src/__tests__/first-frame-gate.test.ts` and cold-start measurements on a Galaxy M14 in the pull request.
+
+Remove: once NitroUI starts its JavaScript after the Activity's first frame itself.
+
+Tracking issue: #786.
+
 ## nitro-ui-navigation@0.6.1 (Android stack screen cutout padding, #604)
 
 Patch file: `nitro-ui-navigation@0.6.1.patch` (same file as above)

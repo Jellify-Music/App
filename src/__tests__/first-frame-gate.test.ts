@@ -6,23 +6,52 @@ const patch = readFileSync(
 	join(import.meta.dir, '..', '..', 'patches', 'nitro-ui-runtime@0.6.1.patch'),
 	'utf8',
 )
-const activity = patch.slice(
-	patch.indexOf('a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt'),
-)
+const section = (file: string) => {
+	const start = patch.indexOf(`+++ b/android/src/main/java/com/margelo/nitroui/runtime/${file}`)
+	const next = patch.indexOf('\ndiff --git', start)
+	return patch.slice(start, next === -1 ? undefined : next)
+}
+const activity = section('NitroActivity.kt')
+const runtime = section('JSRuntime.kt')
 
 describe('NitroActivity patch', () => {
-	it('draws a content-free first frame on a cold start, so the system removes the splash onto the window background and not onto a window with no buffer', () => {
+	it('does not hold the first frame of a Release cold start on Android 12+, so it is drawn before JavaScript starts', () => {
+		expect(activity).toContain('val deferred = !BuildConfig.DEBUG')
 		expect(activity).toContain(
-			'if (session.window == null) showContentAfterFirstFrame(container)',
+			'(BuildConfig.DEBUG == false && !deferred) || DevServerStart.isLoading',
 		)
-		expect(activity).toContain('container.visibility = View.INVISIBLE')
 	})
 
-	it('shows the content right after that first frame has been drawn', () => {
-		const body = activity.slice(activity.indexOf('private fun showContentAfterFirstFrame'))
+	it('starts JavaScript from a post after the first draw, not inside the first layout pass', () => {
+		const body = activity.slice(activity.indexOf('private fun startAfterFirstFrame'))
 		expect(body).toContain('addOnDrawListener')
-		expect(body.indexOf('container.visibility = View.VISIBLE')).toBeGreaterThan(
-			body.indexOf('onDraw'),
+		expect(body.indexOf('decor.post')).toBeGreaterThan(body.indexOf('onDraw'))
+		expect(activity).toContain('if (window == null && deferred) startAfterFirstFrame()')
+	})
+
+	it('keeps the system splash view until the frame that draws the tree has been rendered and presented', () => {
+		expect(activity).toContain('exitingSplash = splashView')
+		const body = activity.slice(activity.indexOf('private fun removeSplashWhenSettled'))
+		expect(body).toContain('window.shouldKeepSplashScreen(waitForLists = false)) return false')
+		expect(body.indexOf('releaseSplashAfterFrame')).toBeGreaterThan(
+			body.indexOf('return false'),
 		)
+		const after = activity.slice(activity.indexOf('private fun releaseSplashAfterFrame'))
+		expect(after).toContain('addOnFrameMetricsAvailableListener')
+		expect(after).toContain('if (released) return')
+		expect(after.indexOf('removeOnFrameMetricsAvailableListener(this)')).toBeGreaterThan(
+			after.indexOf('released = true'),
+		)
+	})
+
+	it('removes the splash view after a bounded wait if that frame never comes', () => {
+		expect(activity).toContain('private const val SPLASH_TIMEOUT_MS = 4000L')
+		expect(activity).toContain('content.postDelayed(::releaseSplash, SPLASH_TIMEOUT_MS)')
+	})
+
+	it('does not make the main thread wait for the native library load', () => {
+		expect(activity).toContain('RuntimeLibrary.whenLoaded { startRuntime() }')
+		expect(runtime).toContain('fun whenLoaded(action: () -> Unit)')
+		expect(runtime).toContain('main.post {')
 	})
 })
