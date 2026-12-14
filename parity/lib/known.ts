@@ -9,6 +9,7 @@ export type KnownFailure = {
 	step: string
 	reason: string
 	run: string
+	rewriteMayPass?: boolean
 }
 
 export function loadKnownFailures(file: string): KnownFailure[] {
@@ -46,8 +47,13 @@ export function findKnown(options: {
 /**
  * Upstream fails some steps at the pinned SHA. A run that fails exactly there, in the same flow,
  * subflow and step, is a known upstream failure. A rewrite run that gets past such a step does not
- * behave like upstream, so it fails.
+ * behave like upstream, so it fails, unless the entry sets `rewriteMayPass`.
  */
+/** Areas where a known failure is flaky or an upstream bug, so a rewrite that passes it is not a difference. */
+export const mayPassAreas = (known: readonly KnownFailure[], platform: string) => [
+	...new Set(known.filter((k) => k.platform === platform && k.rewriteMayPass).map((k) => k.flow)),
+]
+
 export function applyKnownFailures(options: {
 	known: readonly KnownFailure[]
 	platform: string
@@ -71,7 +77,7 @@ export function applyKnownFailures(options: {
 			}
 	}
 	if (app === 'rewrite' && outcome.result === 'passed') {
-		const passed = known.find((k) => flows[k.flow] === 'passed')
+		const passed = known.find((k) => !k.rewriteMayPass && flows[k.flow] === 'passed')
 		if (passed)
 			return {
 				outcome: {

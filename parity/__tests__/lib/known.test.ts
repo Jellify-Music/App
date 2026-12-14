@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import path from 'node:path'
 import type { FlowStatus } from '../../lib/flows'
-import { applyKnownFailures, loadKnownFailures } from '../../lib/known'
+import { applyKnownFailures, loadKnownFailures, mayPassAreas } from '../../lib/known'
 import type { Outcome } from '../../lib/maestro'
 
 const known = loadKnownFailures(path.join(import.meta.dir, '..', '..', 'known-failures.yaml'))
@@ -105,6 +105,18 @@ describe('applyKnownFailures', () => {
 		expect(result.outcome.detail).toContain('the rewrite passed it')
 	})
 
+	it('accepts a rewrite that passes an iOS entry marked rewriteMayPass', () => {
+		const result = applyKnownFailures({
+			known,
+			platform: 'ios',
+			app: 'rewrite',
+			outcome: { result: 'passed', failedStep: null, detail: '' },
+			flows: flows('passed'),
+			log: '',
+		})
+		expect(result.outcome.result).toBe('passed')
+	})
+
 	it('leaves crashes alone', () => {
 		const crash: Outcome = { result: 'crash', failedStep: null, detail: '' }
 		expect(
@@ -117,5 +129,12 @@ describe('applyKnownFailures', () => {
 				log: IOS_LOG,
 			}).outcome,
 		).toBe(crash)
+	})
+})
+
+describe('mayPassAreas', () => {
+	it('lists the player area on iOS only', () => {
+		expect(mayPassAreas(known, 'ios')).toEqual(['player'])
+		expect(mayPassAreas(known, 'android')).toEqual([])
 	})
 })

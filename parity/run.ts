@@ -20,7 +20,7 @@ import {
 	type Steps,
 } from './lib/continuation'
 import { detectMutations } from './lib/detection'
-import { applyKnownFailures, loadKnownFailures } from './lib/known'
+import { applyKnownFailures, loadKnownFailures, mayPassAreas } from './lib/known'
 import {
 	classify,
 	deviceNotFound,
@@ -372,7 +372,7 @@ function compare(upstreamRun: IterationResult, rewriteRun: IterationResult, labe
 }
 
 if (upstreamRun && rewriteRun) {
-	result.areas = compareAreas(upstreamRun, rewriteRun)
+	result.areas = compareAreas(upstreamRun, rewriteRun, mayPassAreas(knownFailures, platform))
 	try {
 		compare(upstreamRun, rewriteRun)
 	} catch (error) {

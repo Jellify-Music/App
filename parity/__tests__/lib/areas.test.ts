@@ -25,6 +25,19 @@ describe('areaOutcome', () => {
 	})
 })
 
+describe('compareAreas with mayPass', () => {
+	const failedPlayer = {
+		flows: { player: 'known-failure' as FlowStatus },
+		steps: { player: 'x... FAILED' },
+	}
+	const passedPlayer = { flows: { player: 'passed' as FlowStatus }, steps: {} }
+
+	it('treats a rewrite pass of a may-pass area as parity, and only there', () => {
+		expect(compareAreas(failedPlayer, passedPlayer, ['player'])[0]?.verdict).toBe('parity')
+		expect(compareAreas(failedPlayer, passedPlayer)[0]?.verdict).toBe('differs')
+	})
+})
+
 describe('compareAreas', () => {
 	it('judges the rewrite per area against upstream', () => {
 		const rewrite = {
