@@ -63,11 +63,9 @@ export async function tearDownDevice(serial: string) {
 
 export async function install(serial: string, appId: string, apk: string): Promise<Outcome | null> {
 	console.log(`📱 Installing ${apk}...`)
-	if ((await adb(serial, 'install', '-r', apk)).code !== 0) {
-		await adb(serial, 'uninstall', appId)
-		if ((await adb(serial, 'install', apk)).code !== 0)
-			return infra('APK install failed. The app was not tested.')
-	}
+	await adb(serial, 'uninstall', appId)
+	if ((await adb(serial, 'install', apk)).code !== 0)
+		return infra('APK install failed. The app was not tested.')
 	return null
 }
 
