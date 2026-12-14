@@ -4,5 +4,21 @@
 # masks:
 #   - screenshot: home/home_initial_screen   # screenshot path after `screenshots/`, globs allowed
 #     rects: [[0, 0.1, 1, 0.05]]             # [x, y, width, height] as fractions of the image
+#     platform: android                        # optional: only on this platform
 #     reason: Why this region changes between runs
-masks: []
+masks:
+    - screenshot: '**'
+      platform: android
+      rects: [[0, 0.82, 1, 0.18]]
+      reason: The native Material tab bar is taller than upstream's, so the mini player above it sits higher (parity bug tracked in the issue)
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/886
+    - screenshot: library/*
+      platform: android
+      rects: [[0.93, 0.15, 0.07, 0.68]]
+      reason: The A-Z scroller letters sit at another pitch than upstream's (tracked in the issue)
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/884
+    - screenshot: quick_actions/*
+      platform: android
+      rects: [[0.93, 0.15, 0.07, 0.68]]
+      reason: The A-Z scroller letters sit at another pitch than upstream's (tracked in the issue)
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/884

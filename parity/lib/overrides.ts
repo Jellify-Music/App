@@ -1,5 +1,11 @@
 export type Override = { file: string; after: string; insert: string }
 
+const FIGTREE: Override = {
+	file: 'flows/home/flow.yaml',
+	after: '# Navigate back the home screen no matter where we are\n',
+	insert: '- tapOn:\n    id: settings-tab-button\n- waitForAnimationToEnd\n- tapOn:\n    id: settings-nav-appearance\n- waitForAnimationToEnd\n- tapOn:\n    id: settings-font-figtree\n- waitForAnimationToEnd\n- runFlow: ../../subflows/platform/back.yaml\n- waitForAnimationToEnd\n',
+}
+
 const COLLAPSED_TAB_BAR: Override = {
 	file: 'flows/settings/flow.yaml',
 	after: '# Return to hub via tab bar (keep one instance to test both nav paths)\n',
@@ -25,8 +31,10 @@ const EXPAND_BEFORE_LIBRARY: Override = {
 }
 
 /**
- * Steps only the rewrite's run gets, as `maestro/` must stay identical to upstream. The rewrite's
- * native iOS 26 tab bar has no test ids on its collapsed states:
+ * Steps only the rewrite's run gets, as `maestro/` must stay identical to upstream.
+ * - Android: the rewrite defaults to Allo; its Figtree option with neutral adjustments renders like
+ *   upstream (#691), so Appearance > Figtree is selected before the Home flow, after the sign-in.
+ * The rewrite's native iOS 26 tab bar has no test ids on its collapsed states:
  * - it collapses to a pill while a screen scrolls, so the pill is tapped by its label, which
  *   expands the bar, before `settings-tab-button` and (optional) before `library-tab-button`;
  * - while the Search tab is active its field replaces the bar with one pill and a Close button, so
@@ -34,9 +42,9 @@ const EXPAND_BEFORE_LIBRARY: Override = {
  *   and `discover-tab-button`.
  */
 export function portOverrides(app: string, platform: string): Override[] {
-	return app === 'rewrite' && platform === 'ios'
-		? [COLLAPSED_TAB_BAR, LEAVE_SEARCH, LEAVE_SEARCH_BEFORE_DISCOVER, EXPAND_BEFORE_LIBRARY]
-		: []
+	if (app !== 'rewrite') return []
+	if (platform === 'android') return [FIGTREE]
+	return [COLLAPSED_TAB_BAR, LEAVE_SEARCH, LEAVE_SEARCH_BEFORE_DISCOVER, EXPAND_BEFORE_LIBRARY]
 }
 
 export function applyOverrides(yaml: string, file: string, overrides: readonly Override[]) {

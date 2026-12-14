@@ -10,7 +10,9 @@ describe('portOverrides', () => {
 			'flows/quick-actions/flow.yaml',
 		])
 		expect(portOverrides('upstream', 'ios')).toEqual([])
-		expect(portOverrides('rewrite', 'android')).toEqual([])
+		expect(portOverrides('rewrite', 'android').map(({ file }) => file)).toEqual([
+			'flows/home/flow.yaml',
+		])
 	})
 })
 

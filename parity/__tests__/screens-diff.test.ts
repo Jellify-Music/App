@@ -210,6 +210,15 @@ describe('loading accepted entries', () => {
 		expect(() => loadMasks(file)).toThrow('needs a reason')
 	})
 
+	it('keeps only the masks of the platform being run', () => {
+		const file = write(
+			'masks.yaml',
+			'masks:\n  - screenshot: a/b\n    platform: android\n    rects: [[0, 0, 1, 1]]\n    reason: x\n  - screenshot: c/d\n    rects: [[0, 0, 1, 1]]\n    reason: y\n',
+		)
+		expect(loadMasks(file, 'ios').map((m) => m.screenshot)).toEqual(['c/d'])
+		expect(loadMasks(file, 'android').map((m) => m.screenshot)).toEqual(['a/b', 'c/d'])
+	})
+
 	it('rejects an expected difference without a reason or an issue', () => {
 		expect(() =>
 			loadExpected(write('e.yaml', 'screenshots:\n  - path: a/b\n    reason: x\n')),

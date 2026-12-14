@@ -24,15 +24,20 @@ export type ScreenPair = {
 	sizes?: { upstream: [number, number]; rewrite: [number, number] }
 }
 
-export type Mask = { screenshot: string; rects: [number, number, number, number][]; reason: string }
+export type Mask = {
+	screenshot: string
+	platform?: 'android' | 'ios'
+	rects: [number, number, number, number][]
+	reason: string
+}
 
-export function loadMasks(file: string): Mask[] {
+export function loadMasks(file: string, platform?: string): Mask[] {
 	if (!existsSync(file)) return []
 	const parsed = Bun.YAML.parse(readFileSync(file, 'utf8')) as { masks?: Mask[] } | null
 	const masks = parsed?.masks ?? []
 	for (const mask of masks)
 		if (!mask.reason?.trim()) throw new Error(`Mask for ${mask.screenshot} needs a reason`)
-	return masks
+	return masks.filter((mask) => !mask.platform || !platform || mask.platform === platform)
 }
 
 /** One byte per pixel, non-zero where a mask rectangle (fractions of the image) covers it. */

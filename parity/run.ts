@@ -347,7 +347,7 @@ function compare(upstreamRun: IterationResult, rewriteRun: IterationResult, labe
 		rewrite: captures(rewriteRun),
 		upstreamAgain: upstreamAgain ? captures(upstreamAgain) : undefined,
 		diffDir: path.join(platformDir, 'diffs'),
-		masks: loadMasks(path.join(here, 'screenshot-masks.yaml')),
+		masks: loadMasks(path.join(here, 'screenshot-masks.yaml'), platform),
 	}).map((pair) => ({
 		...pair,
 		upstream: toRelative(pair.upstream),

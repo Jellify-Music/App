@@ -94,7 +94,7 @@ describe('applyKnownFailures', () => {
 
 	it('fails a rewrite that passes the step upstream fails', () => {
 		const result = applyKnownFailures({
-			known,
+			known: known.map((k) => ({ ...k, rewriteMayPass: false })),
 			platform: 'android',
 			app: 'rewrite',
 			outcome: { result: 'passed', failedStep: null, detail: '' },
@@ -105,17 +105,20 @@ describe('applyKnownFailures', () => {
 		expect(result.outcome.detail).toContain('the rewrite passed it')
 	})
 
-	it('accepts a rewrite that passes an iOS entry marked rewriteMayPass', () => {
-		const result = applyKnownFailures({
-			known,
-			platform: 'ios',
-			app: 'rewrite',
-			outcome: { result: 'passed', failedStep: null, detail: '' },
-			flows: flows('passed'),
-			log: '',
-		})
-		expect(result.outcome.result).toBe('passed')
-	})
+	it.each(['ios', 'android'] as const)(
+		'accepts a rewrite that passes a %s entry marked rewriteMayPass',
+		(platform) => {
+			const result = applyKnownFailures({
+				known,
+				platform,
+				app: 'rewrite',
+				outcome: { result: 'passed', failedStep: null, detail: '' },
+				flows: flows('passed'),
+				log: '',
+			})
+			expect(result.outcome.result).toBe('passed')
+		},
+	)
 
 	it('leaves crashes alone', () => {
 		const crash: Outcome = { result: 'crash', failedStep: null, detail: '' }
@@ -133,8 +136,8 @@ describe('applyKnownFailures', () => {
 })
 
 describe('mayPassAreas', () => {
-	it('lists the player area on iOS only', () => {
+	it('lists the player area on both platforms', () => {
 		expect(mayPassAreas(known, 'ios')).toEqual(['player'])
-		expect(mayPassAreas(known, 'android')).toEqual([])
+		expect(mayPassAreas(known, 'android')).toEqual(['player'])
 	})
 })
