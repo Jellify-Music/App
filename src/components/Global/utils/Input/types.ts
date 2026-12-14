@@ -17,6 +17,8 @@ export type InputProps = Pick<
 	| 'autoComplete'
 	| 'textContentType'
 	| 'importantForAutofill'
+	| 'textAlign'
+	| 'keyboardType'
 	| 'accessibilityLabel'
 > & {
 	/**

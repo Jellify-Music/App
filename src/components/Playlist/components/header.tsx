@@ -42,11 +42,11 @@ export default function PlaylistTracklistHeader(): React.JSX.Element {
 
 			{editing ? (
 				<View ref={enterFadeInDown}>
-					{/* Upstream centres the name; NitroUI TextInput has no textAlign (#456) */}
 					<Input
 						value={newName}
 						onChangeText={setNewName}
 						placeholder={t('playlist.namePlaceholder')}
+						textAlign='center'
 						fontSize='8'
 						fontWeight='6'
 						clearButtonMode='while-editing'

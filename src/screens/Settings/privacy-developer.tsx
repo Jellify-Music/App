@@ -154,6 +154,7 @@ export default function PrivacyDeveloperScreen(): React.JSX.Element {
 													)}
 													value={localPrId}
 													onChangeText={setLocalPrId}
+													keyboardType='numeric'
 													flex={1}
 												/>
 												<Button

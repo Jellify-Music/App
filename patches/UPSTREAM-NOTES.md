@@ -1116,3 +1116,17 @@ Verified by `src/components/__tests__/Global/components/Lists/refresh-control.io
 Remove: once NitroUI's iOS list reveals the control for programmatic refreshing.
 
 Tracking issue: #344.
+
+## nitro-ui-renderer@0.6.1 (TextInput textAlign and keyboardType, #456, #458)
+
+Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)
+
+Gap: `TextInput` had no `textAlign` and no `keyboardType`. Upstream centres the playlist rename field (`textAlign='center'`) and gives the OTA "PR ID" field `keyboardType='numeric'`; the port showed a left-aligned field and the default keyboard.
+
+Fix: the spec gets `textAlign: 'left' | 'center' | 'right'` (default `left`) and `keyboardType: 'default' | 'numeric' | 'number-pad' | 'decimal-pad' | 'email-address' | 'phone-pad' | 'url'` (default `default`), regenerated with nitrogen (the generated files are in the patch), forwarded by `TextInputHost` and typed in `TextInputProps`. iOS sets `textAlignment` (the multiline placeholder follows) and `UIKeyboardType` with React Native's mapping (`numeric` and `decimal-pad` are the decimal pad). Android replaces the horizontal part of the editor's gravity and builds `inputType` like React Native (`numeric` is number | decimal | signed, `number-pad` a plain number, `decimal-pad` number | decimal, `phone-pad` the phone class, `email-address` and `url` text variations; a secure number field gets the number password variation). `Input` accepts both props.
+
+Verified by `src/components/__tests__/Global/utils/input-text-props.harness.tsx`.
+
+Remove: once NitroUI's TextInput has `textAlign` and `keyboardType`.
+
+Tracking issues: #456, #458.
