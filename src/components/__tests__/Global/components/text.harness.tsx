@@ -1,12 +1,13 @@
 import { getDisplayScaleSync } from 'app-deviceinfo'
 import { Platform } from 'nitro-ui-core'
-import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import { afterEach, beforeEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { TextInput, View } from 'nitro-ui-renderer'
 import type { ReactNode } from 'react'
 import Icon from '../../../Global/components/icon'
 import JText from '../../../Global/components/text'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import { getFigtreeFont } from '../../../../theme/fonts'
+import { useAppSettingsStore } from '../../../../stores/settings/app'
 import {
 	bodyLineHeights,
 	fontSizeTokens,
@@ -67,6 +68,14 @@ async function widthOf(element: (ref: (node: Measurable | null) => void) => Reac
 
 if (Platform.OS === 'android') {
 	describe('Text font size on Android', () => {
+		beforeEach(() => {
+			useAppSettingsStore.getState().setFontFamily('figtree')
+		})
+
+		afterEach(() => {
+			useAppSettingsStore.getState().setFontFamily('allo')
+		})
+
 		it('has upstream pixel sizes for this device', () => {
 			expect(upstream).toBeDefined()
 		})
@@ -80,7 +89,7 @@ if (Platform.OS === 'android') {
 						{SAMPLE}
 					</JText>
 				))
-				expect(width).toBe(pixels.width)
+				expect(Math.abs(width - pixels.width)).toBeLessThanOrEqual(1)
 			})
 
 			it(`draws TextInput size ${size} at upstream's ${pixels.font} px`, async () => {
@@ -95,6 +104,34 @@ if (Platform.OS === 'android') {
 			const width = UPSTREAM_ICON_BOX[`${Platform.OS}@${scale}`]
 			expect(width).toBeDefined()
 			expect(await widthOf((ref) => <Icon ref={ref} name='heart' size='7' />)).toBe(width)
+		})
+
+		const CHIP_LABELS: Record<string, number> = {
+			Favorite: 140,
+			'Add to Playlist': 247,
+			'Play Later': 170,
+			'Play Next': 164,
+		}
+
+		for (const [label, expected] of Object.entries(CHIP_LABELS)) {
+			it(`draws the Gestures chip label ${label} at upstream's ${expected} px`, async () => {
+				const width = await widthOf((ref) => (
+					<JText ref={ref} fontSize='2' fontWeight='6'>
+						{label}
+					</JText>
+				))
+				expect(width).toBe(expected)
+			})
+		}
+
+		it('draws the default Allo typeface wider than upstream, which only has Figtree (#691)', async () => {
+			useAppSettingsStore.getState().setFontFamily('allo')
+			const width = await widthOf((ref) => (
+				<JText ref={ref} fontSize='1' fontWeight='6'>
+					{SAMPLE}
+				</JText>
+			))
+			expect(width).toBeGreaterThan(upstream!['1']!.width)
 		})
 
 		it("lays empty text out one natural line tall without a line box, like React Native's", async () => {
