@@ -14,6 +14,8 @@ import * as mmkv from './mocks/nitro-mmkv'
 import * as player from './mocks/nitro-ui-player'
 import * as renderer from './mocks/nitro-ui-renderer'
 import * as rendererHybrids from './mocks/nitro-ui-renderer-hybrids'
+import * as toasts from './mocks/nitro-ui-toasts'
+import * as toastsDorisha from './mocks/nitro-ui-toasts-dorisha'
 
 mock.module('app-androidpermissions', () => androidPermissions)
 mock.module('app-backhandler', () => backHandler)
@@ -30,3 +32,5 @@ mock.module('nitro-mmkv', () => mmkv)
 mock.module('nitro-ui-player', () => player)
 mock.module('nitro-ui-renderer', () => renderer)
 mock.module('nitro-ui-renderer/hybrids', () => rendererHybrids)
+mock.module('nitro-ui-toasts', () => toasts)
+mock.module('nitro-ui-toasts/dorisha', () => toastsDorisha)

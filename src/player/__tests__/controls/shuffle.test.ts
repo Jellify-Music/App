@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, mock, spyOn, type Mock } from 'bun:test'
 import { PlayerQueue, type TrackItem, TrackPlayer } from 'nitro-ui-player'
 import { resetNitroPlayerMock } from '../../../../tests/mocks/nitro-ui-player'
-import Toast from '../../../components/Toast/toast-ref'
+import { toast } from 'nitro-ui-toasts'
 import {
 	BaseItemKind,
 	ItemFields,
@@ -249,12 +249,12 @@ describe('toggleShuffle', () => {
 	})
 
 	it('keeps the flipped icon when there is nothing to shuffle', async () => {
-		const show = spyOn(Toast, 'show').mockImplementation(() => {})
+		const show = spyOn(toast, 'show').mockImplementation(() => 'toast-1')
 		getState.mockReturnValue({ shuffled: false, currentIndex: 0, queue: [tracks[0]] })
 
 		await toggleShuffle()
 
-		expect(show).toHaveBeenCalledWith({ text1: 'Nothing to shuffle', type: 'info' })
+		expect(show).toHaveBeenCalledWith({ title: 'Nothing to shuffle', preset: 'info' })
 		expect(setState).toHaveBeenCalledTimes(1)
 		expect(setState).toHaveBeenCalledWith({ shuffled: true })
 		expect(PlayerQueue.shufflePlaylist).not.toHaveBeenCalled()
@@ -262,7 +262,7 @@ describe('toggleShuffle', () => {
 })
 
 describe('handleLibraryShuffle', () => {
-	const show = spyOn(Toast, 'show').mockImplementation(() => {})
+	const show = spyOn(toast, 'show').mockImplementation(() => 'toast-1')
 
 	beforeEach(() => {
 		resetNitroPlayerMock()
@@ -300,7 +300,10 @@ describe('handleLibraryShuffle', () => {
 
 		await handleLibraryShuffle()
 
-		expect(show).toHaveBeenCalledWith({ text1: 'Unable to fetch random tracks', type: 'error' })
+		expect(show).toHaveBeenCalledWith({
+			title: 'Unable to fetch random tracks',
+			preset: 'error',
+		})
 		expect(getItems).not.toHaveBeenCalled()
 	})
 
@@ -378,7 +381,10 @@ describe('handleLibraryShuffle', () => {
 
 		await handleLibraryShuffle()
 
-		expect(show).toHaveBeenCalledWith({ text1: 'No downloaded tracks available', type: 'info' })
+		expect(show).toHaveBeenCalledWith({
+			title: 'No downloaded tracks available',
+			preset: 'info',
+		})
 		expect(getItems).not.toHaveBeenCalled()
 	})
 })

@@ -3,7 +3,7 @@ import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import type { TrackItem } from 'nitro-ui-player'
 import { PlayerQueue, TrackPlayer } from 'nitro-ui-player'
 import { resetNitroPlayerMock } from '../../../../tests/mocks/nitro-ui-player'
-import Toast from '../../../components/Toast/toast-ref'
+import { toast } from 'nitro-ui-toasts'
 import { QueuingType } from '../../../enums/queuing-type'
 
 const getQueueState = mock()
@@ -388,7 +388,7 @@ describe('Queue - addToQueue', () => {
 		mapDtosToTracks.mockImplementation((items: BaseItemDto[]) =>
 			items.map((item) => createTrackItem(item.Id!, `https://example.com/${item.Id}.mp3`)),
 		)
-		toastShow = spyOn(Toast, 'show').mockImplementation(() => {})
+		toastShow = spyOn(toast, 'show').mockImplementation(() => 'toast-1')
 		consoleError = spyOn(console, 'error').mockImplementation(() => {})
 	})
 
@@ -436,7 +436,7 @@ describe('Queue - addToQueue', () => {
 		await addToQueue({ tracks: [createDto('a')], queuingType: QueuingType.PlayLater })
 
 		expect(PlayerQueue.addTracksToPlaylist).toHaveBeenCalledWith('playlist-1', [])
-		expect(toastShow).toHaveBeenCalledWith({ text1: 'Playing later', type: 'success' })
+		expect(toastShow).toHaveBeenCalledWith({ title: 'Playing later', preset: 'success' })
 	})
 
 	it.each([QueuingType.PlayNext, QueuingType.PlayLater])(
@@ -460,8 +460,8 @@ describe('Queue - addToQueue', () => {
 			expect(PlayerQueue.loadPlaylist).toHaveBeenCalledWith('playlist-new', 0)
 			expect(TrackPlayer.play).toHaveBeenCalled()
 			expect(toastShow).toHaveBeenCalledWith({
-				text1: queuingType === QueuingType.PlayNext ? 'Playing next' : 'Playing later',
-				type: 'success',
+				title: queuingType === QueuingType.PlayNext ? 'Playing next' : 'Playing later',
+				preset: 'success',
 			})
 		},
 	)
@@ -471,7 +471,7 @@ describe('Queue - addToQueue', () => {
 
 		await addToQueue({ tracks: [createDto('a')], queuingType: QueuingType.PlayNext })
 
-		expect(toastShow).toHaveBeenCalledWith({ text1: 'Playing next', type: 'success' })
+		expect(toastShow).toHaveBeenCalledWith({ title: 'Playing next', preset: 'success' })
 		expect(applyHapticFeedback).toHaveBeenCalledWith('success')
 	})
 
@@ -485,9 +485,9 @@ describe('Queue - addToQueue', () => {
 		await addToQueue({ tracks: [createDto('a')], queuingType })
 
 		expect(toastShow).toHaveBeenCalledWith({
-			text1,
-			type: 'error',
-			text2: 'Test error',
+			title: text1,
+			preset: 'error',
+			message: 'Test error',
 			onPress: expect.any(Function),
 		})
 		expect(applyHapticFeedback).toHaveBeenCalledWith('error')

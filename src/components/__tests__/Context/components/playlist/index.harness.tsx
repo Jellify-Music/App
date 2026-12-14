@@ -8,6 +8,7 @@ import {
 	expect,
 	it,
 	render,
+	spyOn,
 	waitFor,
 } from 'nitro-ui-harness'
 import { Platform } from 'nitro-ui-core'
@@ -37,8 +38,7 @@ import useAddToPlaylistSheetStore, {
 } from '../../../../../stores/add-to-playlist'
 import useJellifyStore from '../../../../../stores/auth'
 import { getApi, getUser } from '../../../../../stores/auth/utils'
-import { setToastHandlers } from '../../../../Toast/toast-ref'
-import type { ToastShowParams } from '../../../../Toast/types'
+import { toast, type ToastOptions } from 'nitro-ui-toasts'
 import i18n from '../../../../../i18n'
 import { ThemeProvider } from '../../../../../theme/ThemeProvider'
 import { storage } from '../../../../../constants/storage'
@@ -83,7 +83,8 @@ async function renderSheet(withNavigator = false) {
 
 describe('Context sheet playlist rows against the local fixture server', () => {
 	const previous = storage.getString('jellify-context-storage')
-	const toasts: ToastShowParams[] = []
+	const toasts: ToastOptions[] = []
+	let show: ReturnType<typeof spyOn> | undefined
 	let fixture: FixtureUser
 	let tracks: BaseItemDto[] = []
 
@@ -118,14 +119,18 @@ describe('Context sheet playlist rows against the local fixture server', () => {
 
 	beforeEach(() => {
 		toasts.length = 0
-		setToastHandlers({ show: (params) => toasts.push(params), hide: () => {} })
+		show = spyOn(toast, 'show').mockImplementation((options: ToastOptions) => {
+			toasts.push(options)
+			return 'toast-1'
+		})
 		recordPresses()
 	})
 
 	afterEach(() => {
 		closeContextSheet()
 		closeAddToPlaylistSheet()
-		setToastHandlers(undefined)
+		show?.mockRestore()
+		show = undefined
 		stopRecordingPresses()
 	})
 
@@ -162,8 +167,8 @@ describe('Context sheet playlist rows against the local fixture server', () => {
 		press(label('removeFromPlaylist'))
 
 		await waitFor(() => expect(toasts).toHaveLength(1))
-		expect(toasts[0]!.text1).toBe('Failed to remove from playlist')
-		expect(toasts[0]!.type).toBe('error')
+		expect(toasts[0]!.title).toBe('Failed to remove from playlist')
+		expect(toasts[0]!.preset).toBe('error')
 		expect(useContextSheetStore.getState().context?.item).toBe(track)
 	})
 

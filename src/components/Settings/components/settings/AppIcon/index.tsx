@@ -3,7 +3,7 @@ import { Platform } from 'nitro-ui-core'
 import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import { getActiveIcon, setIcon } from 'app-appicon'
-import Toast from '../../../../Toast/toast-ref'
+import { toast } from 'nitro-ui-toasts'
 import JText from '../../../../Global/components/text'
 import type { AppIconConfig, AppIconValue } from '../../../../../types/Artwork/icon'
 import { APP_ICONS } from '../../../../../configs/styling/icon'
@@ -39,9 +39,9 @@ export default function AppIconSettings(): React.JSX.Element {
 			onSuccess: () => {
 				applyHapticFeedback('success')
 				if (Platform.OS !== 'ios') {
-					Toast.show({
-						type: 'success',
-						text1: t('settings.appIcon.updated', {
+					toast.show({
+						preset: 'success',
+						title: t('settings.appIcon.updated', {
 							name: appIcon.value.toLocaleLowerCase(),
 						}),
 					})

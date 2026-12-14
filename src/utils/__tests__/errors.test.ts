@@ -1,21 +1,30 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { Clipboard } from 'nitro-ui-clipboard'
+import { toast } from 'nitro-ui-toasts'
 import { Haptics } from '../../configs/haptics.config'
-import Toast from '../../components/Toast/toast-ref'
+import { TOAST_ICONS } from '../../configs/styling/toast-icons'
+import { resolveGlyph } from '../../theme/icon-glyph'
 import { LoggingContext } from '../logging'
 import { handleError } from '../errors'
 
 describe('handleError', () => {
 	const calls: unknown[] = []
+	const updates: unknown[] = []
 	let show: ReturnType<typeof spyOn>
+	let update: ReturnType<typeof spyOn>
 	let copy: ReturnType<typeof spyOn>
 	let errorHaptic: ReturnType<typeof spyOn>
 	let consoleError: ReturnType<typeof spyOn>
 
 	beforeEach(() => {
 		calls.length = 0
-		show = spyOn(Toast, 'show').mockImplementation((params) => {
-			calls.push(params)
+		updates.length = 0
+		show = spyOn(toast, 'show').mockImplementation((options) => {
+			calls.push(options)
+			return 'toast-1'
+		})
+		update = spyOn(toast, 'update').mockImplementation((id, options) => {
+			updates.push({ id, options })
 		})
 		copy = spyOn(Clipboard, 'setString').mockImplementation(() => {})
 		errorHaptic = spyOn(Haptics, 'error').mockImplementation(() => {})
@@ -24,6 +33,7 @@ describe('handleError', () => {
 
 	afterEach(() => {
 		show.mockRestore()
+		update.mockRestore()
 		copy.mockRestore()
 		errorHaptic.mockRestore()
 		consoleError.mockRestore()
@@ -41,16 +51,16 @@ describe('handleError', () => {
 
 		expect(calls).toHaveLength(1)
 		expect(calls[0]).toMatchObject({
-			type: 'error',
-			text1: 'Unable to connect to demo.example',
-			text2: 'Request failed with status code 401',
+			preset: 'error',
+			title: 'Unable to connect to demo.example',
+			message: 'Request failed with status code 401',
 		})
 	})
 
 	it('uses String(error) for errors that are not Error instances', () => {
 		handleError('boom', LoggingContext.Favorites, 'addFavorite')
 
-		expect(calls[0]).toMatchObject({ text1: 'Failed to add favorite', text2: 'boom' })
+		expect(calls[0]).toMatchObject({ title: 'Failed to add favorite', message: 'boom' })
 	})
 
 	it('gives error haptic feedback', () => {
@@ -59,11 +69,15 @@ describe('handleError', () => {
 		expect(errorHaptic).toHaveBeenCalledTimes(1)
 	})
 
-	it('copies the error message when the toast is pressed', () => {
+	it('copies the error message and swaps the icon when the toast is pressed', () => {
 		handleError(new Error('copy me'), LoggingContext.Favorites, 'addFavorite')
 
 		;(calls[0] as { onPress: () => void }).onPress()
 
 		expect(copy).toHaveBeenCalledWith('copy me')
+		expect(updates[0]).toMatchObject({
+			id: 'toast-1',
+			options: { icon: resolveGlyph(TOAST_ICONS.errorCopied) },
+		})
 	})
 })

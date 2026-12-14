@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
-import Toast from '../../../components/Toast/toast-ref'
+import { toast } from 'nitro-ui-toasts'
 import { useDeletionToast } from '../../toasts/deletion-toast'
 
 describe('useDeletionToast', () => {
@@ -8,14 +8,14 @@ describe('useDeletionToast', () => {
 	afterEach(() => show.mockRestore())
 
 	it('shows a success toast with the freed size', () => {
-		show = spyOn(Toast, 'show').mockImplementation(() => {})
+		show = spyOn(toast, 'show').mockImplementation(() => 'toast-1')
 
 		useDeletionToast()('Downloads removed', 1536)
 
 		expect(show).toHaveBeenCalledWith({
-			type: 'success',
-			text1: 'Downloads removed',
-			text2: 'Freed 1.5 KB',
+			preset: 'success',
+			title: 'Downloads removed',
+			message: 'Freed 1.5 KB',
 		})
 	})
 })
