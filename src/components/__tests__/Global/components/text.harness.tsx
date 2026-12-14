@@ -3,6 +3,7 @@ import { Platform } from 'nitro-ui-core'
 import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { TextInput, View } from 'nitro-ui-renderer'
 import type { ReactNode } from 'react'
+import Icon from '../../../Global/components/icon'
 import JText from '../../../Global/components/text'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import { getFigtreeFont } from '../../../../theme/fonts'
@@ -29,6 +30,8 @@ const UPSTREAM_PIXELS: Record<string, Partial<Record<FontSizeToken, UpstreamPixe
 		'8': { font: 90, width: 668 },
 	},
 }
+
+const UPSTREAM_ICON_BOX: Record<string, number> = { 'android@2.625': 74 }
 
 const UPSTREAM_EMPTY_LINE: Record<string, number> = { 'android@2.625': 43 }
 
@@ -87,6 +90,12 @@ if (Platform.OS === 'android') {
 				expect(width).toBe(pixels.width)
 			})
 		}
+
+		it('sizes a glyph box a whole number of pixels wide, like upstream, with no slack', async () => {
+			const width = UPSTREAM_ICON_BOX[`${Platform.OS}@${scale}`]
+			expect(width).toBeDefined()
+			expect(await widthOf((ref) => <Icon ref={ref} name='heart' size='7' />)).toBe(width)
+		})
 
 		it("lays empty text out one natural line tall without a line box, like React Native's", async () => {
 			const { height } = await frameOf((ref) => (

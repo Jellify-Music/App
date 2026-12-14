@@ -416,9 +416,9 @@ Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)
 
 Gap: on Android a single-line `Text` can be laid out 1px narrower than the width its measure returned. At a fractional x position the layout engine's pixel-grid rounding takes the 1px off the width, the last glyph no longer fits, and `numberOfLines={1}` ellipsizes it ("Add to Playli..." in the context sheet, "Playlist" in the Library tab).
 
-Fix: `textMeasure` in `TextMeasurement.kt` adds `0.01px` to the measured width, so the rounded frame is never narrower than the text. Empty text keeps a width of 0, as in React Native; with the slack the layout engine rounded it up to 1px. iOS is unaffected.
+Fix: `textMeasure` in `TextMeasurement.kt` added `0.01px` to the measured width of every text, so the rounded frame was never narrower than the text. That made every single-line `Text` frame whose width is a whole number of pixels 1px wider than upstream (Gestures chip glyph boxes, #597). Once Starlight rounded text like Yoga (floor the origin, ceil a fractional far edge, #652) the slack was no longer needed for `Text`: `textMeasure` returns `measuredWidth / density` again. A `TextInput` keeps the fraction: its upstream frame is one pixel wider than the editor's measured text (`text.harness.tsx`, "draws TextInput size ..."). iOS is unaffected.
 
-Tracking issue: #277 (`upstream:nitro-ui`).
+Tracking issue: #277 (`upstream:nitro-ui`), #597.
 
 Tracking issue: #417 (`upstream:nitro-ui`).
 
