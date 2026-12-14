@@ -111,7 +111,7 @@
     "@testing-library/react-native": "14.1.0",
     "@types/jest": "30.0.0",
     "@types/lodash": "4.17.28",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.0",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "9.39.4",
