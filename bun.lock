@@ -19,6 +19,7 @@
         "app-backhandler": "workspace:*",
         "app-deviceinfo": "workspace:*",
         "app-hapticpresets": "workspace:*",
+        "app-hittestprobe": "workspace:*",
         "app-imagecache": "workspace:*",
         "app-linking": "workspace:*",
         "app-memorywarning": "workspace:*",
@@ -110,6 +111,13 @@
     },
     "Modules/HapticPresets": {
       "name": "app-hapticpresets",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
+    "Modules/HitTestProbe": {
+      "name": "app-hittestprobe",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -497,6 +505,8 @@
     "app-deviceinfo": ["app-deviceinfo@workspace:Modules/DeviceInfo"],
 
     "app-hapticpresets": ["app-hapticpresets@workspace:Modules/HapticPresets"],
+
+    "app-hittestprobe": ["app-hittestprobe@workspace:Modules/HitTestProbe"],
 
     "app-imagecache": ["app-imagecache@workspace:Modules/ImageCache"],
 

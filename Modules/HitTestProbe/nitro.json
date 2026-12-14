@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "hittestprobe"],
+	"apple": {
+		"moduleName": "HitTestProbe"
+	},
+	"android": {
+		"namespace": ["app", "hittestprobe"],
+		"cxxLibName": "HitTestProbe"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}
