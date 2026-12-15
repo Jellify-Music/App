@@ -11,7 +11,6 @@ import { AnimatedList } from '../Global/components/Lists/utils'
 import { fadeIn } from '../Global/utils/Animated'
 import { useSimilarItems } from '../../api/queries/suggestions'
 import { formatArtistNames } from '../../utils/formatting/artist-names'
-import { openContextSheet } from '../../stores/context'
 import { sizableTextLineBox, sizableTextMetrics } from '../../theme/tokens'
 
 const CARD_HEIGHT = 7 + 84 + 2 + sizableTextLineBox * 2
@@ -55,9 +54,6 @@ export default function AlbumTrackListFooter({
 									artist,
 								})
 							}}
-							onLongPress={() => {
-								openContextSheet({ item: artist })
-							}}
 						/>
 					))}
 				</View>
@@ -87,9 +83,6 @@ export default function AlbumTrackListFooter({
 									navigation.push('Album', {
 										album: similarAlbum,
 									})
-								}}
-								onLongPress={() => {
-									openContextSheet({ item: similarAlbum })
 								}}
 								captionAlign='left'
 							/>

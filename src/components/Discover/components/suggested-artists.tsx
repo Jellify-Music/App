@@ -10,7 +10,6 @@ import type DiscoverStackParamList from '../../../screens/Discover/types'
 import type { NativeStackNavigationProp } from '../../../screens/types'
 import { pickFirstGenre } from '../../../utils/formatting/genres'
 import { useDiscoverArtists } from '../../../api/queries/suggestions'
-import { openContextSheet } from '../../../stores/context'
 
 export default function SuggestedArtists(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -30,9 +29,6 @@ export default function SuggestedArtists(): React.JSX.Element {
 			item={item}
 			onPress={() => {
 				navigation.navigate('Artist', { artist: item })
-			}}
-			onLongPress={() => {
-				openContextSheet({ item, navigation })
 			}}
 			testID={`suggested-artist-item-${index}`}
 		/>

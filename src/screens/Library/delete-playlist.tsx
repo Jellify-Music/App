@@ -59,7 +59,14 @@ export default function DeletePlaylist({ route }: LibraryDeletePlaylistProps): R
 					layout={{ flex: 1 }}
 					borderWidth={2}
 					borderColor='warning'
-					onPress={() => deletePlaylist.mutate(route.params.playlist)}
+					onPress={() =>
+						deletePlaylist.mutate(route.params.playlist, {
+							onSuccess: () => {
+								libraryStackNavigation.goBack()
+								route.params.onDelete()
+							},
+						})
+					}
 					icon={
 						!deletePlaylist.isPending ? (
 							<Icon name='trash-can-outline' size='7' color='warning' />

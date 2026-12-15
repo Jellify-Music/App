@@ -1,45 +1,24 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import { useSafeAreaInsets, View } from 'nitro-ui-renderer'
 import { useRecentlyUpdatedPlaylists } from '../../api/queries/playlist'
-import Sheet from '../Global/components/sheet'
+import SheetContent from '../Global/components/sheet-content'
 import { AnimatedList } from '../Global/components/Lists/utils'
 import type { RecycledListRenderItemInfo } from '../Global/components/Lists/recycled-list'
 import AddToPlaylistRow from './components/row'
 import AddToPlaylistHeader from './components/header'
-import {
-	type AddToPlaylistSheetParams,
-	closeAddToPlaylistSheet,
-	useAddToPlaylistSheet,
-} from '../../stores/add-to-playlist'
+import { type AddToPlaylistSheetParams, useAddToPlaylistSheet } from '../../stores/add-to-playlist'
+import { useLastDefined } from '../../screens/sheets'
+import { useSheetBottomInset } from '../../providers/WindowSafeArea'
 
 /** tamagui@3.3.3 `SheetScrollView`'s `paddingHorizontal: '2'` plus upstream's `marginHorizontal: 14` on the list. */
 const ROW_INSET = 7 + 14
 
 /**
- * Add to playlist sheet. Mounted alongside the navigator in {@link App}, and opened
- * via {@link openAddToPlaylistSheet}.
+ * Add to playlist sheet. A native sheet on the root stack, opened via {@link openAddToPlaylistSheet}.
  */
 export default function AddToPlaylistSheet(): React.JSX.Element {
-	const params = useAddToPlaylistSheet()
+	const params = useLastDefined(useAddToPlaylistSheet())
 
-	return (
-		<Sheet
-			open={!!params}
-			snapPointsMode='percent'
-			snapPoints={[85]}
-			modal
-			closeOnBack
-			dismissOnOverlayPress
-			dismissOnSnapToBottom
-			onOpenChange={(open: boolean) => !open && closeAddToPlaylistSheet()}
-			transition='quickLessBouncy'>
-			<Sheet.Overlay transition='medium' opacity='0.5 enter:0 exit:0' />
-			<Sheet.Background backgroundColor='background' />
-			<Sheet.Container>
-				{params && <AddToPlaylist tracks={params.tracks} source={params.source} />}
-			</Sheet.Container>
-		</Sheet>
-	)
+	return params ? <AddToPlaylist tracks={params.tracks} source={params.source} /> : <></>
 }
 
 function AddToPlaylist({ tracks, source }: AddToPlaylistSheetParams): React.JSX.Element {
@@ -49,15 +28,14 @@ function AddToPlaylist({ tracks, source }: AddToPlaylistSheetParams): React.JSX.
 		isSuccess: playlistsFetchSuccess,
 	} = useRecentlyUpdatedPlaylists()
 
-	const { bottom } = useSafeAreaInsets()
-	const handoff = Sheet.useListHandoff()
+	const bottom = useSheetBottomInset()
 
 	const renderItem = ({ item: playlist }: RecycledListRenderItemInfo<BaseItemDto>) => (
 		<AddToPlaylistRow playlist={playlist} tracks={tracks} />
 	)
 
 	return (
-		<View layout={{ flex: 1 }}>
+		<SheetContent fill>
 			<AddToPlaylistHeader source={source} tracks={tracks} />
 			{!playlistsFetchPending && playlistsFetchSuccess && (
 				// Adding to a playlist moves it to the front of the list, so animate the reorder
@@ -65,11 +43,11 @@ function AddToPlaylist({ tracks, source }: AddToPlaylistSheetParams): React.JSX.
 					data={playlists}
 					itemLayoutAnimation
 					renderItem={renderItem}
-					{...handoff}
+					isNestedScrollingEnabled
 					layout={{ flex: 1 }}
 					contentPadding={{ left: ROW_INSET, right: ROW_INSET, bottom }}
 				/>
 			)}
-		</View>
+		</SheetContent>
 	)
 }

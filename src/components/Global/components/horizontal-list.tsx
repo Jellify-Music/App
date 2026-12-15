@@ -17,7 +17,8 @@ type HorizontalCardListProps = AnimatedListProps<BaseItemDto> & {
 export default function HorizontalCardList({
 	data,
 	renderItem,
-	estimatedItemSize = 100,
+	// The exact width of a 104 pt card with its margins: iOS lays the cards out at this size after an animated change.
+	estimatedItemSize = 108,
 	slice = true,
 	...props
 }: HorizontalCardListProps): React.JSX.Element {

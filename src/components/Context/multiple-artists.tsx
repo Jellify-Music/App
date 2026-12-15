@@ -1,62 +1,49 @@
 import { StackActions } from '@react-navigation/core'
-import { useSafeAreaInsets, View } from 'nitro-ui-renderer'
+import { View } from 'nitro-ui-renderer'
+import SheetContent, { useNativeSheetBottomInset } from '../Global/components/sheet-content'
 import ItemRow from '../Global/components/item-row'
-import Sheet from '../Global/components/sheet'
 import navigationRef from '../../screens/navigation'
 import usePlayerStore, { useMultipleArtists } from '../../stores/player'
+import { useLastDefined } from '../../screens/sheets'
 
 /**
- * Sheet listing the artists on the current track. Mounted alongside the player
- * in {@link App}, and opened by setting `multipleArtists` in the player store.
+ * Sheet listing the artists on the current track. A native sheet on the root stack, opened by
+ * setting `multipleArtists` in the player store.
  */
 export default function MultipleArtistsSheet(): React.JSX.Element {
-	const artists = useMultipleArtists()
+	const artists = useLastDefined(useMultipleArtists())
 
-	const { bottom } = useSafeAreaInsets()
-
-	const close = () => usePlayerStore.getState().setMultipleArtists(undefined)
+	const bottom = useNativeSheetBottomInset()
 
 	return (
-		<Sheet
-			open={!!artists}
-			snapPointsMode='fit'
-			modal
-			closeOnBack
-			dismissOnOverlayPress
-			dismissOnSnapToBottom
-			onOpenChange={(open: boolean) => !open && close()}
-			transition='quickLessBouncy'>
-			<Sheet.Overlay transition='medium' opacity='0.5 enter:0 exit:0' />
-			<Sheet.Background backgroundColor='background' />
-			<Sheet.Container>
-				<View
-					layout={{
-						gap: 7,
-						marginBottom: bottom,
-						paddingBottom: 7,
-						marginHorizontal: 7,
-					}}>
-					{artists?.map((artist) => (
-						<ItemRow
-							key={`${artist.Id}-${artist.Name}`}
-							circular
-							item={artist}
-							onPress={() => {
-								usePlayerStore.setState({
-									multipleArtists: undefined,
-									isPlayerOpen: false,
-								})
+		<SheetContent>
+			<View
+				layout={{
+					gap: 7,
+					marginBottom: bottom,
+					paddingBottom: 7,
+					marginHorizontal: 7,
+				}}>
+				{artists?.map((artist) => (
+					<ItemRow
+						key={`${artist.Id}-${artist.Name}`}
+						circular
+						item={artist}
+						onPress={() => {
+							usePlayerStore.setState({
+								multipleArtists: undefined,
+								isPlayerOpen: false,
+							})
 
-								navigationRef.dispatch(
-									StackActions.push('Artist', {
-										artist,
-									}),
-								)
-							}}
-						/>
-					))}
-				</View>
-			</Sheet.Container>
-		</Sheet>
+							navigationRef.dispatch(
+								StackActions.push('Artist', {
+									artist,
+								}),
+							)
+						}}
+					/>
+				))}
+			</View>
+		</SheetContent>
 	)
 }

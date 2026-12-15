@@ -1,7 +1,7 @@
 import React from 'react'
 import { View } from 'nitro-ui-renderer'
 import { PlayerProvider, usePlayerContext } from '../../providers/Player'
-import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
+import { useSafeAreaInsets } from 'nitro-ui-renderer'
 import Scrubber from './components/scrubber'
 import Controls from './components/controls'
 import Footer from './components/footer'
@@ -12,6 +12,9 @@ import { useCurrentTrack } from '../../stores/player/queue'
 import Queue from '../Queue'
 import PlayerHeading from './components/heading'
 import BlurredBackground from './components/blurred-background'
+
+/** Keeps the heading clear of the sheet's rounded top edge. */
+const SHEET_TOP_INSET = 18
 
 const controlsInset = {
 	marginTop: 18,
@@ -34,7 +37,7 @@ export function Player(): React.JSX.Element {
 
 	const nowPlaying = useCurrentTrack()
 
-	const { bottom, top } = useWindowSafeAreaInsets()
+	const { bottom, top } = useSafeAreaInsets()
 
 	const { pageHeight } = usePlayerContext()
 
@@ -42,7 +45,7 @@ export function Player(): React.JSX.Element {
 		<View
 			layout={{
 				justifyContent: 'center',
-				paddingTop: top,
+				paddingTop: top + SHEET_TOP_INSET,
 				paddingBottom: bottom,
 				height: pageHeight,
 			}}>

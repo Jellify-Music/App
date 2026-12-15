@@ -1,42 +1,24 @@
 import { useTranslation } from 'react-i18next'
 import { capitalize } from 'lodash'
-import { View, useSafeAreaInsets } from 'nitro-ui-renderer'
+import { View } from 'nitro-ui-renderer'
 import type { MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
 import Icon from '../Global/components/icon'
+import SheetContent, { useNativeSheetBottomInset } from '../Global/components/sheet-content'
 import ModalHeader from '../Global/components/modal-header'
-import Sheet from '../Global/components/sheet'
 import JText from '../Global/components/text'
 import { sizableTextMetrics } from '../../theme/tokens'
 import type { SourceType } from '../../types/JellifyTrack'
-import {
-	type AudioSpecsSheetParams,
-	closeAudioSpecsSheet,
-	useAudioSpecsSheet,
-} from '../../stores/audio-specs'
+import { type AudioSpecsSheetParams, useAudioSpecsSheet } from '../../stores/audio-specs'
+import { useLastDefined } from '../../screens/sheets'
 import { getMediaSourceSpecs } from './specs'
 
 /**
- * Audio specs sheet. Mounted alongside the player in {@link App}, and opened
- * via {@link openAudioSpecsSheet}.
+ * Audio specs sheet. A native sheet on the root stack, opened via {@link openAudioSpecsSheet}.
  */
 export default function AudioSpecsSheet(): React.JSX.Element {
-	const params = useAudioSpecsSheet()
+	const params = useLastDefined(useAudioSpecsSheet())
 
-	return (
-		<Sheet
-			open={!!params}
-			snapPointsMode='fit'
-			modal
-			closeOnBack
-			dismissOnOverlayPress
-			dismissOnSnapToBottom
-			onOpenChange={(open: boolean) => !open && closeAudioSpecsSheet()}
-			transition='quickLessBouncy'>
-			<Sheet.Overlay transition='medium' opacity='0.5 enter:0 exit:0' />
-			<Sheet.Background backgroundColor='background' />
-			<Sheet.Container>{params && <AudioSpecs {...params} />}</Sheet.Container>
-		</Sheet>
-	)
+	return params ? <AudioSpecs {...params} /> : <></>
 }
 
 function AudioSpecs({
@@ -44,19 +26,21 @@ function AudioSpecs({
 	streamingMediaSourceInfo,
 	downloadedMediaSourceInfo,
 }: AudioSpecsSheetParams): React.JSX.Element {
-	const { bottom } = useSafeAreaInsets()
+	const bottom = useNativeSheetBottomInset()
 
 	return (
-		<View layout={{ paddingBottom: bottom }}>
-			<ModalHeader item={item} />
-			{streamingMediaSourceInfo && (
-				<MediaSourceInfoView type='stream' mediaInfo={streamingMediaSourceInfo} />
-			)}
+		<SheetContent>
+			<View layout={{ paddingBottom: bottom }}>
+				<ModalHeader item={item} />
+				{streamingMediaSourceInfo && (
+					<MediaSourceInfoView type='stream' mediaInfo={streamingMediaSourceInfo} />
+				)}
 
-			{downloadedMediaSourceInfo && (
-				<MediaSourceInfoView type='download' mediaInfo={downloadedMediaSourceInfo} />
-			)}
-		</View>
+				{downloadedMediaSourceInfo && (
+					<MediaSourceInfoView type='download' mediaInfo={downloadedMediaSourceInfo} />
+				)}
+			</View>
+		</SheetContent>
 	)
 }
 

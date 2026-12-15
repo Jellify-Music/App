@@ -1,4 +1,5 @@
 import React from 'react'
+import { ContextMenu } from 'nitro-ui-renderer'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import type { EventHandler } from '../../../../types/Events'
 import { QueuingType } from '../../../../enums/queuing-type'
@@ -18,7 +19,7 @@ import TrackRowContent from './content'
 import { useIsDownloaded } from '../../../../hooks/downloads'
 import { addToQueue, loadNewQueue } from '../../../../player/queuing'
 import { useTranslation } from 'react-i18next'
-import { openContextSheet } from '../../../../stores/context'
+import { useItemMenu } from '../../../Context/item-menu'
 import { openAddToPlaylistSheet } from '../../../../stores/add-to-playlist'
 import { RunTimeTicks } from '../../utils/time-codes'
 import { getTrackSubtitle, getTrackTextColor } from './utils'
@@ -32,7 +33,6 @@ export interface TrackProps {
 	playlist?: BaseItemDto
 	showArtwork?: boolean | undefined
 	onPress?: EventHandler
-	onLongPress?: EventHandler
 	isNested?: boolean | undefined
 	testID?: string | undefined
 	editing?: boolean | undefined
@@ -52,7 +52,6 @@ export default function Track({
 	playlist,
 	showArtwork,
 	onPress,
-	onLongPress,
 	testID,
 	isNested,
 	editing,
@@ -94,25 +93,13 @@ export default function Track({
 		}
 	}
 
-	const handleLongPress = () => {
-		if (onLongPress) {
-			onLongPress()
-		} else {
-			openContextSheet({
-				item: track,
-				navigation,
-				...(playlist && { playlist }),
-			})
-		}
-	}
-
-	const handleIconPress = () => {
-		openContextSheet({
-			item: track,
-			navigation,
-			...(playlist && { playlist }),
-		})
-	}
+	const menu = useItemMenu({
+		item: track,
+		playlist,
+		navigation,
+		isFavorite: isFavoriteTrack,
+		isDownloaded,
+	})
 
 	const textColor = getTrackTextColor({ isPlaying, isOffline, isDownloaded })
 
@@ -179,7 +166,7 @@ export default function Track({
 			editing={editing}
 			isFavorite={isFavoriteTrack}
 			isDownloaded={isDownloaded}
-			handleIconPress={handleIconPress}
+			menu={menu}
 			onPress={isNested ? onPress : undefined}
 			testID={testID}
 		/>
@@ -187,14 +174,13 @@ export default function Track({
 
 	if (isNested || editing) return content
 
+	const disabled = isOffline && !isDownloaded
+
 	return (
-		<SwipeableRow
-			id={track.Id}
-			disabled={isNested || (isOffline && !isDownloaded)}
-			{...swipeConfig}
-			onLongPress={handleLongPress}
-			onPress={handlePress}>
-			{content}
-		</SwipeableRow>
+		<ContextMenu menu={disabled ? null : menu}>
+			<SwipeableRow id={track.Id} disabled={disabled} {...swipeConfig} onPress={handlePress}>
+				{content}
+			</SwipeableRow>
+		</ContextMenu>
 	)
 }

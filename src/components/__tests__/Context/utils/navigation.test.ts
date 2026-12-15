@@ -10,9 +10,7 @@ mock.module('../../../../screens/navigation', () => ({
 	default: { isReady: () => true, getRootState: () => rootState, dispatch },
 }))
 
-const { default: goToScreenFromContextSheet } = await import('../../../Context/utils/navigation')
-const { openContextSheet, default: useContextSheetStore } =
-	await import('../../../../stores/context')
+const { default: goToScreenFromContextMenu } = await import('../../../Context/utils/navigation')
 const { default: usePlayerStore } = await import('../../../../stores/player')
 
 const tabsState = (activeTab: string) => ({
@@ -39,24 +37,18 @@ beforeEach(() => {
 	dispatch.mockClear()
 	frames = []
 	rootState = tabsState('HomeTab')
-	openContextSheet({ item: { Id: 'x' } })
 	usePlayerStore.getState().setPlayerOpen(true)
 })
 
-describe('goToScreenFromContextSheet', () => {
-	it('closes the context sheet', () => {
-		goToScreenFromContextSheet('Artist', params)
-		expect(useContextSheetStore.getState().context).toBeUndefined()
-	})
-
+describe('goToScreenFromContextMenu', () => {
 	it('closes the player', () => {
-		goToScreenFromContextSheet('Artist', params)
+		goToScreenFromContextMenu('Artist', params)
 		expect(usePlayerStore.getState().isPlayerOpen).toBe(false)
 	})
 
 	it('jumps to the Library tab from Settings before navigating', () => {
 		rootState = tabsState('SettingsTab')
-		goToScreenFromContextSheet('Artist', params)
+		goToScreenFromContextMenu('Artist', params)
 		expect(dispatch).toHaveBeenCalledTimes(1)
 		expect((dispatch.mock.calls[0]![0] as { type: string }).type).toBe('JUMP_TO')
 		expect((dispatch.mock.calls[0]![0] as { payload: { name: string } }).payload.name).toBe(
@@ -68,7 +60,7 @@ describe('goToScreenFromContextSheet', () => {
 	})
 
 	it('navigates on the next frame from other tabs', () => {
-		goToScreenFromContextSheet('Artist', params)
+		goToScreenFromContextMenu('Artist', params)
 		expect(dispatch).not.toHaveBeenCalled()
 		runFrames()
 		expect(dispatch).toHaveBeenCalledTimes(1)

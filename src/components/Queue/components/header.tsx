@@ -1,7 +1,6 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { usePlayerContext } from '../../../providers/Player'
-import { useWindowSafeAreaInsets } from '../../../providers/WindowSafeArea'
 import { ITEM_ROW_HEIGHT } from '../../../configs/styling/dimensions'
 import Icon, { ICON_HIT_SLOP } from '../../Global/components/icon'
 import { getFontSize } from '../../../theme/helpers'
@@ -16,8 +15,6 @@ const CHEVRON_BOX = getFontSize('7') + ICON_HIT_SLOP * 2
 export default function QueueListHeader(): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const { top } = useWindowSafeAreaInsets()
-
 	const { scrollViewRef } = usePlayerContext()
 
 	const onPressUpIcon = () => scrollViewRef.current?.scrollTo({ y: 0 })
@@ -31,7 +28,6 @@ export default function QueueListHeader(): React.JSX.Element {
 				paddingHorizontal: 7,
 				paddingBottom: 2,
 				height: ITEM_ROW_HEIGHT,
-				marginTop: top,
 			}}>
 			<View layout={{ width: ICON_WIDTH, alignSelf: 'center', alignItems: 'center' }}>
 				<Icon

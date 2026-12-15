@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { InitialState } from '@react-navigation/core'
 import { createStackNavigator, NavigationContainer } from 'nitro-ui-navigation'
 import { useDisplayMode, usePalette } from 'dorisha/theme'
 import Tabs from './Tabs'
 import type { RootStackParamList } from './types'
 import { getUser } from '../stores/auth/utils'
-import { bottomSheetOptions } from '../utils/navigating/form-sheet'
+import { bottomSheetOptions, nativeSheetOptions } from '../utils/navigating/form-sheet'
 import navigationRef from './navigation'
 import { navigationIntegration } from '../utils/logging/sentry'
 import { getJellifyNavTheme } from '../components/theme'
@@ -13,15 +13,20 @@ import LoginStack from './Login'
 import DeletePlaylist from './Library/delete-playlist'
 import OtaScreen from './Ota'
 import PrivacyPolicyScreen from './PrivacyPolicy'
-import { stackScreenLayout } from './screen-layout'
+import { sheetScreenLayout, stackScreenLayout } from './screen-layout'
 import i18n from '../i18n'
+import PlayerScreen from '../components/Player'
+import MultipleArtistsSheet from '../components/Context/multiple-artists'
+import AddToPlaylistSheet from '../components/AddToPlaylist'
+import AudioSpecsSheet from '../components/AudioSpecs'
+import { bindSheetRoutes } from './sheets'
 
 const RootStack = createStackNavigator<RootStackParamList>()
 
 /**
  * The root navigation stack for Jellify. Contains all top level screens, such as the login screen
  * and the main tab navigator, as well as any modals or sheets that can be opened from anywhere in
- * the app (e.g. the player, context menu, filters, etc).
+ * the app (e.g. the player, filters, etc).
  */
 function RootStackNavigator() {
 	return (
@@ -55,6 +60,28 @@ function RootStackNavigator() {
 				component={OtaScreen}
 				options={{ headerShown: false, ...bottomSheetOptions }}
 			/>
+			<RootStack.Screen
+				name='Player'
+				component={PlayerScreen}
+				options={{ ...nativeSheetOptions([1]), sheetGrabberVisible: false }}
+			/>
+			<RootStack.Screen
+				name='MultipleArtists'
+				layout={sheetScreenLayout}
+				component={MultipleArtistsSheet}
+				options={nativeSheetOptions()}
+			/>
+			<RootStack.Screen
+				name='AddToPlaylist'
+				component={AddToPlaylistSheet}
+				options={nativeSheetOptions([0.85])}
+			/>
+			<RootStack.Screen
+				name='AudioSpecs'
+				layout={sheetScreenLayout}
+				component={AudioSpecsSheet}
+				options={nativeSheetOptions()}
+			/>
 		</RootStack.Navigator>
 	)
 }
@@ -65,6 +92,9 @@ export default function Root(): React.JSX.Element {
 
 	// Resolved on mount rather than at module load, since Android can recreate the activity
 	// (e.g. after switching app icons) while the JS runtime, and the user's session, live on
+	const [ready, setReady] = useState(false)
+	useEffect(() => (ready ? bindSheetRoutes() : undefined), [ready])
+
 	const [initialState] = useState<InitialState>(() => ({
 		routes: [{ name: getUser() ? 'Tabs' : 'Login' }],
 	}))
@@ -73,7 +103,10 @@ export default function Root(): React.JSX.Element {
 		<NavigationContainer
 			ref={navigationRef}
 			initialState={initialState}
-			onReady={() => navigationIntegration.registerNavigationContainer(navigationRef)}
+			onReady={() => {
+				navigationIntegration.registerNavigationContainer(navigationRef)
+				setReady(true)
+			}}
 			theme={getJellifyNavTheme(colorPreset, resolvedMode)}>
 			<RootStackNavigator />
 		</NavigationContainer>

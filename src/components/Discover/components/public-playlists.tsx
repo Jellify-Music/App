@@ -10,7 +10,6 @@ import type DiscoverStackParamList from '../../../screens/Discover/types'
 import type { NativeStackNavigationProp } from '../../../screens/types'
 import { usePublicServerInfo } from '../../../api/queries/public-server-info'
 import { usePublicPlaylists } from '../../../api/queries/playlist'
-import { openContextSheet } from '../../../stores/context'
 
 export default function PublicPlaylists(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -32,9 +31,6 @@ export default function PublicPlaylists(): React.JSX.Element {
 			onPress={() => {
 				navigation.navigate('Playlist', { playlist: item, canEdit: false })
 			}}
-			onLongPress={() => {
-				openContextSheet({ item, navigation })
-			}}
 			captionAlign='left'
 		/>
 	)
@@ -49,7 +45,7 @@ export default function PublicPlaylists(): React.JSX.Element {
 				}}
 			/>
 
-			<HorizontalCardList data={result.data} renderItem={renderItem} />
+			<HorizontalCardList data={result.data} renderItem={renderItem} estimatedItemSize={88} />
 		</AnimatedRow>
 	) : (
 		<></>
