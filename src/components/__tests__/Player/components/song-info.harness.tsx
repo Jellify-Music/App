@@ -16,7 +16,6 @@ import { queryClient } from '../../../../api/client'
 import { AlbumQueryKey } from '../../../../api/queries/album/keys'
 import { usePlayerQueueStore } from '../../../../stores/player/queue'
 import usePlayerStore from '../../../../stores/player'
-import useContextSheetStore, { closeContextSheet } from '../../../../stores/context'
 import useJellifyStore from '../../../../stores/auth'
 import navigationRef from '../../../../screens/navigation'
 import i18n from '../../../../i18n'
@@ -82,7 +81,6 @@ beforeEach(() => {
 	queryClient.setQueryData(AlbumQueryKey(album), album)
 	usePlayerStore.getState().setPlayerOpen(true)
 	usePlayerStore.getState().setMultipleArtists(undefined)
-	closeContextSheet()
 	recordPresses()
 })
 
@@ -94,7 +92,6 @@ afterEach(async () => {
 	usePlayerQueueStore.setState({ queue: [], currentIndex: undefined })
 	usePlayerStore.getState().setPlayerOpen(false)
 	usePlayerStore.getState().setMultipleArtists(undefined)
-	closeContextSheet()
 	stopRecordingPresses()
 })
 
@@ -162,13 +159,6 @@ describe('Player song info', () => {
 		press('Artist')
 		expect(usePlayerStore.getState().isPlayerOpen).toBe(true)
 		expect(dispatched).toEqual([])
-	})
-
-	it('opens the context sheet from the more button', async () => {
-		await renderSongInfo(trackWith({ AlbumId: 'album', ArtistItems: [artist] }))
-		await waitFor(() => expect(hasPress('Artist')).toBe(true))
-		press('', 0)
-		expect(useContextSheetStore.getState().context?.item.Id).toBe('t1')
 	})
 
 	it('renders the explicit badge only for adult ratings', async () => {

@@ -1233,3 +1233,15 @@ Fix: `VisibleImageView` drops the layout request raised from inside `setImageDra
 Remove: once NitroUI's image view stops requesting layout when its image changes.
 
 Tracking issue: #776.
+
+## nitro-ui-renderer@0.6.1 (native `ContextMenu`)
+
+Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)
+
+Gap: NitroUI has no native context menu.
+
+Fix: adds `ContextMenu`, `Menu`, `MenuAction`, `MenuSection` and the other menu elements, with their specs, generated bindings and native views: `UIContextMenuInteraction` on iOS, and a popup menu on Android. `trigger='press'` opens the menu on a tap, for the more buttons. Image icons take the color of their title, so destructive actions stay red.
+
+Remove: once a NitroUI release includes `ContextMenu`.
+
+Tracking issue: margelo/nitro-ui#1501.

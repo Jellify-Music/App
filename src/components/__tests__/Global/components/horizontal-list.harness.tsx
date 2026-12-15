@@ -1,10 +1,13 @@
-import { afterEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
+import { afterEach, beforeEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { Platform } from 'nitro-ui-core'
 import { View, type ViewRef } from 'nitro-ui-renderer'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import HorizontalCardList from '../../../Global/components/horizontal-list'
 import ItemCard from '../../../Global/components/Card'
 import type { CardSize } from '../../../Global/components/Card/types'
+import { queryClient } from '../../../../api/client'
+import useJellifyStore from '../../../../stores/auth'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import { textMeasurementRounding } from '../../../../theme/tokens'
 import {
@@ -17,14 +20,21 @@ const artists: BaseItemDto[] = ['a', 'b', 'c'].map((id) => ({
 	Id: id,
 	Type: BaseItemKind.MusicArtist,
 	Name: `Artist ${id}`,
+	UserData: { Key: id, IsFavorite: false },
 }))
 
 type Card = { size?: CardSize; caption?: string; subCaption?: (index: number) => string }
 
+const Providers = ({ children }: { children: React.ReactNode }) => (
+	<ThemeProvider>
+		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+	</ThemeProvider>
+)
+
 async function frameOf(element: React.ReactNode, fill = false) {
 	let view: ViewRef | null = null
 	await render(
-		<ThemeProvider>
+		<Providers>
 			<View
 				ref={(node) => {
 					view = node
@@ -32,7 +42,7 @@ async function frameOf(element: React.ReactNode, fill = false) {
 				layout={fill ? { width: 360 } : { alignSelf: 'flex-start' }}>
 				{element}
 			</View>
-		</ThemeProvider>,
+		</Providers>,
 	)
 	await waitFor(() => expect(view!.getFrame().width).toBeGreaterThan(0))
 	return view!.getFrame()
@@ -64,6 +74,10 @@ const cardFrame = ({ size, caption, subCaption }: Card) =>
 afterEach(() => stopRecordingPresses())
 
 const line = Platform.OS === 'ios' ? textMeasurementRounding(22) : 22
+
+beforeEach(() =>
+	useJellifyStore.getState().setUser({ id: 'user', name: 'demo', accessToken: 'token' }),
+)
 
 describe('HorizontalCardList', () => {
 	const rows: [string, Card, number][] = [
@@ -108,7 +122,7 @@ describe('HorizontalCardList', () => {
 		recordPresses()
 		let list: ViewRef | null = null
 		await render(
-			<ThemeProvider>
+			<Providers>
 				<View
 					ref={(node) => {
 						list = node
@@ -127,7 +141,7 @@ describe('HorizontalCardList', () => {
 						)}
 					/>
 				</View>
-			</ThemeProvider>,
+			</Providers>,
 		)
 		await waitFor(() =>
 			expect(viewOfTestID('card-0')?.getFrame().width ?? 0).toBeGreaterThan(0),
@@ -139,10 +153,36 @@ describe('HorizontalCardList', () => {
 		expect(row.height).toBeCloseTo(93 + line + 18, 0)
 	})
 
+	it('keeps the cards apart after one moves to the front', async () => {
+		const views = new Map<string, ViewRef>()
+		const row = (data: BaseItemDto[]) => (
+			<Providers>
+				<View layout={{ width: 360 }}>
+					<HorizontalCardList
+						data={data}
+						slice={false}
+						renderItem={({ item }) => (
+							<View ref={(view) => void (view && views.set(item.Id!, view))}>
+								<ItemCard item={item} caption='Name' />
+							</View>
+						)}
+					/>
+				</View>
+			</Providers>
+		)
+		const gap = () =>
+			views.get('a')!.getFrameInWindow().x - views.get('c')!.getFrameInWindow().x
+		const result = await render(row(artists))
+		await waitFor(() => expect(gap()).toBeCloseTo(-216, 0))
+		await result.rerender(row([artists[2]!, artists[0]!, artists[1]!]))
+		await new Promise((resolve) => setTimeout(resolve, 1500))
+		expect(gap()).toBeCloseTo(108, 0)
+	})
+
 	it('has no height without items', async () => {
 		let view: ViewRef | null = null
 		await render(
-			<ThemeProvider>
+			<Providers>
 				<View
 					ref={(node) => {
 						view = node
@@ -154,7 +194,7 @@ describe('HorizontalCardList', () => {
 						renderItem={({ item }) => <ItemCard item={item} caption='Name' />}
 					/>
 				</View>
-			</ThemeProvider>,
+			</Providers>,
 		)
 		await waitFor(() => expect(view!.getFrame().width).toBeGreaterThan(0))
 		expect(view!.getFrame().height).toBe(0)
@@ -169,7 +209,7 @@ describe('HorizontalCardList', () => {
 		recordPresses()
 		let calls = 0
 		const row = (data: BaseItemDto[]) => (
-			<ThemeProvider>
+			<Providers>
 				<View layout={{ width: 360 }}>
 					<HorizontalCardList
 						data={data}
@@ -180,7 +220,7 @@ describe('HorizontalCardList', () => {
 						}}
 					/>
 				</View>
-			</ThemeProvider>
+			</Providers>
 		)
 		const result = await render(row(tracked))
 		await waitFor(() => expect(viewOfTestID('row-0')?.getFrame().width ?? 0).toBeGreaterThan(0))

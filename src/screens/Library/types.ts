@@ -9,6 +9,7 @@ type LibraryStackParamList = BaseStackParamList & {
 	GeneratePlaylist: undefined
 	DeletePlaylist: {
 		playlist: BaseItemDto
+		onDelete: () => void
 	}
 	Filters: {
 		currentTab?: 'Tracks' | 'Albums' | 'Artists'

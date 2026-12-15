@@ -6,6 +6,7 @@ import { colorTokens } from '../../../../theme/tokens'
 import { BUTTON_PRESS_STYLES } from '../../../../configs/styling/elements'
 import { supportedShadow } from '../../../../utils/shadows'
 import type { SpringPreset } from '../../utils/sheet'
+import ItemContextMenu from '../../../Context/item-menu'
 import ItemCardBackground from './background'
 import ItemCardCaption from './caption'
 import ItemCardFooter from './footer'
@@ -21,7 +22,6 @@ interface CardProps {
 	/** Single source of truth for the card's width/height; the caption is capped to the same width */
 	size?: CardSize
 	onPress?: (() => void) | undefined
-	onLongPress?: (() => void) | undefined
 	testID?: string | undefined
 	marginHorizontal?: number | undefined
 }
@@ -43,7 +43,6 @@ export default function ItemCard({
 	subCaption,
 	item,
 	onPress,
-	onLongPress,
 	captionAlign = 'center',
 	size = 104,
 	testID,
@@ -55,14 +54,14 @@ export default function ItemCard({
 
 	const pressable = usePressable({
 		onPress,
-		onLongPress,
 		onPressIn: () => warmItemContext(item),
 		scale: BUTTON_PRESS_STYLES.press,
 		spring: BOUNCY,
 	})
 
 	return (
-		<View
+		<ItemContextMenu
+			item={item}
 			layout={{
 				alignItems: 'center',
 				gap: 2,
@@ -94,6 +93,6 @@ export default function ItemCard({
 				subCaption={subCaption}
 				width={size}
 			/>
-		</View>
+		</ItemContextMenu>
 	)
 }

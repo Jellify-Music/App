@@ -7,7 +7,6 @@ import type { RecycledListRenderItemInfo } from '../../Global/components/Lists/r
 import Track from '../../Global/components/Track'
 import Icon, { ICON_HIT_SLOP, IconGlyph } from '../../Global/components/icon'
 import { ReorderHandle } from '../../Global/components/Lists/reorderable-list'
-import { openContextSheet } from '../../../stores/context'
 import { getFontSize } from '../../../theme/helpers'
 import { View } from 'unistyles'
 import { themed } from '../../../theme/styles'
@@ -32,13 +31,6 @@ export default function PlaylistTrack({
 		})
 	}
 
-	const onLongPress = () =>
-		openContextSheet({
-			item: track,
-			navigation,
-			playlist,
-		})
-
 	const onRemove = () => onRemoveTrack(track)
 
 	return editing ? (
@@ -56,7 +48,6 @@ export default function PlaylistTrack({
 			<View layout={{ flex: 1 }}>
 				<Track
 					onPress={handlePress}
-					onLongPress={onLongPress}
 					navigation={navigation}
 					track={track}
 					tracklist={playlistTracks ?? []}
@@ -79,7 +70,6 @@ export default function PlaylistTrack({
 	) : (
 		<Track
 			onPress={handlePress}
-			onLongPress={onLongPress}
 			navigation={navigation}
 			track={track}
 			tracklist={playlistTracks ?? []}

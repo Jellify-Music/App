@@ -9,7 +9,6 @@ import type { NativeStackNavigationProp } from '../../../screens/types'
 import { pickFirstGenre } from '../../../utils/formatting/genres'
 import AnimatedRow from '../../Global/utils/Animated/row'
 import { useRecentlyUpdatedPlaylists } from '../../../api/queries/playlist'
-import { openContextSheet } from '../../../stores/context'
 import HomeSectionHeader from './section-header'
 
 export default function RecentPlaylists(): React.JSX.Element {
@@ -33,12 +32,6 @@ export default function RecentPlaylists(): React.JSX.Element {
 				navigation.navigate('Playlist', {
 					playlist: recentPlaylist,
 					canEdit: true,
-				})
-			}}
-			onLongPress={() => {
-				openContextSheet({
-					item: recentPlaylist,
-					navigation,
 				})
 			}}
 		/>

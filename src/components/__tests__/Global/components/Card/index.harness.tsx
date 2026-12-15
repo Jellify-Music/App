@@ -1,22 +1,36 @@
-import { afterEach, describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
+import { afterEach, beforeEach, describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
 import { View, type ViewRef } from 'nitro-ui-renderer'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import ItemCard from '../../../../Global/components/Card'
+import { queryClient } from '../../../../../api/client'
+import useJellifyStore from '../../../../../stores/auth'
 import { ThemeProvider } from '../../../../../theme/ThemeProvider'
-import {
-	longPress,
-	press,
-	recordPresses,
-	stopRecordingPresses,
-} from '../../../../../__tests__/support/press'
+import { press, recordPresses, stopRecordingPresses } from '../../../../../__tests__/support/press'
 
-const album: BaseItemDto = { Id: 'album', Type: BaseItemKind.MusicAlbum, Name: 'Album' }
-const artist: BaseItemDto = { Id: 'artist', Type: BaseItemKind.MusicArtist, Name: 'Artist' }
+const album: BaseItemDto = {
+	Id: 'album',
+	Type: BaseItemKind.MusicAlbum,
+	Name: 'Album',
+	UserData: { Key: 'album', IsFavorite: false },
+}
+const artist: BaseItemDto = {
+	Id: 'artist',
+	Type: BaseItemKind.MusicArtist,
+	Name: 'Artist',
+	UserData: { Key: 'artist', IsFavorite: false },
+}
+
+const Providers = ({ children }: { children: React.ReactNode }) => (
+	<ThemeProvider>
+		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+	</ThemeProvider>
+)
 
 async function frameOf(element: React.ReactNode) {
 	let view: ViewRef | null = null
 	await render(
-		<ThemeProvider>
+		<Providers>
 			<View
 				ref={(node) => {
 					view = node
@@ -24,13 +38,17 @@ async function frameOf(element: React.ReactNode) {
 				layout={{ alignSelf: 'flex-start' }}>
 				{element}
 			</View>
-		</ThemeProvider>,
+		</Providers>,
 	)
 	await waitFor(() => expect(view!.getFrame().width).toBeGreaterThan(0))
 	return view!.getFrame()
 }
 
 afterEach(() => stopRecordingPresses())
+
+beforeEach(() =>
+	useJellifyStore.getState().setUser({ id: 'user', name: 'demo', accessToken: 'token' }),
+)
 
 describe('ItemCard', () => {
 	for (const size of [84, 104, 144] as const) {
@@ -58,18 +76,12 @@ describe('ItemCard', () => {
 		expect(captioned.height).toBeGreaterThan(bare.height)
 	})
 
-	it('calls onPress on a short press and onLongPress instead after holding', async () => {
+	it('calls onPress on a short press', async () => {
 		recordPresses()
 		const onPress = fn()
-		const onLongPress = fn()
-		await frameOf(<ItemCard item={album} onPress={onPress} onLongPress={onLongPress} />)
+		await frameOf(<ItemCard item={album} onPress={onPress} />)
 
 		press('')
-		expect(onPress).toHaveBeenCalledTimes(1)
-		expect(onLongPress).toHaveBeenCalledTimes(0)
-
-		await longPress('')
-		expect(onLongPress).toHaveBeenCalledTimes(1)
 		expect(onPress).toHaveBeenCalledTimes(1)
 	})
 })

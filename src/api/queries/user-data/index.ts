@@ -9,7 +9,7 @@ import { getUser } from '../../../stores/auth/utils'
  * Whether an item is a favorite.
  *
  * Items from list queries already carry `UserData`, so those only observe the cache (where favorite
- * mutations and the context sheet prefetch write fresher values) and never fetch or seed an entry.
+ * mutations and the context menu prefetch write fresher values) and never fetch or seed an entry.
  * Seeding one per rendered row grew the persisted cache by an entry for every track ever scrolled
  * past, and refetched every visible row once the entries went stale.
  */

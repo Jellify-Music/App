@@ -14,11 +14,8 @@ import { View, type ViewRef } from 'nitro-ui-renderer'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import ItemRow from '../../../Global/components/item-row'
 import navigationRef from '../../../../screens/navigation'
-import useContextSheetStore, { closeContextSheet } from '../../../../stores/context'
 import {
-	holdNested,
 	pressNested,
-	recognizerOfIcon,
 	recognizerOfTestID,
 	recordPresses,
 	stopRecordingPresses,
@@ -120,7 +117,7 @@ describe('ItemRow', () => {
 		expect((await frameOf({ Type: BaseItemKind.Playlist })).height).toBeGreaterThan(0)
 	})
 
-	describe('•••', () => {
+	describe('row press', () => {
 		const dispatched: { type: string; payload?: { name: string } }[] = []
 		const originalDispatch = navigationRef.dispatch
 		const originalIsReady = navigationRef.isReady
@@ -142,63 +139,18 @@ describe('ItemRow', () => {
 		afterEach(() => {
 			navigationRef.dispatch = originalDispatch
 			navigationRef.isReady = originalIsReady
-			closeContextSheet()
 			stopRecordingPresses()
 		})
 
 		for (const [name, route] of Object.entries(routes)) {
-			it(`opens the context sheet over the list without opening the ${name}`, async () => {
-				const item = items[name]!
-				await frameOf(item)
-
-				pressNested(
-					recognizerOfTestID(`item-row-${item.Id}`),
-					recognizerOfIcon('dots-horizontal'),
-				)
-
-				expect(useContextSheetStore.getState().context?.item).toBe(item)
-				expect(dispatched).toEqual([])
-			})
-
-			it(`still opens the ${name} on a row press`, async () => {
+			it(`opens the ${name}`, async () => {
 				const item = items[name]!
 				await frameOf(item)
 
 				pressNested(recognizerOfTestID(`item-row-${item.Id}`))
 
 				expect(dispatched.map((action) => action.payload?.name)).toEqual([route])
-				expect(useContextSheetStore.getState().context).toBeUndefined()
 			})
 		}
-
-		for (const name of ['artist', 'track']) {
-			it(`dims only the ••• while it is held on the ${name} row`, async () => {
-				const item = items[name]!
-				await frameOf(item)
-
-				const [row, dots] = await holdNested(
-					300,
-					recognizerOfTestID(`item-row-${item.Id}`),
-					recognizerOfIcon('dots-horizontal'),
-				)
-
-				expect(row!.opacity).toBe(1)
-				expect(dots!.opacity).toBeLessThan(1)
-			})
-		}
-
-		it('opens the context sheet without playing the track', async () => {
-			const presses: string[] = []
-			const item = items.track!
-			await frameOf(item, { onPress: () => void presses.push(item.Id!) })
-
-			pressNested(
-				recognizerOfTestID(`item-row-${item.Id}`),
-				recognizerOfIcon('dots-horizontal'),
-			)
-
-			expect(useContextSheetStore.getState().context?.item).toBe(item)
-			expect(presses).toEqual([])
-		})
 	})
 })

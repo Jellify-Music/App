@@ -10,7 +10,6 @@ import { DiscoverAlbumScreenType } from '../../../screens/Discover/types'
 import type DiscoverStackParamList from '../../../screens/Discover/types'
 import type { NativeStackNavigationProp } from '../../../screens/types'
 import { useRecentlyAddedAlbums } from '../../../api/queries/album'
-import { openContextSheet } from '../../../stores/context'
 
 export default function RecentlyAdded(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -30,9 +29,6 @@ export default function RecentlyAdded(): React.JSX.Element {
 			item={item}
 			onPress={() => {
 				navigation.navigate('Album', { album: item })
-			}}
-			onLongPress={() => {
-				openContextSheet({ item, navigation })
 			}}
 			captionAlign='left'
 		/>

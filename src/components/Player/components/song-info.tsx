@@ -5,7 +5,8 @@ import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useTranslation } from 'react-i18next'
 import { Ticker } from '../../Global/utils/Animated/text'
 import FavoriteButton from '../../Global/components/favorite-button'
-import Icon from '../../Global/components/icon'
+import Icon, { ICON_HIT_SLOP } from '../../Global/components/icon'
+import ItemContextMenu from '../../Context/item-menu'
 import JText from '../../Global/components/text'
 import FadeInView from '../../Miniplayer/fade-in-view'
 import { useCurrentTrack } from '../../../stores/player/queue'
@@ -15,7 +16,6 @@ import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { useAlbum } from '../../../api/queries/album'
 import navigationRef from '../../../screens/navigation'
 import usePlayerStore from '../../../stores/player'
-import { openContextSheet } from '../../../stores/context'
 import { usePressable } from '../../../theme/pressable'
 import { sizableTextMetrics } from '../../../theme/tokens'
 
@@ -60,14 +60,6 @@ export default function SongInfo(): React.JSX.Element {
 					}),
 				)
 			}
-		}
-	}
-
-	const openContextMenu = () => {
-		if (item) {
-			openContextSheet({
-				item,
-			})
 		}
 	}
 
@@ -129,9 +121,18 @@ export default function SongInfo(): React.JSX.Element {
 					gap: 13,
 					paddingLeft: 2,
 				}}>
-				{currentTrack && item && <FavoriteButton item={item} />}
+				{currentTrack && item && (
+					<>
+						<FavoriteButton item={item} />
 
-				<Icon name='dots-horizontal-circle-outline' onPress={openContextMenu} />
+						<ItemContextMenu
+							item={item}
+							trigger='press'
+							layout={{ padding: ICON_HIT_SLOP, margin: -ICON_HIT_SLOP }}>
+							<Icon name='dots-horizontal-circle-outline' />
+						</ItemContextMenu>
+					</>
+				)}
 			</View>
 		</View>
 	)

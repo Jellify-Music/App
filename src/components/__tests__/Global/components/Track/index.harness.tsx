@@ -9,7 +9,6 @@ import { ThemeProvider } from '../../../../../theme/ThemeProvider'
 import { useNetworkStore } from '../../../../../stores/network'
 import { usePlayerQueueStore } from '../../../../../stores/player/queue'
 import useJellifyStore from '../../../../../stores/auth'
-import useContextSheetStore, { closeContextSheet } from '../../../../../stores/context'
 import { hold, recordPresses, stopRecordingPresses } from '../../../../../__tests__/support/press'
 import { displayScale, upstreamRowPixels } from '../../../../../__tests__/support/row-height'
 import List from '../../../../Global/components/Lists/utils'
@@ -67,19 +66,11 @@ describe('Track', () => {
 		useJellifyStore.getState().setUser(undefined)
 		useNetworkStore.setState({ networkStatus: null })
 		usePlayerQueueStore.setState({ queue: [], currentIndex: undefined })
-		closeContextSheet()
 	})
 
-	it('opens the context sheet on a long press without loading a new queue', async () => {
-		const changes = await queueChangesAfterHold(800)
-		expect(useContextSheetStore.getState().context?.item.Id).toBe('track-1')
-		expect(changes).not.toHaveBeenCalled()
-	})
-
-	it('loads a new queue on a tap without opening the context sheet', async () => {
+	it('loads a new queue on a tap', async () => {
 		const changes = await queueChangesAfterHold(100)
 		expect(changes).toHaveBeenCalled()
-		expect(useContextSheetStore.getState().context).toBeUndefined()
 	})
 
 	it('renders the index variant at full width', async () => {

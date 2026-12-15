@@ -9,7 +9,6 @@ import type { NativeStackNavigationProp } from '../../../screens/types'
 import { useRecentArtists } from '../../../api/queries/recents'
 import { pickFirstGenre } from '../../../utils/formatting/genres'
 import AnimatedRow from '../../Global/utils/Animated/row'
-import { openContextSheet } from '../../../stores/context'
 import HomeSectionHeader from './section-header'
 
 export default function RecentArtists(): React.JSX.Element {
@@ -31,12 +30,6 @@ export default function RecentArtists(): React.JSX.Element {
 			onPress={() => {
 				navigation.navigate('Artist', {
 					artist: recentArtist,
-				})
-			}}
-			onLongPress={() => {
-				openContextSheet({
-					item: recentArtist,
-					navigation,
 				})
 			}}
 		/>

@@ -9,7 +9,6 @@ import type { NativeStackNavigationProp } from '../../../screens/types'
 import { useFrequentlyPlayedTracks } from '../../../api/queries/frequents'
 import AnimatedRow from '../../Global/utils/Animated/row'
 import { loadNewQueue } from '../../../player/queuing'
-import { openContextSheet } from '../../../stores/context'
 import HomeSectionHeader from './section-header'
 
 export default function FrequentlyPlayedTracks(): React.JSX.Element {
@@ -33,12 +32,6 @@ export default function FrequentlyPlayedTracks(): React.JSX.Element {
 					startPlayback: true,
 				})
 			}}
-			onLongPress={() => {
-				openContextSheet({
-					item: track,
-					navigation,
-				})
-			}}
 			marginHorizontal={2}
 			captionAlign='left'
 		/>
@@ -53,7 +46,11 @@ export default function FrequentlyPlayedTracks(): React.JSX.Element {
 				}}
 			/>
 
-			<HorizontalCardList data={tracksInfiniteQuery.data} renderItem={renderItem} />
+			<HorizontalCardList
+				data={tracksInfiniteQuery.data}
+				renderItem={renderItem}
+				estimatedItemSize={112}
+			/>
 		</AnimatedRow>
 	) : (
 		<></>
