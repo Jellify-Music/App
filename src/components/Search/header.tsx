@@ -8,7 +8,6 @@ import ItemCard from '../Global/components/Card'
 import JText from '../Global/components/text'
 import type { SearchStackNavigation } from './types'
 import { formatArtistName } from '../../utils/formatting/artist-names'
-import { openContextSheet } from '../../stores/context'
 import { lineBoxMetrics } from '../../theme/tokens'
 
 interface SearchHeaderProps {
@@ -72,11 +71,6 @@ function ArtistResults({
 						onPress={() => {
 							navigation.push('Artist', {
 								artist: artistResult,
-							})
-						}}
-						onLongPress={() => {
-							openContextSheet({
-								item: artistResult,
 							})
 						}}
 						size={104}

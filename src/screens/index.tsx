@@ -17,7 +17,6 @@ import { sheetScreenLayout, stackScreenLayout } from './screen-layout'
 import i18n from '../i18n'
 import PlayerScreen from '../components/Player'
 import MultipleArtistsSheet from '../components/Context/multiple-artists'
-import ContextSheet from '../components/Context'
 import AddToPlaylistSheet from '../components/AddToPlaylist'
 import AudioSpecsSheet from '../components/AudioSpecs'
 import { bindSheetRoutes } from './sheets'
@@ -27,7 +26,7 @@ const RootStack = createStackNavigator<RootStackParamList>()
 /**
  * The root navigation stack for Jellify. Contains all top level screens, such as the login screen
  * and the main tab navigator, as well as any modals or sheets that can be opened from anywhere in
- * the app (e.g. the player, context menu, filters, etc).
+ * the app (e.g. the player, filters, etc).
  */
 function RootStackNavigator() {
 	return (
@@ -70,12 +69,6 @@ function RootStackNavigator() {
 				name='MultipleArtists'
 				layout={sheetScreenLayout}
 				component={MultipleArtistsSheet}
-				options={nativeSheetOptions()}
-			/>
-			<RootStack.Screen
-				name='Context'
-				layout={sheetScreenLayout}
-				component={ContextSheet}
 				options={nativeSheetOptions()}
 			/>
 			<RootStack.Screen

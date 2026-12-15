@@ -9,7 +9,6 @@ import type { NativeStackNavigationProp } from '../../../screens/types'
 import { useRecentlyPlayedTracks } from '../../../api/queries/recents'
 import AnimatedRow from '../../Global/utils/Animated/row'
 import { loadNewQueue } from '../../../player/queuing'
-import { openContextSheet } from '../../../stores/context'
 import HomeSectionHeader from './section-header'
 
 export default function RecentlyPlayed(): React.JSX.Element {
@@ -44,12 +43,6 @@ export default function RecentlyPlayed(): React.JSX.Element {
 			testID={`recently-played-${index}`}
 			item={item}
 			onPress={() => handleItemPress(item)}
-			onLongPress={() => {
-				openContextSheet({
-					item,
-					navigation,
-				})
-			}}
 			captionAlign='left'
 		/>
 	)

@@ -70,7 +70,6 @@ export type RootStackParamList = {
 
 	Player: undefined
 	MultipleArtists: undefined
-	Context: undefined
 	AddToPlaylist: undefined
 	AudioSpecs: undefined
 }

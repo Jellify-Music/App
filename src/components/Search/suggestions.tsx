@@ -48,7 +48,11 @@ function SuggestionsHeader({ suggestions }: SuggestionsHeaderProps): React.JSX.E
 				{t('search.suggestions')}
 			</JText>
 
-			<HorizontalCardList data={suggestedArtists ?? []} renderItem={renderItem} />
+			<HorizontalCardList
+				data={suggestedArtists ?? []}
+				renderItem={renderItem}
+				estimatedItemSize={88}
+			/>
 		</View>
 	)
 }

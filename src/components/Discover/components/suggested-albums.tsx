@@ -11,7 +11,6 @@ import type DiscoverStackParamList from '../../../screens/Discover/types'
 import type { NativeStackNavigationProp } from '../../../screens/types'
 import { formatArtistNames } from '../../../utils/formatting/artist-names'
 import { useDiscoverAlbums } from '../../../api/queries/suggestions'
-import { openContextSheet } from '../../../stores/context'
 
 export default function SuggestedAlbums(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -31,9 +30,6 @@ export default function SuggestedAlbums(): React.JSX.Element {
 			item={item}
 			onPress={() => {
 				navigation.navigate('Album', { album: item })
-			}}
-			onLongPress={() => {
-				openContextSheet({ item, navigation })
 			}}
 			captionAlign='left'
 		/>

@@ -16,7 +16,7 @@ import { prefetchArtistQueryData } from '../../api/queries/artist/cache'
 const prefetchedContext = new Set<string>()
 
 /**
- * Warms the query cache with data the item's screen and context sheet will need.
+ * Warms the query cache with data the item's screen and context menu will need.
  *
  * Safe to call repeatedly (e.g. on every press-in) — subsequent calls for the
  * same item are no-ops.
@@ -52,7 +52,7 @@ function warmContext(user: JellifyUser, item: BaseItemDto): void {
 	/**
 	 * Prefetch query for a playlist's tracks
 	 *
-	 * Referenced later in the context sheet
+	 * Referenced later in the context menu
 	 */
 	if (Type === BaseItemKind.Playlist) prefetchPlaylistTracks(item)
 

@@ -11,7 +11,10 @@ import { nativeSheetOptions } from '../../utils/navigating/form-sheet'
 import { getJellifyNavTheme } from '../../components/theme'
 import { ThemeProvider } from '../../theme/ThemeProvider'
 import usePlayerStore from '../../stores/player'
-import useContextSheetStore, { closeContextSheet, openContextSheet } from '../../stores/context'
+import useAddToPlaylistSheetStore, {
+	closeAddToPlaylistSheet,
+	openAddToPlaylistSheet,
+} from '../../stores/add-to-playlist'
 import { deviceServer } from '../../__tests__/support/device-server'
 
 const RootStack = createStackNavigator<RootStackParamList>()
@@ -37,7 +40,7 @@ async function renderRoot() {
 						options={nativeSheetOptions([1])}
 					/>
 					<RootStack.Screen
-						name='Context'
+						name='AddToPlaylist'
 						component={Blank}
 						options={nativeSheetOptions()}
 					/>
@@ -49,18 +52,18 @@ async function renderRoot() {
 	await waitFor(() => expect(navigationRef.isReady()).toBe(true))
 }
 
-const openedContext = () => !!useContextSheetStore.getState().context
+const openedAddToPlaylist = () => !!useAddToPlaylistSheetStore.getState().params
 
 const routeNames = () => navigationRef.getRootState()?.routes.map((route) => route.name)
 
 beforeEach(() => {
 	usePlayerStore.getState().setPlayerOpen(false)
-	closeContextSheet()
+	closeAddToPlaylistSheet()
 })
 
 afterEach(() => {
 	usePlayerStore.getState().setPlayerOpen(false)
-	closeContextSheet()
+	closeAddToPlaylistSheet()
 })
 
 describe('Sheet routes', () => {
@@ -72,34 +75,34 @@ describe('Sheet routes', () => {
 		expect(routeNames()).toEqual(['Tabs'])
 	})
 
-	it('stack a context sheet over the player and close the player under it', async () => {
+	it('stack a second sheet over the player and close the player under it', async () => {
 		await renderRoot()
 		usePlayerStore.getState().setPlayerOpen(true)
-		openContextSheet({ item: track })
-		expect(routeNames()).toEqual(['Tabs', 'Player', 'Context'])
+		openAddToPlaylistSheet({ tracks: [track] })
+		expect(routeNames()).toEqual(['Tabs', 'Player', 'AddToPlaylist'])
 		usePlayerStore.getState().setPlayerOpen(false)
-		expect(routeNames()).toEqual(['Tabs', 'Context'])
-		closeContextSheet()
+		expect(routeNames()).toEqual(['Tabs', 'AddToPlaylist'])
+		closeAddToPlaylistSheet()
 		expect(routeNames()).toEqual(['Tabs'])
 	})
 
 	it('clear the store when the sheet is dismissed by navigation', async () => {
 		await renderRoot()
-		openContextSheet({ item: track })
+		openAddToPlaylistSheet({ tracks: [track] })
 		navigationRef.goBack()
 		await waitFor(() => expect(routeNames()).toEqual(['Tabs']))
 		expect(usePlayerStore.getState().isPlayerOpen).toBe(false)
-		await waitFor(() => expect(openedContext()).toBe(false))
+		await waitFor(() => expect(openedAddToPlaylist()).toBe(false))
 	})
 
 	if (Platform.OS === 'android')
 		it('close the top sheet on Back, then the one under it', async () => {
 			await renderRoot()
 			usePlayerStore.getState().setPlayerOpen(true)
-			openContextSheet({ item: track })
-			await waitFor(() => expect(routeNames()).toEqual(['Tabs', 'Player', 'Context']))
+			openAddToPlaylistSheet({ tracks: [track] })
+			await waitFor(() => expect(routeNames()).toEqual(['Tabs', 'Player', 'AddToPlaylist']))
 			expect((await deviceServer('/back')).ok).toBe(true)
-			await waitFor(() => expect(openedContext()).toBe(false), { timeout: 5000 })
+			await waitFor(() => expect(openedAddToPlaylist()).toBe(false), { timeout: 5000 })
 			expect(usePlayerStore.getState().isPlayerOpen).toBe(true)
 			expect((await deviceServer('/back')).ok).toBe(true)
 			await waitFor(() => expect(usePlayerStore.getState().isPlayerOpen).toBe(false), {

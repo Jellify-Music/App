@@ -3,13 +3,12 @@ import { CommonActions, StackActions } from '@react-navigation/core'
 import navigationRef from './navigation'
 import type { RootStackParamList } from './types'
 import usePlayerStore from '../stores/player'
-import useContextSheetStore from '../stores/context'
 import useAddToPlaylistSheetStore from '../stores/add-to-playlist'
 import useAudioSpecsSheetStore from '../stores/audio-specs'
 
 type SheetRoute = Extract<
 	keyof RootStackParamList,
-	'Player' | 'Context' | 'AddToPlaylist' | 'AudioSpecs' | 'MultipleArtists'
+	'Player' | 'AddToPlaylist' | 'AudioSpecs' | 'MultipleArtists'
 >
 
 type Sheet = {
@@ -35,12 +34,6 @@ const SHEETS: Sheet[] = [
 		isOpen: () => !!usePlayerStore.getState().multipleArtists,
 		close: () => usePlayerStore.getState().setMultipleArtists(undefined),
 		subscribe: usePlayerStore.subscribe,
-	},
-	{
-		route: 'Context',
-		isOpen: () => !!useContextSheetStore.getState().context,
-		close: () => useContextSheetStore.setState({ context: undefined }),
-		subscribe: useContextSheetStore.subscribe,
 	},
 	{
 		route: 'AddToPlaylist',

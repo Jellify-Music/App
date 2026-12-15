@@ -1,8 +1,13 @@
 import React from 'react'
-import { AnimationCurve, type ViewSpec } from 'nitro-ui-renderer'
+import {
+	AnimationCurve,
+	ContextMenu,
+	type ContextMenuProps,
+	type ViewSpec,
+} from 'nitro-ui-renderer'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import type { EventHandler } from '../../../../types/Events'
-import Icon from '../icon'
+import Icon, { ICON_HIT_SLOP } from '../icon'
 import JText, { type JTextProps } from '../text'
 import { FavoriteIconView } from '../favorite-icon'
 import DownloadIndicator from '../DownloadIndicator'
@@ -27,7 +32,7 @@ export interface TrackRowContentProps {
 	editing?: boolean | undefined
 	isFavorite: boolean | undefined
 	isDownloaded: boolean
-	handleIconPress: EventHandler
+	menu: ContextMenuProps['menu']
 	onPress?: EventHandler | undefined
 	testID?: string | undefined
 }
@@ -55,6 +60,7 @@ const SLIDING_LAYOUT = {
 } as const
 const SUBTITLE_LAYOUT = { flexDirection: 'row', alignItems: 'center', gap: 2 } as const
 const EXPLICIT_LAYOUT = { alignSelf: 'center', paddingTop: 1 } as const
+const MENU_BUTTON_LAYOUT = { padding: ICON_HIT_SLOP, margin: -ICON_HIT_SLOP } as const
 const TRAILING_LAYOUT = {
 	flexDirection: 'row',
 	justifyContent: 'flex-end',
@@ -109,7 +115,7 @@ export default function TrackRowContent({
 	editing,
 	isFavorite,
 	isDownloaded,
-	handleIconPress,
+	menu,
 	onPress,
 	testID,
 }: TrackRowContentProps): React.JSX.Element {
@@ -169,7 +175,11 @@ export default function TrackRowContent({
 			<View layout={TRAILING_LAYOUT}>
 				<FavoriteIconView item={track} isFavorite={isFavorite} />
 				{runtimeComponent}
-				{!editing && <Icon name='dots-horizontal' onPress={handleIconPress} />}
+				{!editing && (
+					<ContextMenu trigger='press' menu={menu} layout={MENU_BUTTON_LAYOUT}>
+						<Icon name='dots-horizontal' />
+					</ContextMenu>
+				)}
 			</View>
 		</View>
 	)

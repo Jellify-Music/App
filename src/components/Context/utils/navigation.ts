@@ -2,9 +2,8 @@ import { CommonActions, TabActions, type RouteProp } from '@react-navigation/cor
 import navigationRef from '../../../screens/navigation'
 import type { BaseStackParamList } from '../../../screens/types'
 import usePlayerStore from '../../../stores/player'
-import { closeContextSheet } from '../../../stores/context'
 
-export default function goToScreenFromContextSheet(
+export default function goToScreenFromContextMenu(
 	screenName: keyof BaseStackParamList,
 	params: Pick<
 		RouteProp<BaseStackParamList, typeof screenName>['params'],
@@ -12,8 +11,6 @@ export default function goToScreenFromContextSheet(
 	>,
 ) {
 	if (!navigationRef.isReady()) return
-
-	closeContextSheet()
 
 	usePlayerStore.getState().setPlayerOpen(false)
 

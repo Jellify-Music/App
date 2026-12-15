@@ -3,7 +3,8 @@ import { type ViewSpec } from 'nitro-ui-renderer'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { StackActions } from '@react-navigation/core'
 import { useTranslation } from 'react-i18next'
-import Icon from './icon'
+import Icon, { ICON_HIT_SLOP } from './icon'
+import ItemContextMenu from '../../Context/item-menu'
 import JText from './text'
 import FavoriteIcon from './favorite-icon'
 import SwipeableRow from './SwipeableRow'
@@ -24,7 +25,6 @@ import { useHideRunTimesSetting } from '../../../stores/settings/app'
 import type { Queue } from '../../../services/types/queue-item'
 import { formatArtistName } from '../../../utils/formatting/artist-names'
 import { addToQueue, loadNewQueue } from '../../../player/queuing'
-import { openContextSheet } from '../../../stores/context'
 import { openAddToPlaylistSheet } from '../../../stores/add-to-playlist'
 import { usePressable } from '../../../theme/pressable'
 import { sizableTextMetrics } from '../../../theme/tokens'
@@ -36,12 +36,12 @@ interface ItemRowProps {
 	item: BaseItemDto
 	circular?: boolean
 	onPress?: EventHandler
-	onLongPress?: EventHandler
 	queueName?: Queue
 	sortingByReleasedDate?: boolean | undefined
 	testID?: string
 }
 
+const MENU_BUTTON_LAYOUT = { padding: ICON_HIT_SLOP, margin: -ICON_HIT_SLOP } as const
 const ARTWORK_AREA_WIDTH = 44 + 7
 const slideSpring = springParams()
 const readSwipeSettings = () => useSwipeSettingsStore.getState()
@@ -60,7 +60,6 @@ export default function ItemRow({
 	item,
 	circular,
 	onPress,
-	onLongPress,
 	queueName,
 	sortingByReleasedDate,
 	testID,
@@ -73,11 +72,6 @@ export default function ItemRow({
 	const { data: isFavorite } = useIsFavorite(item)
 
 	const onPressIn = () => warmItemContext(item)
-
-	const onLongPressCallback = async () => {
-		if (onLongPress) await onLongPress()
-		else openContextSheet({ item })
-	}
 
 	const onPressCallback = async () => {
 		if (onPress) {
@@ -133,7 +127,6 @@ export default function ItemRow({
 					opacity: 0.5,
 					onPress: onPressCallback,
 					onPressIn,
-					onLongPress: onLongPressCallback,
 				},
 	)
 
@@ -170,21 +163,23 @@ export default function ItemRow({
 				) : null}
 				<FavoriteIcon item={item} />
 
-				<Icon name='dots-horizontal' onPress={onLongPressCallback} />
+				<ItemContextMenu item={item} trigger='press' layout={MENU_BUTTON_LAYOUT}>
+					<Icon name='dots-horizontal' />
+				</ItemContextMenu>
 			</View>
 		</View>
 	)
 
-	if (!isAudio) return row
-
 	return (
-		<SwipeableRow
-			id={item.Id}
-			{...swipeConfig}
-			onLongPress={onLongPressCallback}
-			onPress={onPressCallback}>
-			{row}
-		</SwipeableRow>
+		<ItemContextMenu item={item}>
+			{isAudio ? (
+				<SwipeableRow id={item.Id} {...swipeConfig} onPress={onPressCallback}>
+					{row}
+				</SwipeableRow>
+			) : (
+				row
+			)}
+		</ItemContextMenu>
 	)
 }
 

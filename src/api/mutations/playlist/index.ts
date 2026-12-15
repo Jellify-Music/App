@@ -3,7 +3,6 @@ import { toast } from 'nitro-ui-toasts'
 import { useNavigation } from 'nitro-ui-navigation'
 import { refreshAndroidAutoLibrary } from '../../../services/auto/android-auto'
 import { refreshCarPlayLibrary } from '../../../services/auto/carplay'
-import navigationRef from '../../../screens/navigation'
 import type LibraryStackParamList from '../../../screens/Library/types'
 import type { NativeStackNavigationProp } from '../../../screens/types'
 import {
@@ -87,9 +86,6 @@ export const useDeletePlaylist = () => {
 			refreshCarPlayLibrary('playlists')
 
 			applyHapticFeedback('success')
-
-			navigationRef.goBack() // Dismiss DeletePlaylist sheet
-			navigationRef.goBack() // Pop Playlist screen or Context sheet if open
 		},
 		onError: (error) => {
 			handleError(error, LoggingContext.Playlist, 'deletePlaylist')
