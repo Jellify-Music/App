@@ -8,7 +8,7 @@ on:
 jobs:
     build-ios:
         name: iOS release simulator build
-        if: github.repository == 'Jellify-Music/Re-Jellify'
+        if: contains(fromJSON('["Jellify-Music/App", "Jellify-Music/Re-Jellify"]'), github.repository)
         runs-on: [self-hosted, macOS]
         timeout-minutes: 60
         steps:

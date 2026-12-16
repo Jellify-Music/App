@@ -8,14 +8,18 @@ builds and device tests run on the self-hosted Macs.
 
 Workflows are grouped by filename prefix and display name (`Build / ...`).
 
-| Workflow                                   | Runs on                                                | Trigger                                                          |
-| ------------------------------------------ | ------------------------------------------------------ | ---------------------------------------------------------------- |
-| [CI](ci.yml)                               | self-hosted Linux (checks), self-hosted macOS (builds) | Checks on every PR; builds only on manual dispatch with `builds` |
-| [Build / JS Bundle](build-bundle.yml)      | self-hosted Linux (fork PRs: `ubuntu-latest`)          | Every PR; manual                                                 |
-| [Build / Android APK](build-android.yml)   | self-hosted macOS                                      | Manual, or called by `ci.yml` when `builds` is true              |
-| [Build / iOS simulator app](build-ios.yml) | self-hosted macOS, only in `Jellify-Music/Re-Jellify`  | Manual, or called by `ci.yml` when `builds` is true              |
-| [Harness tests](harness.yml)               | self-hosted macOS                                      | Manual                                                           |
-| [Device tests](device-test.yml)            | self-hosted macOS with a physical phone                | Manual                                                           |
+| Workflow                                                             | Runs on                                                                                    | Trigger                                                                  |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| [CI](ci.yml)                                                         | self-hosted Linux (checks), self-hosted macOS (builds)                                     | Checks on every PR; builds only on manual dispatch with `builds`         |
+| [Build / JS Bundle](build-bundle.yml)                                | self-hosted Linux (fork PRs: `ubuntu-latest`)                                              | Every PR; manual                                                         |
+| [Build / Android APK](build-android.yml)                             | self-hosted macOS                                                                          | Manual, or called by `ci.yml` when `builds` is true                      |
+| [Build / iOS simulator app](build-ios.yml)                           | self-hosted macOS, only in `Jellify-Music/App` and `Jellify-Music/Re-Jellify`              | Manual, or called by `ci.yml` when `builds` is true                      |
+| [Harness tests](harness.yml)                                         | self-hosted macOS                                                                          | Manual                                                                   |
+| [Device tests](device-test.yml)                                      | self-hosted macOS with a physical phone                                                    | Manual                                                                   |
+| [Publish / Android APK and TestFlight Betas](publish-beta.yml)       | self-hosted Linux (release notes), self-hosted macOS (builds), only in `Jellify-Music/App` | Manual, with the platform and a `major`, `minor` or `patch` version bump |
+| [Publish / OTA Update](publish-ota-update.yml)                       | self-hosted Linux, only in `Jellify-Music/App`                                             | Manual                                                                   |
+| [Publish / OTA Update PR](publish-ota-update-pr.yml)                 | `ubuntu-latest`, only in `Jellify-Music/App`                                               | PRs that change `src/` or a module's `src/`                              |
+| [Publish / OTA Update PR Cleanup](publish-ota-update-pr-cleanup.yml) | self-hosted Linux                                                                          | PR closed                                                                |
 
 `test-unit.yml` and `test-parity.yml` are not part of this set yet; the
 issues that add them extend this table.
@@ -55,13 +59,34 @@ gitignored `android/app/jellify.keystore`), `ANDROID_KEYSTORE_PASSWORD`,
 `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Without them the APKs are
 signed with the debug keystore.
 
+### Releases
+
+`publish-beta.yml` is the release pipeline from Jellify 1.x. With a version
+bump, `bun run bump-version --type <major|minor|patch>` sets the package.json
+version, the iOS `MARKETING_VERSION` and adds one to the iOS
+`CURRENT_PROJECT_VERSION` and the Android `versionCode` (in
+`android/gradle.properties`). It then runs the fastlane lanes: `gplay` (Play
+internal testing, promoted to open testing), `fdroid` (FOSS APKs) and `beta`
+(TestFlight), and `finalize-release` commits the bump and the store changelog,
+tags the release and cuts `releases/<version>-stable`.
+
+OTA updates publish Hermes bytecode (`main.hbc` on iOS, `main.js` on Android)
+to the `nitro_<version>_<platform>` branch of `Jellify-Music/App-Bundles`,
+built the way the release binaries build it, with a NITROBSD patch from the
+previous bundle. Installs only read the branch for their own version.
+
+The publish jobs run on the self-hosted Macs and remove the keystore, the Play
+credentials and the App Store Connect key when they finish.
+
 ### Shared actions
 
-| Action                                               | What it does                                                                                                                                                               |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`install-deps`](../actions/install-deps/action.yml) | Sets up bun (everywhere but the self-hosted Macs) and Node (self-hosted Linux only), runs `bun install --frozen-lockfile` (with `--backend=copyfile` on self-hosted Linux) |
-| [`setup-xcode`](../actions/setup-xcode/action.yml)   | Selects the Xcode version on GitHub-hosted runners and checks that Xcode is available                                                                                      |
-| [`set-env`](../actions/set-env/action.yml)           | Appends `GLITCHTIP_DSN` and `TELEMETRYDECK_APPID` to `.env` when set and, for a platform, the GlitchTip CLI config to `<platform>/sentry.properties`                       |
+| Action                                                                   | What it does                                                                                                                                                               |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`install-deps`](../actions/install-deps/action.yml)                     | Sets up bun (everywhere but the self-hosted Macs) and Node (self-hosted Linux only), runs `bun install --frozen-lockfile` (with `--backend=copyfile` on self-hosted Linux) |
+| [`setup-xcode`](../actions/setup-xcode/action.yml)                       | Selects the Xcode version on GitHub-hosted runners and checks that Xcode is available                                                                                      |
+| [`generate-release-notes`](../actions/generate-release-notes/action.yml) | Works out the tag and title, collects the merged PRs, issues and contributors since the previous tag and writes the release and store notes                                |
+| [`publish-release`](../actions/publish-release/action.yml)               | Creates the GitHub release with its artifacts and announces it on Discord                                                                                                  |
+| [`set-env`](../actions/set-env/action.yml)                               | Appends `GLITCHTIP_DSN` and `TELEMETRYDECK_APPID` to `.env` when set and, for a platform, the GlitchTip CLI config to `<platform>/sentry.properties`                       |
 
 There is no CocoaPods step: NitroUI resolves iOS dependencies with Swift Package Manager.
 

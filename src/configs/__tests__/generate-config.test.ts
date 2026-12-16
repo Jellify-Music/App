@@ -1,6 +1,12 @@
 import { expect, test } from 'bun:test'
 import fs from 'node:fs'
-import { parseEnv, readBuildConfig } from '../../../scripts/generate-config'
+import {
+	PBXPROJ_PATH,
+	parseEnv,
+	readAndroidVersionCode,
+	readBuildConfig,
+	readIOSBuildNumber,
+} from '../../../scripts/generate-config'
 
 test('parses the upstream .env formats', () => {
 	const env = parseEnv(
@@ -37,8 +43,21 @@ test('.env carries the upstream keys and defaults', () => {
 	})
 })
 
-test('reads the version from package.json', () => {
+test('reads the version from package.json and the build numbers from the native projects', () => {
 	const { version, buildNumbers } = readBuildConfig()
-	expect(version).toBe('2.0.0')
-	expect(buildNumbers).toEqual({ android: 213, ios: 323 })
+	const manifest = JSON.parse(
+		fs.readFileSync(new URL('../../../package.json', import.meta.url).pathname, 'utf8'),
+	)
+	expect(version).toBe(manifest.version)
+	expect(buildNumbers).toEqual({ android: readAndroidVersionCode(), ios: readIOSBuildNumber() })
+	expect(Number.isInteger(buildNumbers.android) && buildNumbers.android > 0).toBe(true)
+	expect(Number.isInteger(buildNumbers.ios) && buildNumbers.ios > 0).toBe(true)
+})
+
+test('keeps the iOS app and sticker pack on the package.json version', () => {
+	const pbxproj = fs.readFileSync(PBXPROJ_PATH, 'utf8')
+	const versions = new Set(
+		[...pbxproj.matchAll(/MARKETING_VERSION = ([^;]+);/g)].map((m) => m[1]),
+	)
+	expect([...versions]).toEqual([readBuildConfig().version])
 })

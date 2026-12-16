@@ -1,0 +1,442 @@
+name: Publish / Android APK and TestFlight Betas
+on:
+    workflow_dispatch:
+        inputs:
+            build-platform:
+                description: 'Select the platform to build'
+                required: true
+                default: 'Both'
+                type: choice
+                options:
+                    - Android
+                    - iOS
+                    - Both
+
+            version-bump:
+                description: 'Version bump type'
+                required: true
+                default: 'No Bump'
+                type: choice
+                options:
+                    - No Bump
+                    - minor
+                    - patch
+                    - major
+
+jobs:
+    generate-release-notes:
+        if: github.repository == 'Jellify-Music/App'
+        runs-on: [self-hosted, Linux]
+        outputs:
+            release_notes: ${{ steps.generate_release_notes.outputs.release_notes }}
+            release_body: ${{ steps.generate_release_notes.outputs.release_body }}
+            store_notes: ${{ steps.generate_release_notes.outputs.store_notes }}
+            tag: ${{ steps.generate_release_notes.outputs.tag }}
+            title: ${{ steps.generate_release_notes.outputs.title }}
+        steps:
+            - name: 📦 Checkout
+              uses: actions/checkout@v6
+              with:
+                  fetch-depth: 0
+                  token: ${{ secrets.SIGNING_REPO_PAT }}
+
+            - name: 📥 Install dependencies
+              uses: ./.github/actions/install-deps
+
+            - name: ➕ Version Up
+              if: ${{ github.event.inputs['version-bump'] != 'No Bump' }}
+              run: bun run bump-version --type ${{ github.event.inputs['version-bump'] }}
+
+            - name: 💬 Echo package.json version to Github Output
+              id: setver
+              run: echo "version=$(bun -p "require('./package.json').version")" >> $GITHUB_OUTPUT
+
+            - name: 📝 Generate Release Notes
+              id: generate_release_notes
+              uses: ./.github/actions/generate-release-notes
+              with:
+                  version: ${{ steps.setver.outputs.version }}
+                  kind: full
+                  openai_api_key: ${{ secrets.OPENAI_API_KEY }}
+                  github_token: ${{ secrets.SIGNING_REPO_PAT }}
+
+    publish-android:
+        if: ${{ github.event.inputs['build-platform'] == 'Android' || github.event.inputs['build-platform'] == 'Both' }}
+        needs: [generate-release-notes]
+        runs-on: [self-hosted, macOS]
+        outputs:
+            version: ${{ steps.setver.outputs.version }}
+        steps:
+            - name: 🛒 Checkout
+              uses: actions/checkout@v6
+              with:
+                  token: ${{ secrets.SIGNING_REPO_PAT }}
+
+            - name: 📥 Install dependencies
+              uses: ./.github/actions/install-deps
+
+            - name: 💎 Set up Ruby
+              if: runner.environment != 'self-hosted'
+              uses: ruby/setup-ruby@v1
+              with:
+                  working-directory: android
+                  bundler-cache: true
+
+            - name: 💎 Keep gems in the user's bundle path
+              if: runner.environment == 'self-hosted'
+              run: echo "BUNDLE_PATH=$HOME/.bundle/jellify-gems" >> $GITHUB_ENV
+
+            - name: ➕ Version Up
+              if: ${{ github.event.inputs['version-bump'] != 'No Bump' }}
+              run: bun run bump-version --type ${{ github.event.inputs['version-bump'] }}
+
+            - id: setver
+              run: echo "version=$(bun -p "require('./package.json').version")" >> $GITHUB_OUTPUT
+
+            - name: 💬 Echo package.json version to Github ENV
+              run: echo VERSION_NUMBER=$(bun -p "require('./package.json').version") >> $GITHUB_ENV
+
+            - name: 🔑 Setup release keystore
+              run: |
+                  if [ -n "${{ secrets.ANDROID_SIGNING_BASE64 }}" ]; then
+                    echo "${{ secrets.ANDROID_SIGNING_BASE64 }}" | base64 --decode > android/app/jellify.keystore
+                    echo "Release keystore created"
+                  else
+                    echo "ERROR: No keystore secret found!"
+                    exit 1
+                  fi
+
+            - name: 🔑 Setup Play Store credentials
+              run: |
+                  if [ -n "$PLAY_STORE_CREDENTIALS" ]; then
+                    echo "$PLAY_STORE_CREDENTIALS" > android/play-store-credentials.json
+                    echo "Play Store credentials created"
+                  else
+                    echo "ERROR: No Play Store credentials secret found!"
+                    exit 1
+                  fi
+              env:
+                  PLAY_STORE_CREDENTIALS: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT }}
+
+            - name: 🤫 Set up the build environment
+              uses: ./.github/actions/set-env
+              with:
+                  glitchtip_dsn: ${{ secrets.GLITCHTIP_DSN }}
+                  telemetrydeck_appid: ${{ secrets.TELEMETRYDECK_APPID }}
+                  platform: android
+                  sentry_url: ${{ secrets.SENTRY_URL }}
+                  sentry_org: ${{ secrets.SENTRY_ORG }}
+                  sentry_project: ${{ secrets.SENTRY_PROJECT }}
+
+            - name: 📝 Write Play Store release notes
+              run: bun scripts/write-store-changelog.js
+              env:
+                  STORE_NOTES: ${{ needs.generate-release-notes.outputs.store_notes }}
+
+            - name: 🚀 Run Android fastlane gplay
+              run: bun run fastlane:android:gplay
+              env:
+                  SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+                  KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+                  KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+                  KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+            - name: 🗺️ Upload source maps to GlitchTip
+              run: bun scripts/upload-sourcemaps.ts android
+              env:
+                  SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+                  SENTRY_URL: ${{ secrets.SENTRY_URL }}
+                  SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+                  SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+
+            - name: 🧹 Remove signing files
+              if: always()
+              run: rm -f android/app/jellify.keystore android/play-store-credentials.json
+
+            - name: 📤 Upload Android Artifacts
+              uses: actions/upload-artifact@v7
+              with:
+                  name: android-artifacts
+                  path: ./android/app/build/outputs/apk/release/*.apk
+
+    # F-Droid builds from the release tag on its own servers, so nothing is uploaded here. This job
+    # writes the changelog F-Droid reads from that tag, and builds the FOSS APKs so a non-free
+    # dependency fails the release instead of F-Droid's build weeks later.
+    publish-fdroid:
+        if: ${{ github.event.inputs['build-platform'] == 'Android' || github.event.inputs['build-platform'] == 'Both' }}
+        needs: [generate-release-notes]
+        runs-on: [self-hosted, macOS]
+        steps:
+            - name: 🛒 Checkout
+              uses: actions/checkout@v6
+              with:
+                  token: ${{ secrets.SIGNING_REPO_PAT }}
+
+            - name: 📥 Install dependencies
+              uses: ./.github/actions/install-deps
+
+            - name: 💎 Set up Ruby
+              if: runner.environment != 'self-hosted'
+              uses: ruby/setup-ruby@v1
+              with:
+                  working-directory: android
+                  bundler-cache: true
+
+            - name: 💎 Keep gems in the user's bundle path
+              if: runner.environment == 'self-hosted'
+              run: echo "BUNDLE_PATH=$HOME/.bundle/jellify-gems" >> $GITHUB_ENV
+
+            - name: ➕ Version Up
+              if: ${{ github.event.inputs['version-bump'] != 'No Bump' }}
+              run: bun run bump-version --type ${{ github.event.inputs['version-bump'] }}
+
+            # Signs the FOSS APKs attached to the GitHub release; F-Droid re-signs its own builds
+            - name: 🔑 Setup release keystore
+              run: |
+                  if [ -n "${{ secrets.ANDROID_SIGNING_BASE64 }}" ]; then
+                    echo "${{ secrets.ANDROID_SIGNING_BASE64 }}" | base64 --decode > android/app/jellify.keystore
+                    echo "Release keystore created"
+                  else
+                    echo "ERROR: No keystore secret found!"
+                    exit 1
+                  fi
+
+            - name: 📝 Write F-Droid release notes
+              run: bun scripts/write-store-changelog.js
+              env:
+                  STORE_NOTES: ${{ needs.generate-release-notes.outputs.store_notes }}
+
+            - name: 🚀 Run Android fastlane fdroid
+              run: bun run fastlane:android:fdroid
+              env:
+                  KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+                  KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+                  KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+            - name: 🧹 Remove signing files
+              if: always()
+              run: rm -f android/app/jellify.keystore android/play-store-credentials.json
+
+            - name: 📤 Upload F-Droid Artifacts
+              uses: actions/upload-artifact@v7
+              with:
+                  name: fdroid-artifacts
+                  path: ./android/app/build/outputs/apk/release/*.apk
+
+            # finalize-release commits this, so only one job pushes to main
+            - name: 📤 Upload F-Droid Changelog
+              uses: actions/upload-artifact@v7
+              with:
+                  name: fdroid-changelog
+                  path: ./android/fastlane/metadata/android/en-US/changelogs/
+
+    publish-iOS:
+        if: ${{ github.event.inputs['build-platform'] == 'iOS' || github.event.inputs['build-platform'] == 'Both' }}
+        runs-on: [self-hosted, macOS]
+        outputs:
+            version: ${{ steps.setver.outputs.version }}
+        needs: [generate-release-notes]
+        steps:
+            - name: 🛒 Checkout
+              uses: actions/checkout@v6
+              with:
+                  token: ${{ secrets.SIGNING_REPO_PAT }}
+
+            - name: 📥 Install dependencies
+              uses: ./.github/actions/install-deps
+
+            - name: 🍎 Setup Xcode
+              uses: ./.github/actions/setup-xcode
+
+            - name: 💎 Keep gems in the user's bundle path
+              if: runner.environment == 'self-hosted'
+              run: echo "BUNDLE_PATH=$HOME/.bundle/jellify-gems" >> $GITHUB_ENV
+
+            - name: ➕ Version Up
+              if: ${{ github.event.inputs['version-bump'] != 'No Bump' }}
+              run: bun run bump-version --type ${{ github.event.inputs['version-bump'] }}
+
+            - id: setver
+              run: echo "version=$(bun -p "require('./package.json').version")" >> $GITHUB_OUTPUT
+
+            - name: 💬 Echo package.json version to Github ENV
+              run: echo VERSION_NUMBER=$(bun -p "require('./package.json').version") >> $GITHUB_ENV
+
+            - name: 🤫 Output App Store Connect API Key JSON to Fastlane
+              run: echo -e '${{ secrets.APPSTORE_CONNECT_API_KEY_JSON }}' > appstore_connect_api_key.json
+              working-directory: ./ios/fastlane
+
+            - name: 🤫 Set up the build environment
+              uses: ./.github/actions/set-env
+              with:
+                  glitchtip_dsn: ${{ secrets.GLITCHTIP_DSN }}
+                  telemetrydeck_appid: ${{ secrets.TELEMETRYDECK_APPID }}
+                  platform: ios
+                  sentry_url: ${{ secrets.SENTRY_URL }}
+                  sentry_org: ${{ secrets.SENTRY_ORG }}
+                  sentry_project: ${{ secrets.SENTRY_PROJECT }}
+
+            - name: 🚀 Run iOS fastlane build and publish to TestFlight
+              run: bun run fastlane:ios:beta
+              env:
+                  SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+                  SENTRY_ALLOW_FAILURE: true
+                  APPSTORE_CONNECT_API_KEY_JSON: ${{ secrets.APPSTORE_CONNECT_API_KEY_JSON }}
+                  FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD: ${{ secrets.FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD }}
+                  MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+                  MATCH_REPO_PAT: 'anultravioletaurora:${{ secrets.SIGNING_REPO_PAT }}'
+                  RELEASE_NOTES: ${{ needs.generate-release-notes.outputs.release_notes }}
+
+            - name: 🗺️ Upload source maps to GlitchTip
+              continue-on-error: true
+              run: |
+                  map=$(find ios/build -name main.hbc.map -path '*Release*' -print -quit)
+                  bundle=$(find ios/build -path '*.app/main.hbc' -print -quit)
+                  bun scripts/upload-sourcemaps.ts ios --bundle "$bundle" --map "$map"
+              env:
+                  SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+                  SENTRY_URL: ${{ secrets.SENTRY_URL }}
+                  SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+                  SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+
+            - name: 🧹 Remove signing files
+              if: always()
+              run: rm -f ios/fastlane/appstore_connect_api_key.json
+
+            - name: 📤 Upload iOS Artifact
+              uses: actions/upload-artifact@v7
+              with:
+                  name: ios-artifacts
+                  path: ./ios/Jellify.ipa
+
+    finalize-release:
+        needs: [publish-android, publish-fdroid, publish-iOS, generate-release-notes]
+        if: always()
+        runs-on: [self-hosted, macOS]
+        steps:
+            - name: 🛒 Checkout Repo
+              uses: actions/checkout@v6
+              with:
+                  token: ${{ secrets.SIGNING_REPO_PAT }}
+
+            - name: ❌ Fail if selected job failed
+              run: |
+                  SELECTED="${{ github.event.inputs['build-platform'] }}"
+                  IOS_RESULT="${{ needs.publish-ios.result }}"
+                  ANDROID_RESULT="${{ needs.publish-android.result }}"
+                  FDROID_RESULT="${{ needs.publish-fdroid.result }}"
+
+                  echo "Selected: $SELECTED"
+                  echo "iOS Result: $IOS_RESULT"
+                  echo "Android Result: $ANDROID_RESULT"
+                  echo "F-Droid Result: $FDROID_RESULT"
+
+                  if [[ "$SELECTED" == "iOS" && "$IOS_RESULT" != "success" ]]; then
+                    echo "❌ iOS build failed!"
+                    exit 1
+                  fi
+
+                  if [[ "$SELECTED" == "Android" && ( "$ANDROID_RESULT" != "success" || "$FDROID_RESULT" != "success" ) ]]; then
+                    echo "❌ Android or F-Droid build failed!"
+                    exit 1
+                  fi
+
+                  if [[ "$SELECTED" == "Both" && ( "$IOS_RESULT" != "success" || "$ANDROID_RESULT" != "success" || "$FDROID_RESULT" != "success" ) ]]; then
+                    echo "❌ One or more platform builds failed!"
+                    exit 1
+                  fi
+
+            - name: 📥 Install dependencies
+              uses: ./.github/actions/install-deps
+
+            - name: ⬇️ Download Android Artifacts
+              if: ${{ github.event.inputs['build-platform'] == 'Android' || github.event.inputs['build-platform'] == 'Both' }}
+              uses: actions/download-artifact@v8
+              with:
+                  name: android-artifacts
+                  path: artifacts/
+
+            # Same file names as the Play build's APKs, so they get their own folder
+            - name: ⬇️ Download F-Droid Artifacts
+              if: ${{ github.event.inputs['build-platform'] == 'Android' || github.event.inputs['build-platform'] == 'Both' }}
+              uses: actions/download-artifact@v8
+              with:
+                  name: fdroid-artifacts
+                  path: artifacts/foss/
+
+            - name: ⬇️ Download iOS Artifacts
+              if: ${{ github.event.inputs['build-platform'] == 'iOS' || github.event.inputs['build-platform'] == 'Both' }}
+              uses: actions/download-artifact@v8
+              with:
+                  name: ios-artifacts
+                  path: artifacts/
+
+            - name: ➕ Version Up
+              if: ${{ github.event.inputs['version-bump'] != 'No Bump' }}
+              run: bun run bump-version --type ${{ github.event.inputs['version-bump'] }}
+
+            - name: 🔢 Set artifact version numbers
+              run: |
+                  VERSION=${{ needs.publish-ios.outputs.version || needs.publish-android.outputs.version }}
+                  mkdir final-artifacts
+
+                  # Rename IPA
+                  if [ -f artifacts/Jellify.ipa ]; then
+                    cp artifacts/Jellify.ipa "final-artifacts/Jellify-${VERSION}.ipa"
+                  fi
+
+                  # Rename APKs
+                  if [ -d artifacts/ ]; then
+                    for apk in artifacts/*.apk; do
+                      filename=$(basename "$apk")
+                      cp "$apk" "final-artifacts/Jellify-${VERSION}-${filename}"
+                    done
+                  fi
+
+                  # Rename FOSS APKs: no Google Cast, OTA or crash reporting
+                  if [ -d artifacts/foss/ ]; then
+                    for apk in artifacts/foss/*.apk; do
+                      filename=$(basename "$apk")
+                      cp "$apk" "final-artifacts/Jellify-${VERSION}-foss-${filename}"
+                    done
+                  fi
+
+            # F-Droid reads changelogs/<versionCode>.txt from the release tag, so it's committed before tagging
+            - name: ⬇️ Download F-Droid Changelog
+              if: ${{ github.event.inputs['build-platform'] == 'Android' || github.event.inputs['build-platform'] == 'Both' }}
+              uses: actions/download-artifact@v8
+              with:
+                  name: fdroid-changelog
+                  path: android/fastlane/metadata/android/en-US/changelogs/
+
+            - name: 🔢 Commit version bump and release notes
+              run: |
+                  git config user.name "anultravioletaurora"
+                  git config user.email "violet@jellify.app"
+                  git add package.json ios/NitroUI.xcodeproj/project.pbxproj android/gradle.properties android/fastlane/metadata/android/en-US/changelogs || true
+                  git commit -m "[skip actions] version bump and release notes" || echo "No changes to commit"
+                  git pull origin main
+                  git push origin main
+
+            - name: 🎉 Publish Release
+              uses: ./.github/actions/publish-release
+              with:
+                  tag: ${{ needs.generate-release-notes.outputs.tag }}
+                  title: ${{ needs.generate-release-notes.outputs.title }}
+                  body: ${{ needs.generate-release-notes.outputs.release_body }}
+                  notes: ${{ needs.generate-release-notes.outputs.release_notes }}
+                  kind: full
+                  artifacts: ./final-artifacts/*
+                  github_token: ${{ secrets.SIGNING_REPO_PAT }}
+                  discord_webhook_url: ${{ secrets.DISCORD_WEBHOOK_URL }}
+                  discord_role_id: ${{ vars.DISCORD_RELEASE_ROLE_ID }}
+
+            - name: Cut stable Branch
+              run: |
+                  VERSION=${{ needs.publish-ios.outputs.version || needs.publish-android.outputs.version }}
+                  BRANCH="releases/${VERSION}-stable"
+                  git config user.name "anultravioletaurora"
+                  git config user.email "violet@jellify.app"
+                  git checkout -b "$BRANCH"
+                  git commit -m "Release-$VERSION" --allow-empty
+                  git push origin head 

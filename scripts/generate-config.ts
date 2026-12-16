@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const generatedPath = path.join(root, 'src/configs/env.generated.ts')
 
-export const APP_ID = 'com.cosmonautical.jellify.nitro'
+export const APP_ID = 'com.cosmonautical.jellify'
 
 export function releaseName(version: string, build: number) {
 	return `${APP_ID}@${version}+${build}`
@@ -76,6 +76,28 @@ export function parseEnv(content: string) {
 	return config
 }
 
+export const PBXPROJ_PATH = path.join(root, 'ios/NitroUI.xcodeproj/project.pbxproj')
+export const GRADLE_PROPERTIES_PATH = path.join(root, 'android/gradle.properties')
+
+function readSetting(file: string, pattern: RegExp, name: string) {
+	const values = new Set(
+		[...fs.readFileSync(file, 'utf8').matchAll(pattern)].map((match) => match[1]),
+	)
+	if (values.size !== 1)
+		throw new Error(
+			`Expected one ${name} in ${file}, found ${[...values].join(', ') || 'none'}`,
+		)
+	return Number([...values][0])
+}
+
+export function readIOSBuildNumber() {
+	return readSetting(PBXPROJ_PATH, /CURRENT_PROJECT_VERSION = (\d+);/g, 'CURRENT_PROJECT_VERSION')
+}
+
+export function readAndroidVersionCode() {
+	return readSetting(GRADLE_PROPERTIES_PATH, /^versionCode=(\d+)$/gm, 'versionCode')
+}
+
 export function readBuildConfig() {
 	const envPath = path.join(root, '.env')
 	const env = fs.existsSync(envPath) ? parseEnv(fs.readFileSync(envPath, 'utf8')) : {}
@@ -85,7 +107,7 @@ export function readBuildConfig() {
 		throw new Error(`BUILD_NUMBER must be an integer: ${override}`)
 	const buildNumbers =
 		override === undefined
-			? { android: 213, ios: 323 }
+			? { android: readAndroidVersionCode(), ios: readIOSBuildNumber() }
 			: { android: Number(override), ios: Number(override) }
 	return { env, version, buildNumbers }
 }

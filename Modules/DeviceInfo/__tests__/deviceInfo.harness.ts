@@ -43,6 +43,6 @@ describe('getDisplayScaleSync', () => {
 
 describe('getBundleId', () => {
 	it('returns the application id', () => {
-		expect(getBundleId()).toBe('com.cosmonautical.jellify.nitro')
+		expect(getBundleId()).toBe('com.cosmonautical.jellify')
 	})
 })

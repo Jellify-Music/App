@@ -33,7 +33,7 @@ describe('Android start without the Activity', () => {
 	})
 
 	it('lets the Application choose the bundle and initialises storage before any Activity', () => {
-		const application = read('android/app/src/main/java/com/example/jellify/MainApplication.kt')
+		const application = read('android/app/src/main/java/com/jellify/MainApplication.kt')
 		expect(application).toMatch(/NitroApplication/)
 		expect(application).toMatch(/StorageModule\.initialize\(/)
 	})

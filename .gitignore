@@ -19,3 +19,26 @@ parity-work/
 android/.idea
 
 __pycache__/
+
+
+# fastlane
+*.ipa
+*.dSYM.zip
+**/fastlane/report.xml
+**/fastlane/Preview.html
+**/fastlane/screenshots
+**/fastlane/test_output
+android/play-store-credentials.json
+ios/fastlane/appstore_connect_api_key.json
+
+# Ruby
+**/vendor/bundle/
+
+# OTA bundles and release notes built by the publish workflows
+**/App-Bundles/
+**/App-Bundles-prev/
+android/main.js.map
+ios/main.hbc.map
+release-changes.json
+release-changes.md
+release-body.md

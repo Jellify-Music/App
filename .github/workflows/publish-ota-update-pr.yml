@@ -1,0 +1,46 @@
+name: Publish / OTA Update PR
+on:
+    pull_request:
+        paths:
+            - 'src/**'
+            - 'Modules/*/src/**'
+            - '.github/workflows/publish-ota-update-pr.yml'
+            - 'scripts/ota-PR.sh'
+            - 'scripts/getRandomVersion.sh'
+            - 'scripts/generate-ota-patch.sh'
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    publish-ota-update:
+        if: github.repository == 'Jellify-Music/App'
+        # Fork PRs go to GitHub's runners, never Jellify's own hardware. A
+        # missing head repo (deleted fork) counts as a fork.
+        runs-on: ['ubuntu-latest']
+        steps:
+            - name: 🛒 Checkout
+              uses: actions/checkout@v6
+              with:
+                  token: ${{ secrets.SIGNING_REPO_PAT }}
+
+            - name: 📥 Install dependencies
+              uses: ./.github/actions/install-deps
+
+            - name: 👩‍💻 Configure Git
+              run: |
+                  git config --global user.email "violet@cosmonautical.cloud"
+                  git config --global user.name "anultravioletaurora"
+
+            - name: 🤖 Publish Android Update
+              run: bun run sendOTA:PR ${{ github.event.pull_request.number }} android
+              env:
+                  SIGNING_REPO_PAT: ${{ secrets.SIGNING_REPO_PAT }}
+
+            # Still attempt iOS when Android fails; the job fails if either does
+            - name: 🍎 Publish iOS Update
+              if: ${{ !cancelled() }}
+              run: bun run sendOTA:PR ${{ github.event.pull_request.number }} ios
+              env:
+                  SIGNING_REPO_PAT: ${{ secrets.SIGNING_REPO_PAT }}

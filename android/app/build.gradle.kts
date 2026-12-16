@@ -24,11 +24,11 @@ val releaseKeystoreConfigured = releaseKeystore.exists() &&
   !releaseKeystorePassword.isNullOrEmpty() && !releaseKeyAlias.isNullOrEmpty() && !releaseKeyPassword.isNullOrEmpty()
 
 android {
-  namespace = "com.example.jellify"
+  namespace = "com.jellify"
   compileSdk = 36
   ndkVersion = "29.0.14206865"
   defaultConfig {
-    applicationId = "com.cosmonautical.jellify.nitro"
+    applicationId = "com.cosmonautical.jellify"
     minSdk = 26
     targetSdk = 36
     versionCode = ((appBuild["buildNumbers"] as Map<*, *>)["android"] as Number).toInt()

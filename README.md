@@ -13,7 +13,7 @@ bun install
 bun run ios        # or: bun run android
 ```
 
-`bun run start` starts the dev server alone; press `i` or `a` in it to build and open the app. The app id is `com.cosmonautical.jellify.nitro`, so it installs next to Jellify for side-by-side comparison.
+`bun run start` starts the dev server alone; press `i` or `a` in it to build and open the app. The app id is `com.cosmonautical.jellify`, the same as Jellify, so it replaces an installed Jellify.
 
 ## Checks
 

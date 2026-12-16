@@ -1,0 +1,96 @@
+# This file contains the fastlane.tools configuration
+# You can find the documentation at https://docs.fastlane.tools
+#
+# For a list of all available actions, check out
+#
+#     https://docs.fastlane.tools/actions
+#
+# For a list of all available plugins, check out
+#
+#     https://docs.fastlane.tools/plugins/available-plugins
+#
+
+# Uncomment the line if you want fastlane to automatically update itself
+# update_fastlane
+
+default_platform(:ios)
+
+platform :ios do
+  desc "Push a new beta build to TestFlight"
+
+  lane :build do
+    setup_ci
+    match(
+      type: "appstore",
+      app_identifier: ["com.cosmonautical.jellify", "com.cosmonautical.jellify.stickers"],
+    )
+    match(
+      type: "development",
+      app_identifier: ["com.cosmonautical.jellify", "com.cosmonautical.jellify.stickers"],
+    )
+    appIdentifier = "com.cosmonautical.jellify"
+
+    target = "NitroUI"
+
+    build_app(
+      scheme: "Release",
+      project: "NitroUI.xcodeproj",
+      configuration: "Release",
+      output_name: "Jellify",
+      export_method: "app-store",
+      export_options: {
+        provisioningProfiles: {
+          "com.cosmonautical.jellify" => "match AppStore com.cosmonautical.jellify",
+          "com.cosmonautical.jellify.stickers" => "match AppStore com.cosmonautical.jellify.stickers"
+        }
+      }
+    )
+  end
+
+  lane :beta do
+    setup_ci
+    match(
+      type: "appstore",
+      app_identifier: ["com.cosmonautical.jellify", "com.cosmonautical.jellify.stickers"],
+    )
+
+    build_app(
+      scheme: "Release",
+      project: "NitroUI.xcodeproj",
+      configuration: "Release",
+      derived_data_path: "build",
+      output_name: "Jellify"
+    )
+    # http://docs.fastlane.tools/actions/upload_to_testflight/#upload_to_testflight
+    upload_to_testflight(
+      api_key_path: "fastlane/appstore_connect_api_key.json",
+      beta_app_feedback_email: "hello@jellify.app",
+      beta_app_description: "A music app for Jellyfin",
+      expire_previous_builds: false,
+      distribute_external: true,
+      groups: [
+        "Selfhosters"
+      ],
+      changelog: ENV["RELEASE_NOTES"]
+    )
+  end
+
+  lane :notifyOnDiscord do |options|
+    title = options[:title]
+    description = options[:description]
+
+    discord_notifier(
+        webhook_url: ENV["DISCORD_WEBHOOK_URL"],
+        title: title,
+        description: description,
+        success:true
+      )
+
+  end
+
+  lane :installProfile do
+    sync_code_signing(app_identifier: ["com.cosmonautical.jellify", "com.cosmonautical.jellify.stickers"], type: "development" , readonly: true)
+    sync_code_signing(app_identifier: ["com.cosmonautical.jellify", "com.cosmonautical.jellify.stickers"], type: "appstore" , readonly: true)
+    sync_code_signing(app_identifier: ["com.cosmonautical.jellify", "com.cosmonautical.jellify.stickers"], type: "adhoc" , readonly: true)
+  end
+end

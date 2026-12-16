@@ -1,6 +1,6 @@
 {
 	"name": "jellify",
-	"version": "2.0.0",
+	"version": "1.4.2",
 	"private": true,
 	"type": "module",
 	"workspaces": [
@@ -18,7 +18,20 @@
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"test": "bun scripts/run-tests.ts",
-		"prepare": "husky"
+		"prepare": "husky",
+		"bump-version": "bun scripts/bump-version.ts",
+		"fastlane:ios:build": "cd ios && bundle install && bundle exec fastlane build",
+		"fastlane:ios:match": "cd ios && bundle install && bundle exec fastlane match development --readonly",
+		"fastlane:ios:beta": "cd ios && bundle install && bundle exec fastlane beta",
+		"fastlane:android:build": "cd android && bundle install && bundle exec fastlane build",
+		"fastlane:android:gplay": "cd android && bundle install && bundle exec fastlane gplay",
+		"fastlane:android:fdroid": "cd android && bundle install && bundle exec fastlane fdroid",
+		"fastlane:android:fdroid:check": "cd android && bundle install && bundle exec fastlane fdroid_check",
+		"createBundle:android": "mkdir -p android/App-Bundles .nitro/ota/android && nitro-ui bundle --release --platform android --output android/App-Bundles/main.js --android-assets-dir .nitro/ota/android/assets --static-framework-output .nitro/ota/android/framework.c --sourcemap-output android/main.js.map",
+		"createBundle:ios": "mkdir -p ios/App-Bundles .nitro/ota/ios && TARGET_BUILD_DIR=\"$PWD/ios\" UNLOCALIZED_RESOURCES_FOLDER_PATH=App-Bundles DERIVED_FILE_DIR=\"$PWD/.nitro/ota/ios\" CONFIGURATION=Release nitro-ui bundle --root . --xcode && mv .nitro/ota/ios/main.hbc.map ios/main.hbc.map",
+		"sendOTA:android": "bash scripts/ota-android.sh",
+		"sendOTA:iOS": "bash scripts/ota-iOS.sh",
+		"sendOTA:PR": "bash scripts/ota-PR.sh"
 	},
 	"dependencies": {
 		"@jellify-music/audiomuse-ai-jellyfin-sdk": "0.1.1",
@@ -85,6 +98,7 @@
 		"husky": "9.1.7",
 		"lint-staged": "17.7.0",
 		"nitro-ui-harness": "0.6.1",
+		"openai": "7.66.0",
 		"pixelmatch": "8.0.0",
 		"pngjs": "7.0.0",
 		"prettier": "3",

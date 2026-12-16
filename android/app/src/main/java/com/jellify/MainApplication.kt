@@ -1,4 +1,4 @@
-package com.example.jellify
+package com.jellify
 
 import android.app.Application
 import android.util.Log
@@ -9,11 +9,9 @@ import com.margelo.nitroui.runtime.NitroApplication
 import com.tencent.mmkv.MMKV
 import io.sentry.android.core.SentryAndroid
 import java.io.File
-import java.security.MessageDigest
 import org.json.JSONObject
 
 private const val APP_SETTINGS_STORAGE_KEY = "app-settings-storage"
-private const val DEFAULT_STORAGE_ID = "mmkv.default"
 
 class MainApplication : Application(), NitroApplication {
   override val bundleFile: File?
@@ -21,6 +19,7 @@ class MainApplication : Application(), NitroApplication {
 
   override fun onCreate() {
     super.onCreate()
+    LegacyStorage.migrate(this)
     StorageModule.initialize(this)
     startCrashReporting()
   }
@@ -44,9 +43,7 @@ class MainApplication : Application(), NitroApplication {
   }
 
   private fun hasSendMetricsConsent(): Boolean {
-    val digest = MessageDigest.getInstance("SHA-256").digest(DEFAULT_STORAGE_ID.toByteArray())
-    val storageId = "nitro-ui-storage-" + digest.joinToString("") { "%02x".format(it) }
-    val persisted = MMKV.mmkvWithID(storageId).decodeString(APP_SETTINGS_STORAGE_KEY) ?: return false
+    val persisted = MMKV.mmkvWithID(nitroStorageId(DEFAULT_STORAGE_ID)).decodeString(APP_SETTINGS_STORAGE_KEY) ?: return false
     return JSONObject(persisted).optJSONObject("state")?.optBoolean("sendMetrics", false) ?: false
   }
 }

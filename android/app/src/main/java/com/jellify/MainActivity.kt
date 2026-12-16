@@ -1,4 +1,4 @@
-package com.example.jellify
+package com.jellify
 
 import com.margelo.nitroui.runtime.NitroActivity
 
