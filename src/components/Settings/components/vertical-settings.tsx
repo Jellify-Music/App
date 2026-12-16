@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 import Icon from '../../Global/components/icon'
 import JText from '../../Global/components/text'
 import Button from '../../Global/utils/button'
-import StatusBar from '../../Global/utils/status-bar'
 import { RemoteImage } from '../../Global/utils/remote-image'
 import type { SettingsStackParamList } from '../../../screens/Settings/types'
 import type { NativeStackNavigationProp } from '../../../screens/types'
@@ -76,7 +75,6 @@ export default function VerticalSettings(): React.JSX.Element {
 	return (
 		<View style={themed.screen} testID='settings-screen-root'>
 			<View style={themed.background('primary')} layout={{ height: top }} />
-			<StatusBar invertColors />
 
 			<ScrollView
 				layout={{ flex: 1 }}

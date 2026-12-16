@@ -1,6 +1,5 @@
 <resources>
   <style name="NitroUITheme" parent="Theme.Material3.DayNight.NoActionBar">
-    <item name="android:windowLightStatusBar">false</item>
     <item name="android:windowLightNavigationBar">false</item>
     <item name="android:windowBackground">@color/window_background</item>
     <item name="colorControlActivated">@color/accent_material</item>
