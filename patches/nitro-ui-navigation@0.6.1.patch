@@ -541,7 +541,7 @@ diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/Nitr
 index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..1383dfba5e65c296049942bb66a221aa38bfd2ea 100644
 --- a/Sources/NitroUINavigation/HybridNavigationTabs.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-@@ -4,46 +4,93 @@ internal import NitroUIRenderer
+@@ -4,46 +4,97 @@ internal import NitroUIRenderer
  internal import UIKit
  
  final class HybridNavigationTabs: HybridNavigationTabsSpec {
@@ -606,6 +606,10 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..1383dfba5e65c296049942bb66a221aa
 +    delegate.onDidSelectIndex = { [weak self] index in self?.didSelect(index: index) }
 +    delegate.animation = { [weak self] in self?.tabAnimation ?? .none }
 +    delegate.indexOf = { [weak self] controller in self?.screens.firstIndex { $0.viewController.viewController === controller } }
++    delegate.searchTabIndex = { [weak self] in
++      guard let self, self.usesTabs else { return -1 }
++      return Int(self.searchTabIndex)
++    }
 +    view.onLayout = { [weak self] in self?.layoutAccessory() }
 +    scrollTracker.install(in: tabBarController.view)
 +  }
@@ -640,7 +644,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..1383dfba5e65c296049942bb66a221aa
      }
      screens.removeAll { $0 === screen }
      screens.append(screen)
-@@ -53,11 +100,12 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -53,11 +104,12 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
  
    func insertBefore(child: any HybridViewSpec, beforeChild: any HybridViewSpec) throws {
      if child === beforeChild { return }
@@ -655,7 +659,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..1383dfba5e65c296049942bb66a221aa
        throw RuntimeError("The screen to insert before is not in these tabs.")
      }
      screens.insert(screen, at: index)
-@@ -66,12 +114,19 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -66,12 +118,19 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
    }
  
    func removeChild(child: any HybridViewSpec) throws {
@@ -677,7 +681,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..1383dfba5e65c296049942bb66a221aa
      let id = UUID()
      listeners[id] = listener
      let remove: any Callback<(), Void> = .native { [weak self] in
-@@ -80,22 +135,111 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -80,22 +139,111 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      return ListenerSubscription(remove: remove)
    }
  
@@ -796,7 +800,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..1383dfba5e65c296049942bb66a221aa
        do {
          try listener.callSync(indexValue)
        } catch {
-@@ -103,4 +247,145 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -103,4 +251,145 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
        }
      }
    }
@@ -1063,7 +1067,7 @@ diff --git a/Sources/NitroUINavigation/TabBarControllerDelegate.swift b/Sources/
 index 9e39f1949944bed3e819cda9196c84540c69ef84..f9f411e24ef81477c8a489ae35d1f1b21da517b6 100644
 --- a/Sources/NitroUINavigation/TabBarControllerDelegate.swift
 +++ b/Sources/NitroUINavigation/TabBarControllerDelegate.swift
-@@ -1,10 +1,34 @@
+@@ -1,10 +1,40 @@
  internal import UIKit
  
  final class TabBarControllerDelegate: NSObject, UITabBarControllerDelegate {
@@ -1073,6 +1077,8 @@ index 9e39f1949944bed3e819cda9196c84540c69ef84..f9f411e24ef81477c8a489ae35d1f1b2
 +  var onDidSelectIndex: ((Int) -> Void)?
 +  var animation: () -> TabAnimation = { .none }
 +  var indexOf: (UIViewController) -> Int? = { _ in nil }
++  /// The index of the tab shown as UIKit's search tab, or -1 for none.
++  var searchTabIndex: () -> Int = { -1 }
  
    func tabBarController(_ tabBarController: UITabBarController,
 -                        didSelect viewController: UIViewController) {
@@ -1081,6 +1087,10 @@ index 9e39f1949944bed3e819cda9196c84540c69ef84..f9f411e24ef81477c8a489ae35d1f1b2
 +                        to toVC: UIViewController) -> (any UIViewControllerAnimatedTransitioning)? {
 +    let animation = animation()
 +    guard animation != .none, let from = indexOf(fromVC), let to = indexOf(toVC) else { return nil }
++    // UIKit's search tab activates its search field and keyboard as it appears, which interrupts a custom
++    // transition and leaves the screen shifted part way until the search field is dismissed.
++    let search = searchTabIndex()
++    guard from != search, to != search else { return nil }
 +    return TabTransitionAnimator(animation: animation, forward: to > from)
 +  }
 +

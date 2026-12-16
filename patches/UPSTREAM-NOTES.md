@@ -1192,6 +1192,8 @@ Fix: `NavigationTabs` gets `tabAnimation: 'none' | 'fade' | 'shift'` (default `n
 
 The transition takes 80 ms instead of upstream's 150 ms (#775: the port's tab switch is deliberately faster; it was 60 ms until that read as a little too fast), the same constant on both platforms. Verified by `src/screens/__tests__/Tabs/tab-animation.harness.tsx`. Re-Jellify's `withShiftTransition` wrapper, which animated only the incoming screen for 60 ms, is gone.
 
+iOS 26 and later skip the transition to and from UIKit's search tab (`UISearchTab`): it activates its search field and keyboard as it appears, which interrupted the transition and left the screen shifted about 25 points to the left until the search field was dismissed. UIKit animates the search tab itself.
+
 Remove: once NitroUI's tab host has a transition option.
 
 Tracking issue: #240.

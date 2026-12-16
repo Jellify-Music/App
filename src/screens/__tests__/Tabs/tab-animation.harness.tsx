@@ -10,6 +10,7 @@ import {
 	type TabAnimation,
 } from 'nitro-ui-navigation'
 import { View, type ViewRef } from 'nitro-ui-renderer'
+import { isLiquidGlassSupported } from 'nitro-ui-glass'
 import { JellifyDarkTheme } from '../../../components/theme'
 
 const SHIFT_DISTANCE = 50
@@ -29,7 +30,7 @@ function sampler(view: () => ViewRef | null) {
 	return { samples, stop: () => clearInterval(timer) }
 }
 
-async function openTabs(animation: TabAnimation) {
+async function openTabs(animation: TabAnimation, { searchTab = false } = {}) {
 	const views: Record<string, ViewRef | null> = { A: null, B: null }
 	const Tab = createBottomTabNavigator()
 	const makeScreen = (name: string) =>
@@ -50,7 +51,11 @@ async function openTabs(animation: TabAnimation) {
 		<NavigationContainer ref={ref} theme={JellifyDarkTheme}>
 			<Tab.Navigator screenOptions={{ animation, lazy: false }}>
 				<Tab.Screen name='ATab' component={A} />
-				<Tab.Screen name='BTab' component={B} />
+				<Tab.Screen
+					name='BTab'
+					component={B}
+					options={{ role: searchTab ? 'search' : undefined }}
+				/>
 			</Tab.Navigator>
 		</NavigationContainer>,
 	)
@@ -125,5 +130,21 @@ describe('tab animation', () => {
 		await waitFor(() => expect(tabs.views.A!.getFrameInWindow().x).toBe(tabs.rest))
 		await new Promise((resolve) => setTimeout(resolve, 300))
 		expect(tabs.views.A!.getFrameInWindow().x).toBe(tabs.rest)
+	})
+
+	// UIKit's search tab activates its search field and keyboard as it appears, which left the
+	// shifted screen stuck part way: https://github.com/Jellify-Music/Re-Jellify/issues/240
+	it('does not shift the search tab', async () => {
+		if (!isLiquidGlassSupported) return
+		const tabs = await openTabs('shift', { searchTab: true })
+		const { outgoing, incoming } = await switchTo(tabs, 'A', 'B')
+		expect(incoming.min).toBe(tabs.rest)
+		expect(incoming.max).toBe(tabs.rest)
+		expect(incoming.last).toBe(tabs.rest)
+		expect(outgoing.min).toBe(tabs.rest)
+		const back = await switchTo(tabs, 'B', 'A')
+		expect(back.incoming.min).toBe(tabs.rest)
+		expect(back.incoming.last).toBe(tabs.rest)
+		expect(back.outgoing.max).toBe(tabs.rest)
 	})
 })
