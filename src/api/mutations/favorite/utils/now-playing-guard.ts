@@ -1,6 +1,5 @@
-import { getUserDataApi } from '@jellyfin/sdk/lib/utils/api'
-import { storage } from '../../../../constants/storage'
-import { MMKVStorageKeys } from '../../../../enums/mmkv-storage-keys'
+import { getUserDataApi } from '@jellyfin/sdk/lib/utils/api/user-data-api'
+import { MMKV } from 'nitro-mmkv'
 import { usePlayerQueueStore } from '../../../../stores/player/queue'
 import { getApi } from '../../../../stores/auth/utils'
 import { captureError } from '../../../../utils/logging'
@@ -17,19 +16,12 @@ import LoggingContext from '../../../../utils/logging/enums'
  * reads the user data afresh.
  */
 
-type Held = Record<string, boolean>
+/** Held favorites by item ID, apart from the app's storage so a held favorite is easy to find and drop. */
+const heldFavorites = new MMKV({ id: 'held-favorites' })
 
-function read(): Held {
-	try {
-		return JSON.parse(storage.getString(MMKVStorageKeys.HeldFavorites) ?? '{}') as Held
-	} catch {
-		return {}
-	}
-}
-
-function write(held: Held): void {
-	if (Object.keys(held).length === 0) storage.remove(MMKVStorageKeys.HeldFavorites)
-	else storage.set(MMKVStorageKeys.HeldFavorites, JSON.stringify(held))
+/** Drops every held favorite, so none is sent again for the next account to sign in. */
+export function clearHeldFavorites(): void {
+	heldFavorites.clearAll()
 }
 
 /** Holds a favorite change on the playing track, so the reports for it don't undo it. */
@@ -38,7 +30,7 @@ export function holdFavoriteIfPlaying(itemId: string, isFavorite: boolean): void
 
 	if (currentIndex === undefined || queue[currentIndex]?.id !== itemId) return
 
-	write({ ...read(), [itemId]: isFavorite })
+	heldFavorites.set(itemId, isFavorite)
 }
 
 /**
@@ -46,14 +38,11 @@ export function holdFavoriteIfPlaying(itemId: string, isFavorite: boolean): void
  * copy of it. `ended` is for the stopped report, after which the favorite is no longer held.
  */
 export async function restoreHeldFavorite(itemId: string, ended = false): Promise<void> {
-	const isFavorite = read()[itemId]
+	const isFavorite = heldFavorites.getBoolean(itemId)
 
 	if (isFavorite === undefined) return
 
-	if (ended) {
-		const { [itemId]: _, ...rest } = read()
-		write(rest)
-	}
+	if (ended) heldFavorites.remove(itemId)
 
 	const api = getApi()
 

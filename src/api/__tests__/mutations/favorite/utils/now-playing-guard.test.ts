@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 
-const values = new Map<string, string>()
+const values = new Map<string, boolean>()
 const markFavoriteItem = mock(async (..._args: unknown[]) => ({}))
 const unmarkFavoriteItem = mock(async (..._args: unknown[]) => ({}))
 let queueState: { queue: { id: string }[]; currentIndex: number | undefined }
 
-mock.module('../../../../../constants/storage', () => ({
-	storage: {
-		getString: (key: string) => values.get(key),
-		set: (key: string, value: string) => values.set(key, value),
-		remove: (key: string) => values.delete(key),
+mock.module('nitro-mmkv', () => ({
+	MMKV: class {
+		set = (key: string, value: boolean) => values.set(key, value)
+		getBoolean = (key: string) => values.get(key)
+		remove = (key: string) => values.delete(key)
+		clearAll = () => values.clear()
 	},
 }))
 
@@ -25,11 +26,11 @@ mock.module('../../../../../stores/auth/utils', () => ({
 	getApi: () => ({}),
 }))
 
-mock.module('@jellyfin/sdk/lib/utils/api', () => ({
+mock.module('@jellyfin/sdk/lib/utils/api/user-data-api', () => ({
 	getUserDataApi: () => ({ markFavoriteItem, unmarkFavoriteItem }),
 }))
 
-const { holdFavoriteIfPlaying, restoreHeldFavorite } =
+const { clearHeldFavorites, holdFavoriteIfPlaying, restoreHeldFavorite } =
 	await import('../../../../mutations/favorite/utils/now-playing-guard')
 
 beforeEach(() => {
@@ -84,6 +85,15 @@ describe('now playing favorite guard', () => {
 		await restoreHeldFavorite('playing')
 
 		expect(unmarkFavoriteItem).toHaveBeenCalledTimes(1)
+		expect(markFavoriteItem).not.toHaveBeenCalled()
+	})
+
+	test('drops every held favorite on sign out', async () => {
+		holdFavoriteIfPlaying('playing', true)
+
+		clearHeldFavorites()
+		await restoreHeldFavorite('playing')
+
 		expect(markFavoriteItem).not.toHaveBeenCalled()
 	})
 })

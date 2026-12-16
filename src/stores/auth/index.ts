@@ -13,6 +13,7 @@ import { queryClient } from '../../api/client'
 import type JellifyStore from './types'
 import { setServer, setUser } from './utils/set'
 import { clearImageCache } from '../../services/storage/images'
+import { clearHeldFavorites } from '../../api/mutations/favorite/utils/now-playing-guard'
 
 const useJellifyStore = create<JellifyStore>()(
 	devtools(
@@ -85,6 +86,7 @@ export const useSignOut = () => {
 		queryClient.clear()
 
 		storage.clearAll()
+		clearHeldFavorites()
 
 		clearImageCache()
 	}
