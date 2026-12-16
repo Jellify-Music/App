@@ -1103,16 +1103,16 @@ index 9e39f1949944bed3e819cda9196c84540c69ef84..f9f411e24ef81477c8a489ae35d1f1b2
  }
 diff --git a/Sources/NitroUINavigation/TabTransitionAnimator.swift b/Sources/NitroUINavigation/TabTransitionAnimator.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..67c9426daaa1da14f7f39ef4d6b385a0c17608e7
+index 0000000000000000000000000000000000000000..4b8559f37392f72625adcf1e965058d5c8a79400
 --- /dev/null
 +++ b/Sources/NitroUINavigation/TabTransitionAnimator.swift
 @@ -0,0 +1,97 @@
 +internal import QuartzCore
 +internal import UIKit
 +
-+/// React Navigation's tab animation: the screens animate for 60 ms, the incoming one from the side of the following tabs and the outgoing one towards the side of the previous tabs.
++/// React Navigation's tab animation: the screens animate for 80 ms (React Navigation uses 150 ms), the incoming one from the side of the following tabs and the outgoing one towards the side of the previous tabs.
 +final class TabTransitionAnimator: NSObject, UIViewControllerAnimatedTransitioning {
-+  private static let duration: TimeInterval = 0.06
++  private static let duration: TimeInterval = 0.08
 +  private static let shiftDistance: CGFloat = 50
 +
 +  private let animation: TabAnimation
@@ -1552,7 +1552,7 @@ index 2416276c830cd3ce814298512e18e1af3bb6133f..d771b77b91e0ff2e4de21d046632b6cf
        transaction.commitNow()
        displayedScreen = next
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..66043586a84c168e4fbb8d5c9fc51754b3241566 100644
+index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..d099768dc6dd76fa1a3a500fa9e82f66dbbcfa15 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 @@ -1,13 +1,23 @@
@@ -1845,7 +1845,7 @@ index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..66043586a84c168e4fbb8d5c9fc51754
 +    }
 +  }
 +
-+  // React Navigation's tab animation: the screens animate for 60 ms, the incoming one from the side of the following tabs and the outgoing one towards the side of the previous tabs.
++  // React Navigation's tab animation: the screens animate for 80 ms (React Navigation uses 150 ms), the incoming one from the side of the following tabs and the outgoing one towards the side of the previous tabs.
 +  private fun startTransition(outgoing: Fragment, incoming: Fragment, forward: Boolean) {
 +    val outgoingView = outgoing.view
 +    val incomingView = incoming.view
@@ -1894,7 +1894,7 @@ index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..66043586a84c168e4fbb8d5c9fc51754
  
    companion object : HybridNavigationTabsSpec.Companion {
 +    private const val SHIFT_DISTANCE = 50f
-+    private const val TRANSITION_DURATION = 60L
++    private const val TRANSITION_DURATION = 80L
 +
 +    // React Native's Easing.inOut(Easing.ease): the ease-in curve bezier(0.42, 0, 1, 1) for the first half and its mirror image for the second.
 +    private val EASE_IN_OUT =
@@ -8438,7 +8438,7 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..cd0efa67da6e5b98b54f9663233f4701
    sheetInitialDetentIndex: number | undefined
    /** Whether a modal sheet shows a grabber at its top edge. */
 diff --git a/src/specs/NavigationTabs.nitro.ts b/src/specs/NavigationTabs.nitro.ts
-index a3adc1bc2f19fe2048e1f9ddde9dd7d4f1b1e9c1..a272fdc7657daa2ed4d56174335ee02fc8360455 100644
+index a3adc1bc2f19fe2048e1f9ddde9dd7d4f1b1e9c1..bcf36912d5b0ea73b051057dcc0063c54bdf0d85 100644
 --- a/src/specs/NavigationTabs.nitro.ts
 +++ b/src/specs/NavigationTabs.nitro.ts
 @@ -4,6 +4,12 @@ import type { ListenerSubscription } from 'nitro-ui-renderer'
@@ -8472,7 +8472,7 @@ index a3adc1bc2f19fe2048e1f9ddde9dd7d4f1b1e9c1..a272fdc7657daa2ed4d56174335ee02f
 +   */
 +  tabBarMinimizeBehavior: TabBarMinimizeBehavior
 +  /**
-+   * How the screens animate when another tab is selected. Both screens animate for 60 ms (React Navigation uses 150 ms) with its
++   * How the screens animate when another tab is selected. Both screens animate for 80 ms (React Navigation uses 150 ms) with its
 +   * easing: `fade` cross-fades them, and `shift` also moves them 50 points sideways, the outgoing one towards the
 +   * side of the previous tabs and the incoming one from the side of the following tabs. Defaults to `none`.
 +   */

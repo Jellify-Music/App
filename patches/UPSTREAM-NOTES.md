@@ -1190,7 +1190,7 @@ Gap: the tab host swapped screens without a transition (Android hid the old frag
 
 Fix: `NavigationTabs` gets `tabAnimation: 'none' | 'fade' | 'shift'` (default `none`, regenerated with nitrogen) and the tab navigator's screen option `animation`, read from the focused screen. Android keeps the outgoing fragment visible during the transition and drives both views with one `ValueAnimator` (`PathInterpolator(0.42, 0, 1, 1)` for the first half of the curve and its mirror for the second), then hides it; a tab selected during a transition finishes it first. iOS returns a `UIViewControllerAnimatedTransitioning` from `tabBarController(_:animationControllerForTransitionFrom:to:)` that drives both views with a `CADisplayLink` and the same curve.
 
-The transition takes 60 ms instead of upstream's 150 ms (#775: the port's tab switch is deliberately faster), the same constant on both platforms. Verified by `src/screens/__tests__/Tabs/tab-animation.harness.tsx`. Re-Jellify's `withShiftTransition` wrapper, which animated only the incoming screen for 60 ms, is gone.
+The transition takes 80 ms instead of upstream's 150 ms (#775: the port's tab switch is deliberately faster; it was 60 ms until that read as a little too fast), the same constant on both platforms. Verified by `src/screens/__tests__/Tabs/tab-animation.harness.tsx`. Re-Jellify's `withShiftTransition` wrapper, which animated only the incoming screen for 60 ms, is gone.
 
 Remove: once NitroUI's tab host has a transition option.
 
