@@ -4,7 +4,8 @@ import { FAVORITE_MUTATION_KEY, useAddFavorite, useRemoveFavorite } from '.'
 import { useIsMutating } from '@tanstack/react-query'
 
 export const useToggleFavorite = (item: BaseItemDto) => {
-	const { data: isFavorite, isPending: fetching } = useIsFavorite(item)
+	// A heart button shows one item, so it checks Jellyfin rather than trusting the item's UserData
+	const { data: isFavorite, isPending: fetching } = useIsFavorite(item, { refresh: true })
 
 	const { mutateAsync: addToFavorites } = useAddFavorite()
 

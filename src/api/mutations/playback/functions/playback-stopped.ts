@@ -5,6 +5,7 @@ import type { TrackExtraPayload } from '../../../../types/JellifyTrack'
 import { getApi } from '../../../../stores/auth/utils'
 import { captureError } from '../../../../utils/logging'
 import LoggingContext from '../../../../utils/logging/enums'
+import { restoreHeldFavorite } from '../../favorite/utils/now-playing-guard'
 
 export default async function reportPlaybackStopped(
 	track: TrackItem,
@@ -32,4 +33,5 @@ export default async function reportPlaybackStopped(
 	} catch (error) {
 		captureError(error, LoggingContext.PlaybackReporting, 'Unable to report playback stopped')
 	}
+	await restoreHeldFavorite(id, true)
 }

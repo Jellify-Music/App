@@ -8,6 +8,7 @@ import LoggingContext from '../../../../utils/logging/enums'
 import { getTrackMediaSourceInfo } from '../../../../utils/mapping/track-extra-payload'
 import { throttle } from 'lodash'
 import { REPORTING_INTERVAL } from '../../../../configs/player/reporting.config'
+import { restoreHeldFavorite } from '../../favorite/utils/now-playing-guard'
 
 const reportPlaybackProgress = throttle(reportPlaybackProgressInner, REPORTING_INTERVAL, {
 	leading: true,
@@ -46,6 +47,7 @@ async function reportPlaybackProgressInner(
 	} catch (error) {
 		captureError(error, LoggingContext.PlaybackReporting, 'Unable to report playback progress')
 	}
+	await restoreHeldFavorite(id)
 }
 
 export default reportPlaybackProgress

@@ -6,6 +6,7 @@ import type { TrackExtraPayload } from '../../../../types/JellifyTrack'
 import { captureError } from '../../../../utils/logging'
 import LoggingContext from '../../../../utils/logging/enums'
 import { getTrackMediaSourceInfo } from '../../../../utils/mapping/track-extra-payload'
+import { restoreHeldFavorite } from '../../favorite/utils/now-playing-guard'
 
 export default async function reportPlaybackStarted(
 	track: TrackItem,
@@ -36,4 +37,5 @@ export default async function reportPlaybackStarted(
 	} catch (error) {
 		captureError(error, LoggingContext.PlaybackReporting, 'Unable to report playback started')
 	}
+	await restoreHeldFavorite(track.id)
 }

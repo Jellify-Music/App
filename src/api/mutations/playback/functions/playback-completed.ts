@@ -5,6 +5,7 @@ import getTrackDto, { getTrackMediaSourceInfo } from '../../../../utils/mapping/
 import { getApi } from '../../../../stores/auth/utils'
 import { captureError } from '../../../../utils/logging'
 import LoggingContext from '../../../../utils/logging/enums'
+import { restoreHeldFavorite } from '../../favorite/utils/now-playing-guard'
 
 export default async function reportPlaybackCompleted(track: TrackItem): Promise<void> {
 	const api = getApi()
@@ -30,4 +31,5 @@ export default async function reportPlaybackCompleted(track: TrackItem): Promise
 	} catch (error) {
 		captureError(error, LoggingContext.PlaybackReporting, 'Unable to report playback completed')
 	}
+	await restoreHeldFavorite(id, true)
 }

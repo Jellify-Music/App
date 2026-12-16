@@ -27,7 +27,9 @@ mock.module('@tanstack/react-query', () => {
 		useQuery: (options: ConstructorParameters<typeof QueryObserver>[1]) => {
 			const observer = new QueryObserver(queryClient, options)
 			const result = observer.getCurrentResult()
-			if (result.isPending && options.enabled !== false) observer.subscribe(() => {})
+			// Subscribing is what mounting does: it fetches when the query is enabled and stale, or
+			// always with `refetchOnMount: 'always'`
+			if (options.enabled !== false) observer.subscribe(() => {})
 			return result
 		},
 	}
@@ -37,7 +39,7 @@ const { default: useJellifyStore } = await import('../../../../stores/auth')
 const { useIsFavorite } = await import('../../../queries/user-data')
 const { default: UserDataQueryKey } = await import('../../../queries/user-data/keys')
 
-const renderIsFavorite = (item: BaseItemDto) => useIsFavorite(item)
+const renderIsFavorite = (item: BaseItemDto, refresh = false) => useIsFavorite(item, { refresh })
 
 afterAll(() => {
 	mock.module('@tanstack/react-query', () => actualReactQuery)
@@ -106,5 +108,26 @@ describe('useIsFavorite', () => {
 		const result = renderIsFavorite({ Id: 'track', UserData: { Key: 'value' } })
 
 		expect(result.data).toBe(false)
+	})
+
+	test('asks Jellyfin when refresh is set, even for an item that carries user data', async () => {
+		fetchUserData.mockResolvedValueOnce({ IsFavorite: true })
+		const item = { Id: 'stale', UserData: { Key: 'value', IsFavorite: false } }
+
+		expect(renderIsFavorite(item, true).data).toBe(false)
+		await new Promise((resolve) => setTimeout(resolve, 10))
+
+		expect(fetchUserData).toHaveBeenCalledWith('stale', expect.anything())
+		expect(renderIsFavorite(item, true).data).toBe(true)
+	})
+
+	test('refetches fresh cached user data when refresh is set', async () => {
+		queryClient.setQueryData(UserDataQueryKey(user, 'track'), { IsFavorite: false })
+		fetchUserData.mockResolvedValueOnce({ IsFavorite: true })
+
+		renderIsFavorite({ Id: 'track' }, true)
+		await new Promise((resolve) => setTimeout(resolve, 10))
+
+		expect(fetchUserData).toHaveBeenCalledTimes(1)
 	})
 })
