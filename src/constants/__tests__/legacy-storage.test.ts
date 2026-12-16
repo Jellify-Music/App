@@ -18,6 +18,9 @@ describe('1.x storage migration', () => {
 			'"nitro-ui-storage-" + digest.joinToString("") { "%02x".format(it) }',
 		)
 		expect(kotlin).toContain('File(context.filesDir, "mmkv")')
+		// 2.0.0 (323) left an empty nitro-mmkv file behind, so only the marker can skip the copy
+		expect(kotlin).toContain('if (marker.exists() || !legacy.isFile) return')
+		expect(kotlin).not.toContain('target.exists()')
 
 		const swift = read('ios/Jellify/LegacyStorage.swift')
 		expect(swift).toContain('static let defaultStorageId = "mmkv.default"')
@@ -26,6 +29,8 @@ describe('1.x storage migration', () => {
 			'"nitro-ui-storage-" + digest.map { String(format: "%02x", $0) }.joined()',
 		)
 		expect(swift).toContain('.documentDirectory')
+		expect(swift).toContain('guard !fileManager.fileExists(atPath: markerFile.path)')
+		expect(swift).not.toContain('fileExists(atPath: target.path)')
 	})
 
 	it('runs before anything opens MMKV', () => {
