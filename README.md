@@ -15,6 +15,7 @@
 - [Screenshots](#screenshots)
 - [Features and Roadmap](#features)
 - [Built with](#built-with-good-stuff)
+- [Translations](#translations)
 - [Support](#support-the-project)
 - [Special Thanks](#special-thanks)
 
@@ -276,6 +277,14 @@ In production builds, all `console.*` methods are replaced with no-ops so that n
 ### Love from Wisconsin 🧀
 
 This is undoubtedly a passion project of [mine](https://github.com/anultravioletaurora), and I've learned a lot from working on it (and the many failed attempts before it). I hope you enjoy using it! Feature requests and bug reports are welcome :)
+
+## Translations
+
+_Jellify_ is translated by volunteers on [Weblate](https://hosted.weblate.org/engage/jellify/). Don't see your language, or see one that's missing a few strings? Pitch in there, no coding required!
+
+<a href="https://hosted.weblate.org/engage/jellify/">
+  <img src="https://hosted.weblate.org/widget/jellify/app/multi-auto.svg" alt="Translation status" />
+</a>
 
 ## Support the Project
 
