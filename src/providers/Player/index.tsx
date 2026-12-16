@@ -12,10 +12,12 @@ const PlayerContext = createContext<PlayerContext>({
 })
 
 interface PlayerProviderProps {
+	/** Called with the page the player settles on: 0 for the player, 1 for the queue. */
+	onPageChange?: (page: number) => void
 	children: ReactNode
 }
 
-export const PlayerProvider = ({ children }: PlayerProviderProps) => {
+export const PlayerProvider = ({ onPageChange, children }: PlayerProviderProps) => {
 	const scrollViewRef = useRef<PagingViewRef>(null)
 
 	const [pageHeight, setPageHeight] = useState(0)
@@ -27,7 +29,7 @@ export const PlayerProvider = ({ children }: PlayerProviderProps) => {
 
 	return (
 		<PlayerContext value={value}>
-			<PagingView ref={scrollViewRef} onLayout={setPageHeight}>
+			<PagingView ref={scrollViewRef} onLayout={setPageHeight} onPageChange={onPageChange}>
 				{children}
 			</PagingView>
 		</PlayerContext>

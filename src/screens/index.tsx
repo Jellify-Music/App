@@ -15,7 +15,7 @@ import OtaScreen from './Ota'
 import PrivacyPolicyScreen from './PrivacyPolicy'
 import { sheetScreenLayout, stackScreenLayout } from './screen-layout'
 import i18n from '../i18n'
-import PlayerScreen from '../components/Player'
+import PlayerRoute from './Player'
 import MultipleArtistsSheet from '../components/Context/multiple-artists'
 import AddToPlaylistSheet from '../components/AddToPlaylist'
 import AudioSpecsSheet from '../components/AudioSpecs'
@@ -62,7 +62,7 @@ function RootStackNavigator() {
 			/>
 			<RootStack.Screen
 				name='Player'
-				component={PlayerScreen}
+				component={PlayerRoute}
 				options={{ ...nativeSheetOptions([1]), sheetGrabberVisible: false }}
 			/>
 			<RootStack.Screen

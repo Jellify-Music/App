@@ -22,9 +22,14 @@ const controlsInset = {
 	paddingBottom: 18,
 }
 
-export default function PlayerScreen(): React.JSX.Element {
+export default function PlayerScreen({
+	onPageChange,
+}: {
+	/** Called with the page the player settles on: 0 for the player, 1 for the queue. */
+	onPageChange?: (page: number) => void
+}): React.JSX.Element {
 	return (
-		<PlayerProvider>
+		<PlayerProvider onPageChange={onPageChange}>
 			<Player />
 
 			<Queue />

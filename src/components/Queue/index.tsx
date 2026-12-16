@@ -16,7 +16,7 @@ import { themed } from '../../theme/styles'
 const keyExtractor = (item: TrackItem) => `${item.id}`
 
 export default function Queue(): React.JSX.Element {
-	const { bottom } = useSafeAreaInsets()
+	const { bottom, top } = useSafeAreaInsets()
 
 	const { pageHeight } = usePlayerContext()
 
@@ -34,7 +34,9 @@ export default function Queue(): React.JSX.Element {
 	}
 
 	return (
-		<View style={themed.background('background')} layout={{ height: pageHeight }}>
+		<View
+			style={themed.background('background')}
+			layout={{ height: pageHeight, paddingTop: top }}>
 			<QueueListHeader />
 
 			<ReorderableList<TrackItem>

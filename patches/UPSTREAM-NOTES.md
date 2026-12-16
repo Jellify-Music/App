@@ -1245,3 +1245,51 @@ Fix: adds `ContextMenu`, `Menu`, `MenuAction`, `MenuSection` and the other menu 
 Remove: once a NitroUI release includes `ContextMenu`.
 
 Tracking issue: margelo/nitro-ui#1501.
+
+## nitro-ui-navigation@0.6.1 (Android full-window sheet and upward drags)
+
+Patch file: `nitro-ui-navigation@0.6.1.patch` (same file as above)
+
+Bug: a `ModalSheet` whose highest stop is the whole window (`sheetAllowedDetents: [1]`, the player) does not fill it. Material 1.14's `BottomSheetDialog` sets an insets listener on its `container` with the dialog's content, and that listener installs an `EdgeToEdgeCallback` that pads the sheet below the status bar once it reaches the top. The sheet's `BottomSheetBehavior` also pads it above the navigation bar, through a listener it sets on the sheet at the first layout. Both leave strips of the sheet's color around the screen. Clearing the sheet's own listener is not enough: the sheet fits system windows, so with no listener Android pads it by both bars.
+
+Fix: for a full-window sheet, `onStart` replaces the container's listener after `show()` and before the first layout, and the sheet's after its first layout, each with one that passes the insets on untouched, and clears the sheet's bottom padding. The sheet's root keeps the top inset for such a sheet, so the screen insets its own content. The dialog window takes the app window's status bar icons, which the removed callback would have set from the page color.
+
+Bug: an expanded Material sheet takes every vertical drag once it passes the touch slop, upward ones included, although it cannot move higher. A pan gesture inside the sheet (the player's pager, swiping up to the queue) never sees an upward swipe. A check in the sheet's content cannot win: the coordinator intercepts the move that passes the slop before its children see it.
+
+Fix: `ModalSheet` creates its dialog as `UpwardDragDialog`, whose `dispatchTouchEvent` runs before the sheet. Once a drag moves half the slop, an upward drag on an expanded sheet turns `behavior.isDraggable` off until the touch ends. Downward drags still move and dismiss the sheet.
+
+Gap: the Android sheet ignores `gestureEnabled`, so a screen cannot keep its sheet from being dragged. The player's queue page needs that: a downward drag there pages back to the player, but Material took it and dismissed the whole sheet.
+
+Fix: `gestureEnabled` marks the sheet for an update, and `updateSheet()` sets `behavior.isDraggable` from it (an upward drag in progress restores it when the touch ends). Back and code still close the sheet. The app's player route sets it to `false` on Android while the queue page shows (`src/screens/Player.tsx`).
+
+Remove: once NitroUI's Android sheet fills the window for a full-height detent, leaves upward drags on an expanded sheet to its content, and follows `gestureEnabled`.
+
+## nitro-ui-renderer@0.6.1 (shadows on a software canvas)
+
+Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)
+
+Bug: `NitroViewGroup` and `VisibleImageView` throw (`Android shadows require a hardware-accelerated Canvas`) when drawn with shadows on a software canvas. `nitro-ui-dev`'s reload animation captures the screen by drawing it into a `Picture`, so any reload with a shadowed view on screen crashed the debug app, and kept crashing on every launch.
+
+Fix: on a canvas that is not hardware accelerated, the views draw without their shadows. Drawing to the screen is always hardware accelerated, so only the reload snapshot loses them.
+
+Remove: once NitroUI draws shadowed views on a software canvas, or the reload animation captures with a hardware canvas.
+
+## nitro-ui-renderer@0.6.1 (Android taps and long presses measure movement on screen)
+
+Patch file: `nitro-ui-renderer@0.6.1.patch` (same file as above)
+
+Bug: `HybridTapGestureRecognizer` and `HybridLongPressGestureRecognizer` measure how far a touch moved in the view's own coordinates (`event.x`, `event.y`). A view that moves with the finger, such as the player artwork while the player's pager follows a drag up to the queue, sees no movement, so a quick flick up from the artwork counted as a tap and toggled playback.
+
+Fix: both measure movement in screen coordinates (`rawX`, `rawY`). Drag gestures built on long presses (list reordering, the slider, the A to Z scroller) allow unbounded movement and are unaffected.
+
+Remove: once NitroUI's Android tap and long press recognizers measure movement on screen.
+
+## nitro-ui-dev@0.6.1 (Android reload window keeps the status bar)
+
+Patch file: `nitro-ui-dev@0.6.1.patch`
+
+Bug: the dev reload animation draws in a full-screen translucent `Dialog` and hides it (`Dialog.hide()`) when a reload ends, keeping it for the next one. Android still counts the hidden window as the app's top full-screen window for the system bars, and it has no light status bar appearance, so after any launch or reload of a dev build the status bar shows light icons whatever the app window asks for (white on white in light mode). Release builds have no reload window.
+
+Fix: `ReloadSurface.hide()` dismisses the dialog instead; the next reload shows it again, which adds the window back and recreates its surface.
+
+Remove: once nitro-ui-dev removes its reload window between reloads.

@@ -1296,7 +1296,7 @@ index 0000000000000000000000000000000000000000..b058822076a2aa379983b9591c08888b
 +
 +private const val HEADER_RIGHT_INSET_DP = 16f
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..73862c00b1da92fee986a79669d9a4e24fe58430 100644
+index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..c2f01f0aacc133182eeb2edcb49a1d8b4070539d 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
 @@ -2,6 +2,7 @@ package com.margelo.nitro.navigation
@@ -1348,18 +1348,23 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..73862c00b1da92fee986a79669d9a4e2
    override var headerShown: Boolean = true
      set(value) {
        field = value
-@@ -62,6 +97,10 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -62,6 +97,15 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
  
    override var presentation: ScreenPresentation = ScreenPresentation.CARD
  
++  // A sheet is dragged only while this is on, so a change updates the sheet.
 +  override var gestureEnabled: Boolean = true
++    set(value) {
++      field = value
++      needsSheetUpdate = true
++    }
 +
 +  override var headerBackButtonDisplayMode: BackButtonDisplayMode = BackButtonDisplayMode.DEFAULT
 +
    internal var onOptionsChanged: (() -> Unit)? = null
  
    override var tabBarImage: TabBarImage? = null
-@@ -76,9 +115,41 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -76,9 +120,41 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
        field = value
      }
  
@@ -1401,7 +1406,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..73862c00b1da92fee986a79669d9a4e2
    override var tabBarBadge: String? = null
      set(value) {
        field = value
-@@ -126,12 +197,48 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -126,12 +202,48 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
      nativeState.layoutFrame = frame
    }
  
@@ -1450,7 +1455,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..73862c00b1da92fee986a79669d9a4e2
    override var sheetInitialDetentIndex: Double? = null
      set(value) {
        field = value
-@@ -165,24 +272,26 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -165,24 +277,26 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
    }
  
    private fun updateTabBarIcon() {
@@ -1492,7 +1497,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..73862c00b1da92fee986a79669d9a4e2
      }
    }
  
-@@ -190,11 +299,16 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -190,11 +304,16 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
      handler.post { RuntimeResources.whenActive(action) }
    }
  
@@ -1965,10 +1970,34 @@ index 0000000000000000000000000000000000000000..9aff28d71580c8706a6c440a824dff52
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt b/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
-index b9f79185701b9cc09c73b2583cc67bf3dceda556..3d4bb6151743bfab6972a1e53fe7b5787c2caf94 100644
+index b9f79185701b9cc09c73b2583cc67bf3dceda556..f732ffd46bbc22d57b9c2c1e677f8312f3f315cf 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
-@@ -32,8 +32,14 @@ class ModalSheet : BottomSheetDialogFragment() {
+@@ -6,13 +6,16 @@ import android.content.res.ColorStateList
+ import android.os.Bundle
+ import android.view.Gravity
+ import android.view.LayoutInflater
++import android.view.MotionEvent
+ import android.view.View
++import android.view.ViewConfiguration
+ import android.view.ViewGroup
+ import android.widget.LinearLayout
+ import android.widget.Toolbar
+ import androidx.activity.OnBackPressedCallback
+ import androidx.core.graphics.Insets
+ import androidx.core.view.ViewCompat
++import androidx.core.view.WindowCompat
+ import androidx.core.view.WindowInsetsCompat
+ import androidx.core.view.doOnLayout
+ import androidx.core.view.doOnNextLayout
+@@ -26,14 +29,23 @@ import com.google.android.material.shape.CornerFamily
+ import com.google.android.material.shape.MaterialShapeDrawable
+ import com.google.android.material.shape.ShapeAppearanceModel
+ import com.margelo.nitro.core.callOnUI
++import kotlin.math.abs
+ 
+ class ModalSheet : BottomSheetDialogFragment() {
+   lateinit var screen: HybridNavigationScreen
    lateinit var onUserDismiss: () -> Unit
    private lateinit var handle: BottomSheetDragHandleView
    private lateinit var toolbar: Toolbar
@@ -1976,6 +2005,8 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..3d4bb6151743bfab6972a1e53fe7b578
    private lateinit var content: FragmentContainerView
    private var defaultShape: ShapeAppearanceModel? = null
 +  private var observedContent: View? = null
++  /** Whether an upward drag on the expanded sheet has turned its dragging off until the touch ends. */
++  private var upwardDrag = false
 +  private val onContentLayout =
 +    View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
 +      if (dialog != null && bottom - top != oldBottom - oldTop) updateSheet()
@@ -1983,7 +2014,16 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..3d4bb6151743bfab6972a1e53fe7b578
    private val back =
      object : OnBackPressedCallback(false) {
        override fun handleOnBackPressed() {
-@@ -62,6 +68,7 @@ class ModalSheet : BottomSheetDialogFragment() {
+@@ -42,7 +54,7 @@ class ModalSheet : BottomSheetDialogFragment() {
+     }
+ 
+   override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+-    val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
++    val dialog = UpwardDragDialog()
+     dialog.dismissWithAnimation = true
+     // Back goes to the sheet's window while it's open, so the screen's own Back handler is listened for here.
+     dialog.onBackPressedDispatcher.addCallback(this, back)
+@@ -62,6 +74,7 @@ class ModalSheet : BottomSheetDialogFragment() {
      handleLayout.gravity = Gravity.CENTER_HORIZONTAL
      root.addView(handle, handleLayout)
      toolbar = Toolbar(context)
@@ -1991,7 +2031,82 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..3d4bb6151743bfab6972a1e53fe7b578
      val density = resources.displayMetrics.density
      val toolbarHeight = (56 * density).toInt()
      val toolbarLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, toolbarHeight)
-@@ -93,7 +100,6 @@ class ModalSheet : BottomSheetDialogFragment() {
+@@ -70,8 +83,10 @@ class ModalSheet : BottomSheetDialogFragment() {
+     content.id = View.generateViewId()
+     val contentLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+     root.addView(content, contentLayout)
+-    // Material moves the sheet below the status bar, so the screen inside doesn't need to.
++    // Material moves the sheet below the status bar, so the screen inside doesn't need to. A sheet that fills
++    // the window draws under the status bar instead (see onStart), so its screen keeps the top inset.
+     ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
++      if (fillsWindow()) return@setOnApplyWindowInsetsListener insets
+       val types = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+       val bars = insets.getInsets(types)
+       val belowStatusBar = Insets.of(bars.left, 0, bars.right, bars.bottom)
+@@ -88,12 +103,69 @@ class ModalSheet : BottomSheetDialogFragment() {
+     transaction.commit()
+   }
+ 
++  /**
++   * Hands upward drags on an expanded sheet to its content. Material otherwise takes every vertical drag
++   * once it passes the touch slop, even though an expanded sheet can't move any higher, so a pan gesture
++   * inside the sheet never sees an upward swipe. The dialog sees each touch before the sheet does, so it
++   * turns the sheet's dragging off for the rest of an upward drag, before the sheet could take it.
++   */
++  private inner class UpwardDragDialog : BottomSheetDialog(requireContext(), theme) {
++    private val slop = ViewConfiguration.get(context).scaledTouchSlop
++    private var downX = 0f
++    private var downY = 0f
++    private var decided = false
++
++    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
++      when (event.actionMasked) {
++        MotionEvent.ACTION_DOWN -> {
++          downX = event.rawX
++          downY = event.rawY
++          decided = false
++        }
++        MotionEvent.ACTION_MOVE -> if (!decided) {
++          val dx = event.rawX - downX
++          val dy = event.rawY - downY
++          if (abs(dx) > slop / 2f || abs(dy) > slop / 2f) {
++            decided = true
++            if (dy < 0 && -dy > abs(dx) && behavior.state == BottomSheetBehavior.STATE_EXPANDED && behavior.isDraggable) {
++              behavior.isDraggable = false
++              upwardDrag = true
++            }
++          }
++        }
++      }
++      val handled = super.dispatchTouchEvent(event)
++      if (upwardDrag && (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL)) {
++        upwardDrag = false
++        behavior.isDraggable = screen.gestureEnabled
++      }
++      return handled
++    }
++  }
++
++  /** Whether the sheet's highest stop is the whole window. */
++  private fun fillsWindow(): Boolean = screen.sheetFitToContents != true && (screen.sheetDetents.lastOrNull() ?: 0.0) >= 1.0
++
+   override fun onStart() {
+     super.onStart()
++    // Material pads a sheet that reaches the status bar down below it, and one above the navigation bar,
++    // leaving strips of the sheet's color at the top and bottom. A sheet that fills the window draws under
++    // the system bars instead, and its screen insets its own content. The top padding comes from a listener
++    // the dialog sets on its container with its content, so that one is replaced once the dialog is shown
++    // and before its first layout. The bottom padding comes from a listener the sheet's behavior sets at
++    // the first layout, so that one is replaced after it. Both replacements pass the insets on untouched.
++    if (fillsWindow()) {
++      val dialog = requireDialog()
++      val container = dialog.findViewById<View>(com.google.android.material.R.id.container)
++      if (container != null) ViewCompat.setOnApplyWindowInsetsListener(container) { _, insets -> insets }
++      dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.doOnLayout {
++        ViewCompat.setOnApplyWindowInsetsListener(it) { _, insets -> insets }
++        it.setPadding(it.paddingLeft, it.paddingTop, it.paddingRight, 0)
++      }
++    }
      // Material sheets are only as tall as their content, so this one is stretched to fill the screen.
      val dialog = requireDialog() as BottomSheetDialog
      val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)!!
@@ -1999,7 +2114,23 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..3d4bb6151743bfab6972a1e53fe7b578
      dialog.behavior.setShouldRemoveExpandedCorners(false)
      // The screen inside paints the page color, so the sheet uses it too and looks like one surface.
      // The sheet also sits flat, because Material lightens a raised sheet's color in dark mode.
-@@ -113,6 +119,42 @@ class ModalSheet : BottomSheetDialogFragment() {
+@@ -104,6 +176,15 @@ class ModalSheet : BottomSheetDialogFragment() {
+       background.elevation = 0f
+       it.elevation = 0f
+     }
++    // A sheet that fills the window sits under the status bar, in its own window, so that window takes
++    // the app window's status bar icons, which follow light and dark mode.
++    if (fillsWindow()) {
++      val window = dialog.window
++      val appWindow = requireActivity().window
++      if (window != null)
++        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
++          WindowCompat.getInsetsController(appWindow, appWindow.decorView).isAppearanceLightStatusBars
++    }
+     updateSheet()
+     dialog.behavior.state = openingState()
+   }
+@@ -113,6 +194,45 @@ class ModalSheet : BottomSheetDialogFragment() {
      val dialog = requireDialog() as BottomSheetDialog
      val behavior = dialog.behavior
      val window = requireActivity().window.decorView
@@ -2011,6 +2142,9 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..3d4bb6151743bfab6972a1e53fe7b578
 +      fillScreen(sheet, behavior, window)
 +    }
 +    handle.visibility = if (screen.sheetGrabberVisible ?: true) View.VISIBLE else View.GONE
++    // gestureEnabled: false keeps the sheet where it is, like a sheet iOS won't let the user dismiss.
++    // Back and code still close it. An upward drag that turned dragging off turns it back on itself.
++    if (!upwardDrag) behavior.isDraggable = screen.gestureEnabled
 +    sheet.doOnLayout { updateCorners(it.background as MaterialShapeDrawable) }
 +  }
 +
@@ -2042,7 +2176,7 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..3d4bb6151743bfab6972a1e53fe7b578
      val detents = screen.sheetDetents
      val heights = detents.map { (window.height * it).toInt() }
      // Material adds the navigation bar's height to the lowest stop, so it's taken off here to stop where asked.
-@@ -137,12 +179,10 @@ class ModalSheet : BottomSheetDialogFragment() {
+@@ -137,12 +257,10 @@ class ModalSheet : BottomSheetDialogFragment() {
          behavior.expandedOffset = window.height - heights[2]
        }
      }
@@ -2056,7 +2190,7 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..3d4bb6151743bfab6972a1e53fe7b578
      val count = screen.sheetDetents.size
      val index = screen.sheetInitialDetentIndex?.toInt() ?: 0
      val position = if (index == -1) count - 1 else index
-@@ -168,6 +208,11 @@ class ModalSheet : BottomSheetDialogFragment() {
+@@ -168,6 +286,11 @@ class ModalSheet : BottomSheetDialogFragment() {
        .build()
    }
  
@@ -2068,7 +2202,7 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..3d4bb6151743bfab6972a1e53fe7b578
    // Android only calls this when the user drags the sheet down, taps outside it, or presses Back, not when our code closes it.
    override fun onCancel(dialog: DialogInterface) {
      super.onCancel(dialog)
-@@ -175,7 +220,8 @@ class ModalSheet : BottomSheetDialogFragment() {
+@@ -175,7 +298,8 @@ class ModalSheet : BottomSheetDialogFragment() {
    }
  
    fun updateHeader() {

@@ -3859,11 +3859,15 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..3a564a65f874053eb081cd3c3fddfe5d
        val shell = ListViewShell(AndroidHost.context)
        val state = ViewState(shell)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
-index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..9ac2e83859089768c6faa310f4913ec085a37315 100644
+index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..029ddd28d16c4820f1750a856431febce402e3bc 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
-@@ -25,14 +25,16 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -23,16 +23,20 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+     private set
+ 
    private val handler = createMainHandler()
++  // Where the touch went down on screen. A view can move under a still finger, or with a moving one
++  // (inside a pager that follows the drag), so movement is measured on screen, not in the view.
    private var x = 0f
    private var y = 0f
 +  private var rawX = 0f
@@ -3881,7 +3885,7 @@ index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..9ac2e83859089768c6faa310f4913ec0
    }
  
    private fun begin(view: HybridViewSpec): Boolean {
-@@ -46,6 +48,14 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -46,6 +50,14 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
      return true
    }
  
@@ -3896,7 +3900,7 @@ index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..9ac2e83859089768c6faa310f4913ec0
    private fun emit(next: GestureRecognizerState, view: HybridViewSpec) {
      state = next
      onLongPress?.callOnUI(this, view)
-@@ -57,6 +67,8 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -57,11 +69,13 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
        return
      }
      numberOfTouches = event.pointerCount.toDouble()
@@ -3905,6 +3909,22 @@ index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..9ac2e83859089768c6faa310f4913ec0
      when (event.actionMasked) {
        MotionEvent.ACTION_DOWN -> {
          if (event.eventTime - lastUp > ViewConfiguration.getDoubleTapTimeout()) taps = 0
+-        x = event.x
+-        y = event.y
++        x = event.rawX
++        y = event.rawY
+         state = GestureRecognizerState.POSSIBLE
+         if (taps.toDouble() == numberOfTapsRequired) {
+           val finiteDuration = minimumPressDuration.isFinite()
+@@ -78,7 +92,7 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+         }
+       }
+       MotionEvent.ACTION_MOVE -> {
+-        val movement = hypot(event.x - x, event.y - y) / host.view.resources.displayMetrics.density
++        val movement = hypot(event.rawX - x, event.rawY - y) / host.view.resources.displayMetrics.density
+         if (movement > allowableMovement) cancel(host.owner)
+         else if (state == GestureRecognizerState.BEGAN || state == GestureRecognizerState.CHANGED)
+           emit(GestureRecognizerState.CHANGED, host.owner)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridPanGestureRecognizer.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridPanGestureRecognizer.kt
 index 740cc70ac72acfc878dde915553bd6d3da00301b..5533e53dd0cd4d127b27f8ac8a5cc2d77b45485f 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridPanGestureRecognizer.kt
@@ -3979,10 +3999,10 @@ index 6e6ea5437849d1ce31545b5e75c242dea5b630d7..2e961ce8eae74ead4a1fa380d19ade3c
    }
  
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridTapGestureRecognizer.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridTapGestureRecognizer.kt
-index 85fd4be01640581c4b5deaf23f2948bc7522d3e5..0eef6594af78bc7cbc1cfa60d009bfbe76b3d265 100644
+index 85fd4be01640581c4b5deaf23f2948bc7522d3e5..4ba875b184372524bdaebd7cf853c6d7c390e666 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridTapGestureRecognizer.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridTapGestureRecognizer.kt
-@@ -18,6 +18,11 @@ class HybridTapGestureRecognizer : HybridTapGestureRecognizerSpec(), AndroidGest
+@@ -18,6 +18,13 @@ class HybridTapGestureRecognizer : HybridTapGestureRecognizerSpec(), AndroidGest
    override var state = GestureRecognizerState.POSSIBLE
      private set
  
@@ -3991,10 +4011,12 @@ index 85fd4be01640581c4b5deaf23f2948bc7522d3e5..0eef6594af78bc7cbc1cfa60d009bfbe
 +
 +  override fun location(inView: HybridViewSpec) = locationIn(inView, rawX, rawY)
 +
++  // Where the touch went down on screen. A view can move under a still finger, or with a moving one
++  // (inside a pager that follows the drag), so movement is measured on screen, not in the view.
    private var x = 0f
    private var y = 0f
    private var taps = 0
-@@ -30,6 +35,8 @@ class HybridTapGestureRecognizer : HybridTapGestureRecognizerSpec(), AndroidGest
+@@ -30,17 +37,19 @@ class HybridTapGestureRecognizer : HybridTapGestureRecognizerSpec(), AndroidGest
        return
      }
      numberOfTouches = event.pointerCount.toDouble()
@@ -4003,6 +4025,20 @@ index 85fd4be01640581c4b5deaf23f2948bc7522d3e5..0eef6594af78bc7cbc1cfa60d009bfbe
      when (event.actionMasked) {
        MotionEvent.ACTION_DOWN -> {
          if (event.eventTime - lastUp > ViewConfiguration.getDoubleTapTimeout()) taps = 0
+         state = GestureRecognizerState.POSSIBLE
+-        x = event.x
+-        y = event.y
++        x = event.rawX
++        y = event.rawY
+         maxTouches = 1
+       }
+       MotionEvent.ACTION_POINTER_DOWN -> maxTouches = maxOf(maxTouches, event.pointerCount)
+       MotionEvent.ACTION_MOVE -> {
+-        val distance = hypot(event.x - x, event.y - y)
++        val distance = hypot(event.rawX - x, event.rawY - y)
+         val slop = ViewConfiguration.get(host.view.context).scaledTouchSlop
+         if (distance > slop) state = GestureRecognizerState.FAILED
+       }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
 index c9b2da4d758a340dc79f65dce072599e1d92e8fa..88ef766459b143025db84cd221324f6f0175a8f5 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
@@ -4498,7 +4534,7 @@ index 214e7bce6bed721b4a8ea92f85d500ff7b752325..15511c11bd8fb67ee67d73b17b489838
  
    fun horizontalOffset() = computeHorizontalScrollOffset()
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
-index 1fdd6db1f29c8de284a8b6a234690ba7922e2989..91b0315a164304c52e1ba3d877c9f33433467560 100644
+index 1fdd6db1f29c8de284a8b6a234690ba7922e2989..6ade91143f5cce4fa6620ff36542a26636800058 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
 @@ -6,10 +6,11 @@ import android.graphics.RectF
@@ -4523,7 +4559,26 @@ index 1fdd6db1f29c8de284a8b6a234690ba7922e2989..91b0315a164304c52e1ba3d877c9f334
        paintAlpha = (alpha * 255).toInt()
      }
      val state = tag as ViewState
-@@ -101,9 +104,28 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
+@@ -58,7 +61,8 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
+ 
+   override fun draw(canvas: Canvas) {
+     val renderer = shadows
+-    if (renderer == null || !HybridApplication.supportsShadows) {
++    // Shadows need a hardware canvas. A software one, such as the dev reload snapshot's Picture, draws the view without them.
++    if (renderer == null || !HybridApplication.supportsShadows || !canvas.isHardwareAccelerated) {
+       super.draw(canvas)
+       return
+     }
+@@ -77,7 +81,7 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
+ 
+   override fun dispatchDraw(canvas: Canvas) {
+     val renderer = shadows
+-    if (renderer != null && HybridApplication.supportsShadows) {
++    if (renderer != null && HybridApplication.supportsShadows && canvas.isHardwareAccelerated) {
+       renderer.drawInsets(canvas)
+     }
+     val state = tag as? ViewState
+@@ -101,9 +105,28 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
  
    override var observeTouch: ((MotionEvent) -> Unit)? = null
  
@@ -4552,7 +4607,7 @@ index 1fdd6db1f29c8de284a8b6a234690ba7922e2989..91b0315a164304c52e1ba3d877c9f334
      val handled = super.dispatchTouchEvent(event)
      return handled || observeTouch != null
    }
-@@ -113,6 +135,13 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
+@@ -113,6 +136,13 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
      return super.onTouchEvent(event)
    }
  
@@ -4988,7 +5043,7 @@ index dc7cb0589e6839b4f343074cdb282bd672c90cf4..00b39ac22828c74b5c8d5ac4a7f48af5
  
    internal fun applyAnimatedRadius(radius: Double) {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt b/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt
-index 4f2fbccc95e69a4c6bd74996388b1dfc46f5dc87..bcc38601c367031144cda00aa52c4112e67f21b2 100644
+index 4f2fbccc95e69a4c6bd74996388b1dfc46f5dc87..cdeb2c848286923a184053391bd7af22477cdcd7 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt
 @@ -2,8 +2,8 @@ package com.margelo.nitro.renderer
@@ -5009,7 +5064,17 @@ index 4f2fbccc95e69a4c6bd74996388b1dfc46f5dc87..bcc38601c367031144cda00aa52c4112
    ViewTreeObserver.OnGlobalLayoutListener {
    private var shadows: DropShadowRenderer? = null
    internal val hasDropShadows: Boolean get() = shadows != null
-@@ -62,20 +61,33 @@ internal class VisibleImageView(context: Context) :
+@@ -47,7 +46,8 @@ internal class VisibleImageView(context: Context) :
+ 
+   override fun draw(canvas: Canvas) {
+     val renderer = shadows
+-    if (renderer == null || !HybridApplication.supportsShadows) {
++    // Shadows need a hardware canvas. A software one, such as the dev reload snapshot's Picture, draws the view without them.
++    if (renderer == null || !HybridApplication.supportsShadows || !canvas.isHardwareAccelerated) {
+       super.draw(canvas)
+       return
+     }
+@@ -62,20 +62,33 @@ internal class VisibleImageView(context: Context) :
      renderer.end(canvas)
    }
  
@@ -5046,7 +5111,7 @@ index 4f2fbccc95e69a4c6bd74996388b1dfc46f5dc87..bcc38601c367031144cda00aa52c4112
      viewTreeObserver.removeOnGlobalLayoutListener(this)
      setVisible(false)
      super.onDetachedFromWindow()
-@@ -96,8 +108,6 @@ internal class VisibleImageView(context: Context) :
+@@ -96,8 +109,6 @@ internal class VisibleImageView(context: Context) :
      onSizeChange?.invoke()
    }
  
@@ -5055,7 +5120,7 @@ index 4f2fbccc95e69a4c6bd74996388b1dfc46f5dc87..bcc38601c367031144cda00aa52c4112
    override fun onGlobalLayout() = updateVisibility()
  
    private fun updateVisibility() {
-@@ -105,7 +115,8 @@ internal class VisibleImageView(context: Context) :
+@@ -105,7 +116,8 @@ internal class VisibleImageView(context: Context) :
        isAttachedToWindow &&
          isShown &&
          windowVisibility == VISIBLE &&

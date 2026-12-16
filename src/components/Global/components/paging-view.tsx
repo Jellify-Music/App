@@ -38,15 +38,17 @@ function frameHeight(view: ViewRef | null) {
 
 /**
  * Full-height vertical pages. A downward drag on the first page is left to the native sheet
- * around it, so it dismisses the sheet.
+ * around it, so it dismisses the sheet. `onPageChange` reports the page the pager settles on.
  */
 export default function PagingView({
 	ref,
 	onLayout,
+	onPageChange,
 	children,
 }: {
 	ref?: Ref<PagingViewRef>
 	onLayout?: (height: number) => void
+	onPageChange?: (page: number) => void
 	children?: React.ReactNode
 }): React.JSX.Element {
 	const frameRef = useRef<ViewRef | null>(null)
@@ -77,6 +79,10 @@ export default function PagingView({
 	useEffect(() => {
 		offset.set(Math.min(page * frameSize, maxOffset))
 	}, [frameSize])
+
+	useEffect(() => {
+		onPageChange?.(page)
+	}, [page])
 
 	const scrollTo = (y: number, animated: boolean) => {
 		const to = Math.min(Math.max(y, 0), maxOffset)
