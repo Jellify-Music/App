@@ -15,9 +15,12 @@ describe('device locale', () => {
 
 	it('translates with the device language when registered, English otherwise', () => {
 		const registered = deviceLanguage in resources
-		const expected = registered
-			? resources[deviceLanguage as keyof typeof resources].translation.navigation.home
-			: resources.en.translation.navigation.home
+		const english = resources.en.translation.navigation.home
+		// Strings Weblate hasn't translated yet are empty and fall back to English
+		const expected =
+			(registered &&
+				resources[deviceLanguage as keyof typeof resources].translation.navigation.home) ||
+			english
 		expect(i18n.t('navigation.home')).toBe(expected)
 	})
 

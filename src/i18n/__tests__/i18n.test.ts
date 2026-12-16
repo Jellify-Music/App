@@ -3,13 +3,14 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import i18n, { resources } from '..'
 import en from '../locales/en.json'
+import fr from '../locales/fr.json'
 import sk from '../locales/sk.json'
 
 describe('i18n', () => {
 	afterEach(() => i18n.changeLanguage('en'))
 
-	test('registers only en and sk', () => {
-		expect(Object.keys(resources)).toEqual(['en', 'sk'])
+	test('registers en, de, fr and sk', () => {
+		expect(Object.keys(resources)).toEqual(['en', 'de', 'fr', 'sk'])
 	})
 
 	test('initialises synchronously with English fallback', () => {
@@ -31,6 +32,14 @@ describe('i18n', () => {
 	test('translates to Slovak and falls back to English for unregistered languages', async () => {
 		await i18n.changeLanguage('sk')
 		expect(i18n.t('navigation.home')).toBe(sk.navigation.home)
+		await i18n.changeLanguage('es')
+		expect(i18n.t('navigation.home')).toBe(en.navigation.home)
+	})
+
+	test('falls back to English for strings Weblate has not translated yet', async () => {
+		await i18n.changeLanguage('fr')
+		expect(i18n.t('navigation.home')).toBe(fr.navigation.home)
+		expect(i18n.t('settings.appearance.colorPresets.cyberpunk')).toBe('Cyberpunk')
 		await i18n.changeLanguage('de')
 		expect(i18n.t('navigation.home')).toBe(en.navigation.home)
 	})
