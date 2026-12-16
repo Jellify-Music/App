@@ -14,15 +14,15 @@ Workflows are grouped by filename prefix and display name (`Build / ...`).
 | [Build / JS Bundle](build-bundle.yml)                                | self-hosted Linux (fork PRs: `ubuntu-latest`)                                              | Every PR; manual                                                         |
 | [Build / Android APK](build-android.yml)                             | self-hosted macOS                                                                          | Manual, or called by `ci.yml` when `builds` is true                      |
 | [Build / iOS simulator app](build-ios.yml)                           | self-hosted macOS, only in `Jellify-Music/App` and `Jellify-Music/Re-Jellify`              | Manual, or called by `ci.yml` when `builds` is true                      |
-| [Harness tests](harness.yml)                                         | self-hosted macOS                                                                          | Manual                                                                   |
+| [Harness tests](harness.yml)                                         | self-hosted macOS (fork PRs skip)                                                          | Every PR; manual                                                         |
+| [Parity](test-parity.yml)                                            | self-hosted macOS                                                                          | Nightly (03:00 UTC); manual                                              |
 | [Device tests](device-test.yml)                                      | self-hosted macOS with a physical phone                                                    | Manual                                                                   |
 | [Publish / Android APK and TestFlight Betas](publish-beta.yml)       | self-hosted Linux (release notes), self-hosted macOS (builds), only in `Jellify-Music/App` | Manual, with the platform and a `major`, `minor` or `patch` version bump |
 | [Publish / OTA Update](publish-ota-update.yml)                       | self-hosted Linux, only in `Jellify-Music/App`                                             | Manual                                                                   |
 | [Publish / OTA Update PR](publish-ota-update-pr.yml)                 | `ubuntu-latest`, only in `Jellify-Music/App`                                               | PRs that change `src/` or a module's `src/`                              |
 | [Publish / OTA Update PR Cleanup](publish-ota-update-pr-cleanup.yml) | self-hosted Linux                                                                          | PR closed                                                                |
 
-`test-unit.yml` and `test-parity.yml` are not part of this set yet; the
-issues that add them extend this table.
+Maestro runs only in Parity, never on PRs: the harness tests cover PRs.
 
 Required status checks are job IDs, not workflow names or filenames, so
 renaming a workflow file is safe; renaming a job is not.

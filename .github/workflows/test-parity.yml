@@ -2,8 +2,11 @@ name: Parity
 
 # Runs upstream's Maestro suite (maestro/) against the pinned upstream app and the rewrite on one
 # device, through the recording proxy, and reports Maestro results, screenshot pairs and the
-# Jellyfin request diff. Manual only: the self-hosted Macs are shared and the queue must stay short.
+# Jellyfin request diff. Nightly and manual only (PRs run the harness tests instead): the self-hosted
+# Macs are shared and the queue must stay short. The nightly run uses every input's default.
 on:
+    schedule:
+        - cron: '0 3 * * *'
     workflow_dispatch:
         inputs:
             platform:
@@ -31,7 +34,7 @@ concurrency:
 jobs:
     android:
         name: Parity (Android)
-        if: inputs.platform != 'ios'
+        if: inputs.platform != 'ios' && (github.event_name != 'schedule' || github.repository_owner == 'Jellify-Music')
         runs-on: [self-hosted, macOS]
         timeout-minutes: 180
         steps:
@@ -139,7 +142,7 @@ jobs:
 
     ios:
         name: Parity (iOS)
-        if: inputs.platform != 'android'
+        if: inputs.platform != 'android' && (github.event_name != 'schedule' || github.repository_owner == 'Jellify-Music')
         runs-on: [self-hosted, macOS]
         timeout-minutes: 180
         steps:

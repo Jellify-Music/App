@@ -1,6 +1,8 @@
 name: Harness tests
 
+# Every PR runs both platforms; a manual dispatch can pick one and filter by test name.
 on:
+    pull_request:
     workflow_dispatch:
         inputs:
             platform:
@@ -14,13 +16,14 @@ on:
                 default: ''
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
     cancel-in-progress: true
 
 jobs:
     android:
         name: Android emulator
-        if: inputs.platform != 'ios'
+        # Fork PRs skip: fork code never runs on the self-hosted Macs.
+        if: inputs.platform != 'ios' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         runs-on: [self-hosted, macOS]
         timeout-minutes: 75
         steps:
@@ -30,6 +33,8 @@ jobs:
               run: bun install --frozen-lockfile
 
             - name: Harness tests
+              env:
+                  TEST_PATTERN: ${{ inputs.test_pattern }}
               uses: reactivecircus/android-emulator-runner@v2
               with:
                   api-level: 34
@@ -45,7 +50,7 @@ jobs:
                   avd-name: rejellify_harness_arm64
                   force-avd-creation: false
                   emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-                  script: bash -c 'args=(--platform android --device emulator-5554); [[ -n "${{ inputs.test_pattern }}" ]] && args+=(-t "${{ inputs.test_pattern }}"); bun run nitro-ui test "${args[@]}" 2>&1 | tee harness-android.log; exit ${PIPESTATUS[0]}'
+                  script: bash -c 'args=(--platform android --device emulator-5554); [[ -n "$TEST_PATTERN" ]] && args+=(-t "$TEST_PATTERN"); bun run nitro-ui test "${args[@]}" 2>&1 | tee harness-android.log; exit ${PIPESTATUS[0]}'
 
             - uses: actions/upload-artifact@v7
               if: always()
@@ -56,7 +61,7 @@ jobs:
 
     ios:
         name: iOS simulator
-        if: inputs.platform != 'android'
+        if: inputs.platform != 'android' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         runs-on: [self-hosted, macOS]
         timeout-minutes: 75
         steps:
@@ -75,9 +80,11 @@ jobs:
                   echo "udid=$udid" >> "$GITHUB_OUTPUT"
 
             - name: Harness tests
+              env:
+                  TEST_PATTERN: ${{ inputs.test_pattern }}
               run: |
                   args=(--platform ios --device ${{ steps.sim.outputs.udid }})
-                  [[ -n "${{ inputs.test_pattern }}" ]] && args+=(-t "${{ inputs.test_pattern }}")
+                  [[ -n "$TEST_PATTERN" ]] && args+=(-t "$TEST_PATTERN")
                   bun run nitro-ui test "${args[@]}" 2>&1 | tee harness-ios.log
                   exit ${PIPESTATUS[0]}
 
