@@ -1,6 +1,6 @@
 {
 	"name": "jellify",
-	"version": "1.4.2",
+	"version": "2.0.0",
 	"private": true,
 	"type": "module",
 	"workspaces": [
