@@ -29,11 +29,36 @@ const BANNER_FADE_OUT_MS = 200
 
 const easeOutCubic = (progress: number) => 1 - (1 - progress) ** 3
 
+/**
+ * Keeps the network store in step with NetInfo. Mount once: every banner reads the store.
+ */
+export function useNetworkWatcher() {
+	const [networkStatus, setNetworkStatus] = useNetworkStatus()
+	const lastNetworkStatus = useRef<networkStatusTypes | null>(networkStatusTypes.ONLINE)
+
+	useEffect(() => {
+		lastNetworkStatus.current = networkStatus
+	}, [networkStatus])
+
+	useEffect(() => {
+		const networkWatcherListener = NetInfo.addEventListener(
+			createNetworkStatusHandler({
+				isAndroid,
+				getLastStatus: () => lastNetworkStatus.current,
+				setNetworkStatus,
+			}),
+		)
+		return () => {
+			networkWatcherListener()
+		}
+	}, [])
+}
+
+/** Opens to say the app is offline, or briefly that it's back online. */
 const InternetConnectionWatcher = () => {
 	const { t } = useTranslation()
 
-	const lastNetworkStatus = useRef<networkStatusTypes | null>(networkStatusTypes.ONLINE)
-	const [networkStatus, setNetworkStatus] = useNetworkStatus()
+	const [networkStatus] = useNetworkStatus()
 
 	const opacity = useAnimatedValue(0)
 	const [bannerHeight, setBannerHeight] = useState(0)
@@ -75,34 +100,16 @@ const InternetConnectionWatcher = () => {
 	}
 
 	useEffect(() => {
-		lastNetworkStatus.current = networkStatus
-	}, [networkStatus])
-
-	useEffect(() => {
 		if (networkStatus === networkStatusTypes.DISCONNECTED) {
 			animateBannerIn()
 		} else if (networkStatus === networkStatusTypes.ONLINE) {
 			animateBannerIn()
-			setTimeout(() => {
-				animateBannerOut()
-			}, 2800)
+			const hide = setTimeout(animateBannerOut, 2800)
+			return () => clearTimeout(hide)
 		} else if (networkStatus === null) {
 			animateBannerOut()
 		}
 	}, [networkStatus])
-
-	useEffect(() => {
-		const networkWatcherListener = NetInfo.addEventListener(
-			createNetworkStatusHandler({
-				isAndroid,
-				getLastStatus: () => lastNetworkStatus.current,
-				setNetworkStatus,
-			}),
-		)
-		return () => {
-			networkWatcherListener()
-		}
-	}, [])
 
 	return (
 		<View ref={bindOpacity} layout={{ overflow: 'hidden', height: bannerHeight }}>

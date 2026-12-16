@@ -13,7 +13,7 @@ import StorageSelectionModal from './storage-selection-modal'
 import type { SettingsStackParamList } from './types'
 import { bottomSheetOptions } from '../../utils/navigating/form-sheet'
 import { useStackScreenOptions } from '../navigation'
-import { stackScreenLayout } from '../screen-layout'
+import { tabStackScreenLayout } from '../screen-layout'
 import i18n from '../../i18n'
 
 const Stack = createStackNavigator<SettingsStackParamList>()
@@ -25,7 +25,7 @@ export default function SettingsStack() {
 		<Stack.Navigator
 			initialRouteName='Settings'
 			screenOptions={stackScreenOptions}
-			screenLayout={stackScreenLayout}>
+			screenLayout={tabStackScreenLayout}>
 			<Stack.Screen name='Settings' component={Settings} options={{ headerShown: false }} />
 			<Stack.Screen
 				name='LibrarySelection'

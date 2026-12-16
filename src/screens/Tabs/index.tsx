@@ -1,8 +1,7 @@
 import type { NavigationProp, ParamListBase } from '@react-navigation/core'
 import { createBottomTabNavigator } from 'nitro-ui-navigation'
-import { View } from 'nitro-ui-renderer'
 import Miniplayer from '../../components/Miniplayer'
-import InternetConnectionWatcher from '../../components/Network/internetConnectionWatcher'
+import { useNetworkWatcher } from '../../components/Network/internetConnectionWatcher'
 import useIsMiniPlayerActive from '../../hooks/use-mini-player'
 import { useTheme } from '../../theme'
 import SearchStack from '../Search'
@@ -27,6 +26,7 @@ const Tab = createBottomTabNavigator<TabParamList>()
 export default function Tabs() {
 	const theme = useTheme()
 	const isMiniPlayerActive = useIsMiniPlayerActive()
+	useNetworkWatcher()
 
 	// Key forces mini-player to remount when theme changes so colors update
 	const themeKey = `${theme.background}-${theme.primary}`
@@ -43,12 +43,6 @@ export default function Tabs() {
 				sceneStyle: { backgroundColor: theme.background },
 				tabBarMinimizeBehavior: 'onScrollDown',
 			}}
-			screenLayout={({ children, navigation }) => (
-				<View layout={{ flex: 1 }}>
-					{children}
-					{navigation.isFocused() ? <InternetConnectionWatcher /> : null}
-				</View>
-			)}
 			screenListeners={({ navigation, route }) => ({
 				focus: () => {
 					const parent = navigation.getParent<NavigationProp<ParamListBase> | undefined>()

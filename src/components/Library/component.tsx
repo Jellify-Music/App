@@ -1,5 +1,6 @@
 import { createMaterialTopTabNavigator } from '../../screens/material-top-tabs'
 import LibraryTabBar from './tab-bar'
+import InternetConnectionWatcher from '../Network/internetConnectionWatcher'
 import AlbumsTab from './components/albums-tab'
 import ArtistsTab from './components/artists-tab'
 import PlaylistsTab from './components/playlists-tab'
@@ -11,7 +12,12 @@ const Tab = createMaterialTopTabNavigator()
 export default function LibraryTabs() {
 	return (
 		<Tab.Navigator
-			tabBar={(props) => <LibraryTabBar {...props} />}
+			tabBar={(props) => (
+				<>
+					<LibraryTabBar {...props} />
+					<InternetConnectionWatcher />
+				</>
+			)}
 			screenOptions={({ theme }) => ({
 				swipeEnabled: false, // Disable tab swiped to prevent conflicts with SwipeableRow gestures
 				tabBarIndicatorStyle: {

@@ -1,6 +1,6 @@
 import { createStackNavigator } from 'nitro-ui-navigation'
 import { useStackScreenOptions } from '../navigation'
-import { stackScreenLayout } from '../screen-layout'
+import { tabStackScreenLayout } from '../screen-layout'
 import type HomeStackParamList from './types'
 import { BaseStackScreens } from '../base-stack'
 import i18n from '../../i18n'
@@ -19,7 +19,7 @@ export default function HomeStack() {
 		<Stack.Navigator
 			initialRouteName='HomeScreen'
 			screenOptions={stackScreenOptions}
-			screenLayout={stackScreenLayout}>
+			screenLayout={tabStackScreenLayout}>
 			<Stack.Screen
 				name='HomeScreen'
 				component={Home}

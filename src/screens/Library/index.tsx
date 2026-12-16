@@ -6,7 +6,7 @@ import DeletePlaylist from './delete-playlist'
 import GeneratePlaylistScreen from './generate-playlist'
 import { BaseStackScreens } from '../base-stack'
 import { useStackScreenOptions } from '../navigation'
-import { stackScreenLayout } from '../screen-layout'
+import { tabStackScreenLayout } from '../screen-layout'
 import SortOptionsSheet from '../SortOptions'
 import LibraryTabs from '../../components/Library/component'
 import FiltersSheet from '../Filters'
@@ -23,7 +23,7 @@ export default function LibraryStack() {
 		<Stack.Navigator
 			initialRouteName='LibraryScreen'
 			screenOptions={stackScreenOptions}
-			screenLayout={stackScreenLayout}>
+			screenLayout={tabStackScreenLayout}>
 			<Stack.Screen
 				name='LibraryScreen'
 				component={LibraryTabs}

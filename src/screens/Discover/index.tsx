@@ -7,7 +7,7 @@ import type DiscoverStackParamList from './types'
 import { DiscoverAlbumScreenType } from './types'
 import { BaseStackScreens } from '../base-stack'
 import { useStackScreenOptions } from '../navigation'
-import { stackScreenLayout } from '../screen-layout'
+import { tabStackScreenLayout } from '../screen-layout'
 import { getPublicServerInfo } from '../../api/queries/public-server-info'
 import i18n from '../../i18n'
 
@@ -20,7 +20,7 @@ export default function DiscoverStack() {
 		<Stack.Navigator
 			initialRouteName='Discover'
 			screenOptions={stackScreenOptions}
-			screenLayout={stackScreenLayout}>
+			screenLayout={tabStackScreenLayout}>
 			<Stack.Screen
 				name='Discover'
 				component={Index}
