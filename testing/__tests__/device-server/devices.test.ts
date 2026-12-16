@@ -83,7 +83,7 @@ describe('simulatorOf', () => {
 	const A = '5FE39816-BB9A-4EEB-8EF0-62FF3B41BD0F'
 	const B = 'B34DC1DB-E3FC-4B09-AE24-DE1C2EB96880'
 	const app = (udid: string) =>
-		`/Users/x/Library/Developer/CoreSimulator/Devices/${udid}/data/Containers/Bundle/Application/1/NitroUI.app/NitroUI`
+		`/Users/x/Library/Developer/CoreSimulator/Devices/${udid}/data/Containers/Bundle/Application/1/Jellify.app/Jellify`
 
 	function fakeRun(processes: Record<string, string>): Run {
 		return async (...command) => {

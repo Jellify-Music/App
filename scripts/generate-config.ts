@@ -76,7 +76,7 @@ export function parseEnv(content: string) {
 	return config
 }
 
-export const PBXPROJ_PATH = path.join(root, 'ios/NitroUI.xcodeproj/project.pbxproj')
+export const PBXPROJ_PATH = path.join(root, 'ios/Jellify.xcodeproj/project.pbxproj')
 export const GRADLE_PROPERTIES_PATH = path.join(root, 'android/gradle.properties')
 
 function readSetting(file: string, pattern: RegExp, name: string) {

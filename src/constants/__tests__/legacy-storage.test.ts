@@ -19,7 +19,7 @@ describe('1.x storage migration', () => {
 		)
 		expect(kotlin).toContain('File(context.filesDir, "mmkv")')
 
-		const swift = read('ios/NitroUI/LegacyStorage.swift')
+		const swift = read('ios/Jellify/LegacyStorage.swift')
 		expect(swift).toContain('static let defaultStorageId = "mmkv.default"')
 		expect(swift).toContain('SHA256.hash(data: Data(id.utf8))')
 		expect(swift).toContain(
@@ -35,7 +35,7 @@ describe('1.x storage migration', () => {
 		expect(migrate).toBeLessThan(application.indexOf('StorageModule.initialize(this)'))
 		expect(migrate).toBeLessThan(application.indexOf('startCrashReporting()\n'))
 
-		const delegate = read('ios/NitroUI/AppDelegate.swift')
+		const delegate = read('ios/Jellify/AppDelegate.swift')
 		const start = delegate.indexOf('didFinishLaunchingWithOptions')
 		expect(delegate.indexOf('LegacyStorage.migrate()', start)).toBeLessThan(
 			delegate.indexOf('nitroUIRegisterAppModules()', start),

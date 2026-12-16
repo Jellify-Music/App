@@ -43,7 +43,7 @@ jobs:
             - name: Package .app for the simulator
               run: |
                   mkdir -p artifacts
-                  app=$(find .nitro ios -path '*iphonesimulator*' -name 'NitroUI.app' -type d -print -quit)
+                  app=$(find .nitro ios -path '*iphonesimulator*' -name 'Jellify.app' -type d -print -quit)
                   if [[ -z "$app" ]]; then
                     echo "::error::No simulator .app found after the build."
                     exit 1

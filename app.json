@@ -6,6 +6,11 @@
 		"node_modules/nitro-ui-toasts",
 		"node_modules/dorisha"
 	],
+	"ios": {
+		"project": "ios/Jellify.xcodeproj",
+		"scheme": "Jellify",
+		"target": "Jellify"
+	},
 	"bundler": {
 		"plugins": ["unistyles/bundler", "dorisha/bundler"]
 	},

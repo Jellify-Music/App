@@ -278,7 +278,7 @@ Gap: the package builds on iOS with Swift Package Manager and ships without the 
 
 Fix: `Package.swift` gets a `GoogleCast` binary target (Google Cast iOS SDK 4.8.4, the version react-native-nitro-player's `google-cast-sdk ~> 4.8` resolves to in upstream's `Podfile.lock`, dynamic xcframework from `dl.google.com`) as a dependency of the `NitroPlayer` target on iOS. The existing `#if canImport(GoogleCast)` code in `ios/core/CastSessionManager.swift` is now compiled. The dynamic xcframework is used so the SDK's resource bundles (Cast dialog UI) are embedded with the framework.
 
-App side: `NSBonjourServices` (`_googlecast._tcp`, `_CC1AD845._googlecast._tcp`) and `NSLocalNetworkUsageDescription` in `ios/NitroUI/Info.plist` already match upstream. `AppDelegate.swift` does not initialise `GCKCastContext` (the player library does, once).
+App side: `NSBonjourServices` (`_googlecast._tcp`, `_CC1AD845._googlecast._tcp`) and `NSLocalNetworkUsageDescription` in `ios/Jellify/Info.plist` already match upstream. `AppDelegate.swift` does not initialise `GCKCastContext` (the player library does, once).
 
 Remove: once nitro-ui-player links the Google Cast SDK itself, drop the patch and its `patchedDependencies` entry.
 
