@@ -1,6 +1,6 @@
 # Contributing
 
-Re-Jellify ports [Jellify](https://github.com/Jellify-Music/App) to NitroUI one issue at a time and must behave exactly like Jellify at the pinned commit. Read [AGENTS.md](AGENTS.md) first: it defines parity, the code rules and how to pick up an issue. This file covers setup and the pull request flow.
+Re-Jellify ports [Jellify](https://github.com/Jellify-Music/App) to NitroUI one issue at a time and must behave exactly like Jellify at the pinned commit. This file covers setup and the pull request flow.
 
 ## Getting started
 
@@ -47,7 +47,6 @@ tests/           bun test setup and native mocks
 - Replace React Native libraries with NitroUI packages or an app-local module in `Modules/` (`bun run nitro-ui module FeatureName`). [`docs/dependency-map.md`](docs/dependency-map.md) lists each upstream dependency and its replacement. Where upstream imports `react-native-nitro-player`, import `nitro-ui-player`.
 - When NitroUI or another dependency has a bug, patch it with `bun patch <package>` so the change lives in `patches/` and is applied on install. Keep the patch minimal, add an entry to [`patches/UPSTREAM-NOTES.md`](patches/UPSTREAM-NOTES.md) (package and version, the bug, how the patch fixes it, the patch file) and open an issue labelled `upstream:nitro-ui`.
 - Do not edit `node_modules/` or `.nitro/`.
-- NitroUI skills for porting and native code are in `.agents/skills/`.
 
 ## React Compiler
 

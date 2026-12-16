@@ -121,7 +121,7 @@ Regions that change between two runs of the same app, or that differ for a reaso
 
 ## Updating the upstream SHA
 
-Change `sha` in `parity/upstream.json` (through the pull request that moves the reference, see `AGENTS.md`), then copy the flows and refresh `parity/maestro.lock.json`:
+Change `sha` in `parity/upstream.json` (through the pull request that moves the reference), then copy the flows and refresh `parity/maestro.lock.json`:
 
 ```sh
 bun parity/sync-maestro.ts --from <upstream checkout>

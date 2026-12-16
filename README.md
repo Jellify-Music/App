@@ -2,7 +2,7 @@
 
 Jellify, the free and open source music player for [Jellyfin](https://jellyfin.org), rewritten on [NitroUI](https://github.com/margelo/react-nitro) instead of React Native. It runs on iOS and Android and needs a Jellyfin server.
 
-The goal is exact behavioural parity with [Jellify](https://github.com/Jellify-Music/App) at commit [`1a189101`](https://github.com/Jellify-Music/App/tree/1a189101a75c185fbe9875e5d1c898469b5d52a3): the same screens, strings, Jellyfin requests, gestures and persisted settings. The work is split into issues that each port one screen or feature; see [AGENTS.md](AGENTS.md) for what parity means and [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute.
+The goal is exact behavioural parity with [Jellify](https://github.com/Jellify-Music/App) at commit [`1a189101`](https://github.com/Jellify-Music/App/tree/1a189101a75c185fbe9875e5d1c898469b5d52a3): the same screens, strings, Jellyfin requests, gestures and persisted settings. The work is split into issues that each port one screen or feature; see [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute.
 
 ## Run it
 

@@ -20,6 +20,8 @@ android/.idea
 
 __pycache__/
 
+# Jest
+.jest-cache/
 
 # fastlane
 *.ipa
