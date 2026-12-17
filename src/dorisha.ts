@@ -12,7 +12,18 @@ import { DISPLAY_MODES, PRESET_PALETTES } from './configs/styling/themes'
 import { useAppSettingsStore } from './stores/settings/app'
 import type { ColorPresetPalette } from './types/theme'
 
-/** Values every theme adds to its palette, for focus and shadow states. */
+/**
+ * Values every theme adds to its palette, for focus and shadow states.
+ *
+ * Shadows start from whichever of the background and text colour has the lower WCAG relative luminance: the
+ * background in dark and OLED modes, the text in light mode. A shadow drawn in a light colour would read as a glow,
+ * and using the palette's own colour tints the shadow to match the theme. `shadowColor` is that colour at 75% alpha,
+ * and `shadowColorSoft` at 25%.
+ *
+ * @see {@link https://anultravioletaurora.github.io/Dorisha/guides/colors/ | Dorisha's Colours guide}, for the colour
+ * helpers and the maths behind them.
+ * @see {@link https://www.w3.org/TR/WCAG21/#dfn-relative-luminance | WCAG 2.1: relative luminance}
+ */
 export const interactionStates = (palette: ColorPresetPalette) => {
 	// The background in dark and OLED modes, the text colour in light mode, so shadows stay dark
 	const shadowBase =
