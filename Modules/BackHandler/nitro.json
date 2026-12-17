@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "backhandler"],
+	"apple": {
+		"moduleName": "BackHandler"
+	},
+	"android": {
+		"namespace": ["app", "backhandler"],
+		"cxxLibName": "BackHandler"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

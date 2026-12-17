@@ -1,4 +1,4 @@
-import { TrackPlayer } from 'react-native-nitro-player'
+import { TrackPlayer } from 'nitro-ui-player'
 import { applyHapticFeedback } from '../../utils/haptics'
 
 export async function togglePlayback() {

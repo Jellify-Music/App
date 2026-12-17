@@ -1,4 +1,4 @@
-import { TrackPlayerState, useOnPlaybackStateChange } from 'react-native-nitro-player'
+import { type TrackPlayerState, useOnPlaybackStateChange } from 'nitro-ui-player'
 import { usePlaybackPosition } from '../stores/player/playback'
 import { useCurrentTrack } from '../stores/player/queue'
 

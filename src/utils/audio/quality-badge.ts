@@ -14,19 +14,12 @@ import { isAndroidTranscode } from './transcoding'
 export function formatContainerName(bitrate: AudioBitrate, container: string): string {
 	let formattedContainer = container.toUpperCase()
 
-	// Set name for m4as
 	if (formattedContainer.includes('MOV')) {
 		if (isHighBitrate(bitrate)) formattedContainer = 'ALAC'
 		else formattedContainer = 'AAC'
-	}
-
-	// Set name for Android transcodes
-	else if (isAndroidTranscode(container)) {
+	} else if (isAndroidTranscode(container)) {
 		formattedContainer = 'AAC'
-	}
-
-	// Set name for oggs
-	else if (formattedContainer.includes('OGG') || formattedContainer.includes('OPUS')) {
+	} else if (formattedContainer.includes('OGG') || formattedContainer.includes('OPUS')) {
 		formattedContainer = 'OPUS'
 	}
 

@@ -1,15 +1,15 @@
-import { H4, XStack } from 'tamagui'
-import { usePublicServerInfo } from '../../../api/queries/public-server-info'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import Icon from '../../Global/components/icon'
+import React from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNavigation } from 'nitro-ui-navigation'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
 import HorizontalCardList from '../../Global/components/horizontal-list'
 import ItemCard from '../../Global/components/Card'
-import { useNavigation } from '@react-navigation/native'
-import DiscoverStackParamList from '../../../screens/Discover/types'
-import { usePublicPlaylists } from '../../../api/queries/playlist'
 import AnimatedRow from '../../Global/utils/Animated/row'
-import { useTranslation } from 'react-i18next'
-import { openContextSheet } from '../../../stores/context'
+import DiscoverSectionHeader from './section-header'
+import type DiscoverStackParamList from '../../../screens/Discover/types'
+import type { NativeStackNavigationProp } from '../../../screens/types'
+import { usePublicServerInfo } from '../../../api/queries/public-server-info'
+import { usePublicPlaylists } from '../../../api/queries/playlist'
 
 export default function PublicPlaylists(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -22,43 +22,30 @@ export default function PublicPlaylists(): React.JSX.Element {
 
 	const publicPlaylistsExist = result.data && result.data.length > 0
 
+	const renderItem = ({ item }: { item: BaseItemDto }) => (
+		<ItemCard
+			caption={item.Name}
+			subCaption={`${item.Genres?.join(', ')}`}
+			size={84}
+			item={item}
+			onPress={() => {
+				navigation.navigate('Playlist', { playlist: item, canEdit: false })
+			}}
+			captionAlign='left'
+		/>
+	)
+
 	return publicPlaylistsExist ? (
 		<AnimatedRow testID='discover-public-playlists'>
-			<XStack
-				alignItems='center'
+			<DiscoverSectionHeader
+				title={t('discover.playlistsOn', { server: server?.ServerName ?? 'Jellyfin' })}
+				numberOfLines={1}
 				onPress={() => {
 					navigation.navigate('PublicPlaylists')
 				}}
-				transition='quick'
-				opacity='1 press:0.6'
-				marginHorizontal='2'
-			>
-				<H4 userSelect='none' numberOfLines={1} lineBreakStrategyIOS='standard'>
-					{t('discover.playlistsOn', { server: server?.ServerName ?? 'Jellyfin' })}
-				</H4>
-				<Icon name='arrow-right' />
-			</XStack>
-			<HorizontalCardList
-				data={result.data}
-				renderItem={({ item }) => (
-					<ItemCard
-						caption={item.Name}
-						subCaption={`${item.Genres?.join(', ')}`}
-						size={'8'}
-						item={item}
-						onPress={() => {
-							navigation.navigate('Playlist', { playlist: item, canEdit: false })
-						}}
-						onLongPress={() =>
-							openContextSheet({
-								item,
-								navigation,
-							})
-						}
-						captionAlign='left'
-					/>
-				)}
 			/>
+
+			<HorizontalCardList data={result.data} renderItem={renderItem} estimatedItemSize={88} />
 		</AnimatedRow>
 	) : (
 		<></>

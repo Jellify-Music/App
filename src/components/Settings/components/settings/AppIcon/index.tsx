@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react'
-import { Platform } from 'react-native'
-import { YStack, XStack, SizableText } from 'tamagui'
-import { getActiveIcon, setIcon } from 'react-native-app-icon-changer'
-
-import { AppIconConfig, AppIconValue } from '../../../../../types/Artwork/icon'
+import { Platform } from 'nitro-ui-core'
+import { View } from 'nitro-ui-renderer'
+import { useTranslation } from 'react-i18next'
+import { getActiveIcon, setIcon } from 'app-appicon'
+import { toast } from 'nitro-ui-toasts'
+import JText from '../../../../Global/components/text'
+import type { AppIconConfig, AppIconValue } from '../../../../../types/Artwork/icon'
 import { APP_ICONS } from '../../../../../configs/styling/icon'
-import AppIconCard from './card'
-import Toast from 'react-native-toast-message'
 import { applyHapticFeedback } from '../../../../../utils/haptics'
 import { handleError } from '../../../../../utils/errors'
 import { LoggingContext } from '../../../../../utils/logging'
-import { useTranslation } from 'react-i18next'
+import { sizableTextMetrics } from '../../../../../theme/tokens'
+import AppIconCard from './card'
+import { findActiveIcon, selectAppIcon } from './selection'
 
 export default function AppIconSettings(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -20,8 +22,8 @@ export default function AppIconSettings(): React.JSX.Element {
 	useEffect(() => {
 		getActiveIcon()
 			.then((nativeName) => {
-				const active = APP_ICONS.find((appIcon) => appIcon.nativeName === nativeName)
-				if (active) setSelected(active.value)
+				const active = findActiveIcon(nativeName)
+				if (active) setSelected(active)
 			})
 			.catch((error) => console.warn('Unable to get active app icon', error))
 	}, [])
@@ -30,57 +32,47 @@ export default function AppIconSettings(): React.JSX.Element {
 		if (appIcon.value === selected) return
 
 		applyHapticFeedback('info')
-		const previous = selected
-		setSelected(appIcon.value)
 
-		setIcon(appIcon.nativeName)
-			.then(() => {
+		selectAppIcon(appIcon, selected, {
+			setSelected,
+			setIcon,
+			onSuccess: () => {
 				applyHapticFeedback('success')
 				if (Platform.OS !== 'ios') {
-					Toast.show({
-						type: 'success',
-						text1: t('settings.appIcon.updated', {
+					toast.show({
+						preset: 'success',
+						title: t('settings.appIcon.updated', {
 							name: appIcon.value.toLocaleLowerCase(),
 						}),
 					})
 				}
-			})
-			.catch((error) => {
-				handleError(error, LoggingContext.UI, 'setAppIcon')
-				setSelected(previous)
-			})
+			},
+			onError: (error) => handleError(error, LoggingContext.UI, 'setAppIcon'),
+		})
 	}
 
 	return (
-		<YStack gap='3'>
-			<YStack>
-				<SizableText fontSize='3' fontWeight='6'>
+		<View layout={{ gap: 13 }}>
+			<View>
+				<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
 					{t('settings.appIcon.title')}
-				</SizableText>
+				</JText>
 				{Platform.OS === 'android' && (
-					<SizableText fontSize='2' color='borderColor'>
+					<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
 						{t('settings.appIcon.description')}
-					</SizableText>
+					</JText>
 				)}
-			</YStack>
-			<XStack gap='2'>
-				<AppIconCards selected={selected} handleSelect={handleSelect} />
-			</XStack>
-		</YStack>
+			</View>
+			<View layout={{ flexDirection: 'row', gap: 7 }}>
+				{APP_ICONS.map((appIcon) => (
+					<AppIconCard
+						key={appIcon.value}
+						appIcon={appIcon}
+						isSelected={selected === appIcon.value}
+						onPress={() => handleSelect(appIcon)}
+					/>
+				))}
+			</View>
+		</View>
 	)
 }
-
-interface AppIconCardsProps {
-	selected: AppIconValue
-	handleSelect: (appIcon: AppIconConfig) => void
-}
-
-const AppIconCards = ({ selected, handleSelect }: AppIconCardsProps) =>
-	APP_ICONS.map((appIcon) => (
-		<AppIconCard
-			key={appIcon.value}
-			appIcon={appIcon}
-			isSelected={selected === appIcon.value}
-			onPress={() => handleSelect(appIcon)}
-		/>
-	))

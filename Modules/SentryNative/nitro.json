@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "sentrynative"],
+	"apple": {
+		"moduleName": "SentryNative"
+	},
+	"android": {
+		"namespace": ["app", "sentrynative"],
+		"cxxLibName": "SentryNative"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

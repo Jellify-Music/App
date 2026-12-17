@@ -1,16 +1,20 @@
-import React from 'react'
-import type { EventHandler } from '../../../types/Events'
-import { Square, SizableText, Circle, FontSizeTokens, getFontSize } from 'tamagui'
-import Icon from '../components/icon'
+import Icon, { type MaterialDesignIconsIconName } from '../components/icon'
+import JText from '../components/text'
 import { BUTTON_PRESS_STYLES } from '../../../configs/styling/elements'
-import { MaterialDesignIconsIconName } from '@react-native-vector-icons/material-design-icons'
+import { usePressable } from '../../../theme/pressable'
+import { getFontSize } from '../../../theme/helpers'
+import { View } from 'unistyles'
+import { themed, shared } from '../../../theme/styles'
+
+/** Tamagui sizes the button with the size token of the same name as its font size token. */
+const buttonSizes = { '4': 44, '7': 74 } as const
 
 interface IconButtonProps {
-	onPress: EventHandler
+	onPress: () => void
 	name: MaterialDesignIconsIconName
 	title?: string | undefined
 	circular?: boolean | undefined
-	size?: FontSizeTokens
+	size?: keyof typeof buttonSizes
 	largeIcon?: boolean | undefined
 	disabled?: boolean | undefined
 	testID?: string | undefined
@@ -21,37 +25,38 @@ export default function IconButton({
 	onPress,
 	title,
 	circular,
-	testID,
 	size,
 	disabled,
-}: IconButtonProps): React.JSX.Element {
-	const Shape = circular ? Circle : Square
+	testID,
+}: IconButtonProps) {
+	const pressable = usePressable({ onPress, scale: BUTTON_PRESS_STYLES.press })
+	const dimension = size ? buttonSizes[size] : undefined
 
 	return (
-		<Shape
-			{...BUTTON_PRESS_STYLES}
-			size={size}
-			alignContent='center'
-			justifyContent='center'
-			backgroundColor={'transparent'}
-			borderWidth={4}
-			borderColor='primary'
-			padding='1'
-			onPress={onPress}
-			testID={testID ?? undefined}
-		>
+		<View
+			testID={testID}
+			style={[themed.border('primary'), circular && shared.pill]}
+			layout={{
+				width: dimension,
+				height: dimension,
+				alignItems: 'center',
+				justifyContent: 'center',
+				padding: 2,
+				borderWidth: 4,
+			}}
+
+			gestureRecognizers={pressable}>
 			<Icon
 				size={getFontSize(size) + getFontSize('2')}
 				name={name}
 				disabled={disabled}
-				color={'primary'}
+				color='primary'
 			/>
-
 			{title && (
-				<SizableText textAlign='center' fontSize={'3'}>
+				<JText textAlign='center' fontSize='3'>
 					{title}
-				</SizableText>
+				</JText>
 			)}
-		</Shape>
+		</View>
 	)
 }

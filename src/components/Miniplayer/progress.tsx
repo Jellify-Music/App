@@ -1,66 +1,81 @@
-import useAppActive from '../../hooks/use-app-active'
+import { useEffect, useRef } from 'react'
+import { processColor, View, type ColorValue, type ViewRef } from 'nitro-ui-renderer'
+import { useMeasureOnLayout } from '../../hooks/use-measure-on-layout'
 import { useProgress } from '../../player'
-import { useRef, useEffect } from 'react'
-import Animated, {
-	useSharedValue,
-	withTiming,
-	interpolate,
-	ReduceMotion,
-	useAnimatedStyle,
-	Easing,
-} from 'react-native-reanimated'
-import { useTheme, YStack } from 'tamagui'
+import { useTheme } from '../../theme/ThemeProvider'
+import { supportedShadow } from '../../utils/shadows'
+import { Easing, useAnimatedValue, useBoundRef, type Apply } from '../Global/utils/Animated'
+
+const FILL_RADIUS = 8
+const SHADOW_OPACITY = 0.75
+
+const withOpacity = (color: ColorValue, opacity: number) => {
+	const rgba = processColor(color)
+	const alpha = Math.round((rgba & 0xff) * opacity)
+	return ((rgba & 0xffffff00) | alpha) >>> 0
+}
 
 export default function MiniPlayerProgress(): React.JSX.Element {
 	const { position, totalDuration } = useProgress()
-	const theme = useTheme()
-	const progressValue = useSharedValue(position === 0 ? 0 : (position / totalDuration) * 100)
+	const { borderColor, primary, shadowColor } = useTheme()
+	const progressValue = useAnimatedValue(
+		position === 0 || totalDuration === 0 ? 0 : (position / totalDuration) * 100,
+	)
 
 	const previousPosition = useRef<number>(position)
-
-	const isAppActive = useAppActive()
+	const width = useRef(0)
+	const track = useRef<ViewRef | null>(null)
 
 	const handleDisplayPositionChange = (newPosition: number, prevPosition: number) => {
 		const timingDuration =
 			Math.round(Math.abs(newPosition - (prevPosition ?? 0))) === 1 ? 1000 : 200
 
-		progressValue.set(
-			withTiming(interpolate(newPosition, [0, totalDuration], [0, 100]), {
-				duration: timingDuration,
-				easing: Easing.linear,
-				reduceMotion: ReduceMotion.Never,
-			}),
-		)
+		progressValue.timing(totalDuration === 0 ? 0 : (newPosition / totalDuration) * 100, {
+			duration: timingDuration,
+			easing: Easing.linear,
+		})
 
 		previousPosition.current = newPosition
 	}
 
 	useEffect(() => {
-		if (isAppActive) {
-			handleDisplayPositionChange(position, previousPosition.current)
-		}
-	}, [position, isAppActive])
+		handleDisplayPositionChange(position, previousPosition.current)
+	}, [position])
 
-	const animatedStyle = useAnimatedStyle(() => ({
-		width: `${progressValue.get()}%`,
-	}))
+	const measure = () => {
+		const measured = track.current?.getFrame().width ?? 0
+		if (measured > 0 && measured !== width.current) {
+			width.current = measured
+			progressValue.set(progressValue.value)
+		}
+		return measured
+	}
+
+	useMeasureOnLayout(measure)
+
+	const applyProgress: Apply = (view, percent) =>
+		view.setTranslation((percent / 100 - 1) * width.current, 0, 0)
+
+	const bindFill = useBoundRef(progressValue, applyProgress)
 
 	return (
-		<YStack height='0-25' backgroundColor='borderColor'>
-			<Animated.View
-				style={[
-					animatedStyle,
-					{
-						height: '100%',
-						backgroundColor: theme.primary.val,
-						shadowColor: theme.darkBackground75.val,
-						shadowOffset: { width: 4, height: 0 },
-						shadowOpacity: 0.75,
-						shadowRadius: 2,
-						borderRadius: 8,
-					},
-				]}
+		<View ref={track} layout={{ height: 2 }} style={{ background: borderColor }}>
+			<View
+				ref={bindFill}
+				layout={{ height: '100%' }}
+				style={{
+					background: primary,
+					cornerRadius: FILL_RADIUS,
+					boxShadow: supportedShadow([
+						{
+							offsetX: 4,
+							offsetY: 0,
+							blurRadius: 2,
+							color: withOpacity(shadowColor, SHADOW_OPACITY),
+						},
+					]),
+				}}
 			/>
-		</YStack>
+		</View>
 	)
 }

@@ -1,8 +1,8 @@
-import { JellyfinServer } from '@/src/types/JellyfinServer'
-import { PublicSystemInfo } from '@jellyfin/sdk/lib/generated-client/models/public-system-info'
-import { JellifyUser } from '@/src/types/JellifyUser'
-import { JellifyLibrary } from '../../types/JellifyLibrary'
-import { StateCreator } from 'zustand'
+import type { JellyfinServer } from '../../types/JellyfinServer'
+import type { PublicSystemInfo } from '@jellyfin/sdk/lib/generated-client/models/public-system-info'
+import type { JellifyUser } from '../../types/JellifyUser'
+import type { JellifyLibrary } from '../../types/JellifyLibrary'
+import type { StateCreator } from 'zustand'
 
 export type SetJellyfinServerParams = JellyfinServer & {
 	publicSystemInfo: PublicSystemInfo
@@ -17,7 +17,7 @@ type JellifyStoreCreator = StateCreator<JellifyStore, JellifyStoreMutators>
 export type JellifyStoreSet = Parameters<JellifyStoreCreator>[0]
 export type JellifyStoreGet = Parameters<JellifyStoreCreator>[1]
 
-type JellifyStore = {
+export type JellifyStore = {
 	server: JellyfinServer | undefined
 	setServer: (params: SetServerParams) => void
 
@@ -31,4 +31,4 @@ type JellifyStore = {
 	setMigratedToNitroPlayer: (migrated: boolean) => void
 }
 
-export default JellifyStore
+export type { JellifyStore as default }

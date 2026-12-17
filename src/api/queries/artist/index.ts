@@ -1,6 +1,6 @@
 import { QueryKeys } from '../../../enums/query-keys'
-import { BaseItemDto, ItemSortBy, SortOrder } from '@jellyfin/sdk/lib/generated-client'
-import { InfiniteData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { type BaseItemDto, ItemSortBy, SortOrder } from '@jellyfin/sdk/lib/generated-client'
+import { type InfiniteData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { isUndefined } from 'lodash'
 import { fetchArtistFeaturedOn, fetchArtists } from './utils/artist'
 import { ApiLimits, MaxPages } from '../../../configs/querying/index.config'

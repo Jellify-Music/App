@@ -1,6 +1,6 @@
-import { DraxViewProps } from 'react-native-drax'
+import type { DragItemProps } from '../../hooks/gestures/reorder'
 
-export const itemDraxViewProps: Partial<DraxViewProps> = {
+export const itemDraxViewProps: Partial<DragItemProps> = {
 	dragHandle: true,
 	hoverStyle: {
 		opacity: 0.9,

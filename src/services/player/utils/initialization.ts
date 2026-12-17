@@ -1,5 +1,5 @@
 import { isUndefined } from 'lodash'
-import { TrackPlayer, PlayerQueue } from 'react-native-nitro-player'
+import { TrackPlayer, PlayerQueue } from 'nitro-ui-player'
 import { clearQueueStore, usePlayerQueueStore } from '../../../stores/player/queue'
 import { usePlayerPlaybackStore } from '../../../stores/player/playback'
 import {

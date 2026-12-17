@@ -1,0 +1,24 @@
+name: Parity bug
+description: Re-Jellify behaves differently from Jellify at the pinned commit
+labels: ['type:parity-bug', 'status:ready']
+body:
+    - type: textarea
+      id: steps
+      attributes:
+          label: Steps
+          description: What you did, on which platform and device.
+      validations:
+          required: true
+    - type: textarea
+      id: upstream
+      attributes:
+          label: Jellify does
+          description: What upstream does, with the upstream file and line if you know it.
+      validations:
+          required: true
+    - type: textarea
+      id: rejellify
+      attributes:
+          label: Re-Jellify does
+      validations:
+          required: true

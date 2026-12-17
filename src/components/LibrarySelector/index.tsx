@@ -1,17 +1,28 @@
-import { SizableText, Spinner, ToggleGroup, XStack, YGroup, YStack } from 'tamagui'
 import React, { useState } from 'react'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import { useTranslation } from 'react-i18next'
 import type { EventHandler } from '../../types/Events'
 import Button from '../Global/utils/button'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import Icon from '../Global/components/icon'
+import Icon, { type MaterialDesignIconsIconName } from '../Global/components/icon'
+import Spinner from '../Global/components/spinner'
+import JText from '../Global/components/text'
 import { useJellifyLibrary } from '../../stores/auth'
 import { useLibraries } from '../../api/queries/libraries'
-import { MaterialDesignIconsIconName } from '@react-native-vector-icons/material-design-icons'
+import { BUTTON_PRESS_STYLES } from '../../configs/styling/elements'
+import { usePressable } from '../../theme/pressable'
+import { sizableTextMetrics } from '../../theme/tokens'
 import OneLibraryMessage from './components/one-library'
 import Heading from './components/heading'
 import NoLibrariesMessage from './components/no-libraries'
 import LoadErrorMessage from './components/loading-error'
-import { useTranslation } from 'react-i18next'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
+import { View } from 'unistyles'
+import { useTabBarInset } from '../Global/components/Lists/tab-bar-inset'
+import { shared, themed } from '../../theme/styles'
+
+const TOGGLE_ITEM_HEIGHT = 38
+
+const hintMetrics = sizableTextMetrics('3')
 
 interface LibrarySelectorProps {
 	/**
@@ -27,6 +38,52 @@ interface LibrarySelectorProps {
 	title?: string
 	showCancelButton?: boolean
 	isOnboarding?: boolean
+}
+
+interface LibraryToggleItemProps {
+	library: BaseItemDto
+	isSelected: boolean
+	hasMultipleLibraries: boolean
+	disabled: boolean
+	onPress: () => void
+}
+
+function LibraryToggleItem({
+	library,
+	isSelected,
+	hasMultipleLibraries,
+	disabled,
+	onPress,
+}: LibraryToggleItemProps): React.JSX.Element {
+	const { t } = useTranslation()
+
+	const press = usePressable({ onPress, disabled, scale: BUTTON_PRESS_STYLES.press })
+
+	return (
+		<View
+			layout={{
+				width: '100%',
+				height: TOGGLE_ITEM_HEIGHT,
+				alignItems: 'center',
+				justifyContent: 'center',
+				borderWidth: hasMultipleLibraries ? 1 : 0,
+			}}
+			style={[
+				themed.background(isSelected ? 'primary' : 'background'),
+				themed.border(isSelected ? 'primary' : 'borderColor'),
+				shared.pill,
+			]}
+			accessibilityLabel={library.Name!}
+			gestureRecognizers={press}>
+			<JText
+				fontWeight={isSelected ? '8' : '4'}
+				color={isSelected ? 'background' : 'neutral'}
+				fontSize='3'
+				{...sizableTextMetrics('3')}>
+				{library.Name ?? t('placeholders.unnamedLibrary')}
+			</JText>
+		</View>
+	)
 }
 
 export default function LibrarySelector({
@@ -61,110 +118,103 @@ export default function LibrarySelector({
 		}
 	}
 
+	const tabBarInset = useTabBarInset(false)
+
 	const hasMultipleLibraries = libraries.length > 1
+
+	const toggleDisabled = !hasMultipleLibraries && !isOnboarding
 
 	const libraryToggleItems = libraries.map((library) => {
 		const isSelected: boolean = selectedLibraryId === library.Id!
 
 		return (
-			<ToggleGroup.Item
+			<LibraryToggleItem
 				key={library.Id}
-				value={library.Id!}
-				aria-label={library.Name!}
-				width='100%'
-				scale='1 hover:0.925 press:0.875'
-				transition={'quick'}
-				backgroundColor={`${isSelected ? 'primary' : 'background'}`}
-				borderWidth={hasMultipleLibraries ? 1 : 0}
-				borderColor={`${isSelected ? 'primary' : 'borderColor'}`}
-				borderRadius='2'
-			>
-				<SizableText
-					fontWeight={`${isSelected ? '8' : '2'}`}
-					color={`${isSelected ? 'background' : 'neutral'}`}
-					fontSize='3'
-				>
-					{library.Name ?? t('placeholders.unnamedLibrary')}
-				</SizableText>
-			</ToggleGroup.Item>
+				library={library}
+				isSelected={isSelected}
+				hasMultipleLibraries={hasMultipleLibraries}
+				disabled={toggleDisabled}
+				onPress={() => setSelectedLibraryId(isSelected ? '' : library.Id!)}
+			/>
 		)
 	})
 
 	return (
-		<YStack flex={1} margin='4' testID='library_selection_screen' justifyContent='flex-end'>
+		<View
+			layout={{ flex: 1, margin: 18, justifyContent: 'flex-end' }}
+			testID='library_selection_screen'>
 			<Heading title={title ?? t('librarySelector.title')} />
 
 			{!hasMultipleLibraries && !isOnboarding && <OneLibraryMessage />}
 
 			{hasMultipleLibraries && (
-				<SizableText
+				<JText
 					fontSize='3'
 					color='borderColor'
 					textAlign='center'
-					marginBottom='4'
-					testID='library_filter_hint'
-				>
+					lineHeight={hintMetrics.lineHeight}
+					layout={{ ...hintMetrics.layout, marginBottom: 18 }}
+					testID='library_filter_hint'>
 					{!selectedLibraryId
 						? t('librarySelector.showingAll')
 						: t('librarySelector.tapForAll')}
-				</SizableText>
+				</JText>
 			)}
 
-			<YStack flexShrink={1}>
-				{isPending ? (
-					<Spinner
-						size='large'
-						opacity='1 enter:1 exit:0'
-						testID='library_selection_loading'
-					/>
-				) : isError ? (
-					<LoadErrorMessage />
-				) : libraries.length === 0 ? (
-					<NoLibrariesMessage />
-				) : (
-					<ToggleGroup
-						borderRadius='2'
-						marginVertical='4'
-						type='single'
-						disableDeactivation={false}
-						value={selectedLibraryId ?? ''}
-						onValueChange={setSelectedLibraryId}
-						disabled={!hasMultipleLibraries && !isOnboarding}
-					>
-						<YGroup>{libraryToggleItems}</YGroup>
-					</ToggleGroup>
-				)}
+			{isPending ? (
+				<View
+					testID='library_selection_loading'
+					layout={{ alignItems: 'center', marginVertical: 18 }}>
+					<Spinner size='large' />
+				</View>
+			) : isError ? (
+				<LoadErrorMessage />
+			) : libraries.length === 0 ? (
+				<NoLibrariesMessage />
+			) : (
+				// flex 0 sizes it to the libraries (ScrollView defaults to flex 1), and it scrolls once they outgrow the screen
+				<ScrollView
+					layout={{ flex: 0, flexShrink: 1, marginVertical: 18 }}
+					showsVerticalScrollIndicator={false}>
+					<ScrollViewContent layout={{ gap: 7 }}>{libraryToggleItems}</ScrollViewContent>
+				</ScrollView>
+			)}
 
-				<XStack flexShrink={1} alignItems='flex-end' gap='3'>
-					{showCancelButton && (
-						<Button
-							variant='outlined'
-							borderColor={'borderColor'}
-							icon={<Icon name={cancelButtonIcon} size='7' />}
-							onPress={onCancel}
-							flex={1}
-							borderWidth={'1'}
-						>
-							{cancelButtonText}
-						</Button>
-					)}
-
+			<View
+				layout={{
+					flexDirection: 'row',
+					alignItems: 'flex-end',
+					gap: 13,
+				}}>
+				{showCancelButton && (
 					<Button
 						variant='outlined'
-						borderColor={'primary'}
-						disabled={libraries.length === 0}
-						icon={<Icon name={primaryButtonIcon} size='7' color='primary' />}
-						onPress={handleLibrarySelection}
-						testID='let_s_go_button'
-						flex={1}
-						borderWidth={'1'}
-					>
-						<SizableText color='primary' fontWeight='6' fontSize='3'>
-							{primaryButtonText}
-						</SizableText>
+						borderColor='borderColor'
+						icon={<Icon name={cancelButtonIcon} size='7' />}
+						onPress={onCancel}
+						layout={{ flex: 1 }}
+						borderWidth={2}>
+						{cancelButtonText}
 					</Button>
-				</XStack>
-			</YStack>
-		</YStack>
+				)}
+
+				<Button
+					variant='outlined'
+					borderColor='primary'
+					disabled={libraries.length === 0}
+					icon={<Icon name={primaryButtonIcon} size='7' color='primary' />}
+					onPress={handleLibrarySelection}
+					testID='let_s_go_button'
+					layout={{ flex: 1 }}
+					borderWidth={2}>
+					<JText color='primary' fontWeight='6' fontSize='3' {...sizableTextMetrics('3')}>
+						{primaryButtonText}
+					</JText>
+				</Button>
+			</View>
+
+			{/* Keeps the buttons above the tab bar and miniplayer */}
+			{tabBarInset}
+		</View>
 	)
 }

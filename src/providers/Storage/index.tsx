@@ -1,5 +1,10 @@
-import React, { PropsWithChildren, createContext, use, useState } from 'react'
-import { DownloadedTrack, DownloadManager, useDownloadStorage } from 'react-native-nitro-player'
+import React, { type PropsWithChildren, createContext, use, useState } from 'react'
+import {
+	type DownloadedTrack,
+	type DownloadStorageInfo,
+	DownloadManager,
+	useDownloadStorage,
+} from 'nitro-ui-player'
 import useDownloads from '../../hooks/downloads'
 import i18n from '../../i18n'
 
@@ -44,74 +49,82 @@ const sumDownloadBytes = (download: DownloadedTrack | undefined) => {
 	return download.fileSize ?? 0
 }
 
+export const computeSummary = (
+	downloads: DownloadedTrack[] | undefined,
+	storageInfo: DownloadStorageInfo | null | undefined,
+): StorageSummary | undefined => {
+	if (!downloads || !storageInfo) return undefined
+
+	const audioBytes = downloads.reduce((acc, download) => acc + (download.fileSize ?? 0), 0)
+	const usedByDownloads = audioBytes
+
+	return {
+		totalSpace: storageInfo.totalSpace,
+		freeSpace: storageInfo.availableSpace,
+		usedByDownloads,
+		usedPercentage: storageInfo.totalSpace > 0 ? usedByDownloads / storageInfo.totalSpace : 0,
+		downloadCount: downloads.length,
+		audioBytes,
+	}
+}
+
+export const computeSuggestions = (
+	downloads: DownloadedTrack[] | undefined,
+	now: number = Date.now(),
+): CleanupSuggestion[] => {
+	if (!downloads || downloads.length === 0) return []
+
+	const staleDownloads = downloads.filter((download) => {
+		const savedAt = new Date(download.downloadedAt).getTime()
+		return Number.isFinite(savedAt) && now - savedAt > THIRTY_DAYS_IN_MS
+	})
+
+	const largeDownloads = downloads.filter(
+		(download) => (download.fileSize ?? 0) > LARGE_DOWNLOAD_THRESHOLD,
+	)
+
+	const list: CleanupSuggestion[] = []
+
+	if (staleDownloads.length)
+		list.push({
+			id: 'stale-downloads',
+			title: i18n.t('storage.suggestions.staleTitle'),
+			description: i18n.t('storage.suggestions.staleDescription'),
+			itemIds: staleDownloads.map((download) => download.trackId),
+			freedBytes: staleDownloads.reduce(
+				(acc, download) => acc + sumDownloadBytes(download),
+				0,
+			),
+			count: staleDownloads.length,
+		})
+
+	if (largeDownloads.length)
+		list.push({
+			id: 'large-downloads',
+			title: i18n.t('storage.suggestions.largeTitle'),
+			description: i18n.t('storage.suggestions.largeDescription'),
+			itemIds: largeDownloads.map((download) => download.trackId),
+			freedBytes: largeDownloads.reduce(
+				(acc, download) => acc + sumDownloadBytes(download),
+				0,
+			),
+			count: largeDownloads.length,
+		})
+
+	return list
+}
+
 export function StorageProvider({ children }: PropsWithChildren): React.JSX.Element {
 	const { data: downloads, refetch: refetchDownloads } = useDownloads()
-	const { storageInfo: storageInfo, refresh: refetchStorageInfo } = useDownloadStorage()
+	const { storageInfo, refresh: refetchStorageInfo } = useDownloadStorage()
 
 	const [selection, setSelection] = useState<StorageSelectionState>({})
 	const [isDeleting, setIsDeleting] = useState(false)
 	const [isManuallyRefreshing, setIsManuallyRefreshing] = useState(false)
 
-	const summary: StorageSummary | undefined = (() => {
-		if (!downloads || !storageInfo) return undefined
+	const summary = computeSummary(downloads, storageInfo)
 
-		const audioBytes = downloads.reduce((acc, download) => acc + (download.fileSize ?? 0), 0)
-		const usedByDownloads = audioBytes
-
-		return {
-			totalSpace: storageInfo.totalSpace,
-			freeSpace: storageInfo.availableSpace,
-			usedByDownloads,
-			usedPercentage:
-				storageInfo.totalSpace > 0 ? usedByDownloads / storageInfo.totalSpace : 0,
-			downloadCount: downloads.length,
-			audioBytes,
-		}
-	})()
-
-	const suggestions: CleanupSuggestion[] = (() => {
-		if (!downloads || downloads.length === 0) return []
-
-		const now = Date.now()
-		const staleDownloads = downloads.filter((download) => {
-			const savedAt = new Date(download.downloadedAt).getTime()
-			return Number.isFinite(savedAt) && now - savedAt > THIRTY_DAYS_IN_MS
-		})
-
-		const largeDownloads = downloads.filter(
-			(download) => (download.fileSize ?? 0) > LARGE_DOWNLOAD_THRESHOLD,
-		)
-
-		const list: CleanupSuggestion[] = []
-
-		if (staleDownloads.length)
-			list.push({
-				id: 'stale-downloads',
-				title: i18n.t('storage.suggestions.staleTitle'),
-				description: i18n.t('storage.suggestions.staleDescription'),
-				itemIds: staleDownloads.map((download) => download.trackId),
-				freedBytes: staleDownloads.reduce(
-					(acc, download) => acc + sumDownloadBytes(download),
-					0,
-				),
-				count: staleDownloads.length,
-			})
-
-		if (largeDownloads.length)
-			list.push({
-				id: 'large-downloads',
-				title: i18n.t('storage.suggestions.largeTitle'),
-				description: i18n.t('storage.suggestions.largeDescription'),
-				itemIds: largeDownloads.map((download) => download.trackId),
-				freedBytes: largeDownloads.reduce(
-					(acc, download) => acc + sumDownloadBytes(download),
-					0,
-				),
-				count: largeDownloads.length,
-			})
-
-		return list
-	})()
+	const suggestions = computeSuggestions(downloads)
 
 	const toggleSelection = (itemId: string) => {
 		setSelection((prev) => ({
@@ -125,17 +138,16 @@ export function StorageProvider({ children }: PropsWithChildren): React.JSX.Elem
 	const deleteDownloads = async (itemIds: string[]): Promise<void> => {
 		if (!itemIds.length) return
 		setIsDeleting(true)
-		try {
-			await Promise.all(itemIds.map((id) => DownloadManager.deleteDownloadedTrack(id)))
-			await Promise.all([refetchDownloads(), refetchStorageInfo()])
-			setSelection((prev) => {
-				const updated = { ...prev }
-				itemIds.forEach((id) => delete updated[id])
-				return updated
-			})
-		} finally {
-			setIsDeleting(false)
-		}
+		await Promise.all(itemIds.map((id) => DownloadManager.deleteDownloadedTrack(id)))
+			.then(() => Promise.all([refetchDownloads(), refetchStorageInfo()]))
+			.then(() =>
+				setSelection((prev) => {
+					const updated = { ...prev }
+					itemIds.forEach((id) => delete updated[id])
+					return updated
+				}),
+			)
+			.finally(() => setIsDeleting(false))
 	}
 
 	const deleteSelection = async () => {
@@ -147,11 +159,9 @@ export function StorageProvider({ children }: PropsWithChildren): React.JSX.Elem
 
 	const refresh = async () => {
 		setIsManuallyRefreshing(true)
-		try {
-			await Promise.all([refetchDownloads(), refetchStorageInfo()])
-		} finally {
-			setIsManuallyRefreshing(false)
-		}
+		await Promise.all([refetchDownloads(), refetchStorageInfo()]).finally(() =>
+			setIsManuallyRefreshing(false),
+		)
 	}
 
 	const value: StorageContextValue = {

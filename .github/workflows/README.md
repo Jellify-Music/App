@@ -1,183 +1,117 @@
 # CI
 
-GitHub Actions workflows for Jellify. Anything that can run on Linux (JS
-bundles, Jest, OTA updates, release notes, the PR Android build) runs on
-Jellify's self-hosted Linux runners. Maestro runs on the self-hosted Macs.
-iOS builds and the fastlane publish jobs stay on GitHub-hosted
-`macos-latest`.
+GitHub Actions workflows for Re-Jellify. Work that needs no native toolchain
+runs on the Jellify organisation's self-hosted Linux runners; Android and iOS
+builds and device tests run on the self-hosted Macs.
 
 ## Workflows
 
-GitHub only loads workflows from the top level of `.github/workflows/`, so
-they're grouped by filename prefix (`build-`, `test-`, `publish-`) and by
-display name (`Build / …`, `Test / …`, `Publish / …`), which keeps each group
-together in the Actions sidebar.
+Workflows are grouped by filename prefix and display name (`Build / ...`).
 
-| Workflow | Runs on | Trigger |
-|---|---|---|
-| [Build / Android APK](build-android.yml) | **self-hosted Linux** (fork PRs: `ubuntu-latest`) | PRs touching `android/**` or `package.json` |
-| [Build / JS Bundle](build-bundle.yml) | **self-hosted Linux** (fork PRs: `ubuntu-latest`) | Every PR |
-| [Build / iOS IPA](build-ios.yml) | `macos-latest` | PRs touching `ios/**` or `package.json`; manual |
-| [Test / Jest](test-jest.yml) | **self-hosted Linux** | Pushes to any branch except `main` |
-| [Test / Maestro](test-maestro.yml) | **self-hosted macOS** | Every non-fork PR and nightly at 03:00 UTC (both platforms); manual (pick `both`, `android` or `ios`) |
-| [Publish / Android APK and TestFlight Betas](publish-beta.yml) | **self-hosted Linux** (`generate-release-notes`), `macos-latest` (the rest) | Manual |
-| [Publish / OTA Update PR](publish-ota-update-pr.yml) | **self-hosted Linux** (fork PRs: `ubuntu-latest`) | PRs touching `src/**`, `App.tsx` or the OTA scripts |
-| [Publish / OTA Update PR Cleanup](publish-ota-update-pr-cleanup.yml) | **self-hosted Linux** | PRs merged or closed (deletes their `PULL_REQUEST_<n>_*` branches in App-Bundles) |
-| [Publish / OTA Update](publish-ota-update.yml) | **self-hosted Linux** | Manual |
+| Workflow                                                             | Runs on                                                                                    | Trigger                                                                  |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| [CI](ci.yml)                                                         | self-hosted Linux (checks), self-hosted macOS (builds)                                     | Checks on every PR; builds only on manual dispatch with `builds`         |
+| [Build / JS Bundle](build-bundle.yml)                                | self-hosted Linux (fork PRs: `ubuntu-latest`)                                              | Every PR; manual                                                         |
+| [Build / Android APK](build-android.yml)                             | self-hosted macOS                                                                          | Manual, or called by `ci.yml` when `builds` is true                      |
+| [Build / iOS simulator app](build-ios.yml)                           | self-hosted macOS, only in `Jellify-Music/App` and `Jellify-Music/Re-Jellify`              | Manual, or called by `ci.yml` when `builds` is true                      |
+| [Harness tests](harness.yml)                                         | self-hosted macOS (fork PRs skip)                                                          | Every PR; manual                                                         |
+| [Parity](test-parity.yml)                                            | self-hosted macOS                                                                          | Nightly (03:00 UTC); manual                                              |
+| [Device tests](device-test.yml)                                      | self-hosted macOS with a physical phone                                                    | Manual                                                                   |
+| [Publish / Android APK and TestFlight Betas](publish-beta.yml)       | self-hosted Linux (release notes), self-hosted macOS (builds), only in `Jellify-Music/App` | Manual, with the platform and a `major`, `minor` or `patch` version bump |
+| [Publish / OTA Update](publish-ota-update.yml)                       | self-hosted Linux, only in `Jellify-Music/App`                                             | Manual                                                                   |
+| [Publish / OTA Update PR](publish-ota-update-pr.yml)                 | `ubuntu-latest`, only in `Jellify-Music/App`                                               | PRs that change `src/` or a module's `src/`                              |
+| [Publish / OTA Update PR Cleanup](publish-ota-update-pr-cleanup.yml) | self-hosted Linux                                                                          | PR closed                                                                |
+
+Maestro runs only in Parity, never on PRs: the harness tests cover PRs.
 
 Required status checks are job IDs, not workflow names or filenames, so
-renaming a workflow file is safe; renaming a job is not. The default branch
-ruleset requires `run-jest-test-suite`, `build-bundle`, `maestro-android` and
-`maestro-ios`.
+renaming a workflow file is safe; renaming a job is not.
 
-### Test / Maestro
+| Job ID          | Workflow            | Notes                                        |
+| --------------- | ------------------- | -------------------------------------------- |
+| `checks`        | `ci.yml`            | Typecheck, format check and unit tests       |
+| `build-bundle`  | `build-bundle.yml`  | Release JS bundles for iOS and Android       |
+| `android`       | `ci.yml`            | Skipped unless dispatched with `builds=true` |
+| `ios`           | `ci.yml`            | Skipped unless dispatched with `builds=true` |
+| `build-android` | `build-android.yml` | Reusable; not required on PRs                |
+| `build-ios`     | `build-ios.yml`     | Reusable; not required on PRs                |
 
-Both jobs run the full flow (`maestro/flow-full.yaml`) against a Release
-build with OTA updates disabled, and cache that build keyed on everything that
-goes into it:
+Build the apps on a branch with:
 
-- `maestro-android` builds an APK and runs it on the API 34 emulator via
-  `scripts/run-maestro-android-ci.sh`.
-- `maestro-ios` builds the `Jellify - Release` scheme for the simulator and
-  runs it on a throwaway simulator via `scripts/run-maestro-ios-ci.sh`.
+```sh
+gh workflow run ci.yml --ref <branch> -f builds=true
+```
 
-Each uploads its screenshots, video, device logs and crash reports as
-`maestro-<platform>-results`. See [maestro/README.md](../../maestro/README.md)
-for keeping the flows cross-platform.
+### Build artifacts
 
-The build and test workflows cancel their in-progress run when a newer one
-starts for the same PR or branch; the publish workflows always run to the
-end. Different PRs never block each other.
+| Artifact                           | Contents                                                       |
+| ---------------------------------- | -------------------------------------------------------------- |
+| `jellify-android-pr-<n>-<version>` | `app-arm64-v8a-release.apk` and `app-x86_64-release.apk`       |
+| `jellify-ios-pr-<n>-<version>`     | `Jellify-Release-Simulator.zip`, the unsigned simulator `.app` |
 
-### Shared actions
+Runs that do not belong to a PR (dispatches) name the artifact
+`jellify-android-run-<run id>-<version>` or `jellify-ios-run-<run id>-<version>`
+instead. Artifacts are kept for 7 days. The Android build uploads whatever it
+produced even when it fails.
 
-| Action | What it does |
-|---|---|
-| [`install-deps`](../actions/install-deps/action.yml) | Sets up bun (everywhere but the self-hosted Macs) and Node (self-hosted Linux only), restores `node_modules` keyed on `bun.lock` and `patches/**`, and runs `bun i` (with `--backend=copyfile` on self-hosted Linux) |
-| [`setup-xcode`](../actions/setup-xcode/action.yml) | Selects the Xcode version |
-| [`generate-release-notes`](../actions/generate-release-notes/action.yml) | Works out the release tag and title, collects the PRs merged since the previous release with the issues they close and their contributors, and writes the narrative |
-| [`publish-release`](../actions/publish-release/action.yml) | Creates the tag and GitHub release, then announces it on Discord |
+Release signing reads `ANDROID_SIGNING_BASE64` (the keystore, decoded to the
+gitignored `android/app/jellify.keystore`), `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Without them the APKs are
+signed with the debug keystore.
 
 ### Releases
 
-Both [Publish / Android APK and TestFlight Betas](publish-beta.yml) and
-[Publish / OTA Update](publish-ota-update.yml) release through the same two
-actions, so every release looks the same:
+`publish-beta.yml` is the release pipeline from Jellify 1.x. With a version
+bump, `bun run bump-version --type <major|minor|patch>` sets the package.json
+version, the iOS `MARKETING_VERSION` and adds one to the iOS
+`CURRENT_PROJECT_VERSION` and the Android `versionCode` (in
+`android/gradle.properties`). It then runs the fastlane lanes: `gplay` (Play
+internal testing, promoted to open testing), `fdroid` (FOSS APKs) and `beta`
+(TestFlight), and `finalize-release` commits the bump and the store changelog,
+tags the release and cuts `releases/<version>-stable`.
 
-| | Full release | OTA update |
-|---|---|---|
-| Tag | `1.3.1` | `1.3.1-ota.1`, `1.3.1-ota.2`, … |
-| Title | `1.3.1` | `1.3.1 OTA 1` |
-| Notes count from | the previous full release | the previous tag of any kind |
+OTA updates publish Hermes bytecode (`main.hbc` on iOS, `main.js` on Android)
+to the `nitro_<version>_<platform>` branch of `Jellify-Music/App-Bundles`,
+built the way the release binaries build it, with a NITROBSD patch from the
+previous bundle. Installs only read the branch for their own version.
 
-The OTA number continues from the highest `<version>-ota.<n>` tag. A full
-release counts from the previous full release, so store users see everything
-since their last update, including what already went out over the air.
+The publish jobs run on the self-hosted Macs and remove the keystore, the Play
+credentials and the App Store Connect key when they finish.
 
-Each release body is the narrative from
-[`generate-release-notes.js`](../../scripts/generate-release-notes.js)
-(written by `mlx-community/Qwen3.8-27B-4bit` through Open WebUI at
-`ai.jellify.app`, with thinking turned off so it answers in seconds),
-then the issues closed by the merged PRs, the PRs themselves, the
-contributors, and a full changelog link, all collected by
-[`collect-release-changes.js`](../../scripts/collect-release-changes.js).
-Issues only show up when a PR closes them with a keyword such as
-`Fixes #123`. [`announce-release.js`](../../scripts/announce-release.js)
-then posts it to Discord, pinging the role whose ID is in the
-`DISCORD_RELEASE_ROLE_ID` repository variable.
+### Shared actions
 
-### Ruby for publishing
+| Action                                                                   | What it does                                                                                                                                                               |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`install-deps`](../actions/install-deps/action.yml)                     | Sets up bun (everywhere but the self-hosted Macs) and Node (self-hosted Linux only), runs `bun install --frozen-lockfile` (with `--backend=copyfile` on self-hosted Linux) |
+| [`setup-xcode`](../actions/setup-xcode/action.yml)                       | Selects the Xcode version on GitHub-hosted runners and checks that Xcode is available                                                                                      |
+| [`generate-release-notes`](../actions/generate-release-notes/action.yml) | Works out the tag and title, collects the merged PRs, issues and contributors since the previous tag and writes the release and store notes                                |
+| [`publish-release`](../actions/publish-release/action.yml)               | Creates the GitHub release with its artifacts and announces it on Discord                                                                                                  |
+| [`set-env`](../actions/set-env/action.yml)                               | Appends `GLITCHTIP_DSN` and `TELEMETRYDECK_APPID` to `.env` when set and, for a platform, the GlitchTip CLI config to `<platform>/sentry.properties`                       |
 
-The publish jobs use the Ruby versions pinned in
-[`android/.ruby-version`](../../android/.ruby-version) and
-[`ios/.ruby-version`](../../ios/.ruby-version). Android sets up Ruby and
-caches gems in `android`; iOS does the same in `ios`.
-`ruby/setup-ruby` installs the Bundler version recorded in each lockfile.
-Keep each Ruby pin compatible with its lockfile's Bundler and gem requirements.
+There is no CocoaPods step: NitroUI resolves iOS dependencies with Swift Package Manager.
 
 ## Self-hosted runners
 
-Self-hosted runners live in the Jellify Nomad cluster, one per host:
+| Labels                          | Pick with                       |
+| ------------------------------- | ------------------------------- |
+| `self-hosted`, `macOS`, `ARM64` | `runs-on: [self-hosted, macOS]` |
+| `self-hosted`, `Linux`, `X64`   | `runs-on: [self-hosted, Linux]` |
 
-| Host | Labels | Pick with |
-|---|---|---|
-| `hopper` | `self-hosted`, `macOS`, `ARM64` | `runs-on: [self-hosted, macOS]` |
-| `galileo` | `self-hosted`, `macOS`, `ARM64` | `runs-on: [self-hosted, macOS]` |
-| `fibonacci` | `self-hosted`, `Linux`, `X64` | `runs-on: [self-hosted, Linux]` |
-| `dijkstra` | `self-hosted`, `Linux`, `X64` | `runs-on: [self-hosted, Linux]` |
-
-**Two jobs of each OS can run at once**; any more wait in the queue.
+Two jobs of each OS run at once; more wait in the queue.
 
 ### Fork PRs
 
-Code from forks never runs on these hosts:
+Code from forks never runs on these hosts: `pull_request` jobs that use the
+Linux runners pick `ubuntu-latest` for a fork PR (the `runs-on` expression in
+`build-bundle.yml`; a deleted fork counts as a fork). Copy it into any new
+`pull_request` job. The workflows cannot enforce this themselves, since a fork
+PR runs its own copy of them: the enforcement is the repository's
+**Settings > Actions > General > Approval for running fork pull request
+workflows**, set to require approval for all external contributors. Check
+that a fork's run does not touch `.github/` before approving it.
 
-- Jobs that trigger on `pull_request` and normally use the Linux runners
-  pick `ubuntu-latest` for a fork PR (the `runs-on` expression in
-  `build-bundle`, `build-android` and `publish-ota-update-pr`). Copy it into
-  any new `pull_request` job that uses them.
-- `maestro-android` and `maestro-ios` skip fork PRs, since they need the
-  self-hosted Macs. A skipped job satisfies a required check, so test a
-  fork's changes end-to-end by pushing its branch to this repo.
-- None of this is enforced by the workflows, because a fork PR runs its own
-  copy of them and can change `runs-on`. The enforcement is the repo's
-  **Settings → Actions → General → Approval for running fork pull request
-  workflows from contributors**, set to require approval for all external
-  contributors. Before approving a fork's run, check that it doesn't touch
-  `.github/`.
+### Toolchain
 
-Where a job runs:
-
-- **Self-hosted Linux**: anything that only needs bun, Node, a JDK or the
-  Android SDK.
-- **Self-hosted macOS**: Maestro.
-- **GitHub-hosted `macos-latest`**: iOS builds, plus jobs that run fastlane
-  through bundler (`publish-android`, `finalize-release`). The Linux
-  runners have no C compiler for the native gems in `Gemfile.lock`. Runners are ephemeral: each one registers for a
-single job, then deregisters, and the next starts with an empty work
-folder. They show up in the repo's runner settings as `<host>-<unix time>`.
-
-### Toolchain (macOS)
-
-The Macs come with their toolchain installed, so jobs on them must
-**not** set these up themselves (no `setup-bun`, `setup-node`, `setup-java`,
-Maestro installs or SDK downloads). Bump versions in the repos below, not in
-a workflow.
-
-| Tool | Version |
-|---|---|
-| bun | `github_runner_bun_version` in Nomadable, matching `packageManager` in `package.json` |
-| Node | Homebrew `node@24` |
-| JDK | Homebrew `openjdk@17`, on `JAVA_HOME` |
-| Maestro | `github_runner_maestro_version` in Nomadable |
-| Android SDK, emulator, API 34 arm64 system image | `android_sdk_packages` in Nomadable |
-| Xcode and an iOS simulator runtime (for `maestro-ios`) | Installed on the hosts; `maestro-ios` uses the newest iOS runtime and fails its toolchain step if either is missing |
-
-Use [`install-deps`](../actions/install-deps/action.yml) to install
-dependencies: it skips `setup-bun` on self-hosted runners and installs the
-`packageManager` version from `package.json` on GitHub-hosted ones.
-
-The Macs' `HOME` persists between jobs, so `~/.gradle`, the Maestro
-emulator's AVD and bun's install cache are reused without `actions/cache`.
-
-### Toolchain (Linux)
-
-The Linux runners are the official `ghcr.io/actions/actions-runner` image
-with nothing added: `git`, `curl`, `jq` and `unzip`, no sudo, and no Docker
-daemon. Jobs set up what they need: `install-deps` installs bun and Node 24,
-and `build-android` uses `actions/setup-java` and
-`android-actions/setup-android`. Downloads under the tool cache and bun's
-install cache last until the runner's container is replaced (which is why
-`install-deps` installs with `--backend=copyfile` there: bun's default
-hardlinks would let `patch-package` edit the shared cache), but every job
-gets a fresh work folder and anything it leaves running is killed, so use
-`actions/cache` for anything else worth keeping.
-
-### Where the runners are configured
-
-| Repo | What it owns |
-|---|---|
-| [Jellify-Music/Nomad-Jobs](https://github.com/Jellify-Music/Nomad-Jobs/tree/main/actions-runner) | The `actions-runner` Nomad job: registration, labels, `PATH` and `HOME`, the Linux runner image, and which hosts get a runner |
-| [Cosmonautical-Cloud/Nomadable](https://github.com/Cosmonautical-Cloud/Nomadable/blob/main/group_vars/github_runners.yml) | The `github_runners` inventory group and its toolchain versions. Adding a runner host is an inventory change here |
-| [Cosmonautical-Cloud/Nomadintosh](https://github.com/Cosmonautical-Cloud/Nomadintosh) | The Ansible roles that install it all on macOS (`homebrew_packages`, `release_archives`, `android_sdk`, `nomad`) |
-| [Cosmonautical-Cloud/nomaduntu](https://github.com/Cosmonautical-Cloud/nomaduntu) | Nomad and Docker on the Linux hosts. No runner toolchain |
+The Macs come with bun, Node, JDK 17, the Android SDK and Xcode installed, so
+jobs on them must not set these up themselves. The Linux runners are a bare
+image: `install-deps` installs bun and Node 24 there.

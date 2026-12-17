@@ -1,5 +1,5 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
-import { Card } from 'tamagui'
+import { View } from 'nitro-ui-renderer'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import ItemImage from '../image'
 
 interface ItemCardBackgroundProps {
@@ -9,7 +9,9 @@ interface ItemCardBackgroundProps {
 
 export default function ItemCardBackground({ item, squared }: ItemCardBackgroundProps) {
 	return (
-		<Card.Background height='100%' width='100%'>
+		<View
+			isUserInteractionEnabled={false}
+			layout={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
 			<ItemImage
 				item={item}
 				circular={!squared}
@@ -17,6 +19,6 @@ export default function ItemCardBackground({ item, squared }: ItemCardBackground
 				height={'100%'}
 				imageOptions={{ maxWidth: 250, maxHeight: 250, quality: 100 }}
 			/>
-		</Card.Background>
+		</View>
 	)
 }

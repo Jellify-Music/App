@@ -1,17 +1,22 @@
 import { usePlaylistContext } from '../../../providers/Playlist'
 import { loadNewQueue } from '../../../player/queuing'
-import { BaseStackParamList } from '@/src/screens/types'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
-import { useNavigation } from '@react-navigation/native'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ListRenderItemInfo, StyleSheet } from 'react-native'
-import { DraxHandle } from 'react-native-drax'
-import Icon from '../../Global/components/icon'
+import type { BaseStackParamList, NativeStackNavigationProp } from '../../../screens/types'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import { useNavigation } from 'nitro-ui-navigation'
+import type { RecycledListRenderItemInfo } from '../../Global/components/Lists/recycled-list'
 import Track from '../../Global/components/Track'
-import { XStack } from 'tamagui'
-import { openContextSheet } from '../../../stores/context'
+import Icon, { ICON_HIT_SLOP, IconGlyph } from '../../Global/components/icon'
+import { ReorderHandle } from '../../Global/components/Lists/reorderable-list'
+import { getFontSize } from '../../../theme/helpers'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
-export default function PlaylistTrack({ item: track, index }: ListRenderItemInfo<BaseItemDto>) {
+const HANDLE_HIT_SLOP = 20
+
+export default function PlaylistTrack({
+	item: track,
+	index,
+}: RecycledListRenderItemInfo<BaseItemDto>) {
 	const { playlist, playlistTracks, onRemoveTrack, editing } = usePlaylistContext()
 
 	const navigation = useNavigation<NativeStackNavigationProp<BaseStackParamList>>()
@@ -26,46 +31,45 @@ export default function PlaylistTrack({ item: track, index }: ListRenderItemInfo
 		})
 	}
 
-	const onLongPress = () =>
-		openContextSheet({
-			item: track,
-			navigation,
-			playlist,
-		})
-
 	const onRemove = () => onRemoveTrack(track)
 
 	return editing ? (
-		<XStack alignItems='center' backgroundColor='background' marginHorizontal='2'>
-			<DraxHandle style={styles.handle}>
-				<Icon hitSlop={20} marginRight={'2'} size='7' name='drag-horizontal-variant' />
-			</DraxHandle>
+		<View
+			style={themed.background('background')}
+			layout={{
+				flexDirection: 'row',
+				alignItems: 'center',
+				paddingHorizontal: 7,
+			}}>
+			<ReorderHandle hitSlop={HANDLE_HIT_SLOP} layout={{ marginRight: 7 }}>
+				<IconGlyph name='drag-horizontal-variant' size={getFontSize('7')} color='color' />
+			</ReorderHandle>
 
-			<Track
-				onPress={handlePress}
-				onLongPress={onLongPress}
-				navigation={navigation}
-				track={track}
-				tracklist={playlistTracks ?? []}
-				index={index}
-				queue={playlist}
-				playlist={playlist}
-				showArtwork
-				editing={editing}
-			/>
+			<View layout={{ flex: 1 }}>
+				<Track
+					onPress={handlePress}
+					navigation={navigation}
+					track={track}
+					tracklist={playlistTracks ?? []}
+					index={index}
+					queue={playlist}
+					playlist={playlist}
+					showArtwork
+					editing={editing}
+				/>
+			</View>
 
 			<Icon
 				size='7'
 				name='minus-circle-outline'
-				color={'warning'}
+				color='warning'
 				onPress={onRemove}
-				marginLeft={'2'}
+				layout={{ marginLeft: 7 - ICON_HIT_SLOP, flexShrink: 1 }}
 			/>
-		</XStack>
+		</View>
 	) : (
 		<Track
 			onPress={handlePress}
-			onLongPress={onLongPress}
 			navigation={navigation}
 			track={track}
 			tracklist={playlistTracks ?? []}
@@ -78,14 +82,3 @@ export default function PlaylistTrack({ item: track, index }: ListRenderItemInfo
 		/>
 	)
 }
-
-const styles = StyleSheet.create({
-	item: {
-		flexDirection: 'row',
-		alignContent: 'center',
-		flex: 1,
-	},
-	handle: {
-		flexShrink: 1,
-	},
-})

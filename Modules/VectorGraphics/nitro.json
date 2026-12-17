@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "vectorgraphics"],
+	"apple": {
+		"moduleName": "VectorGraphics"
+	},
+	"android": {
+		"namespace": ["app", "vectorgraphics"],
+		"cxxLibName": "VectorGraphics"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

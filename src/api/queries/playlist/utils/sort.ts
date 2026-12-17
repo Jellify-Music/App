@@ -1,4 +1,4 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 
 /**
  * Sorts playlists by name, since the user's playlists are cached

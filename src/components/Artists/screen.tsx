@@ -1,5 +1,5 @@
 import React from 'react'
-import Artists, { ArtistsProps } from './component'
+import Artists, { type ArtistsProps } from './component'
 
 export default function ArtistsScreen({
 	artistsInfiniteQuery: artistInfiniteQuery,

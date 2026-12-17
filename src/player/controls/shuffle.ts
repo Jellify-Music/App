@@ -1,8 +1,8 @@
-import Toast from 'react-native-toast-message'
+import { toast } from 'nitro-ui-toasts'
 import { shuffleJellifyTracks } from '../utils/shuffle'
 import { isUndefined } from 'lodash'
 import { setNewQueue, usePlayerQueueStore } from '../../stores/player/queue'
-import { PlayerQueue, TrackItem, TrackPlayer } from 'react-native-nitro-player'
+import { PlayerQueue, type TrackItem, TrackPlayer } from 'nitro-ui-player'
 import { useStreamingDeviceProfileStore } from '../../stores/profile'
 import { getApi, getLibrary, getUser } from '../../stores/auth/utils'
 import useLibraryStore from '../../stores/library'
@@ -16,9 +16,9 @@ import {
 import { ApiLimits } from '../../configs/querying/index.config'
 import { mapDtosToTracks } from '../../utils/mapping/item-to-track'
 import getTrackDto from '../../utils/mapping/track-extra-payload'
-import { ShuffleResult } from '../interfaces'
+import type { ShuffleResult } from '../interfaces'
 import { ensureDownloadedTracks } from '../../hooks/downloads/utils'
-import LoggingContext from '../../utils/logging/enums'
+import { LoggingContext } from '../../utils/logging'
 import { applyHapticFeedback } from '../../utils/haptics'
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api'
 import { handleError } from '../../utils/errors'
@@ -45,9 +45,9 @@ export async function handleLibraryShuffle() {
 		const deviceProfile = useStreamingDeviceProfileStore.getState().deviceProfile
 
 		if (!api || !user || !deviceProfile) {
-			Toast.show({
-				text1: i18n.t('shuffle.fetchFailed'),
-				type: 'error',
+			toast.show({
+				title: i18n.t('shuffle.fetchFailed'),
+				preset: 'error',
 			})
 		} else {
 			// Get current filters from the store
@@ -65,9 +65,9 @@ export async function handleLibraryShuffle() {
 
 			if (isDownloaded) {
 				if (!downloadedTracks || downloadedTracks.length === 0) {
-					Toast.show({
-						text1: i18n.t('shuffle.noDownloads'),
-						type: 'info',
+					toast.show({
+						title: i18n.t('shuffle.noDownloads'),
+						preset: 'info',
 					})
 					return { currentIndex: 0, queue: [] }
 				}
@@ -158,7 +158,7 @@ export async function handleLibraryShuffle() {
 				const finalQueue: TrackItem[] = randomTracks
 
 				if (finalQueue.length === 0) {
-					Toast.show({ text1: i18n.t('shuffle.noTracks'), type: 'info' })
+					toast.show({ title: i18n.t('shuffle.noTracks'), preset: 'info' })
 					return { currentIndex: 0, queue: [] }
 				}
 
@@ -194,17 +194,17 @@ export async function handleShuffle(): Promise<ShuffleResult | undefined> {
 	const currentTrack = playQueue[currentIndex ?? 0]
 
 	if (!playQueue || playQueue.length <= 1) {
-		Toast.show({
-			text1: i18n.t('shuffle.nothing'),
-			type: 'info',
+		toast.show({
+			title: i18n.t('shuffle.nothing'),
+			preset: 'info',
 		})
 		return { currentIndex: currentIndex ?? 0, queue: playQueue ?? [] }
 	}
 
 	if (isUndefined(currentIndex) || !currentTrack) {
-		Toast.show({
-			text1: i18n.t('shuffle.nothingPlaying'),
-			type: 'info',
+		toast.show({
+			title: i18n.t('shuffle.nothingPlaying'),
+			preset: 'info',
 		})
 		return { currentIndex: currentIndex ?? 0, queue: playQueue }
 	}

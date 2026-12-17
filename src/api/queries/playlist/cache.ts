@@ -1,5 +1,5 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
-import { QueryKey } from '@tanstack/react-query'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import type { QueryKey } from '@tanstack/react-query'
 import { queryClient } from '../../client'
 import { getUser } from '../../../stores/auth/utils'
 import {

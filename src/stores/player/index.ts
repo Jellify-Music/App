@@ -1,4 +1,4 @@
-import { NameGuidPair } from '@jellyfin/sdk/lib/generated-client/models'
+import type { NameGuidPair } from '@jellyfin/sdk/lib/generated-client/models'
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 

@@ -1,22 +1,40 @@
-import React, { RefObject, useEffect, useRef, useState } from 'react'
-import { LayoutChangeEvent, Text as RNText } from 'react-native'
-import { getToken, Paragraph, Spinner, TamaguiElement, useTheme, View, YStack } from 'tamagui'
-import {
-	GestureDetector,
-	usePanGesture,
-	useSimultaneousGestures,
-	useTapGesture,
-} from 'react-native-gesture-handler'
-import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated'
-import { scheduleOnRN } from 'react-native-worklets'
+import { use, useEffect, useRef, useState, type RefObject } from 'react'
+import { Platform } from 'nitro-ui-core'
+import { BottomTabBarHeightContext } from 'nitro-ui-navigation'
+import { type ViewRef } from 'nitro-ui-renderer'
+import type { UseInfiniteQueryResult } from '@tanstack/react-query'
 import { applyHapticFeedback } from '../../../../utils/haptics'
-import { LibrarySectionListData } from '../../types'
-import { SectionListRef } from '@legendapp/list/section-list'
+import { useLongPressGesture, type GestureEvent } from '../../../../hooks/gestures'
+import type { LibrarySectionListData } from '../../types'
+import {
+	applyOpacity,
+	applyScale,
+	applyTranslateY,
+	useAnimatedValue,
+	type Apply,
+} from '../../utils/Animated'
+import { VelocitySpring } from '../../utils/Animated/velocity-spring'
+import type { SectionListRef } from '../Lists/section-list'
+import JText from '../text'
+import Spinner from '../spinner'
 import onLetterPaginateQuery from './utils'
-import { UseInfiniteQueryResult } from '@tanstack/react-query'
+import { View } from 'unistyles'
+import { themed } from '../../../../theme/styles'
 
 const alphabetAtoZ = '#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 const alphabetZtoA = '#ZYXWVUTSRQPONMLKJIHGFEDCBA'.split('')
+
+const PAN_ACTIVATION_DISTANCE = Platform.OS === 'ios' ? 10 : 8
+const TAP_MAX_DURATION_MS = 500
+
+/** Tamagui's group-less `getToken` reads the first token category, which is radius. */
+const OVERLAY_OFFSET = 50
+const OVERLAY_CORNER_RADIUS = 9
+
+const applyOpacityAndScale: Apply = (view, value) => {
+	applyOpacity(view, value)
+	applyScale(view, value)
+}
 
 interface AZScrollerProps {
 	sectionListRef: RefObject<SectionListRef | null>
@@ -30,9 +48,6 @@ interface AZScrollerProps {
  * When a letter is selected, the overlay will be shown and the callback function will be called
  * with the selected letter
  *
- * The overlay will be hidden after 200ms
- *
- * @param onLetterSelect - Callback function to be called when a letter is selected
  * @param reverseOrder - When true, display #, Z-A (for descending sort) instead of #, A-Z
  * @returns A component that displays a list of letters and a selected letter overlay
  */
@@ -43,31 +58,57 @@ export default function AZScroller({
 	reverseOrder,
 }: AZScrollerProps) {
 	const alphabetToUse = customAlphabet ?? (reverseOrder ? alphabetZtoA : alphabetAtoZ)
-	const theme = useTheme()
 
 	const [operationPending, setOperationPending] = useState<boolean>(false)
 
-	const overlayOpacity = useSharedValue(0)
+	const overlayOpacity = useAnimatedValue(0)
 
-	const gesturePositionY = useSharedValue(0)
+	const alphabetSelectorRef = useRef<ViewRef>(null)
 
-	const alphabetSelectorRef = useRef<TamaguiElement>(null)
+	const overlayRef = useRef<ViewRef>(null)
+
+	// Reanimated's withSpring keeps its velocity when the finger moves on; a native spring restarts from rest.
+	const [gesturePositionY] = useState(
+		() =>
+			new VelocitySpring(
+				0,
+				(y) => {
+					const overlay = overlayRef.current
+					if (overlay) applyTranslateY(overlay, y)
+				},
+				{ mass: 4, damping: 120, stiffness: 1050 },
+			),
+	)
+
+	// On iOS the tab bar and the mini player cover the bottom of the list, so the letters stop above them.
+	const tabBarHeight = use(BottomTabBarHeightContext) ?? 0
 
 	const alphabetSelectorHeight = useRef(0)
 
 	const letterHeight = useRef(0)
-	const selectedLetter = useSharedValue('')
+	const selectedLetter = useRef('')
 
 	const [overlayLetter, setOverlayLetter] = useState('')
 
+	const touch = useRef({ x: 0, y: 0, startedAt: 0, panActive: false })
+
+	useEffect(() => {
+		const overlay = overlayRef.current
+		if (!overlay) return
+		const unbindOpacity = overlayOpacity.bind(overlay, applyOpacityAndScale)
+		applyTranslateY(overlay, gesturePositionY.value)
+		return () => {
+			unbindOpacity()
+			gesturePositionY.stop()
+		}
+	}, [overlayOpacity, gesturePositionY])
+
 	const showOverlay = () => {
-		'worklet'
-		overlayOpacity.value = withSpring(1)
+		if (overlayOpacity.value !== 1) overlayOpacity.spring(1)
 	}
 
 	const hideOverlay = () => {
-		'worklet'
-		overlayOpacity.value = withSpring(0)
+		overlayOpacity.spring(0)
 	}
 
 	/**
@@ -80,14 +121,8 @@ export default function AZScroller({
 	 * @param y The relative y coordinate of the event
 	 */
 	const setOverlayPositionY = (y: number) => {
-		'worklet'
-		gesturePositionY.value = withSpring(
+		gesturePositionY.springTo(
 			Math.min(Math.max(25, y - 50), alphabetSelectorHeight.current - 125),
-			{
-				mass: 4,
-				damping: 120,
-				stiffness: 1050,
-			},
 		)
 	}
 
@@ -112,19 +147,6 @@ export default function AZScroller({
 					animated: true,
 				})
 			}
-
-			// else {
-			// 	// fallback: scroll to last section
-			// 	const lastLetter = upperLetters[upperLetters.length - 1]
-			// 	const scrollIndex = artists.indexOf(lastLetter)
-			// 	if (scrollIndex !== -1) {
-			// 		sectionListRef.current?.scrollToIndex({
-			// 			index: scrollIndex,
-			// 			viewPosition: 0.1,
-			// 			animated: true,
-			// 		})
-			// 	}
-			// }
 		}
 	}
 
@@ -134,60 +156,66 @@ export default function AZScroller({
 		const index = Math.floor(relativeY / letterHeight.current)
 		if (alphabetToUse[index]) {
 			const letter = alphabetToUse[index]
-			selectedLetter.value = letter
+			selectedLetter.current = letter
 			setOverlayLetter(letter)
-			scheduleOnRN(showOverlay)
+			showOverlay()
 		}
 	}
 
 	const handleGestureEnd = () => {
-		if (selectedLetter.value) {
-			scheduleOnRN(async () => {
-				setOperationPending(true)
-				onLetterSelect(selectedLetter.value.toLowerCase()).then(() => {
-					scheduleOnRN(hideOverlay)
-					setOperationPending(false)
-					scrollToLetter(selectedLetter.value)
-				})
+		if (selectedLetter.current) {
+			setOperationPending(true)
+			onLetterSelect(selectedLetter.current.toLowerCase()).then(() => {
+				hideOverlay()
+				setOperationPending(false)
+				scrollToLetter(selectedLetter.current)
 			})
 		} else {
-			scheduleOnRN(hideOverlay)
+			hideOverlay()
 		}
 	}
 
-	const panGesture = usePanGesture({
-		runOnJS: true,
-		onBegin: handleGestureBeginOrUpdate,
-		onUpdate: handleGestureBeginOrUpdate,
-		onDeactivate: handleGestureEnd,
+	const handleLayout = () => {
+		const height = alphabetSelectorRef.current?.getFrame().height ?? 0
+		alphabetSelectorHeight.current = height
+		letterHeight.current = height / alphabetToUse.length
+	}
+
+	const gesture = useLongPressGesture({
+		minDuration: 0,
+		maxDistance: Number.MAX_VALUE,
+		onBegin: (e: GestureEvent) => {
+			touch.current = { x: e.x, y: e.y, startedAt: Date.now(), panActive: false }
+			handleLayout()
+			handleGestureBeginOrUpdate(e)
+		},
+		onUpdate: (e: GestureEvent) => {
+			const start = touch.current
+			if (
+				!start.panActive &&
+				Math.hypot(e.x - start.x, e.y - start.y) < PAN_ACTIVATION_DISTANCE
+			)
+				return
+			start.panActive = true
+			handleGestureBeginOrUpdate(e)
+		},
+		onFinalize: ({ canceled }) => {
+			const { panActive, startedAt } = touch.current
+			if (panActive) handleGestureEnd()
+			else if (!canceled && Date.now() - startedAt <= TAP_MAX_DURATION_MS) handleGestureEnd()
+		},
 	})
 
-	const tapGesture = useTapGesture({
-		runOnJS: true,
-		onBegin: handleGestureBeginOrUpdate,
-		onDeactivate: handleGestureEnd,
-	})
-
-	const gesture = useSimultaneousGestures(panGesture, tapGesture)
-
-	const animatedOverlayStyle = useAnimatedStyle(() => ({
-		opacity: overlayOpacity.value,
-		transform: [{ scale: overlayOpacity.value }],
-		top: gesturePositionY.value,
-	}))
-
-	const alphabetElements = alphabetToUse.map((letter, index) => (
-		<Paragraph
-			flex={1}
-			userSelect='none'
+	const alphabetElements = alphabetToUse.map((letter) => (
+		<JText
+			layout={{ flex: 1 }}
 			color='borderColor'
 			fontSize='3'
 			fontWeight='6'
 			textAlign='center'
-			key={letter}
-		>
+			key={letter}>
 			{letter}
-		</Paragraph>
+		</JText>
 	))
 
 	useEffect(() => {
@@ -196,62 +224,44 @@ export default function AZScroller({
 		}
 	}, [overlayLetter])
 
-	const handleLayout = (e: LayoutChangeEvent) => {
-		const { height } = e.nativeEvent.layout
-		alphabetSelectorHeight.current = height
-		letterHeight.current = height / alphabetToUse.length
-	}
-
 	return (
-		<View>
-			<GestureDetector gesture={gesture}>
-				<YStack
-					minWidth='2'
-					maxWidth='3'
-					flex={1}
-					ref={alphabetSelectorRef}
-					onLayout={handleLayout}
-				>
-					{alphabetElements}
-				</YStack>
-			</GestureDetector>
+		<View layout={{ paddingBottom: tabBarHeight }}>
+			<View
+				ref={alphabetSelectorRef}
+				layout={{ minWidth: 28, maxWidth: 36, flex: 1 }}
+				gestureRecognizers={gesture.recognizers}>
+				{alphabetElements}
+			</View>
 
-			<Animated.View
-				pointerEvents='none'
+			<View
+				ref={overlayRef}
+				isUserInteractionEnabled={false}
+				layout={{
+					position: 'absolute',
+					top: 0,
+					right: OVERLAY_OFFSET,
+					width: 100,
+					height: 100,
+					justifyContent: 'center',
+				}}
 				style={[
-					{
-						position: 'absolute',
-						right: getToken('12'),
-						width: 100,
-						height: 100,
-						justifyContent: 'center',
-						backgroundColor: theme.primary.val,
-						borderRadius: getToken('4'),
-					},
-					animatedOverlayStyle,
-				]}
-			>
+					themed.background('primary'),
+					{ cornerRadius: OVERLAY_CORNER_RADIUS, opacity: 0, scale: 0 },
+				]}>
 				{operationPending ? (
-					<Spinner
-						size='large'
-						color={theme.background.val}
-						alignSelf='center'
-						justify={'center'}
-					/>
+					<View layout={{ alignSelf: 'center' }}>
+						<Spinner size='large' color='background' />
+					</View>
 				) : (
-					<RNText
-						style={{
-							fontSize: getToken('12'),
-							textAlign: 'center',
-							fontFamily: 'Figtree-Bold',
-							color: theme.background.val,
-							marginHorizontal: 'auto',
-						}}
-					>
+					<JText
+						fontSize={OVERLAY_OFFSET}
+						fontWeight='6'
+						color='background'
+						textAlign='center'>
 						{overlayLetter}
-					</RNText>
+					</JText>
 				)}
-			</Animated.View>
+			</View>
 		</View>
 	)
 }

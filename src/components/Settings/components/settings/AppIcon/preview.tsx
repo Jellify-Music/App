@@ -1,5 +1,6 @@
 import React from 'react'
-import { AppIconConfig } from '../../../../../types/Artwork/icon'
+import { Image } from 'nitro-ui-renderer'
+import type { AppIconConfig } from '../../../../../types/Artwork/icon'
 import useIsLightMode from '../../../../../hooks/use-is-light-mode'
 
 export default function AppIconPreview({
@@ -11,7 +12,7 @@ export default function AppIconPreview({
 }): React.JSX.Element {
 	const isLightMode = useIsLightMode()
 
-	const Preview = isLightMode ? appIcon.preview.light : appIcon.preview.dark
+	const preview = isLightMode ? appIcon.preview.light : appIcon.preview.dark
 
-	return <Preview width={size} height={size} />
+	return <Image image={preview} resizeMode='contain' layout={{ width: size, height: size }} />
 }

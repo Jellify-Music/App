@@ -1,7 +1,7 @@
-import { checkGitVersion } from '../../services/ota'
-import { OTA_UPDATE_ENABLED } from '../../configs/ota.config'
 import { useEffect } from 'react'
-import { confirmBundle, getStoredOtaVersion } from 'react-native-nitro-ota'
+import { confirmBundle, getStoredOtaVersion } from 'app-ota'
+import { OTA_UPDATE_ENABLED } from '../../configs/ota.config'
+import { checkGitVersion } from '../../services/ota'
 
 export const useOtaUpdate = () =>
 	useEffect(() => {

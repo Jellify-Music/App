@@ -1,9 +1,10 @@
-import LibraryStackParamList from '@/src/screens/Library/types'
-import { useNavigation } from '@react-navigation/native'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useMutation } from '@tanstack/react-query'
+import { toast } from 'nitro-ui-toasts'
+import { useNavigation } from 'nitro-ui-navigation'
 import { refreshAndroidAutoLibrary } from '../../../services/auto/android-auto'
 import { refreshCarPlayLibrary } from '../../../services/auto/carplay'
+import type LibraryStackParamList from '../../../screens/Library/types'
+import type { NativeStackNavigationProp } from '../../../screens/types'
 import {
 	addManyToPlaylist,
 	createPlaylist,
@@ -11,7 +12,6 @@ import {
 	removeFromPlaylist,
 	updatePlaylist,
 } from './utils/playlists'
-import Toast from 'react-native-toast-message'
 import {
 	addUserPlaylist,
 	appendPlaylistTracks,
@@ -21,12 +21,15 @@ import {
 	updateCachedPlaylist,
 } from '../../queries/playlist/cache'
 import { getApi, getUser } from '../../../stores/auth/utils'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
-import navigationRef from '../../../screens/navigation'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { applyHapticFeedback } from '../../../utils/haptics'
 import { handleError } from '../../../utils/errors'
 import { LoggingContext } from '../../../utils/logging'
-import { AddToPlaylistMutation, RemoveFromPlaylistMutation, UseUpdatePlaylistParams } from './types'
+import type {
+	AddToPlaylistMutation,
+	RemoveFromPlaylistMutation,
+	UseUpdatePlaylistParams,
+} from './types'
 import i18n from '../../../i18n'
 
 /**
@@ -52,10 +55,10 @@ export const useAddPlaylist = () => {
 			refreshCarPlayLibrary('playlists')
 			applyHapticFeedback('success')
 
-			Toast.show({
-				text1: i18n.t('playlist.created'),
-				text2: i18n.t('playlist.createdMessage', { name }),
-				type: 'success',
+			toast.show({
+				title: i18n.t('playlist.created'),
+				message: i18n.t('playlist.createdMessage', { name }),
+				preset: 'success',
 			})
 
 			libraryStackNavigation.goBack()
@@ -83,9 +86,6 @@ export const useDeletePlaylist = () => {
 			refreshCarPlayLibrary('playlists')
 
 			applyHapticFeedback('success')
-
-			navigationRef.goBack() // Dismiss DeletePlaylist sheet
-			navigationRef.goBack() // Pop Playlist screen or Context sheet if open
 		},
 		onError: (error) => {
 			handleError(error, LoggingContext.Playlist, 'deletePlaylist')

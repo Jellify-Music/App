@@ -1,17 +1,15 @@
 import { useTranslation } from 'react-i18next'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { H4, XStack } from 'tamagui'
-import HorizontalCardList from '../../../components/Global/components/horizontal-list'
+import React from 'react'
+import { useNavigation } from 'nitro-ui-navigation'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import HorizontalCardList from '../../Global/components/horizontal-list'
 import ItemCard from '../../Global/components/Card'
-import Icon from '../../Global/components/icon'
-import HomeStackParamList from '../../../screens/Home/types'
-import { useNavigation } from '@react-navigation/native'
+import type HomeStackParamList from '../../../screens/Home/types'
+import type { NativeStackNavigationProp } from '../../../screens/types'
 import { useFrequentlyPlayedTracks } from '../../../api/queries/frequents'
 import AnimatedRow from '../../Global/utils/Animated/row'
 import { loadNewQueue } from '../../../player/queuing'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
-import { LegendListRenderItemProps } from '@legendapp/list/react-native'
-import { openContextSheet } from '../../../stores/context'
+import HomeSectionHeader from './section-header'
 
 export default function FrequentlyPlayedTracks(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -20,7 +18,7 @@ export default function FrequentlyPlayedTracks(): React.JSX.Element {
 
 	const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>()
 
-	const renderItem = ({ item: track, index }: LegendListRenderItemProps<BaseItemDto>) => (
+	const renderItem = ({ item: track, index }: { item: BaseItemDto; index: number }) => (
 		<ItemCard
 			item={track}
 			caption={track.Name}
@@ -34,33 +32,25 @@ export default function FrequentlyPlayedTracks(): React.JSX.Element {
 					startPlayback: true,
 				})
 			}}
-			onLongPress={() => {
-				openContextSheet({
-					item: track,
-					navigation,
-				})
-			}}
-			marginHorizontal={'1'}
+			marginHorizontal={2}
 			captionAlign='left'
 		/>
 	)
 
 	return tracksInfiniteQuery.data ? (
 		<AnimatedRow testID='home-frequent-tracks'>
-			<XStack
-				alignItems='center'
+			<HomeSectionHeader
+				title={t('home.onRepeat')}
 				onPress={() => {
 					navigation.navigate('MostPlayedTracks')
 				}}
-				transition='quick'
-				opacity='1 press:0.6'
-				marginHorizontal='2'
-			>
-				<H4 userSelect='none'>{t('home.onRepeat')}</H4>
-				<Icon name='arrow-right' />
-			</XStack>
+			/>
 
-			<HorizontalCardList data={tracksInfiniteQuery.data} renderItem={renderItem} />
+			<HorizontalCardList
+				data={tracksInfiniteQuery.data}
+				renderItem={renderItem}
+				estimatedItemSize={112}
+			/>
 		</AnimatedRow>
 	) : (
 		<></>

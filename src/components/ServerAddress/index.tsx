@@ -1,14 +1,17 @@
-import { SizableText, Spinner, YStack } from 'tamagui'
-import { useNavigation } from '@react-navigation/native'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import LoginStackParamList from '../../screens/Login/types'
 import { useState } from 'react'
+import { View } from 'nitro-ui-renderer'
+import { useNavigation } from 'nitro-ui-navigation'
 import { isEmpty } from 'lodash'
+import { useTranslation } from 'react-i18next'
+import type { NativeStackNavigationProp } from '../../screens/types'
+import type LoginStackParamList from '../../screens/Login/types'
 import useConnectToServer from '../../api/mutations/public-system-info'
 import Button from '../Global/utils/button'
+import Spinner from '../Global/components/spinner'
+import JText from '../Global/components/text'
 import AddressInput from '../ServerAddress/components/address-input'
 import Heading from '../ServerAddress/components/heading'
-import { useTranslation } from 'react-i18next'
+import { sizableTextMetrics } from '../../theme/tokens'
 
 export default function ServerAddress(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -27,13 +30,14 @@ export default function ServerAddress(): React.JSX.Element {
 	}
 
 	return (
-		<YStack
-			flex={1}
-			gap='4'
-			justifyContent='center'
-			marginHorizontal='4'
-			testID='server_address_screen'
-		>
+		<View
+			layout={{
+				flex: 1,
+				gap: 18,
+				justifyContent: 'center',
+				marginHorizontal: 18,
+			}}
+			testID='server_address_screen'>
 			<Heading />
 
 			<AddressInput
@@ -42,19 +46,22 @@ export default function ServerAddress(): React.JSX.Element {
 			/>
 
 			<Button
-				backgroundColor={`${isEmpty(serverAddress) || isPending ? 'neutral' : 'primary'}`}
+				backgroundColor={isEmpty(serverAddress) || isPending ? 'neutral' : 'primary'}
 				onPress={connectWithAddress}
 				testID='connect_button'
-				flexShrink={1}
-			>
+				layout={{ flexShrink: 1 }}>
 				{isPending ? (
 					<Spinner color='background' />
 				) : (
-					<SizableText color='background' fontSize='2' fontWeight='6'>
+					<JText
+						color='background'
+						fontSize='2'
+						{...sizableTextMetrics('2')}
+						fontWeight='6'>
 						{t('login.connect')}
-					</SizableText>
+					</JText>
 				)}
 			</Button>
-		</YStack>
+		</View>
 	)
 }

@@ -1,21 +1,27 @@
-import { Patron } from '../../../types/patron'
-import { XStack, SizableText } from 'tamagui'
+import { View } from 'nitro-ui-renderer'
+import type { Patron } from '../../../types/patron'
+import JText from '../../Global/components/text'
+import { sizableTextMetrics } from '../../../theme/tokens'
 
 export default function SupporterList({ patrons }: { patrons: Patron[] | undefined }) {
 	if (!patrons?.length) return null
 	return (
-		<XStack flexWrap='wrap' gap='2' marginTop='2'>
+		<View
+			layout={{
+				flexDirection: 'row',
+				flexWrap: 'wrap',
+				gap: 7,
+				marginTop: 7,
+			}}>
 			{patrons.map((patron, index) => (
-				<SizableText
+				<JText
 					key={index}
-					flexShrink={1}
 					fontSize='2'
 					numberOfLines={1}
-					lineBreakStrategyIOS='standard'
-				>
+					{...sizableTextMetrics('2', { flexShrink: 1 })}>
 					{patron.fullName}
-				</SizableText>
+				</JText>
 			))}
-		</XStack>
+		</View>
 	)
 }

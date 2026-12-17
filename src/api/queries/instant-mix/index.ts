@@ -2,7 +2,7 @@ import { useApi, useJellifyUser } from '../../../stores/auth'
 import InstantMixQueryKey from './keys'
 import { useQuery } from '@tanstack/react-query'
 import { fetchInstantMixFromItem } from './utils'
-import { useInstantMixContext, InstantMixProvider } from '../../../providers/InstantMix'
+import { useInstantMixContext, type InstantMixProvider } from '../../../providers/InstantMix'
 import { QueryAges } from '../../../constants/durations'
 
 /**

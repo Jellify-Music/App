@@ -1,16 +1,21 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import de from './locales/de.json'
 import en from './locales/en.json'
+import fr from './locales/fr.json'
 import sk from './locales/sk.json'
 
 /**
  * Translation resources, keyed by language code.
  *
  * English is the source language. Other locale files are written by Weblate,
- * and should be registered here when they're added.
+ * and should be registered here when they're added. Strings Weblate hasn't
+ * translated yet are empty, and fall back to English
  */
 export const resources = {
 	en: { translation: en },
+	de: { translation: de },
+	fr: { translation: fr },
 	sk: { translation: sk },
 } as const
 

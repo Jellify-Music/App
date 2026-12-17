@@ -1,20 +1,21 @@
-import { YStack, SizableText } from 'tamagui'
-import React from 'react'
-import Icon from '../../Global/components/icon'
+import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
+import Icon from '../../Global/components/icon'
+import JText from '../../Global/components/text'
+import { sizableTextMetrics } from '../../../theme/tokens'
 
 export default function NoLibrariesMessage(): React.JSX.Element {
 	const { t } = useTranslation()
 
 	return (
-		<YStack alignItems='center' gap='2'>
+		<View layout={{ alignItems: 'center', gap: 7 }}>
 			<Icon name='alert' color='warning' />
-			<SizableText color='warning' textAlign='center' fontSize={'3'}>
+			<JText color='warning' textAlign='center' fontSize='3' {...sizableTextMetrics('3')}>
 				{t('librarySelector.noLibraries')}
-			</SizableText>
-			<SizableText color='borderColor' textAlign='center' fontSize={'2'}>
+			</JText>
+			<JText color='borderColor' textAlign='center' fontSize='2' {...sizableTextMetrics('2')}>
 				{t('librarySelector.noLibrariesHint')}
-			</SizableText>
-		</YStack>
+			</JText>
+		</View>
 	)
 }

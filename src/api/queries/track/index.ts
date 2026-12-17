@@ -1,7 +1,7 @@
-import { InfiniteData, useInfiniteQuery } from '@tanstack/react-query'
+import { type InfiniteData, useInfiniteQuery } from '@tanstack/react-query'
 import { TracksQueryKey } from './keys'
 import fetchTracks from './utils'
-import { BaseItemDto, ItemSortBy, SortOrder } from '@jellyfin/sdk/lib/generated-client'
+import { type BaseItemDto, ItemSortBy, SortOrder } from '@jellyfin/sdk/lib/generated-client'
 import flattenInfiniteQueryPages from '../../../utils/query-selectors'
 import { ApiLimits } from '../../../configs/querying/index.config'
 import { getIsFavoriteFromCache } from '../user-data/cache'
@@ -9,7 +9,7 @@ import { useJellifyLibrary } from '../../../stores/auth'
 import { getApi, getUser } from '../../../stores/auth/utils'
 import useLibraryStore from '../../../stores/library'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
-import { useDownloadedTracks } from 'react-native-nitro-player'
+import { useDownloadedTracks } from 'nitro-ui-player'
 
 const useTracks = (
 	sortBy: ItemSortBy,

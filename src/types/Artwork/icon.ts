@@ -1,5 +1,4 @@
-import React from 'react'
-import { SvgProps } from 'react-native-svg'
+import type { ImageLoader } from 'nitro-ui-renderer/hybrids'
 
 export type AppIconValue = 'Default' | 'Trans' | 'Pride'
 
@@ -13,8 +12,8 @@ export type AppIconConfig = {
 	 * preview always matches what lands on the home screen
 	 */
 	preview: {
-		light: React.FC<SvgProps>
-		dark: React.FC<SvgProps>
+		light: ImageLoader
+		dark: ImageLoader
 	}
 	/**
 	 * The name the native module knows this icon by.

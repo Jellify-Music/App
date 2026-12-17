@@ -1,30 +1,30 @@
-import { useAnimatedKeyboard } from 'react-native-keyboard-controller'
-import Animated, { useAnimatedStyle } from 'react-native-reanimated'
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { StyleSheet } from 'react-native'
+import type { ReactNode } from 'react'
+import { View, useKeyboardInset, useSafeAreaInsets } from 'nitro-ui-renderer'
+import { useWindowSafeAreaInsets } from '../WindowSafeArea'
 
 interface LoginContainerProps {
-	children: React.ReactNode
+	children: ReactNode
 }
 
 export function LoginContainer({ children }: LoginContainerProps) {
-	const { bottom } = useSafeAreaInsets()
+	const { right, bottom, left } = useSafeAreaInsets()
 
-	const keyboard = useAnimatedKeyboard()
+	const { top } = useWindowSafeAreaInsets()
 
-	const containerStyle = useAnimatedStyle(() => ({
-		marginBottom: keyboard.height.get() ?? bottom,
-	}))
+	const keyboard = useKeyboardInset()
 
 	return (
-		<SafeAreaView style={styles.container}>
-			<Animated.View style={[styles.container, containerStyle]}>{children}</Animated.View>
-		</SafeAreaView>
+		<View
+			layout={{
+				flex: 1,
+				paddingTop: top,
+				paddingRight: right,
+				paddingBottom: bottom,
+				paddingLeft: left,
+			}}>
+			<View layout={{ flex: 1, marginBottom: keyboard + Math.min(keyboard, bottom) }}>
+				{children}
+			</View>
+		</View>
 	)
 }
-
-const styles = StyleSheet.create({
-	container: {
-		flex: 1,
-	},
-})

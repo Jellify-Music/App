@@ -22,12 +22,12 @@ cd ../..
 bun createBundle:ios
 # Upload the OTA bundle's source map so GlitchTip can symbolicate it (matched by debug ID)
 if [ -n "${SENTRY_AUTH_TOKEN:-}" ]; then
-  node_modules/.bin/sentry-cli sourcemaps upload ios/App-Bundles/main.jsbundle ios/main.jsbundle.map || echo "warning: source map upload failed"
+  bun scripts/upload-sourcemaps.ts ios --bundle ios/App-Bundles/main.hbc --map ios/main.hbc.map || echo "warning: source map upload failed"
 fi
-rm -f ios/main.jsbundle.map
+rm -f ios/main.hbc.map
 cd ios/App-Bundles
 bash ../../scripts/getRandomVersion.sh
-bash ../../scripts/generate-ota-patch.sh ../App-Bundles-prev .
+bash ../../scripts/generate-ota-patch.sh ../App-Bundles-prev . main.hbc
 git add .
 git commit -m "OTA-Update - $(date +'%b %d %H:%M')"
 git push https://x-access-token:$SIGNING_REPO_PAT@github.com/Jellify-Music/App-Bundles.git "$target_branch"

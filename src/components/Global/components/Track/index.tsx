@@ -1,38 +1,38 @@
-import React, { useState } from 'react'
+import React from 'react'
+import { ContextMenu } from 'nitro-ui-renderer'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import type { EventHandler } from '../../../../types/Events'
-import { getToken } from 'tamagui'
-import { RunTimeTicks } from '../../utils/time-codes'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { QueuingType } from '../../../../enums/queuing-type'
-import { Queue } from '../../../../services/types/queue-item'
+import type { Queue } from '../../../../services/types/queue-item'
 import { networkStatusTypes } from '../../../Network/internetConnectionWatcher'
 import { useNetworkStatus } from '../../../../stores/network'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { BaseStackParamList } from '../../../../screens/types'
+import type { StackNavigation } from '../../../../screens/types'
 import SwipeableRow from '../SwipeableRow'
 import { useSwipeSettingsStore } from '../../../../stores/settings/gestures'
 import { buildSwipeConfig } from '../../utils/swipe-actions'
 import { useIsFavorite } from '../../../../api/queries/user-data'
 import { useCurrentTrackId } from '../../../../stores/player/queue'
-import { useAddFavorite, useRemoveFavorite } from '../../../../api/mutations/favorite'
+import { useQueryClient } from '@tanstack/react-query'
+import { addFavoriteOptions, removeFavoriteOptions } from '../../../../api/mutations/favorite'
 import { useHideRunTimesSetting } from '../../../../stores/settings/app'
 import TrackRowContent from './content'
 import { useIsDownloaded } from '../../../../hooks/downloads'
 import { addToQueue, loadNewQueue } from '../../../../player/queuing'
 import { useTranslation } from 'react-i18next'
-import { openContextSheet } from '../../../../stores/context'
+import { useItemMenu } from '../../../Context/item-menu'
 import { openAddToPlaylistSheet } from '../../../../stores/add-to-playlist'
+import { RunTimeTicks } from '../../utils/time-codes'
+import { getTrackSubtitle, getTrackTextColor } from './utils'
 
 export interface TrackProps {
 	track: BaseItemDto
-	navigation?: Pick<NativeStackNavigationProp<BaseStackParamList>, 'navigate' | 'dispatch'>
+	navigation?: StackNavigation | undefined
 	tracklist?: BaseItemDto[] | undefined
 	index: number
 	queue: Queue
 	playlist?: BaseItemDto
 	showArtwork?: boolean | undefined
 	onPress?: EventHandler
-	onLongPress?: EventHandler
 	isNested?: boolean | undefined
 	testID?: string | undefined
 	editing?: boolean | undefined
@@ -40,6 +40,8 @@ export interface TrackProps {
 	sortingByReleasedDate?: boolean | undefined
 	sortingByPlayCount?: boolean | undefined
 }
+
+const RUNTIME_LAYOUT = { minWidth: 34, alignSelf: 'center' } as const
 
 export default function Track({
 	track,
@@ -50,7 +52,6 @@ export default function Track({
 	playlist,
 	showArtwork,
 	onPress,
-	onLongPress,
 	testID,
 	isNested,
 	editing,
@@ -60,8 +61,6 @@ export default function Track({
 }: TrackProps): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const [artworkAreaWidth, setArtworkAreaWidth] = useState(0)
-
 	const [hideRunTimes] = useHideRunTimesSetting()
 
 	const currentTrackId = useCurrentTrackId()
@@ -69,21 +68,17 @@ export default function Track({
 
 	const isDownloaded = useIsDownloaded(track.Id)
 
-	const { mutate: addFavorite } = useAddFavorite()
-	const { mutate: removeFavorite } = useRemoveFavorite()
+	const queryClient = useQueryClient()
 	const { data: isFavoriteTrack } = useIsFavorite(track)
 	const leftSettings = useSwipeSettingsStore((s) => s.left)
 	const rightSettings = useSwipeSettingsStore((s) => s.right)
 
-	// Memoize expensive computations
 	const isPlaying = currentTrackId === track.Id
 
 	const isOffline = networkStatus === networkStatusTypes.DISCONNECTED
 
-	// Memoize tracklist for queue loading
 	const memoizedTracklist = tracklist ?? []
 
-	// Memoize handlers to prevent recreation
 	const handlePress = async () => {
 		if (onPress) {
 			await onPress()
@@ -98,51 +93,24 @@ export default function Track({
 		}
 	}
 
-	const handleLongPress = () => {
-		if (onLongPress) {
-			onLongPress()
-		} else {
-			openContextSheet({
-				item: track,
-				navigation,
-				...(playlist && { playlist }),
-			})
-		}
-	}
+	const menu = useItemMenu({
+		item: track,
+		playlist,
+		navigation,
+		isFavorite: isFavoriteTrack,
+		isDownloaded,
+	})
 
-	const handleIconPress = () => {
-		openContextSheet({
-			item: track,
-			navigation,
-			...(playlist && { playlist }),
-		})
-	}
+	const textColor = getTrackTextColor({ isPlaying, isOffline, isDownloaded })
 
-	// Memoize text color to prevent recalculation
-	// Use Tamagui token references instead of resolved theme values
-	// to avoid per-instance useTheme() context subscriptions in lists
-	const textColor = isPlaying
-		? 'primary'
-		: isOffline
-			? isDownloaded
-				? undefined
-				: 'neutral'
-			: undefined
+	const artistsText = getTrackSubtitle(track, {
+		sortingByAlbum,
+		sortingByReleasedDate,
+		sortingByPlayCount,
+	})
 
-	// Memoize artists text
-	const artistsText =
-		(sortingByAlbum
-			? track.Album
-			: sortingByReleasedDate
-				? `${track.ProductionYear?.toString()} • ${track.ArtistItems?.map((artist) => artist.Name).join(' • ')}`
-				: sortingByPlayCount
-					? `${track.UserData?.PlayCount?.toString()} • ${track.ArtistItems?.map((artist) => artist.Name).join(' • ')}`
-					: track.ArtistItems?.map((artist) => artist.Name).join(' • ')) ?? ''
-
-	// Memoize track name
 	const trackName = track.Name ?? t('placeholders.untitledTrack')
 
-	// Memoize index number
 	const indexNumber = track.IndexNumber?.toString() ?? ''
 
 	const swipeHandlers = {
@@ -155,8 +123,11 @@ export default function Track({
 		},
 		toggleFavorite: () => {
 			console.info(`Running ${isFavoriteTrack ? 'Remove' : 'Add'} favorite swipe action`)
-			if (isFavoriteTrack) removeFavorite({ item: track })
-			else addFavorite({ item: track })
+			queryClient
+				.getMutationCache()
+				.build(queryClient, isFavoriteTrack ? removeFavoriteOptions : addFavoriteOptions)
+				.execute({ item: track })
+				.catch(() => {})
 		},
 		addToPlaylist: () => {
 			console.info('Running add to playlist swipe handler')
@@ -177,64 +148,39 @@ export default function Track({
 		handlers: swipeHandlers,
 	})
 
-	const runtimeComponent = hideRunTimes ? (
-		<></>
-	) : (
-		<RunTimeTicks
-			key={`${track.Id}-runtime`}
-			props={{
-				style: {
-					textAlign: 'right',
-					minWidth: getToken('10'),
-					alignSelf: 'center',
-				},
-			}}
-		>
+	const runtimeComponent = hideRunTimes ? null : (
+		<RunTimeTicks textAlign='end' layout={RUNTIME_LAYOUT}>
 			{track.RunTimeTicks}
 		</RunTimeTicks>
 	)
 
-	if (isNested || editing) {
-		return (
-			<TrackRowContent
-				track={track}
-				artworkAreaWidth={artworkAreaWidth}
-				setArtworkAreaWidth={setArtworkAreaWidth}
-				showArtwork={showArtwork}
-				textColor={textColor}
-				indexNumber={indexNumber}
-				trackName={trackName}
-				artistsText={artistsText}
-				runtimeComponent={runtimeComponent}
-				editing={editing}
-				handleIconPress={handleIconPress}
-				testID={testID}
-			/>
-		)
-	}
+	const content = (
+		<TrackRowContent
+			track={track}
+			showArtwork={showArtwork}
+			textColor={textColor}
+			indexNumber={indexNumber}
+			trackName={trackName}
+			artistsText={artistsText}
+			runtimeComponent={runtimeComponent}
+			editing={editing}
+			isFavorite={isFavoriteTrack}
+			isDownloaded={isDownloaded}
+			menu={menu}
+			onPress={isNested ? onPress : undefined}
+			testID={testID}
+		/>
+	)
+
+	if (isNested || editing) return content
+
+	const disabled = isOffline && !isDownloaded
 
 	return (
-		<SwipeableRow
-			id={track.Id}
-			disabled={isNested || (isOffline && !isDownloaded)}
-			{...swipeConfig}
-			onLongPress={handleLongPress}
-			onPress={handlePress}
-		>
-			<TrackRowContent
-				track={track}
-				artworkAreaWidth={artworkAreaWidth}
-				setArtworkAreaWidth={setArtworkAreaWidth}
-				showArtwork={showArtwork}
-				textColor={textColor}
-				indexNumber={indexNumber}
-				trackName={trackName}
-				artistsText={artistsText}
-				runtimeComponent={runtimeComponent}
-				editing={editing}
-				handleIconPress={handleIconPress}
-				testID={testID}
-			/>
-		</SwipeableRow>
+		<ContextMenu menu={disabled ? null : menu}>
+			<SwipeableRow id={track.Id} disabled={disabled} {...swipeConfig} onPress={handlePress}>
+				{content}
+			</SwipeableRow>
+		</ContextMenu>
 	)
 }

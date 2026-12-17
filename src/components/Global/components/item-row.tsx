@@ -1,45 +1,51 @@
-import { BaseItemDto, BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models'
-import { XStack, YStack, getToken, SizableText } from 'tamagui'
-import Icon from './icon'
-import { QueuingType } from '../../../enums/queuing-type'
-import { RunTimeTicks } from '../utils/time-codes'
+import React, { useRef } from 'react'
+import { type ViewSpec } from 'nitro-ui-renderer'
+import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import { StackActions } from '@react-navigation/core'
+import { useTranslation } from 'react-i18next'
+import Icon, { ICON_HIT_SLOP } from './icon'
+import ItemContextMenu from '../../Context/item-menu'
+import JText from './text'
 import FavoriteIcon from './favorite-icon'
-import navigationRef from '../../../screens/navigation'
-import warmItemContext from '../../../utils/fetching/item-context'
-import { StackActions } from '@react-navigation/native'
-import React from 'react'
-import type { EventHandler } from '../../../types/Events'
-import { LayoutChangeEvent } from 'react-native'
-import Animated, {
-	SharedValue,
-	useAnimatedStyle,
-	useSharedValue,
-	withSpring,
-} from 'react-native-reanimated'
-import { useSwipeableRowContext } from './SwipeableRow/context'
 import SwipeableRow from './SwipeableRow'
 import HideableArtwork from './SwipeableRow/hideable-artwork'
-import { useSwipeSettingsStore } from '../../../stores/settings/gestures'
+import { useSwipeableRowContext } from './SwipeableRow/context'
+import { RunTimeTicks } from '../utils/time-codes'
 import { buildSwipeConfig } from '../utils/swipe-actions'
+import { useFollowingRef } from '../utils/Animated'
+import { springParams } from '../utils/Animated/easing'
+import { QueuingType } from '../../../enums/queuing-type'
+import navigationRef from '../../../screens/navigation'
+import warmItemContext from '../../../utils/fetching/item-context'
+import type { EventHandler } from '../../../types/Events'
+import { useSwipeSettingsStore } from '../../../stores/settings/gestures'
 import { useIsFavorite } from '../../../api/queries/user-data'
 import { useAddFavorite, useRemoveFavorite } from '../../../api/mutations/favorite'
 import { useHideRunTimesSetting } from '../../../stores/settings/app'
-import { Queue } from '../../../services/types/queue-item'
+import type { Queue } from '../../../services/types/queue-item'
 import { formatArtistName } from '../../../utils/formatting/artist-names'
 import { addToQueue, loadNewQueue } from '../../../player/queuing'
-import { useTranslation } from 'react-i18next'
-import { openContextSheet } from '../../../stores/context'
 import { openAddToPlaylistSheet } from '../../../stores/add-to-playlist'
+import { usePressable } from '../../../theme/pressable'
+import { sizableTextMetrics } from '../../../theme/tokens'
+import { getItemRowDetails, getItemRowPress, getPlaylistTrackCount } from './item-row-utils'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 interface ItemRowProps {
 	item: BaseItemDto
 	circular?: boolean
 	onPress?: EventHandler
-	onLongPress?: EventHandler
 	queueName?: Queue
 	sortingByReleasedDate?: boolean | undefined
 	testID?: string
 }
+
+const MENU_BUTTON_LAYOUT = { padding: ICON_HIT_SLOP, margin: -ICON_HIT_SLOP } as const
+const ARTWORK_AREA_WIDTH = 44 + 7
+const slideSpring = springParams()
+const readSwipeSettings = () => useSwipeSettingsStore.getState()
+const textMetrics = sizableTextMetrics('2')
 
 /**
  * Displays an item as a row in a list.
@@ -48,198 +54,132 @@ interface ItemRowProps {
  * when viewing a full list of items from a section
  *
  * @param item - The item to display.
- * @param queueName - The name of the queue. Referenced in the {@link useLoadNewQueue} hook.
- * @returns
+ * @param queueName - The name of the queue.
  */
-function ItemRow({
+export default function ItemRow({
 	item,
 	circular,
 	onPress,
-	onLongPress,
 	queueName,
 	sortingByReleasedDate,
 	testID,
 }: ItemRowProps): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const artworkAreaWidth = useSharedValue(0)
-
 	const { mutate: addFavorite } = useAddFavorite()
 	const { mutate: removeFavorite } = useRemoveFavorite()
 	const [hideRunTimes] = useHideRunTimesSetting()
-
 	const { data: isFavorite } = useIsFavorite(item)
 
 	const onPressIn = () => warmItemContext(item)
 
-	/**
-	 * Handles the long press event for the item row.
-	 * If an `onLongPress` prop is provided, it will be called.
-	 * Otherwise, it navigates to the context menu for the item.
-	 */
-	const onLongPressCallback = async () => {
-		if (onLongPress) await onLongPress()
-		else openContextSheet({ item })
-	}
-
-	/**
-	 * Handles the press event for the item row.
-	 * If an `onPress` prop is provided, it will be called.
-	 * Otherwise, it performs the default action based on the item type,
-	 * which is to load the item into the queue if it is an audio track or
-	 * navigates to the appropriate screen for other item types.
-	 */
 	const onPressCallback = async () => {
-		if (onPress) await onPress()
-		else
-			switch (item.Type) {
-				case BaseItemKind.Audio: {
-					loadNewQueue({
-						track: item,
-						tracklist: [item],
-						index: 0,
-						queue: queueName ?? 'Search',
-						startPlayback: true,
-					})
-					break
-				}
-				case BaseItemKind.MusicArtist: {
-					navigationRef.dispatch(StackActions.push('Artist', { artist: item }))
-					break
-				}
-
-				case BaseItemKind.MusicAlbum: {
-					navigationRef.dispatch(StackActions.push('Album', { album: item }))
-					break
-				}
-
-				case BaseItemKind.Playlist: {
-					navigationRef.dispatch(
-						StackActions.push('Playlist', { playlist: item, canEdit: true }),
-					)
-					break
-				}
-				default: {
-					break
-				}
-			}
+		if (onPress) {
+			await onPress()
+			return
+		}
+		const action = getItemRowPress(item)
+		if (action.kind === 'play') {
+			loadNewQueue({
+				track: item,
+				tracklist: [item],
+				index: 0,
+				queue: queueName ?? 'Search',
+				startPlayback: true,
+			})
+		} else if (action.kind === 'navigate') {
+			navigationRef.dispatch(StackActions.push(action.route.name, action.route.params))
+		}
 	}
-
-	const renderRunTime = item.Type === BaseItemKind.Audio && !hideRunTimes
 
 	const isAudio = item.Type === BaseItemKind.Audio
+	const renderRunTime = isAudio && !hideRunTimes
+	const playlistTrackCount = getPlaylistTrackCount(item)
 
-	const playlistTrackCount =
-		item.Type === BaseItemKind.Playlist ? (item.SongCount ?? item.ChildCount ?? 0) : undefined
-
-	const leftSettings = useSwipeSettingsStore.getState().left
-	const rightSettings = useSwipeSettingsStore.getState().right
-
-	const swipeHandlers = () => ({
-		addToQueue: async () =>
-			await addToQueue({
-				tracks: [item],
-				queuingType: QueuingType.PlayLater,
-			}),
-		toggleFavorite: () => (isFavorite ? removeFavorite({ item }) : addFavorite({ item })),
-		addToPlaylist: () => openAddToPlaylistSheet({ tracks: [item] }),
-		playNext: async () =>
-			await addToQueue({
-				tracks: [item],
-				queuingType: QueuingType.PlayNext,
-			}),
-	})
+	const { left: leftSettings, right: rightSettings } = readSwipeSettings()
 
 	const swipeConfig = isAudio
 		? buildSwipeConfig({
 				left: leftSettings,
 				right: rightSettings,
-				handlers: swipeHandlers(),
+				handlers: {
+					addToQueue: async () =>
+						await addToQueue({
+							tracks: [item],
+							queuingType: QueuingType.PlayLater,
+						}),
+					toggleFavorite: () =>
+						isFavorite ? removeFavorite({ item }) : addFavorite({ item }),
+					addToPlaylist: () => openAddToPlaylistSheet({ tracks: [item] }),
+					playNext: async () =>
+						await addToQueue({
+							tracks: [item],
+							queuingType: QueuingType.PlayNext,
+						}),
+				},
 			})
 		: {}
 
-	const handleArtworkLayout = (event: LayoutChangeEvent) => {
-		const { width } = event.nativeEvent.layout
-		artworkAreaWidth.value = width
-	}
+	const pressable = usePressable(
+		isAudio
+			? {}
+			: {
+					opacity: 0.5,
+					onPress: onPressCallback,
+					onPressIn,
+				},
+	)
 
-	// The resting value is required - without it, a cancelled press animates opacity to null and crashes Reanimated
-	const pressOpacity = '1 press:0.5'
-	if (!isAudio) {
-		return (
-			<XStack
-				alignContent='center'
-				width={'100%'}
-				transition={'quick'}
-				opacity={pressOpacity}
-				padding='2'
-				backgroundColor='background'
-				testID={testID ?? (item.Id ? `item-row-${item.Id}` : undefined)}
-				onPressIn={onPressIn}
-				onPress={onPressCallback}
-				onLongPress={onLongPressCallback}
-			>
-				<HideableArtwork item={item} circular={circular} onLayout={handleArtworkLayout} />
-				<SlidingTextArea leftGapWidth={artworkAreaWidth}>
-					<ItemRowDetails item={item} sortingByReleasedDate={sortingByReleasedDate} />
-				</SlidingTextArea>
+	const row = (
+		<View
+			testID={testID ?? (item.Id ? `item-row-${item.Id}` : undefined)}
+			style={themed.background('background')}
+			layout={{
+				width: '100%',
+				flexDirection: 'row',
+				padding: 7,
+			}}
+			gestureRecognizers={pressable}>
+			<HideableArtwork item={item} circular={circular} />
+			<SlidingTextArea leftGapWidth={ARTWORK_AREA_WIDTH}>
+				<ItemRowDetails item={item} sortingByReleasedDate={sortingByReleasedDate} />
+			</SlidingTextArea>
 
-				<XStack justifyContent='flex-end' alignItems='center' flexShrink={1}>
-					{renderRunTime ? (
-						<RunTimeTicks>{item.RunTimeTicks}</RunTimeTicks>
-					) : item.Type === BaseItemKind.Playlist ? (
-						<SizableText fontSize='2' color={'borderColor'}>
-							{t('common.trackCount', { count: playlistTrackCount ?? 0 })}
-						</SizableText>
-					) : null}
-					<FavoriteIcon item={item} />
+			<View
+				layout={{
+					flexDirection: 'row',
+					justifyContent: 'flex-end',
+					alignItems: 'center',
+					flexShrink: 1,
+					margin: -8,
+					padding: 8,
+				}}>
+				{renderRunTime ? (
+					<RunTimeTicks>{item.RunTimeTicks}</RunTimeTicks>
+				) : playlistTrackCount !== undefined ? (
+					<JText fontSize='2' color='borderColor' {...textMetrics}>
+						{t('common.trackCount', { count: playlistTrackCount })}
+					</JText>
+				) : null}
+				<FavoriteIcon item={item} />
 
-					<Icon name='dots-horizontal' onPress={onLongPressCallback} />
-				</XStack>
-			</XStack>
-		)
-	}
+				<ItemContextMenu item={item} trigger='press' layout={MENU_BUTTON_LAYOUT}>
+					<Icon name='dots-horizontal' />
+				</ItemContextMenu>
+			</View>
+		</View>
+	)
+
 	return (
-		<SwipeableRow
-			id={item.Id}
-			disabled={!isAudio}
-			{...swipeConfig}
-			onLongPress={onLongPressCallback}
-			onPress={onPressCallback}
-		>
-			<XStack
-				alignContent='center'
-				width={'100%'}
-				transition={'quick'}
-				opacity={pressOpacity}
-				padding='2'
-				backgroundColor='background'
-				testID={testID ?? (item.Id ? `item-row-${item.Id}` : undefined)}
-				onPressIn={onPressIn}
-				onPress={onPressCallback}
-				onLongPress={onLongPressCallback}
-			>
-				<HideableArtwork item={item} circular={circular} onLayout={handleArtworkLayout} />
-				<SlidingTextArea leftGapWidth={artworkAreaWidth}>
-					<ItemRowDetails item={item} />
-				</SlidingTextArea>
-
-				<XStack justifyContent='flex-end' alignItems='center' flexShrink={1}>
-					{renderRunTime ? (
-						<RunTimeTicks>{item.RunTimeTicks}</RunTimeTicks>
-					) : (
-						item.Type === BaseItemKind.Playlist && (
-							<SizableText fontSize='2' color={'borderColor'}>
-								{t('common.trackCount', { count: playlistTrackCount ?? 0 })}
-							</SizableText>
-						)
-					)}
-					<FavoriteIcon item={item} />
-
-					<Icon name='dots-horizontal' onPress={onLongPressCallback} />
-				</XStack>
-			</XStack>
-		</SwipeableRow>
+		<ItemContextMenu item={item}>
+			{isAudio ? (
+				<SwipeableRow id={item.Id} {...swipeConfig} onPress={onPressCallback}>
+					{row}
+				</SwipeableRow>
+			) : (
+				row
+			)}
+		</ItemContextMenu>
 	)
 }
 
@@ -254,72 +194,46 @@ function ItemRowDetails({
 
 	// Not useRoute: rows also render in sheets outside of a navigator
 	const routeName = navigationRef.getCurrentRoute()?.name ?? ''
-
-	const shouldRenderArtistName =
-		item.Type === BaseItemKind.Audio ||
-		(item.Type === BaseItemKind.MusicAlbum && !routeName.includes('Artist'))
-
-	const shouldRenderProductionYear =
-		item.Type === BaseItemKind.MusicAlbum && routeName.includes('Artist')
-
-	const shouldRenderGenres =
-		item.Type === BaseItemKind.Playlist || item.Type === BaseItemKind.MusicArtist
+	const details = getItemRowDetails(item, routeName)
+	const isAudio = item.Type === BaseItemKind.Audio
 
 	return (
-		<YStack alignContent='center' justifyContent='center' flexGrow={1}>
-			<SizableText
-				fontSize='2'
-				fontWeight='6'
-				lineBreakStrategyIOS='standard'
-				numberOfLines={1}
-			>
+		<View layout={{ alignItems: 'flex-start', justifyContent: 'center', flexGrow: 1 }}>
+			<JText fontSize='2' fontWeight='6' numberOfLines={1} {...textMetrics}>
 				{item.Name ?? ''}
-			</SizableText>
+			</JText>
 
-			{shouldRenderArtistName && (
-				<SizableText
-					color={'borderColor'}
-					lineBreakStrategyIOS='standard'
-					numberOfLines={1}
-					fontSize='2'
-				>
+			{details.artistName && (
+				<JText color='borderColor' numberOfLines={1} fontSize='2' {...textMetrics}>
 					{formatArtistName(
 						item.AlbumArtist,
-						sortingByReleasedDate ? item.ProductionYear?.toString() : undefined,
+						!isAudio && sortingByReleasedDate
+							? item.ProductionYear?.toString()
+							: undefined,
 					)}
-				</SizableText>
+				</JText>
 			)}
 
-			{shouldRenderProductionYear && (
-				<XStack gap='2'>
-					<SizableText
-						fontSize='2'
-						color={'borderColor'}
-						lineBreakStrategyIOS='standard'
-						numberOfLines={1}
-					>
+			{details.productionYear && (
+				<View layout={{ flexDirection: 'row', gap: 7 }}>
+					<JText fontSize='2' color='borderColor' numberOfLines={1} {...textMetrics}>
 						{item.ProductionYear?.toString() ?? t('placeholders.unknownYear')}
-					</SizableText>
+					</JText>
 
-					<SizableText fontSize='2' color={'borderColor'}>
+					<JText fontSize='2' color='borderColor' {...textMetrics}>
 						•
-					</SizableText>
+					</JText>
 
 					<RunTimeTicks>{item.RunTimeTicks}</RunTimeTicks>
-				</XStack>
+				</View>
 			)}
 
-			{shouldRenderGenres && item.Genres && (
-				<SizableText
-					fontSize='2'
-					color={'borderColor'}
-					lineBreakStrategyIOS='standard'
-					numberOfLines={1}
-				>
-					{item.Genres?.join(', ') ?? ''}
-				</SizableText>
+			{details.genres && item.Genres && (
+				<JText fontSize='2' color='borderColor' numberOfLines={1} {...textMetrics}>
+					{item.Genres.join(', ')}
+				</JText>
 			)}
-		</YStack>
+		</View>
 	)
 }
 
@@ -327,38 +241,34 @@ function SlidingTextArea({
 	leftGapWidth,
 	children,
 }: {
-	leftGapWidth: SharedValue<number>
+	leftGapWidth: number
 	children: React.ReactNode
 }): React.JSX.Element {
 	const { tx, rightWidth } = useSwipeableRowContext()
-	const tokenValue = getToken('2', 'space')
-	const spacingValue = typeof tokenValue === 'number' ? tokenValue : parseFloat(`${tokenValue}`)
-	const quickActionBuffer = Number.isFinite(spacingValue) ? spacingValue : 8
-	const style = useAnimatedStyle(() => {
-		const t = tx.value
+	const spacing = 7
+	const last = useRef(0)
+
+	const slide = (view: ViewSpec, value: number) => {
 		let offset = 0
-		if (t > 0 && leftGapWidth.get() > 0) {
-			offset = -Math.min(t, leftGapWidth.get())
-		} else if (t < 0) {
+		if (value > 0 && leftGapWidth > 0) {
+			offset = -Math.min(value, leftGapWidth)
+		} else if (value < 0) {
 			const rightSpace = Math.max(0, rightWidth)
-			const compensate = Math.min(-t, rightSpace)
+			const compensate = Math.min(-value, rightSpace)
 			const progress = rightSpace > 0 ? compensate / rightSpace : 1
-			offset = compensate * 0.7 + quickActionBuffer * progress
+			offset = compensate * 0.7 + spacing * progress
 		}
-		return {
-			transform: [
-				{
-					translateX: withSpring(offset),
-				},
-			],
-		}
-	})
-	const paddingRightValue = Number.isFinite(spacingValue) ? spacingValue : 8
+		if (offset === last.current) return
+		last.current = offset
+		view.animateSpring(slideSpring.duration, slideSpring.dampingRatio, () => {
+			view.setTranslation(offset, 0, 0)
+		}).startAnimation()
+	}
+	const slideRef = useFollowingRef(tx, slide)
+
 	return (
-		<Animated.View style={[{ flex: 5, paddingRight: paddingRightValue }, style]}>
+		<View ref={slideRef} layout={{ flex: 5, flexShrink: 1, paddingRight: spacing }}>
 			{children}
-		</Animated.View>
+		</View>
 	)
 }
-
-export default ItemRow

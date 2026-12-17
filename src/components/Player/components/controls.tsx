@@ -1,5 +1,5 @@
 import React from 'react'
-import { Spacer, XStack } from 'tamagui'
+import { View } from 'nitro-ui-renderer'
 import PlayPauseButton from './buttons'
 import Icon from '../../Global/components/icon'
 import { useRepeatMode, useShuffle } from '../../../stores/player/queue'
@@ -17,7 +17,12 @@ export default function Controls({
 	const shuffled = useShuffle()
 
 	return (
-		<XStack alignItems='center' justifyContent='space-between'>
+		<View
+			layout={{
+				flexDirection: 'row',
+				alignItems: 'center',
+				justifyContent: 'space-between',
+			}}>
 			{!onLyricsScreen && (
 				<Icon
 					size='7'
@@ -37,7 +42,6 @@ export default function Controls({
 				testID='previous-button-test-id'
 			/>
 
-			{/* I really wanted a big clunky play button */}
 			<PlayPauseButton />
 
 			<Icon
@@ -58,6 +62,19 @@ export default function Controls({
 					onPress={toggleRepeatMode}
 				/>
 			)}
-		</XStack>
+		</View>
+	)
+}
+
+function Spacer(): React.JSX.Element {
+	return (
+		<View
+			layout={{
+				width: 18,
+				height: 18,
+				minWidth: 18,
+				minHeight: 18,
+			}}
+		/>
 	)
 }

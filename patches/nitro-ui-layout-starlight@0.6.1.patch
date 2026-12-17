@@ -1,0 +1,228 @@
+diff --git a/Sources/Node.cpp b/Sources/Node.cpp
+index 09f0b2263407d2fc517f9e394678106d2fa6e628..848fa8a37481a21a89b6455c3207532017d827d5 100644
+--- a/Sources/Node.cpp
++++ b/Sources/Node.cpp
+@@ -142,6 +142,14 @@ NLFrame NLGetFrame(NLNodeRef node) {
+ }
+ 
+ NLInsets NLGetInsets(NLNodeRef node) {
++#ifdef __ANDROID__
++  return {
++      node->GetLayoutBorderTopWidth() + node->GetLayoutPaddingTop(),
++      node->GetLayoutBorderRightWidth() + node->GetLayoutPaddingRight(),
++      node->GetLayoutBorderBottomWidth() + node->GetLayoutPaddingBottom(),
++      node->GetLayoutBorderLeftWidth() + node->GetLayoutPaddingLeft(),
++  };
++#else
+   const auto& frame = node->GetLayoutResult();
+   return {
+       frame.padding_[sl::kTop] + frame.border_[sl::kTop],
+@@ -149,6 +157,7 @@ NLInsets NLGetInsets(NLNodeRef node) {
+       frame.padding_[sl::kBottom] + frame.border_[sl::kBottom],
+       frame.padding_[sl::kLeft] + frame.border_[sl::kLeft],
+   };
++#endif
+ }
+ 
+ NLNodeRef NLParent(NLNodeRef node) {
+diff --git a/lynx/core/renderer/starlight/layout/layout_object.cc b/lynx/core/renderer/starlight/layout/layout_object.cc
+index 2ad27b061ceb43c146dcd5f45ccb84c299a02bd6..d330db245fab349f97497702fdbf8927c06a5ad2 100644
+--- a/lynx/core/renderer/starlight/layout/layout_object.cc
++++ b/lynx/core/renderer/starlight/layout/layout_object.cc
+@@ -136,12 +136,18 @@ void LayoutObject::RoundToPixelGrid(const float container_absolute_left,
+                                     bool ancestors_have_new_layout) {
+   const LayoutObject* container =
+       IsNewFixed() ? GetRoot() : ParentLayoutObject();
+-  float absolute_left =
+-      container_absolute_left +
++  const float relative_left =
+       GetBoundLeftFrom(container, BoundType::kBorder, BoundType::kBorder);
+-  float absolute_top =
+-      container_absolute_top +
++  const float relative_top =
+       GetBoundTopFrom(container, BoundType::kBorder, BoundType::kBorder);
++  float absolute_left = container_absolute_left + relative_left;
++  float absolute_top = container_absolute_top + relative_top;
++  // Like Yoga: a node's offset is its offset in the parent rounded on its own
++  // (measured text, which is what a measure function marks, rounds down) and
++  // its size is the difference of its rounded absolute edges (measured text
++  // rounds its far edges up, so it is never truncated).
++  bool yoga_rounding = parent() != nullptr;
++  bool text_rounding = GetSLMeasureFunc() != nullptr;
+   bool layout_changed_since_root = ancestors_have_new_layout ||
+                                    (!is_layout_occurred) ||
+                                    current_node_has_new_layout_;
+@@ -163,6 +169,7 @@ void LayoutObject::RoundToPixelGrid(const float container_absolute_left,
+       } else {
+         absolute_left = 0.f;
+       }
++      yoga_rounding = false;
+     }
+   } else if (GetRoot() && GetRoot()->IsList()) {
+     // When in a fixed new process, the parent layout object of the fixed
+@@ -175,14 +182,38 @@ void LayoutObject::RoundToPixelGrid(const float container_absolute_left,
+     } else {
+       absolute_left = 0.f;
+     }
++    yoga_rounding = false;
+   }
++  text_rounding = text_rounding && yoga_rounding;
+ 
+   float physical_pixels_per_layout_unit =
+       css_style_->PhysicalPixelsPerLayoutUnit();
+-  float rounded_absolute_top = LayoutStyleUtils::RoundValueToPixelGrid(
++  const float nearest_absolute_top = LayoutStyleUtils::RoundValueToPixelGrid(
+       absolute_top, physical_pixels_per_layout_unit);
+-  float rounded_absolute_left = LayoutStyleUtils::RoundValueToPixelGrid(
++  const float nearest_absolute_left = LayoutStyleUtils::RoundValueToPixelGrid(
+       absolute_left, physical_pixels_per_layout_unit);
++  float rounded_absolute_top = nearest_absolute_top;
++  float rounded_absolute_left = nearest_absolute_left;
++  float floored_absolute_top = nearest_absolute_top;
++  float floored_absolute_left = nearest_absolute_left;
++  if (yoga_rounding) {
++    rounded_absolute_top =
++        container_rounded_top +
++        LayoutStyleUtils::RoundValueToPixelGrid(
++            relative_top, physical_pixels_per_layout_unit, false,
++            text_rounding);
++    rounded_absolute_left =
++        container_rounded_left +
++        LayoutStyleUtils::RoundValueToPixelGrid(
++            relative_left, physical_pixels_per_layout_unit, false,
++            text_rounding);
++  }
++  if (text_rounding) {
++    floored_absolute_top = LayoutStyleUtils::RoundValueToPixelGrid(
++        absolute_top, physical_pixels_per_layout_unit, false, true);
++    floored_absolute_left = LayoutStyleUtils::RoundValueToPixelGrid(
++        absolute_left, physical_pixels_per_layout_unit, false, true);
++  }
+ 
+   if (layout_changed_since_root) {
+     const float absolute_right = absolute_left + offset_width_;
+@@ -192,6 +223,21 @@ void LayoutObject::RoundToPixelGrid(const float container_absolute_left,
+         absolute_right, physical_pixels_per_layout_unit);
+     float rounded_absolute_bottom = LayoutStyleUtils::RoundValueToPixelGrid(
+         absolute_bottom, physical_pixels_per_layout_unit);
++    if (text_rounding) {
++      auto is_fractional = [&](float size) {
++        const double scaled = static_cast<double>(size) *
++                              physical_pixels_per_layout_unit;
++        return std::fabs(std::round(scaled) - scaled) >= 0.0001;
++      };
++      const bool fractional_width = is_fractional(offset_width_);
++      const bool fractional_height = is_fractional(offset_height_);
++      rounded_absolute_right = LayoutStyleUtils::RoundValueToPixelGrid(
++          absolute_right, physical_pixels_per_layout_unit, fractional_width,
++          !fractional_width);
++      rounded_absolute_bottom = LayoutStyleUtils::RoundValueToPixelGrid(
++          absolute_bottom, physical_pixels_per_layout_unit, fractional_height,
++          !fractional_height);
++    }
+ 
+     LayoutResultForRendering new_layout_result;
+     new_layout_result.offset_.SetX(rounded_absolute_left -
+@@ -199,13 +245,8 @@ void LayoutObject::RoundToPixelGrid(const float container_absolute_left,
+     new_layout_result.offset_.SetY(rounded_absolute_top -
+                                    container_rounded_top);
+ 
+-    float rounded_width = LayoutStyleUtils::RoundValueToPixelGrid(
+-                              absolute_right, physical_pixels_per_layout_unit) -
+-                          rounded_absolute_left;
+-    float rounded_height =
+-        LayoutStyleUtils::RoundValueToPixelGrid(
+-            absolute_bottom, physical_pixels_per_layout_unit) -
+-        rounded_absolute_top;
++    float rounded_width = rounded_absolute_right - floored_absolute_left;
++    float rounded_height = rounded_absolute_bottom - floored_absolute_top;
+     new_layout_result.size_.width_ = rounded_width;
+     new_layout_result.size_.height_ = rounded_height;
+ 
+@@ -235,9 +276,9 @@ void LayoutObject::RoundToPixelGrid(const float container_absolute_left,
+         physical_pixels_per_layout_unit);
+ 
+     new_layout_result.padding_[kLeft] =
+-        content_left - rounded_absolute_left - new_layout_result.border_[kLeft];
++        content_left - nearest_absolute_left - new_layout_result.border_[kLeft];
+     new_layout_result.padding_[kTop] =
+-        content_top - rounded_absolute_top - new_layout_result.border_[kTop];
++        content_top - nearest_absolute_top - new_layout_result.border_[kTop];
+     new_layout_result.padding_[kRight] = rounded_absolute_right -
+                                          content_right -
+                                          new_layout_result.border_[kRight];
+@@ -245,6 +286,28 @@ void LayoutObject::RoundToPixelGrid(const float container_absolute_left,
+                                           content_bottom -
+                                           new_layout_result.border_[kBottom];
+ 
++    if (text_rounding) {
++      // The frame no longer sits on the nearest pixel, so the insets are the
++      // nearest pixel of the unrounded values, like the Yoga padding they mirror.
++      auto inset = [&](float padding, float border, float rounded_border) {
++        return LayoutStyleUtils::RoundValueToPixelGrid(
++                   padding + border, physical_pixels_per_layout_unit) -
++               rounded_border;
++      };
++      new_layout_result.padding_[kLeft] =
++          inset(GetLayoutPaddingLeft(), GetLayoutBorderLeftWidth(),
++                new_layout_result.border_[kLeft]);
++      new_layout_result.padding_[kTop] =
++          inset(GetLayoutPaddingTop(), GetLayoutBorderTopWidth(),
++                new_layout_result.border_[kTop]);
++      new_layout_result.padding_[kRight] =
++          inset(GetLayoutPaddingRight(), GetLayoutBorderRightWidth(),
++                new_layout_result.border_[kRight]);
++      new_layout_result.padding_[kBottom] =
++          inset(GetLayoutPaddingBottom(), GetLayoutBorderBottomWidth(),
++                new_layout_result.border_[kBottom]);
++    }
++
+     new_layout_result.margin_[kLeft] = GetLayoutMarginLeft();
+     new_layout_result.margin_[kTop] = GetLayoutMarginTop();
+     new_layout_result.margin_[kRight] = GetLayoutMarginRight();
+diff --git a/lynx/core/renderer/starlight/style/layout_style_utils.cc b/lynx/core/renderer/starlight/style/layout_style_utils.cc
+index 9c7990d4e3c89f0d8fe73583619184f797b09e3d..f23cfd56ebec02c83ce9bf76e8a5e4cef9d38e5c 100644
+--- a/lynx/core/renderer/starlight/style/layout_style_utils.cc
++++ b/lynx/core/renderer/starlight/style/layout_style_utils.cc
+@@ -14,5 +14,27 @@ float LayoutStyleUtils::RoundValueToPixelGrid(
+   return std::roundf(value * physical_pixels_per_layout_unit_) /
+          physical_pixels_per_layout_unit_;
+ }
++
++float LayoutStyleUtils::RoundValueToPixelGrid(
++    const float value, const float physical_pixels_per_layout_unit_,
++    const bool force_ceil, const bool force_floor) {
++  const double scale = physical_pixels_per_layout_unit_;
++  const double scaled = static_cast<double>(value) * scale;
++  double fractional = std::fmod(scaled, 1.0);
++  if (fractional < 0) fractional += 1.0;
++  double rounded;
++  if (std::fabs(fractional) < 0.0001) {
++    rounded = scaled - fractional;
++  } else if (std::fabs(fractional - 1.0) < 0.0001) {
++    rounded = scaled - fractional + 1.0;
++  } else if (force_ceil) {
++    rounded = scaled - fractional + 1.0;
++  } else if (force_floor) {
++    rounded = scaled - fractional;
++  } else {
++    rounded = scaled - fractional + (fractional >= 0.5 - 0.0001 ? 1.0 : 0.0);
++  }
++  return static_cast<float>(rounded / scale);
++}
+ }  // namespace starlight
+ }  // namespace lynx
+diff --git a/lynx/core/renderer/starlight/style/layout_style_utils.h b/lynx/core/renderer/starlight/style/layout_style_utils.h
+index 070796d355cd038dd1c0898bffd4c0ab4517c7cf..d521105a60a1047ad1be6ef30630fbdae3fc2f09 100644
+--- a/lynx/core/renderer/starlight/style/layout_style_utils.h
++++ b/lynx/core/renderer/starlight/style/layout_style_utils.h
+@@ -14,6 +14,9 @@ class LayoutStyleUtils {
+  public:
+   static float RoundValueToPixelGrid(
+       const float value, const float physical_pixels_per_layout_unit);
++  static float RoundValueToPixelGrid(
++      const float value, const float physical_pixels_per_layout_unit,
++      const bool force_ceil, const bool force_floor);
+ 
+   static bool ListComponentTypeIsRow(ListComponentType type) {
+     return type == ListComponentType::HEADER ||

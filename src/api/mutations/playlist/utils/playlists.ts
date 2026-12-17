@@ -1,8 +1,8 @@
 import { ApiNotAvailableError } from '../../../../types/errors'
 import { getApi, getUser } from '../../../../stores/auth/utils'
-import { JellifyUser } from '../../../../types/JellifyUser'
+import type { JellifyUser } from '../../../../types/JellifyUser'
 import { Api } from '@jellyfin/sdk'
-import { BaseItemDto, MediaType } from '@jellyfin/sdk/lib/generated-client/models'
+import { type BaseItemDto, MediaType } from '@jellyfin/sdk/lib/generated-client/models'
 import { getLibraryApi, getPlaylistApi } from '@jellyfin/sdk/lib/utils/api'
 import { isUndefined } from 'lodash'
 

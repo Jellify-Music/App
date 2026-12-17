@@ -1,5 +1,6 @@
-const fs = require('fs')
-const path = require('path')
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 function parseArgs(args) {
 	const updates = {}
@@ -61,6 +62,6 @@ if (args.length === 0) {
 }
 
 const updates = parseArgs(args)
-const envPath = path.resolve(__dirname, '../.env')
+const envPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.env')
 
 updateEnvFile(envPath, updates)

@@ -1,10 +1,18 @@
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { useSafeAreaInsets, View } from 'nitro-ui-renderer'
 import CastDialog from '../../components/CastDialog'
 
-export default function CastDialogScreen(): React.JSX.Element {
+export default function CastDialogScreen() {
+	const { top, right, bottom, left } = useSafeAreaInsets()
+
 	return (
-		<SafeAreaView>
+		<View
+			layout={{
+				paddingTop: top,
+				paddingRight: right,
+				paddingBottom: bottom,
+				paddingLeft: left,
+			}}>
 			<CastDialog />
-		</SafeAreaView>
+		</View>
 	)
 }

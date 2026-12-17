@@ -1,4 +1,4 @@
-import { DownloadManager } from 'react-native-nitro-player'
+import { DownloadManager } from 'nitro-ui-player'
 import ALL_DOWNLOADS_KEY from './keys'
 
 const ALL_DOWNLOADS_QUERY = {

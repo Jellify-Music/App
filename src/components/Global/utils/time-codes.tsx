@@ -1,6 +1,7 @@
-import { SizableText, TextProps } from 'tamagui'
+import type { TextProps } from 'nitro-ui-renderer'
 import { convertRunTimeTicksToSeconds } from '../../../utils/mapping/ticks-to-seconds'
-import React from 'react'
+import { sizableTextMetrics } from '../../../theme/tokens'
+import JText, { type JTextProps } from '../components/text'
 
 export function RunTimeSeconds({
 	children,
@@ -8,49 +9,52 @@ export function RunTimeSeconds({
 	alignment = 'center',
 }: {
 	children: number
-	color?: string
+	color?: JTextProps['color']
 	alignment?: 'center' | 'left' | 'right'
 }): React.JSX.Element {
 	return (
-		<SizableText
+		<JText
 			fontSize='2'
 			fontWeight='6'
 			color={color}
-			textAlign={alignment}
+			textAlign={alignment === 'left' ? 'start' : alignment === 'right' ? 'end' : 'center'}
 			fontVariant={['tabular-nums']}
-		>
+			{...sizableTextMetrics('2')}>
 			{calculateRunTimeFromSeconds(children)}
-		</SizableText>
+		</JText>
 	)
 }
 
 export function RunTimeTicks({
 	children,
-	props,
+	textAlign,
+	layout,
 }: {
 	children?: number | null | undefined
-	props?: TextProps | undefined
+	textAlign?: JTextProps['textAlign']
+	layout?: TextProps['layout']
 }): React.JSX.Element | null {
 	if (!children) return null
 
-	const time = calculateRunTimeFromTicks(children)
-
 	return (
-		<SizableText {...props} color='borderColor' fontVariant={['tabular-nums']} fontSize='2'>
-			{time}
-		</SizableText>
+		<JText
+			color='borderColor'
+			fontSize='2'
+			textAlign={textAlign}
+			fontVariant={['tabular-nums']}
+			{...sizableTextMetrics('2', layout)}>
+			{calculateRunTimeFromTicks(children)}
+		</JText>
 	)
 }
 
 function padRunTimeNumber(number: number): string {
-	'worklet'
 	if (number >= 10) return `${number}`
 
 	return `0${number}`
 }
 
 export function calculateRunTimeFromSeconds(seconds: number): string {
-	'worklet'
 	const runTimeHours = Math.floor(seconds / 3600)
 	const runTimeMinutes = Math.floor((seconds % 3600) / 60)
 	const runTimeSeconds = Math.floor(seconds % 60)

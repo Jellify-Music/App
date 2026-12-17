@@ -1,6 +1,6 @@
+import { Alert } from 'app-alert'
+import { OTAUpdateManager, reloadApp } from 'app-ota'
 import { OTA_DOWNLOAD_URL, OTA_VERSION_URL } from '../../configs/ota.config'
-import { Alert } from 'react-native'
-import { OTAUpdateManager, reloadApp } from 'react-native-nitro-ota'
 import i18n from '../../i18n'
 import navigationRef from '../../screens/navigation'
 

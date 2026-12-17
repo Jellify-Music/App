@@ -1,4 +1,4 @@
-import { MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
+import type { MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
 
 export type AudioBitrate = NonNullable<MediaSourceInfo['Bitrate']>
 

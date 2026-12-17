@@ -1,5 +1,5 @@
-import { createMMKV } from 'react-native-mmkv'
-import { StateStorage } from 'zustand/middleware'
+import type { MMKV } from 'nitro-mmkv'
+import type { StateStorage } from 'zustand/middleware'
 import { storage } from './storage'
 
 // Import app version from package.json
@@ -19,10 +19,7 @@ export const STORAGE_SCHEMA_VERSIONS: Record<string, number> = {
  * Checks if a specific store needs to be cleared due to version bump
  * and clears it if necessary
  */
-export function migrateStorageIfNeeded(
-	storeName: string,
-	storage: ReturnType<typeof createMMKV>,
-): void {
+export function migrateStorageIfNeeded(storeName: string, storage: MMKV): void {
 	const versionKey = `${STORAGE_VERSION_KEY}:${storeName}`
 	const storedVersion = storage.getNumber(versionKey)
 	const currentVersion = STORAGE_SCHEMA_VERSIONS[storeName] ?? 1

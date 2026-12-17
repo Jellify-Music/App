@@ -1,17 +1,22 @@
-import { createNavigationContainerRef } from '@react-navigation/native'
-import { RootStackParamList } from './types'
-import type { NativeStackNavigationOptions } from '@react-navigation/native-stack'
+import { createNavigationContainerRef } from '@react-navigation/core'
+import type { StackNavigationOptions } from 'nitro-ui-navigation'
+import useFont from '../hooks/use-font'
+import type { RootStackParamList } from './types'
 
 const navigationRef = createNavigationContainerRef<RootStackParamList>()
 
-export const stackScreenOptions: NativeStackNavigationOptions = {
-	headerTitleAlign: 'center',
-	headerTitleStyle: {
-		fontFamily: 'Figtree-Bold',
-	},
-	headerBackTitleStyle: {
-		fontFamily: 'Figtree-Bold',
-	},
+export function useStackScreenOptions(): StackNavigationOptions {
+	const font = useFont(600)
+
+	return {
+		headerTitleAlign: 'center',
+		headerTitleStyle: {
+			font,
+		},
+		headerBackTitleStyle: {
+			font,
+		},
+	}
 }
 
 export default navigationRef

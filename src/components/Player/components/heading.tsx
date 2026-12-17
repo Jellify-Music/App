@@ -1,28 +1,31 @@
-import { useTheme, XStack, YStack, SizableText, Spacer } from 'tamagui'
-import { useQueueRef } from '../../../stores/player/queue'
 import React from 'react'
+import { View } from 'nitro-ui-renderer'
+import { useQueueRef } from '../../../stores/player/queue'
 import { Ticker } from '../../Global/utils/Animated/text'
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons'
+import { IconGlyph } from '../../Global/components/icon'
+import JText from '../../Global/components/text'
 import navigationRef from '../../../screens/navigation'
 import { useTranslation } from 'react-i18next'
-import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
-import { Queue } from '../../../services/types/queue-item'
+import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models'
+import type { Queue } from '../../../services/types/queue-item'
 import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
-import { CommonActions } from '@react-navigation/native'
+import { CommonActions } from '@react-navigation/core'
 import usePlayerStore from '../../../stores/player'
+import { usePressable } from '../../../theme/pressable'
+import { sizableTextMetrics } from '../../../theme/tokens'
+
+const ICON_SIZE = 22
 
 export default function PlayerHeading(): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const theme = useTheme()
-
 	const queueRef = useQueueRef()
 
-	const queueRefIsItem = queueRef && typeof queueRef === 'object'
+	const queueRefIsItem = !!queueRef && typeof queueRef === 'object'
 
 	const playingFrom = !queueRef
 		? t('placeholders.untitled')
-		: queueRefIsItem
+		: typeof queueRef === 'object'
 			? (queueRef.Name ?? t('placeholders.untitled'))
 			: queueRef
 
@@ -34,45 +37,53 @@ export default function PlayerHeading(): React.JSX.Element {
 		usePlayerStore.getState().setPlayerOpen(false)
 	}
 
+	const backPressable = usePressable({ onPress: onBackPress })
+
+	const playingFromPressable = usePressable({
+		onPress: onPlayingFromPress,
+		opacity: queueRefIsItem ? ICON_PRESS_STYLES.press : undefined,
+	})
+
 	return (
-		<XStack
-			alignContent='flex-start'
-			flexShrink={1}
-			justifyContent='center'
-			marginHorizontal='4'
-		>
-			<MaterialDesignIcons
-				color={theme.color.val}
-				name={'chevron-down'}
-				size={22}
-				onPress={onBackPress}
+		<View
+			layout={{
+				flexDirection: 'row',
+				flexShrink: 1,
+				justifyContent: 'center',
+				marginHorizontal: 18,
+			}}>
+			<View
 				testID='player-close-button'
 				accessibilityLabel={t('player.close')}
-				style={{
-					marginVertical: 'auto',
-					width: 22,
+				gestureRecognizers={backPressable}
+				layout={{
+					alignSelf: 'center',
+					width: ICON_SIZE,
 					marginRight: 8,
 					flexShrink: 0,
-				}}
-			/>
+				}}>
+				<IconGlyph name='chevron-down' size={ICON_SIZE} color='color' />
+			</View>
 
-			<YStack flex={1} alignItems='center' gap={'1'}>
-				<SizableText fontSize={'2'}>{t('player.playingFrom')}</SizableText>
-				<Ticker testID='player-queue-link'>
-					<SizableText
-						fontWeight='6'
-						numberOfLines={1}
-						fontSize='3'
-						onPress={onPlayingFromPress}
-						{...(queueRefIsItem && ICON_PRESS_STYLES)}
-					>
-						{playingFrom}
-					</SizableText>
+			<View layout={{ flex: 1, alignItems: 'center', gap: 2 }}>
+				<JText fontSize='2' {...sizableTextMetrics('2')}>
+					{t('player.playingFrom')}
+				</JText>
+				<Ticker testID='player-queue-link' centered>
+					<View gestureRecognizers={playingFromPressable}>
+						<JText
+							fontWeight='6'
+							numberOfLines={1}
+							fontSize='3'
+							{...sizableTextMetrics('3')}>
+							{playingFrom}
+						</JText>
+					</View>
 				</Ticker>
-			</YStack>
+			</View>
 
-			<Spacer marginLeft={8} width={22} flexShrink={0} />
-		</XStack>
+			<View layout={{ marginLeft: 8, width: ICON_SIZE, flexShrink: 0 }} />
+		</View>
 	)
 }
 
@@ -88,6 +99,7 @@ function handleQueueRefNavigation(queueRef: Queue | undefined) {
 
 	if (!action) return
 
+	usePlayerStore.getState().setPlayerOpen(false)
 	navigationRef.dispatch(action)
 }
 

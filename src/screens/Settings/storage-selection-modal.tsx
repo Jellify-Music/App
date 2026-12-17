@@ -1,17 +1,22 @@
-import React from 'react'
-import { ScrollView } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import { Card, Separator, SizableText, Spinner, XStack, YStack } from 'tamagui'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
+import { useNavigation } from 'nitro-ui-navigation'
+import { useTranslation } from 'react-i18next'
 import Button from '../../components/Global/utils/button'
 import Icon from '../../components/Global/components/icon'
-import { SettingsStackParamList } from './types'
+import JText from '../../components/Global/components/text'
+import Separator, { separatorOverflow } from '../../components/Global/components/separator'
+import Spinner from '../../components/Global/components/spinner'
+import useDownloads from '../../hooks/downloads'
 import { useStorageContext } from '../../providers/Storage'
+import { useSheetBottomInset } from '../../providers/WindowSafeArea'
 import { formatBytes } from '../../utils/formatting/bytes'
 import { useDeletionToast } from '../../utils/toasts/deletion-toast'
-import useDownloads from '../../hooks/downloads'
-import { useTranslation } from 'react-i18next'
+import { sizableTextMetrics } from '../../theme/tokens'
 import i18n from '../../i18n'
+import type { NativeStackNavigationProp } from '../types'
+import type { SettingsStackParamList } from './types'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 const formatSavedAt = (timestamp: number) => {
 	const parsedDate = new Date(timestamp)
@@ -22,16 +27,42 @@ const formatSavedAt = (timestamp: number) => {
 	})
 }
 
-export default function StorageSelectionModal({
-	navigation,
-}: NativeStackScreenProps<SettingsStackParamList, 'StorageSelectionReview'>): React.JSX.Element {
+const CARD_LAYOUT = { borderWidth: 1 } as const
+const CARD_STYLE = { cornerRadius: 16 } as const
+const textMetrics = sizableTextMetrics('2')
+
+function Card({
+	children,
+	flex,
+	padding,
+}: {
+	children: React.ReactNode
+	flex?: number
+	padding?: number
+}): React.JSX.Element {
+	return (
+		<View
+			layout={{
+				...CARD_LAYOUT,
+				...(flex === undefined ? {} : { flex }),
+				...(padding === undefined ? {} : { padding }),
+			}}
+			style={[themed.background('background'), themed.border('borderColor'), CARD_STYLE]}>
+			{children}
+		</View>
+	)
+}
+
+export default function StorageSelectionModal(): React.JSX.Element {
 	const { t } = useTranslation()
+
+	const navigation = useNavigation<NativeStackNavigationProp<SettingsStackParamList>>()
 
 	const { data: downloads } = useDownloads()
 
 	const { selection, deleteSelection, clearSelection, isDeleting } = useStorageContext()
 	const showDeletionToast = useDeletionToast()
-	const { bottom } = useSafeAreaInsets()
+	const bottom = useSheetBottomInset()
 
 	const selectedDownloads = downloads?.filter((download) => selection[download.trackId]) ?? []
 
@@ -41,7 +72,7 @@ export default function StorageSelectionModal({
 	)
 
 	const handleDelete = async () => {
-		const result = await deleteSelection()
+		await deleteSelection()
 		showDeletionToast(t('storage.deletedDownloads', { count: selectedDownloads.length }), 0)
 		navigation.goBack()
 	}
@@ -53,67 +84,87 @@ export default function StorageSelectionModal({
 	const hasSelection = selectedDownloads.length > 0
 
 	return (
-		<YStack
-			flex={1}
-			backgroundColor='background'
-			padding='4'
-			paddingBottom={bottom + 16}
-			gap='4'
-		>
-			<XStack justifyContent='space-between' alignItems='center'>
+		<View
+			style={themed.background('background')}
+			layout={{
+				flex: 1,
+				padding: 18,
+				paddingBottom: bottom + 16,
+				gap: 18,
+			}}>
+			<View
+				layout={{
+					flexDirection: 'row',
+					justifyContent: 'space-between',
+					alignItems: 'center',
+				}}>
 				<Button
 					variant='outlined'
 					icon={<Icon name='chevron-left' color='color' />}
-					onPress={handleClose}
-				>
+					onPress={handleClose}>
 					{t('common.close')}
 				</Button>
-				<SizableText size='2' fontWeight='6'>
+				<JText fontSize='2' fontWeight='6' {...textMetrics}>
 					{t('storage.reviewSelection')}
-				</SizableText>
+				</JText>
 				<Button
 					variant='outlined'
 					icon={<Icon name='broom' color='color' />}
 					onPress={clearSelection}
-					disabled={!hasSelection}
-				>
+					disabled={!hasSelection}>
 					{t('common.clear')}
 				</Button>
-			</XStack>
+			</View>
 
 			{hasSelection ? (
-				<YStack gap='4' flex={1}>
-					<Card borderWidth={1} borderColor='borderColor' borderRadius='6' padding='4'>
-						<SizableText fontSize='2' fontWeight='6'>
+				<View layout={{ gap: 18, flex: 1 }}>
+					<Card padding={18}>
+						<JText fontSize='2' fontWeight='6' {...textMetrics}>
 							{formatBytes(selectedBytes)}
-						</SizableText>
-						<SizableText fontSize='2' color='borderColor'>
+						</JText>
+						<JText fontSize='2' color='borderColor' {...textMetrics}>
 							{t('storage.readyToRemove', { count: selectedDownloads.length })}
-						</SizableText>
+						</JText>
 					</Card>
 
-					<Card borderWidth={1} borderColor='borderColor' borderRadius='6' flex={1}>
-						<ScrollView>
-							{selectedDownloads.map((download, index) => (
-								<YStack key={download.trackId as string}>
-									<YStack padding='3' gap='1'>
-										<SizableText fontSize='2' fontWeight='6'>
-											{download.originalTrack.title ??
-												t('placeholders.unknownTrack')}
-										</SizableText>
-										<SizableText fontSize='2' color='borderColor'>
-											{download.originalTrack.album} ·{' '}
-											{formatBytes(download.fileSize)}
-										</SizableText>
-										<SizableText fontSize='2' color='borderColor'>
-											{t('storage.savedAt', {
-												date: formatSavedAt(download.downloadedAt),
-											})}
-										</SizableText>
-									</YStack>
-									{index < selectedDownloads.length - 1 && <Separator />}
-								</YStack>
-							))}
+					<Card flex={1}>
+						<ScrollView layout={{ flex: 1 }}>
+							<ScrollViewContent>
+								{selectedDownloads.map((download, index) => (
+									<View key={download.trackId}>
+										<View
+											layout={{
+												padding: 13,
+												gap: 2,
+											}}>
+											<JText fontSize='2' fontWeight='6' {...textMetrics}>
+												{download.originalTrack.title ??
+													t('placeholders.unknownTrack')}
+											</JText>
+											<JText
+												fontSize='2'
+												color='borderColor'
+												{...textMetrics}>
+												{`${download.originalTrack.album} · ${formatBytes(download.fileSize)}`}
+											</JText>
+											<JText
+												fontSize='2'
+												color='borderColor'
+												{...textMetrics}>
+												{t('storage.savedAt', {
+													date: formatSavedAt(download.downloadedAt),
+												})}
+											</JText>
+										</View>
+										{index < selectedDownloads.length - 1 && (
+											<Separator
+												borderColor='backgroundFocus'
+												layout={separatorOverflow()}
+											/>
+										)}
+									</View>
+								))}
+							</ScrollViewContent>
 						</ScrollView>
 					</Card>
 
@@ -121,23 +172,22 @@ export default function StorageSelectionModal({
 						icon={isDeleting ? <Spinner /> : <Icon name='delete' color='danger' />}
 						onPress={handleDelete}
 						disabled={isDeleting}
-						backgroundColor='danger'
-					>
-						<SizableText fontSize='2' fontWeight='6' color='background'>
+						backgroundColor='danger'>
+						<JText fontSize='2' fontWeight='6' color='background' {...textMetrics}>
 							{t('storage.deleteDownloads')}
-						</SizableText>
+						</JText>
 					</Button>
-				</YStack>
+				</View>
 			) : (
-				<Card borderWidth={1} borderColor='borderColor' borderRadius='6' padding='4'>
-					<SizableText fontSize='2' fontWeight='6'>
+				<Card padding={18}>
+					<JText fontSize='2' fontWeight='6' {...textMetrics}>
 						{t('storage.noneSelected')}
-					</SizableText>
-					<SizableText fontSize='2' color='borderColor'>
+					</JText>
+					<JText fontSize='2' color='borderColor' {...textMetrics}>
 						{t('storage.noneSelectedHint')}
-					</SizableText>
+					</JText>
 				</Card>
 			)}
-		</YStack>
+		</View>
 	)
 }

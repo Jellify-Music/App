@@ -1,16 +1,24 @@
-import { RefObject, useEffect } from 'react'
-import { TamaguiElement } from 'tamagui'
-import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs'
-import TabParamList from '../../screens/Tabs/types'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import SearchParamList from '../../screens/Search/types'
+import { useEffect, type RefObject } from 'react'
+import type { NavigationProp } from '@react-navigation/core'
+import type TabParamList from '../../screens/Tabs/types'
+import type { NativeStackNavigationProp } from '../../screens/types'
+import type SearchParamList from '../../screens/Search/types'
 import { applyHapticFeedback } from '../../utils/haptics'
 
-export type InputRefObject = RefObject<TamaguiElement | null>
+type TabNavigation = NavigationProp<
+	TabParamList,
+	keyof TabParamList,
+	undefined,
+	never,
+	{},
+	{ tabPress: { data: undefined; canPreventDefault: true } }
+>
+
+export type InputRefObject = RefObject<{ focus: () => unknown } | null>
 
 interface UseSearchInputParams {
 	inputRef: InputRefObject
-	navigation: NativeStackNavigationProp<SearchParamList>
+	navigation: Pick<NativeStackNavigationProp<SearchParamList>, 'getParent' | 'isFocused'>
 }
 
 /**
@@ -23,7 +31,7 @@ interface UseSearchInputParams {
  */
 export const useSearchInputGesture = ({ inputRef, navigation }: UseSearchInputParams) => {
 	useEffect(() => {
-		const tabNavigation = navigation.getParent<BottomTabNavigationProp<TabParamList>>()
+		const tabNavigation = navigation.getParent<TabNavigation>()
 		return tabNavigation?.addListener('tabPress', () => tabPressHandler(inputRef, navigation))
 	}, [inputRef, navigation])
 }
@@ -36,7 +44,7 @@ export const useSearchInputGesture = ({ inputRef, navigation }: UseSearchInputPa
  */
 function tabPressHandler(
 	inputRef: InputRefObject,
-	navigation: NativeStackNavigationProp<SearchParamList>,
+	navigation: Pick<NativeStackNavigationProp<SearchParamList>, 'isFocused'>,
 ) {
 	if (navigation.isFocused()) {
 		applyHapticFeedback('info')

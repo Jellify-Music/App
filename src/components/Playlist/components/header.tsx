@@ -1,19 +1,23 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { H5, Spacer, XStack, YStack } from 'tamagui'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import { useNavigation } from 'nitro-ui-navigation'
+import { View, type ViewSpec } from 'nitro-ui-renderer'
+import { useTranslation } from 'react-i18next'
+import type { BaseStackParamList, NativeStackNavigationProp } from '../../../screens/types'
 import { InstantMixButton } from '../../Global/components/instant-mix-button'
 import Icon from '../../Global/components/icon'
-import { useNavigation } from '@react-navigation/native'
-import LibraryStackParamList from '@/src/screens/Library/types'
 import ItemImage from '../../Global/components/image'
-import Input from '../../Global/utils/Input'
-import Animated, { Easing, FadeInDown, FadeOutDown } from 'react-native-reanimated'
+import JText from '../../Global/components/text'
 import Button from '../../Global/utils/button'
-import { SizableText } from 'tamagui'
+import Input from '../../Global/utils/Input'
 import { RunTimeTicks } from '../../Global/utils/time-codes'
+import { fadeInDown } from '../../Global/utils/Animated'
 import { loadNewQueue } from '../../../player/queuing'
 import { usePlaylistContext } from '../../../providers/Playlist'
-import { useTranslation } from 'react-i18next'
+import { lineBoxMetrics } from '../../../theme/tokens'
+
+const enterFadeInDown = (view: ViewSpec | null) => {
+	if (view) fadeInDown(view)
+}
 
 export default function PlaylistTracklistHeader(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -21,59 +25,63 @@ export default function PlaylistTracklistHeader(): React.JSX.Element {
 	const { playlist, playlistTracks, editing, newName, setNewName } = usePlaylistContext()
 
 	return (
-		<YStack paddingTop='1' margin='2' gap='2'>
-			<XStack justifyContent='center' alignContent='center' padding='2'>
-				<ItemImage item={playlist} width={'15'} height={'15'} elevate />
-			</XStack>
+		<View
+			layout={{
+				paddingTop: 2,
+				margin: 7,
+				gap: 7,
+			}}>
+			<View
+				layout={{
+					flexDirection: 'row',
+					justifyContent: 'center',
+					padding: 7,
+				}}>
+				<ItemImage item={playlist} width='15' height='15' elevate />
+			</View>
 
 			{editing ? (
-				<Animated.View
-					entering={FadeInDown.easing(Easing.in(Easing.ease))}
-					exiting={FadeOutDown.easing(Easing.out(Easing.ease))}
-					style={{ width: '100%' }}
-				>
+				<View ref={enterFadeInDown}>
 					<Input
 						value={newName}
 						onChangeText={setNewName}
 						placeholder={t('playlist.namePlaceholder')}
 						textAlign='center'
-						fontSize={'8'}
+						fontSize='8'
 						fontWeight='6'
 						clearButtonMode='while-editing'
-						marginHorizontal={'4'}
+						marginHorizontal={18}
 					/>
-				</Animated.View>
+				</View>
 			) : (
-				<Animated.View
-					entering={FadeInDown.easing(Easing.in(Easing.ease))}
-					exiting={FadeOutDown.easing(Easing.out(Easing.ease))}
-				>
-					<YStack alignItems='center' gap='2'>
-						<H5 lineBreakStrategyIOS='standard' textAlign='center' numberOfLines={5}>
+				<View ref={enterFadeInDown}>
+					<View layout={{ alignItems: 'center', gap: 7 }}>
+						<JText
+							fontSize={22}
+							{...lineBoxMetrics(22, 26)}
+							fontWeight={600}
+							textAlign='center'
+							numberOfLines={5}>
 							{newName ?? t('placeholders.untitledPlaylist')}
-						</H5>
+						</JText>
 
 						<RunTimeTicks>{playlist.RunTimeTicks}</RunTimeTicks>
-					</YStack>
-				</Animated.View>
+					</View>
+				</View>
 			)}
 
 			{!editing ? (
-				<Animated.View
-					entering={FadeInDown.easing(Easing.in(Easing.ease))}
-					exiting={FadeOutDown.easing(Easing.out(Easing.ease))}
-					style={{ flex: 1 }}
-				>
+				<View ref={enterFadeInDown}>
 					<PlaylistHeaderControls
 						editing={editing}
 						playlist={playlist}
 						playlistTracks={playlistTracks ?? []}
 					/>
-				</Animated.View>
+				</View>
 			) : (
-				<Spacer size='6' />
+				<View layout={{ width: 32, height: 32 }} />
 			)}
-		</YStack>
+		</View>
 	)
 }
 
@@ -87,7 +95,7 @@ function PlaylistHeaderControls({
 }): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const navigation = useNavigation<NativeStackNavigationProp<LibraryStackParamList>>()
+	const navigation = useNavigation<NativeStackNavigationProp<BaseStackParamList>>()
 
 	const playPlaylist = async (shuffled: boolean = false) => {
 		if (!playlistTracks || playlistTracks.length === 0) return
@@ -103,31 +111,29 @@ function PlaylistHeaderControls({
 	}
 
 	return (
-		<XStack justifyContent='center' gap='2'>
+		<View layout={{ flexDirection: 'row', justifyContent: 'center', gap: 7 }}>
 			<Button
-				flex={1}
-				backgroundColor={'primary'}
+				layout={{ flex: 1 }}
+				backgroundColor='primary'
 				onPress={async () => await playPlaylist(false)}
-				icon={<Icon name='play' color='background' size='7' />}
-			>
-				<SizableText fontSize='2' fontWeight='6' color={'background'}>
+				icon={<Icon name='play' color='background' size='7' />}>
+				<JText fontSize='2' fontWeight='6' color='background'>
 					{t('common.play')}
-				</SizableText>
+				</JText>
 			</Button>
 
 			<Button
-				flex={1}
-				borderColor={'primary'}
-				borderWidth={'1'}
+				layout={{ flex: 1 }}
+				borderColor='primary'
+				borderWidth={2}
 				onPress={async () => await playPlaylist(true)}
-				icon={<Icon name='shuffle' color='primary' size='7' />}
-			>
-				<SizableText fontSize='2' fontWeight='6' color={'primary'}>
+				icon={<Icon name='shuffle' color='primary' size='7' />}>
+				<JText fontSize='2' fontWeight='6' color='primary'>
 					{t('common.shuffle')}
-				</SizableText>
+				</JText>
 			</Button>
 
 			<InstantMixButton item={playlist} navigation={navigation} />
-		</XStack>
+		</View>
 	)
 }

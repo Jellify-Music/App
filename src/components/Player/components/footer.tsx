@@ -1,12 +1,15 @@
-import { Spacer, useTheme, XStack, YStack } from 'tamagui'
+import React from 'react'
+import { View } from 'nitro-ui-renderer'
+import { CastButton, type CastState } from 'nitro-ui-player'
 import usePlayerStore, { useDisplayLyrics } from '../../../stores/player'
 import Icon from '../../Global/components/icon'
-import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
-import { CastButton, CastState } from 'react-native-nitro-player'
-import { StyleSheet } from 'react-native'
 import useRawLyrics from '../../../api/queries/lyrics'
 import { IS_FOSS_BUILD } from '../../../configs/config'
 import { usePlayerContext } from '../../../providers/Player'
+import { useTheme } from '../../../theme/ThemeProvider'
+
+// CastButton's touch area reaches this far past the button; its ancestors must contain it (#575)
+const CAST_BUTTON_HIT_SLOP = 8
 
 export default function Footer(): React.JSX.Element {
 	const { scrollViewRef, pageHeight } = usePlayerContext()
@@ -24,8 +27,22 @@ export default function Footer(): React.JSX.Element {
 	}
 
 	return (
-		<XStack justifyContent='center' alignItems='center' gap='3'>
-			<XStack alignItems='center' justifyContent='flex-start' flex={1}>
+		<View
+			layout={{
+				flexDirection: 'row',
+				justifyContent: 'center',
+				alignItems: 'center',
+				gap: 13,
+				margin: -CAST_BUTTON_HIT_SLOP,
+				padding: CAST_BUTTON_HIT_SLOP,
+			}}>
+			<View
+				layout={{
+					flexDirection: 'row',
+					alignItems: 'center',
+					justifyContent: 'flex-start',
+					flex: 1,
+				}}>
 				<Icon
 					size='7'
 					testID='queue-button-test-id'
@@ -33,40 +50,47 @@ export default function Footer(): React.JSX.Element {
 					onPress={() =>
 						scrollViewRef.current?.scrollTo({ x: 0, y: pageHeight, animated: true })
 					}
-					{...ICON_PRESS_STYLES}
 				/>
-			</XStack>
+			</View>
 
-			<Spacer flex={1} />
+			<View
+				layout={{
+					flex: 1,
+					width: 18,
+					height: 18,
+					minWidth: 18,
+					minHeight: 18,
+				}}
+			/>
 
 			{displayLyricsAvailable && (
 				<Icon
 					size='7'
 					name='comment-quote-outline'
 					onPress={onLyricsPress}
-					{...ICON_PRESS_STYLES}
-					opacity='1 hover:0.8 press:0.6 enter:0 exit:0'
-					transition={'quick'}
 					color={displayLyrics ? 'primary' : 'color'}
 				/>
 			)}
 
-			{/* FOSS builds ship without Google Cast */}
 			{!IS_FOSS_BUILD && (
-				<YStack alignItems='center' justifyContent='center'>
-					{/* nitro-player Cast button — opens the native device picker and
-					    reflects the live connection state. */}
+				<View
+					layout={{
+						alignItems: 'center',
+						justifyContent: 'center',
+						margin: -CAST_BUTTON_HIT_SLOP,
+						padding: CAST_BUTTON_HIT_SLOP,
+					}}>
 					<CastButton
-						style={styles.castButton}
+						layout={{ paddingHorizontal: 4 }}
 						size={28}
-						color={theme.color.val}
-						activeColor={theme.primary.val}
+						color={theme.color}
+						activeColor={theme.primary}
 						hideWhenNoDevices={false}
 						renderIcon={CastIcon}
 					/>
-				</YStack>
+				</View>
 			)}
-		</XStack>
+		</View>
 	)
 }
 
@@ -80,10 +104,3 @@ function CastIcon({ isCasting }: CastIconProps) {
 
 	return <Icon name='cast-audio' size='7' color={color} />
 }
-
-const styles = StyleSheet.create({
-	castButton: {
-		flex: 1,
-		paddingHorizontal: 4,
-	},
-})

@@ -1,7 +1,7 @@
-import { BaseStackParamList } from '../types'
+import type { BaseStackParamList } from '../types'
 
 type SearchParamList = BaseStackParamList & {
 	SearchScreen: undefined
 }
 
-export default SearchParamList
+export type { SearchParamList as default }

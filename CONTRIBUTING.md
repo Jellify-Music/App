@@ -1,158 +1,69 @@
 # Contributing
 
-## Table of Contents
+Re-Jellify ports [Jellify](https://github.com/Jellify-Music/App) to NitroUI one issue at a time and must behave exactly like Jellify at the pinned commit. This file covers setup and the pull request flow.
 
-- [Getting Started](#getting-started)
-- [Running Locally](#️running-locally)
-- [Project Structure](#project-structure)
-- [Code Style](#code-style)
-- [Translations](#translations)
-- [Testing](#testing)
-- [Submitting a Pull Request](#submitting-a-pull-request)
+## Getting started
 
-## Getting Started
+1. Fork the repository and clone it.
+2. Pick an open issue labelled `status:ready` whose "Blocked by" issues are closed. Claim it by assigning yourself (or commenting `Claiming this`) and swapping `status:ready` for `status:in-progress`.
+3. Branch from `main` as `issue-<number>-<short-name>`.
+4. Read the upstream files the issue lists at the pinned commit; the code is the specification.
 
-1. Fork this repository
-2. Follow the instructions for [Running Locally](#️running-locally)
-3. Check out the [issues](https://github.com/Jellify-Music/App/issues) if you need inspiration
-4. Hack, hack, hack
-5. ???
-6. Submit a Pull Request to sync the main repository with your fork
+## Setup
 
-## Running Locally
+- macOS on Apple Silicon, [Bun](https://bun.sh) 1.4.2 (pinned by `packageManager` in `package.json`) and Node 24 (used by `bun run lint`).
+- iOS: Xcode 27 and an iOS Simulator runtime. Dependencies resolve through Swift Package Manager; there is no CocoaPods step.
+- Android: JDK 17, Android SDK 36, NDK 29.0.14206865 and CMake 3.22.1, installed through Android Studio's SDK Manager, with `ANDROID_HOME` set.
 
-### Universal Dependencies
+```sh
+bun install
+bun run ios        # or: bun run android
+```
 
-- [Node.js](https://nodejs.org/en/download) v24 LTS (v22.13 or later also works) for running Metro and the React Native CLI
-- [Bun](https://bun.sh/) v1.4.2 for managing dependencies and running scripts
-  - The version is pinned by `packageManager` in `package.json`
+`bun install` also runs `nitro-ui prepare`, which generates the Nitro bindings; rerun `bun run nitro-ui prepare` after changing a module's spec or configuration. `bun run start` starts the dev server alone.
 
-### 🍎 iOS
+To read upstream locally:
 
-#### Dependencies
+```sh
+git clone https://github.com/Jellify-Music/App.git ../jellify-upstream
+git -C ../jellify-upstream checkout 1a189101a75c185fbe9875e5d1c898469b5d52a3
+```
 
-- macOS
-- [Xcode](https://developer.apple.com/xcode/) 26 for building, plus an iOS Simulator runtime
-- [Ruby](https://www.ruby-lang.org/en/documentation/installation/) 4.0.7 for CocoaPods and Fastlane
-  - The version is pinned in `ios/.ruby-version`, so a version manager like [rbenv](https://github.com/rbenv/rbenv) (`rbenv install`) or [mise](https://mise.jdx.dev/) will pick it up automatically
-  - Bundler ships with Ruby, and CocoaPods and Fastlane are installed through it, so you don't need to install them globally
-
-#### Setup
-
-- Clone this repository
-- Run `bun init-ios` to initialize the project
-  - This will install `npm` packages, install `bundler` and required gems, and install required CocoaPods
-
-#### Running
-
-- Run `bun start` to start the Metro dev server
-- Open `Jellify.xcworkspace` with Xcode, _not_ `Jellify.xcodeproj`
-- Run in the simulator
-  - _You will need to wait for Xcode to finish its "Indexing" step before the build completes_
-
-- To run on a physical device, you will need access to the _Signing_ repository
-  - Create a GitHub Personal Access Token and export it as `MATCH_REPO_PAT`
-  - Run `bun fastlane:ios:match` to fetch the signing keys and certificates
-
-#### Building
-
-- Run `bun fastlane:ios:build` to use Fastlane to compile an `.ipa`
-
-### 🤖 Android
-
-#### Dependencies
-
-- [Android Studio](https://developer.android.com/studio)
-- [Java Development Kit 17](https://adoptium.net/temurin/releases/?version=17)
-  - React Native recommends JDK 17; newer JDKs may fail to build
-- Android SDK Platform 36, Build-Tools 36.0.0 and NDK 27.1.12297006, installed through Android Studio's SDK Manager
-  - Set `ANDROID_HOME` to your SDK location (see [References](#references))
-- [Ruby](https://www.ruby-lang.org/en/documentation/installation/) 4.0.7, only if you're building with Fastlane
-
-#### Setup
-
-- Clone this repository
-- Run `bun install` to install `npm` packages
-
-#### Running
-
-- Run `bun start` to start the Metro dev server
-- Open the `android` folder with Android Studio
-  - _Android Studio should automatically detect the run configurations and initialize Gradle_
-- Run on a device or in the emulator
-
-#### Building
-
-- Run `bun fastlane:android:build` to use Fastlane to compile an `.apk` for all architectures
-- Alternatively, run `cd android && ./gradlew assembleRelease` to use Gradle directly
-
-#### References
-
-- [Setting up Android SDK](https://developer.android.com/about/versions/14/setup-sdk)
-- [ANDROID_HOME not being set](https://stackoverflow.com/questions/26356359/error-android-home-is-not-set-and-android-command-not-in-your-path-you-must/54888107#54888107)
-- [Android Auto app not showing up](https://www.reddit.com/r/AndroidAuto/s/LGYHoSPdXm)
-
-## Project Structure
+## Project structure
 
 ```
-src/
-  api/          # Jellyfin API calls and helpers
-  components/   # Shared UI components
-  configs/      # App configuration (Tamagui, etc.)
-  constants/    # App-wide constants
-  enums/        # TypeScript enums
-  hooks/        # Custom React hooks
-  providers/    # React context providers
-  screens/      # Top-level screen components
-  services/     # Background services (e.g. player)
-  stores/       # State management stores
-  types/        # TypeScript types and interfaces
-  utils/        # Utility / helper functions
-jest/
-  contextual/   # Component and integration tests
-  functional/   # Unit tests for utilities and logic
-  setup/        # Jest setup and mock files
-maestro/
-  flows/        # E2E UI test flows grouped by feature area
-  subflows/     # Reusable flows shared across multiple stacks
+src/             Mirrors upstream's src/: api, components, screens, stores, player, ...
+Modules/         App-local Nitro modules (workspace packages named app-*)
+ios/, android/   App-owned native projects
+patches/         Dependency patches and UPSTREAM-NOTES.md
+docs/            dependency-map.md
+parity/          Parity harness (see parity/README.md)
+maestro/         Upstream's Maestro flows, copied byte for byte
+tests/           bun test setup and native mocks
 ```
+
+## NitroUI
+
+- Replace React Native libraries with NitroUI packages or an app-local module in `Modules/` (`bun run nitro-ui module FeatureName`). [`docs/dependency-map.md`](docs/dependency-map.md) lists each upstream dependency and its replacement. Where upstream imports `react-native-nitro-player`, import `nitro-ui-player`.
+- When NitroUI or another dependency has a bug, patch it with `bun patch <package>` so the change lives in `patches/` and is applied on install. Keep the patch minimal, add an entry to [`patches/UPSTREAM-NOTES.md`](patches/UPSTREAM-NOTES.md) (package and version, the bug, how the patch fixes it, the patch file) and open an issue labelled `upstream:nitro-ui`.
+- Do not edit `node_modules/` or `.nitro/`.
 
 ## React Compiler
 
-This project uses the [React Compiler](https://react.dev/learn/react-compiler). Since the compiler automatically handles memoization, manual optimization hooks are unnecessary and should be avoided:
+This project uses the [React Compiler](https://react.dev/learn/react-compiler), so manual memoization is unnecessary: do not use `useMemo` or `useCallback`. ESLint currently warns on them rather than failing, because 23 existing uses (gestures, `AnimatedValue`, bind and ref callbacks) are tracked in [#266](https://github.com/Jellify-Music/Re-Jellify/issues/266); do not add new ones.
 
-- **Do not use `useMemo` or `useCallback`** — the compiler handles this automatically.
+## Code style
 
-### Reanimated Shared Values
-
-When working with Reanimated [`useSharedValue`](https://docs.swmansion.com/react-native-reanimated/docs/core/useSharedValue#react-compiler-support), always use the `get()` and `set()` accessors rather than reading or writing the `.value` property directly:
-
-```ts
-// ✅ Correct
-const width = useSharedValue(100)
-width.set(200)
-console.log(width.get())
-
-// ❌ Incorrect — not compatible with the React Compiler
-width.value = 200
-console.log(width.value)
-```
-
-## Code Style
-
-The project uses ESLint, Prettier, and TypeScript for code quality. Before submitting a PR, please ensure your changes pass all checks:
+Prettier (tabs, no semicolons, single quotes, width 100), ESLint and TypeScript, enforced by a pre-commit hook (lint-staged) and by CI.
 
 ```sh
-bun lint          # Check for ESLint errors
-bun format:check  # Check Prettier formatting
-bun format        # Auto-fix Prettier formatting
-bun tsc           # Type-check with TypeScript
+bun run format        # fix formatting
+bun run format:check
+bun run lint
+bun run typecheck
 ```
 
-Notable style rules enforced by ESLint:
-- No semicolons
-- `@typescript-eslint/no-explicit-any` is an **error** — avoid `any` types
-- `react/react-in-jsx-scope` is disabled (React 17+ JSX transform)
+No comments that narrate the code. Strings, testIDs, storage keys, Jellyfin request parameters and defaults are copied exactly from upstream, and so are its quirks; to change one, open a `parity-deviation` issue first.
 
 ## Translations
 
@@ -161,30 +72,29 @@ User-facing strings live in `src/i18n/locales/en.json` and are rendered with `re
 ```tsx
 const { t } = useTranslation()
 
-<H4>{t('home.onRepeat')}</H4>
+<Filter label={t('filters.favorites')} />
 ```
 
-- Only add or change keys in `en.json`. The other locale files are managed by Weblate, so don't edit them by hand
-- Keys are type-checked, so `t('home.typo')` fails `tsc`
-- Use i18next's `_one` / `_other` suffixes for plurals (e.g. `trackCount_one`, `trackCount_other`)
+- Only add or change keys in `en.json`, and only to match upstream's. The other locale files come from upstream, where Weblate manages them, so don't edit them by hand
+- Keys are type-checked, so `t('home.typo')` fails `bun run typecheck`
+- Use i18next's `_one` / `_other` suffixes for plurals
 - Outside of components, use `i18n.t()` from `src/i18n`
-- `handleError` takes a key under `errors` for its toast title, and reports the English text to Sentry
 
 ## Testing
 
-Tests are written with [Jest](https://jestjs.io/) and [React Native Testing Library](https://callstack.github.io/react-native-testing-library/).
+- Pure logic: port upstream's Jest tests to `*.test.ts(x)`, run with `bun run test`. `src/api/queries/album/x.ts` is tested in `src/api/__tests__/queries/album/x.test.ts`, `Modules/Foo/src/x.ts` in `Modules/Foo/__tests__/x.test.ts`. A test file must not rely on `mock.module` calls made in another file; shared native mocks go in `tests/mocks` and `tests/setup.ts`.
+- Anything that renders, navigates, stores data, uses a native module or the player: `*.harness.ts(x)` in the same `__tests__` folders, run on a simulator or emulator:
 
-```sh
-bun test          # Run the full test suite
-```
+    ```sh
+    bun run nitro-ui test --platform ios --device <simulator UDID>
+    bun run nitro-ui test --platform android --device <adb serial>
+    ```
 
-Tests live in `jest/contextual/` (component / integration tests) and `jest/functional/` (unit tests). When adding new functionality, please include relevant tests.
+- Parity against upstream's Maestro suite: [`parity/README.md`](parity/README.md).
 
-Jellify also has an end-to-end UI test suite powered by [Maestro](https://maestro.mobile.dev). See the [Maestro README](maestro/README.md) for details on the flow structure and how to run the tests.
+## Submitting a pull request
 
-## Submitting a Pull Request
-
-- PRs are submitted against the `main` branch
-- Fill out the [pull request template](.github/pull_request_template.md) — include a clear description of what changed and what issue it addresses
-- Tag `@anultravioletaurora` as a reviewer
-- CI will automatically run the Jest test suite, TypeScript type-check, and ESLint on your PR — make sure all checks pass before requesting review
+- Open one pull request per issue against `main`, titled like the issue, with `Closes #<number>`. Work outside the issue's scope becomes a new issue.
+- Fill out the [pull request template](.github/pull_request_template.md). Pull requests that change UI need side-by-side screenshots or video (Jellify left, Re-Jellify right) on Android and iOS.
+- CI must be green: typecheck, lint, format check and unit tests run on every PR. Harness tests and the Android and iOS builds are dispatched manually; see [`.github/workflows/README.md`](.github/workflows/README.md). Pull requests from forks run on GitHub-hosted runners and need a maintainer's approval before they start.
+- Bugs and parity deviations are reported through the [issue templates](https://github.com/Jellify-Music/Re-Jellify/issues/new/choose).

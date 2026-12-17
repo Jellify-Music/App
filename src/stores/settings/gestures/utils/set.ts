@@ -1,6 +1,5 @@
 import type { SwipeSettingsStoreGet, SwipeSettingsStoreSet } from '../types'
-import { SwipeActionType, SwipeSettingsStore } from '../types'
-
+import type { SwipeActionType, SwipeSettingsStore } from '../types'
 const toggleAction = (actions: SwipeActionType[], action: SwipeActionType): SwipeActionType[] =>
 	actions.includes(action) ? actions.filter((a) => a !== action) : [...actions, action]
 

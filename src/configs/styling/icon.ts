@@ -1,5 +1,5 @@
-import { Platform } from 'react-native'
-import { AppIconConfig } from '../../types/Artwork/icon'
+import { Platform } from 'nitro-ui-core'
+import type { AppIconConfig } from '../../types/Artwork/icon'
 import TealIcon from '../../../ios/teal-icon-composer.icon/Assets/JellifyFinalGradientTealPurpleFinal 2.svg'
 import TransIcon from '../../../ios/trans-icon-composer.icon/Assets/Plain_JellifyFinalGradientTrans.svg'
 import TransIconDark from '../../../ios/trans-icon-composer.icon/Assets/Plain_JellifyFinalGradientTransDark.svg'
@@ -16,12 +16,12 @@ export const APP_ICONS: AppIconConfig[] = [
 		value: 'Trans',
 		label: 'Trans',
 		preview: { light: TransIcon, dark: TransIconDark },
-		nativeName: Platform.select({ ios: 'trans-icon-composer', default: 'Trans' }),
+		nativeName: Platform.select({ ios: 'trans-icon-composer', android: 'Trans' }),
 	},
 	{
 		value: 'Pride',
 		label: 'Pride',
 		preview: { light: PrideIcon, dark: PrideIcon },
-		nativeName: Platform.select({ ios: 'gay-icon-composer', default: 'Pride' }),
+		nativeName: Platform.select({ ios: 'gay-icon-composer', android: 'Pride' }),
 	},
 ]

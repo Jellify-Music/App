@@ -1,4 +1,5 @@
-import { TrackItem } from 'react-native-nitro-player'
+import type React from 'react'
+import type { TrackItem } from 'nitro-ui-player'
 
 export type JellifyDownload = TrackItem & {
 	savedAt: string

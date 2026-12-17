@@ -1,6 +1,6 @@
 import i18n from '../../../../i18n'
-import { BaseItemDto, BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
-import { CarPlayImageRow } from 'react-native-nitro-player'
+import { type BaseItemDto, BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
+import { type CarPlayImageRow } from 'nitro-ui-player'
 import { titles, TILES, PLACEHOLDERS } from '../constants'
 import toTracks from './track'
 import carPlaylist from './playlist'

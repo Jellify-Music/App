@@ -1,9 +1,9 @@
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
 import { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by'
-import { InfiniteData } from '@tanstack/react-query'
+import type { InfiniteData } from '@tanstack/react-query'
 import { isString } from 'lodash'
-import { LibrarySectionListData } from '../components/Global/types'
+import type { LibrarySectionListData } from '../components/Global/types'
 
 export type FlattenInfiniteQueryPagesOptions = {
 	/**

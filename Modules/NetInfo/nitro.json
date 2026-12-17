@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "netinfo"],
+	"apple": {
+		"moduleName": "NetInfo"
+	},
+	"android": {
+		"namespace": ["app", "netinfo"],
+		"cxxLibName": "NetInfo"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

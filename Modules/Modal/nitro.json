@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "modal"],
+	"apple": {
+		"moduleName": "Modal"
+	},
+	"android": {
+		"namespace": ["app", "modal"],
+		"cxxLibName": "Modal"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

@@ -1,7 +1,7 @@
 import { QueuingType } from '../enums/queuing-type'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import { Queue } from '../services/types/queue-item'
-import { TrackItem } from 'react-native-nitro-player'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import type { Queue } from '../services/types/queue-item'
+import type { TrackItem } from 'nitro-ui-player'
 
 export interface ShuffleResult {
 	currentIndex: number

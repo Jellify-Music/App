@@ -1,67 +1,60 @@
-name: Build / iOS IPA
+name: Build / iOS simulator app
+
+# Run from ci.yml with builds=true, or manually.
 on:
-  workflow_dispatch:
-  pull_request:
-    paths:
-      - '.github/workflows/build-ios.yml'
-      - '.github/actions/install-pods/**'
-      - 'ios/**'
-      - 'package.json'
+    workflow_call:
+    workflow_dispatch:
 
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
 jobs:
-  build-ios:
-    if: github.repository == 'Jellify-Music/App'
-    runs-on: [macos-latest]
-    steps:
-      - name: 🛒 Checkout
-        uses: actions/checkout@v6
+    build-ios:
+        name: iOS release simulator build
+        if: contains(fromJSON('["Jellify-Music/App", "Jellify-Music/Re-Jellify"]'), github.repository)
+        runs-on: [self-hosted, macOS]
+        timeout-minutes: 60
+        steps:
+            - uses: actions/checkout@v7
 
-      - name: 📥 Install dependencies
-        uses: ./.github/actions/install-deps
+            - uses: ./.github/actions/install-deps
 
-      - name: 💬 Echo package.json version to Github ENV
-        run: echo VERSION_NUMBER=$(bun -p "require('./package.json').version") >> $GITHUB_ENV
+            - name: Echo package.json version to GitHub env
+              run: echo VERSION_NUMBER=$(bun -p "require('./package.json').version") >> $GITHUB_ENV
 
-      - name: 🍎 Setup Xcode
-        uses: ./.github/actions/setup-xcode
+            - uses: ./.github/actions/setup-xcode
 
-      - name: 🍎 Install pods
-        uses: ./.github/actions/install-pods
+            - uses: ./.github/actions/set-env
+              with:
+                  glitchtip_dsn: ${{ secrets.GLITCHTIP_DSN }}
+                  telemetrydeck_appid: ${{ secrets.TELEMETRYDECK_APPID }}
 
+            - name: Build
+              run: bun run ios --build-only --release
 
-      - name: 🚀 Run fastlane build
-        run: |
-          cd ios
-          set -o pipefail
-          xcodebuild \
-            CC=clang CPLUSPLUS=clang++ LD=clang LDPLUSPLUS=clang++ \
-            -derivedDataPath build -UseModernBuildSystem=YES \
-            -workspace Jellify.xcworkspace \
-            -scheme 'Jellify - Release' \
-            -sdk iphonesimulator \
-            -configuration Release \
-            -destination 'generic/platform=iOS Simulator' \
-            build \
-            CODE_SIGNING_ALLOWED=NO
-      - name: Package .app for Simulator
-        run: |
-          cd ios/build/Build/Products/Release-iphonesimulator
-          zip -r Jellify-Release-Simulator.zip Jellify.app
+            - name: Upload source maps to GlitchTip
+              env:
+                  SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+                  SENTRY_URL: ${{ secrets.SENTRY_URL }}
+                  SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+                  SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+              run: |
+                  map=$(find .nitro ios -name main.hbc.map -path '*Release*' -print -quit)
+                  bundle=$(find .nitro ios -name main.hbc -path '*iphonesimulator*' -print -quit)
+                  bun scripts/upload-sourcemaps.ts ios --bundle "$bundle" --map "$map"
 
-      - name: 📦 Upload IPA for testing
-        uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: jellify-ios-pr-${{ github.event.number }}-${{ env.VERSION_NUMBER }}
-          path: |
-            ios/build/*.ipa
-            ios/*.ipa
-            Jellify.app
-            *.zip
-            ios/build/Build/Products/Release-iphonesimulator/Jellify-Release-Simulator.zip
-          retention-days: 7
-          if-no-files-found: warn
+            - name: Package .app for the simulator
+              run: |
+                  mkdir -p artifacts
+                  app=$(find .nitro ios -path '*iphonesimulator*' -name 'Jellify.app' -type d -print -quit)
+                  if [[ -z "$app" ]]; then
+                    echo "::error::No simulator .app found after the build."
+                    exit 1
+                  fi
+                  ditto -c -k --keepParent "$app" artifacts/Jellify-Release-Simulator.zip
+                  ls -la artifacts
+
+            - uses: actions/upload-artifact@v7
+              if: always()
+              with:
+                  name: jellify-ios-${{ github.event.number && format('pr-{0}', github.event.number) || format('run-{0}', github.run_id) }}-${{ env.VERSION_NUMBER }}
+                  path: artifacts/*.zip
+                  retention-days: 7
+                  if-no-files-found: warn

@@ -5,7 +5,7 @@ import { getApi, getUser } from '../../../stores/auth/utils'
 import { useJellifyLibrary } from '../../../stores/auth'
 import { QueryAges } from '../../../constants/durations'
 import { FrequentlyPlayedTracksQuery } from './queries'
-import { BaseItemDtoInfiniteQueryOptions } from '../../types/infinite-query'
+import type { BaseItemDtoInfiniteQueryOptions } from '../../types/infinite-query'
 
 const FREQUENTS_QUERY_CONFIG: Pick<
 	BaseItemDtoInfiniteQueryOptions,

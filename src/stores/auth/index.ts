@@ -1,8 +1,8 @@
 import { create } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
-import { JellifyLibrary } from '../../types/JellifyLibrary'
-import { JellyfinServer } from '../../types/JellyfinServer'
-import { JellifyUser } from '../../types/JellifyUser'
+import type { JellifyLibrary } from '../../types/JellifyLibrary'
+import type { JellyfinServer } from '../../types/JellyfinServer'
+import type { JellifyUser } from '../../types/JellifyUser'
 import { createJSONStorage, devtools, persist } from 'zustand/middleware'
 import { mmkvStateStorage, storage } from '../../constants/storage'
 import { MMKVStorageKeys } from '../../enums/mmkv-storage-keys'
@@ -10,9 +10,10 @@ import { Api } from '@jellyfin/sdk'
 import { JellyfinInfo } from '../../api/info'
 import AXIOS_INSTANCE from '../../configs/networking/axios.config'
 import { queryClient } from '../../api/client'
-import { clearImageCache } from '../../services/storage/images'
-import JellifyStore from './types'
+import type JellifyStore from './types'
 import { setServer, setUser } from './utils/set'
+import { clearImageCache } from '../../services/storage/images'
+import { clearHeldFavorites } from '../../api/mutations/favorite/utils/now-playing-guard'
 
 const useJellifyStore = create<JellifyStore>()(
 	devtools(
@@ -85,6 +86,7 @@ export const useSignOut = () => {
 		queryClient.clear()
 
 		storage.clearAll()
+		clearHeldFavorites()
 
 		clearImageCache()
 	}

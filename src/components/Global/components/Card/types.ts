@@ -1,5 +1,3 @@
-import { SizeTokens } from 'tamagui'
-
-export type CardSizeToken = Extract<SizeTokens, '8' | '10' | '12'>
+export type CardSize = 84 | 104 | 144
 
 export type CardCaptionAlign = 'center' | 'left' | 'right'

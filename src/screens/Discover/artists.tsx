@@ -1,8 +1,7 @@
 import InfiniteItemList from '../../components/Global/components/Lists/item-list'
 import { useDiscoverArtists } from '../../api/queries/suggestions'
-import { SuggestedArtistsProps } from './types'
 
-export default function SuggestedArtists({ route }: SuggestedArtistsProps) {
+export default function SuggestedArtists(): React.JSX.Element {
 	const query = useDiscoverArtists()
 
 	return <InfiniteItemList infiniteQuery={query} />

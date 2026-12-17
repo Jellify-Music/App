@@ -1,29 +1,76 @@
 import React from 'react'
+import {
+	AnimationCurve,
+	ContextMenu,
+	type ContextMenuProps,
+	type ViewSpec,
+} from 'nitro-ui-renderer'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import type { EventHandler } from '../../../../types/Events'
-import { SizableText, XStack, YStack } from 'tamagui'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import Icon from '../icon'
-import FavoriteIcon from '../favorite-icon'
+import Icon, { ICON_HIT_SLOP } from '../icon'
+import JText, { type JTextProps } from '../text'
+import { FavoriteIconView } from '../favorite-icon'
 import DownloadIndicator from '../DownloadIndicator'
-import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated'
 import { useSwipeableRowContext } from '../SwipeableRow/context'
 import HideableArtwork from '../SwipeableRow/hideable-artwork'
 import { isExplicit } from '../../../../utils/audio/explicit'
+import { useFollowingRef } from '../../utils/Animated'
+import { usePressable } from '../../../../theme/pressable'
+import type { ThemeKey } from '../../../../theme/resolve'
+import { sizableTextMetrics } from '../../../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../../../theme/styles'
 
 export interface TrackRowContentProps {
 	track: BaseItemDto
-	artworkAreaWidth: number
-	setArtworkAreaWidth: (width: number) => void
-	showArtwork?: boolean
-	textColor?: string
+	showArtwork?: boolean | undefined
+	textColor?: ThemeKey | undefined
 	indexNumber: string
 	trackName: string
 	artistsText: string
 	runtimeComponent: React.ReactNode
-	editing?: boolean
-	handleIconPress: EventHandler
-	testID?: string
+	editing?: boolean | undefined
+	isFavorite: boolean | undefined
+	isDownloaded: boolean
+	menu: ContextMenuProps['menu']
+	onPress?: EventHandler | undefined
+	testID?: string | undefined
 }
+
+const ARTWORK_AREA_WIDTH = 44
+const SLIDE_SECONDS = 0.3
+const numberMetrics = sizableTextMetrics('3')
+const nameMetrics = sizableTextMetrics('2', { flexShrink: 1 })
+const artistsMetrics = sizableTextMetrics('2', { flexShrink: 1 })
+const NUMBER_LAYOUT = { ...numberMetrics.layout, minWidth: 36 }
+const NUMBER_FONT_VARIANT: JTextProps['fontVariant'] = ['tabular-nums']
+const ROW_LAYOUT = {
+	flexDirection: 'row',
+	alignItems: 'center',
+	flexGrow: 1,
+	flexShrink: 1,
+	gap: 7,
+	padding: 7,
+} as const
+const SLIDING_LAYOUT = {
+	flex: 1,
+	flexGrow: 1,
+	alignItems: 'flex-start',
+	justifyContent: 'center',
+} as const
+const SUBTITLE_LAYOUT = { flexDirection: 'row', alignItems: 'center', gap: 2 } as const
+const EXPLICIT_LAYOUT = { alignSelf: 'center', paddingTop: 1 } as const
+const MENU_BUTTON_LAYOUT = { padding: ICON_HIT_SLOP, margin: -ICON_HIT_SLOP } as const
+const TRAILING_LAYOUT = {
+	flexDirection: 'row',
+	justifyContent: 'flex-end',
+	alignItems: 'center',
+	flexGrow: 0,
+	flexShrink: 1,
+	gap: 2,
+	margin: -8,
+	padding: 8,
+} as const
 
 function SlidingTextArea({
 	leftGapWidth,
@@ -35,44 +82,30 @@ function SlidingTextArea({
 	children: React.ReactNode
 }) {
 	const { tx, rightWidth } = useSwipeableRowContext()
-	const style = useAnimatedStyle(() => {
-		const t = tx.value
+
+	const slide = (view: ViewSpec, t: number) => {
 		let offset = 0
 		if (t > 0 && hasArtwork) {
-			// Swiping right: row content moves right; pull text left up to artwork width to fill the gap
 			offset = -Math.min(t, Math.max(0, leftGapWidth))
 		} else if (t < 0) {
-			// Swiping left: row content moves left; push text right a bit to keep it visible
 			const compensate = Math.min(-t, Math.max(0, rightWidth))
 			offset = compensate * 0.7
 		}
-		return {
-			transform: [
-				{
-					translateX: withTiming(offset),
-				},
-			],
-		}
-	})
+		view.animate(SLIDE_SECONDS, AnimationCurve.EaseInOut, () => {
+			view.setTranslation(offset, 0, 0)
+		}).startAnimation()
+	}
+	const slideRef = useFollowingRef(tx, slide)
+
 	return (
-		<Animated.View
-			style={[
-				{
-					flex: 1,
-					flexGrow: 1,
-				},
-				style,
-			]}
-		>
+		<View ref={slideRef} layout={SLIDING_LAYOUT}>
 			{children}
-		</Animated.View>
+		</View>
 	)
 }
 
 export default function TrackRowContent({
 	track,
-	artworkAreaWidth,
-	setArtworkAreaWidth,
 	showArtwork,
 	textColor,
 	indexNumber,
@@ -80,80 +113,74 @@ export default function TrackRowContent({
 	artistsText,
 	runtimeComponent,
 	editing,
-	handleIconPress,
+	isFavorite,
+	isDownloaded,
+	menu,
+	onPress,
 	testID,
 }: TrackRowContentProps): React.JSX.Element {
+	const pressable = usePressable(onPress ? { opacity: 0.5, onPress } : {})
+
 	return (
-		<XStack
-			alignContent='center'
-			alignItems='center'
-			flex={1}
-			gap='2'
-			padding='2'
-			transition={'quick'}
-			opacity='1 press:0.5'
-			backgroundColor='background'
-			testID={testID ?? undefined}
-		>
+		<View
+			testID={testID}
+			style={themed.plainBackground}
+			layout={ROW_LAYOUT}
+			gestureRecognizers={pressable}>
 			{showArtwork ? (
-				<HideableArtwork
-					item={track}
-					marginRight='0'
-					onLayout={(event) => setArtworkAreaWidth(event.nativeEvent.layout.width)}
-				/>
+				<HideableArtwork item={track} marginRight={0} />
 			) : (
-				<SizableText
-					key={`${track.Id}-number`}
-					minWidth={'3'}
+				<JText
 					color={textColor}
 					textAlign='center'
-					fontVariant={['tabular-nums']}
-					fontSize={'3'}
-				>
+					fontVariant={NUMBER_FONT_VARIANT}
+					fontSize='3'
+					lineHeight={numberMetrics.lineHeight}
+					layout={NUMBER_LAYOUT}>
 					{indexNumber}
-				</SizableText>
+				</JText>
 			)}
 
-			<SlidingTextArea leftGapWidth={artworkAreaWidth} hasArtwork={!!showArtwork}>
-				<YStack alignItems='flex-start' justifyContent='center'>
-					<XStack alignItems='center'>
-						<SizableText
-							key={`${track.Id}-name`}
-							fontWeight='6'
-							color={textColor}
-							lineBreakStrategyIOS='standard'
-							numberOfLines={1}
-							fontSize={'2'}
-						>
-							{trackName}
-						</SizableText>
-					</XStack>
+			<SlidingTextArea
+				leftGapWidth={showArtwork ? ARTWORK_AREA_WIDTH : 0}
+				hasArtwork={!!showArtwork}>
+				<JText
+					fontWeight='6'
+					color={textColor}
+					numberOfLines={1}
+					fontSize='2'
+					lineHeight={nameMetrics.lineHeight}
+					layout={nameMetrics.layout}>
+					{trackName}
+				</JText>
 
-					<XStack alignItems='center' gap='1'>
-						<DownloadIndicator item={track} size='4' />
-						<SizableText
-							key={`${track.Id}-artists`}
-							lineBreakStrategyIOS='standard'
-							numberOfLines={1}
-							color={'borderColor'}
-							fontSize={'2'}
-						>
-							{artistsText}
-						</SizableText>
-						{isExplicit(track) && (
-							<XStack alignSelf='center' paddingTop='0.5'>
-								<Icon name='alpha-e-box-outline' color={'borderColor'} size='3' />
-							</XStack>
-						)}
-					</XStack>
-				</YStack>
+				<View layout={SUBTITLE_LAYOUT}>
+					<DownloadIndicator item={track} size='4' isDownloaded={isDownloaded} />
+					<JText
+						numberOfLines={1}
+						color='borderColor'
+						fontSize='2'
+						lineHeight={artistsMetrics.lineHeight}
+						layout={artistsMetrics.layout}>
+						{artistsText}
+					</JText>
+					{isExplicit(track) && (
+						<View layout={EXPLICIT_LAYOUT}>
+							<Icon name='alpha-e-box-outline' color='borderColor' size='3' />
+						</View>
+					)}
+				</View>
 			</SlidingTextArea>
 
-			<XStack justifyContent='flex-end' alignItems='center' flex={0} flexShrink={1} gap='1'>
-				<FavoriteIcon item={track} />
+			<View layout={TRAILING_LAYOUT}>
+				<FavoriteIconView item={track} isFavorite={isFavorite} />
 				{runtimeComponent}
-				{!editing && <Icon name={'dots-horizontal'} onPress={handleIconPress} />}
-			</XStack>
-		</XStack>
+				{!editing && (
+					<ContextMenu trigger='press' menu={menu} layout={MENU_BUTTON_LAYOUT}>
+						<Icon name='dots-horizontal' />
+					</ContextMenu>
+				)}
+			</View>
+		</View>
 	)
 }

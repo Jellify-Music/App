@@ -1,6 +1,6 @@
 import { usePlayerQueueStore } from '../../stores/player/queue'
-import { PlayerQueue, TrackPlayer } from 'react-native-nitro-player'
-import { QueueOrderMutation } from '../interfaces'
+import { PlayerQueue, TrackPlayer } from 'nitro-ui-player'
+import type { QueueOrderMutation } from '../interfaces'
 
 const reorderQueue = async ({ fromIndex, toIndex }: QueueOrderMutation) => {
 	const playlistId = PlayerQueue.getCurrentPlaylistId()

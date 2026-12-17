@@ -1,4 +1,4 @@
-import { PublicSystemInfo } from '@jellyfin/sdk/lib/generated-client'
+import type { PublicSystemInfo } from '@jellyfin/sdk/lib/generated-client'
 
 export enum ServerPluginsQueryKeys {
 	All = 'ALL_SERVER_PLUGINS',

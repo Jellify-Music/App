@@ -1,19 +1,20 @@
+import React from 'react'
+import { View } from 'nitro-ui-renderer'
+import { useNavigation } from 'nitro-ui-navigation'
+import { useTranslation } from 'react-i18next'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import ItemRow from '../Global/components/item-row'
-import { SizableText, Spinner, YStack } from 'tamagui'
 import ItemCard from '../Global/components/Card'
 import HorizontalCardList from '../Global/components/horizontal-list'
-import SearchParamList from '../../screens/Search/types'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import { useNavigation } from '@react-navigation/native'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { closeAllSwipeableRows } from '../Global/components/SwipeableRow/registery'
 import Track from '../Global/components/Track'
+import Spinner from '../Global/components/spinner'
+import JText from '../Global/components/text'
 import { useSearchSuggestions } from '../../api/queries/suggestions'
-import { pickRandomItemFromArray } from '../../utils/parsing/random'
-import { SEARCH_PLACEHOLDERS } from '../../configs/messaging/search'
 import { formatArtistName } from '../../utils/formatting/artist-names'
-import List from '../Global/components/Lists/utils'
-import { useTranslation } from 'react-i18next'
+import { ItemKeyExtractor } from '../../utils/parsing/key-extractor'
+import { sizableTextMetrics } from '../../theme/tokens'
+import { groupSearchResults } from './utils'
+import type { SearchStackNavigation } from './types'
 
 interface SuggestionsHeaderProps {
 	suggestions?: BaseItemDto[]
@@ -22,9 +23,9 @@ interface SuggestionsHeaderProps {
 function SuggestionsHeader({ suggestions }: SuggestionsHeaderProps): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const navigation = useNavigation<NativeStackNavigationProp<SearchParamList>>()
+	const navigation = useNavigation<SearchStackNavigation>()
 
-	const suggestedArtists = suggestions?.filter((suggestion) => suggestion.Type === 'MusicArtist')
+	const { artistResults: suggestedArtists } = groupSearchResults(suggestions)
 
 	const renderItem = ({ item: suggestedArtist }: { item: BaseItemDto }) => (
 		<ItemCard
@@ -34,23 +35,25 @@ function SuggestionsHeader({ suggestions }: SuggestionsHeaderProps): React.JSX.E
 					artist: suggestedArtist,
 				})
 			}}
-			size={'8'}
+			size={84}
 			caption={formatArtistName(suggestedArtist.Name)}
 		/>
 	)
 
 	return (
-		<YStack
+		<View
 			accessibilityLabel={t('search.suggestedArtists')}
-			marginTop='2'
-			paddingHorizontal='2'
-		>
-			<SizableText fontWeight='6' size={'4'}>
+			layout={{ marginTop: 7, paddingHorizontal: 7 }}>
+			<JText fontWeight='6' fontSize='4' {...sizableTextMetrics('4')}>
 				{t('search.suggestions')}
-			</SizableText>
+			</JText>
 
-			<HorizontalCardList data={suggestedArtists} renderItem={renderItem} />
-		</YStack>
+			<HorizontalCardList
+				data={suggestedArtists ?? []}
+				renderItem={renderItem}
+				estimatedItemSize={88}
+			/>
+		</View>
 	)
 }
 
@@ -58,39 +61,28 @@ interface EmptyStateProps {
 	isFetching: boolean
 }
 
-/**
- * Picked once at module load so the placeholder is stable across renders and
- * across the lifetime of the screen. Re-randomizing on every render made the
- * empty state twitch — React Compiler can't fix that since the random call
- * has to be assumed to produce a fresh value each render.
- */
-const PLACEHOLDER = pickRandomItemFromArray(SEARCH_PLACEHOLDERS)
-
 function EmptyState({ isFetching }: EmptyStateProps): React.JSX.Element {
 	const { t } = useTranslation()
 
 	return (
-		<YStack alignContent='center' gap='2' justifyContent='center'>
-			<SizableText fontSize='3' textAlign='center'>
-				{t(PLACEHOLDER)}
-			</SizableText>
+		<View layout={{ alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+			<JText fontSize='3' textAlign='center' {...sizableTextMetrics('3')}>
+				{t('common.noItems')}
+			</JText>
 			{isFetching && <Spinner color='primary' />}
-		</YStack>
+		</View>
 	)
 }
 
 export default function Suggestions(): React.JSX.Element {
 	const { data: suggestions, isPending: fetchingSuggestions } = useSearchSuggestions()
 
-	const navigation = useNavigation<NativeStackNavigationProp<SearchParamList>>()
+	const navigation = useNavigation<SearchStackNavigation>()
 
-	const handleScrollBeginDrag = () => {
-		closeAllSwipeableRows()
-	}
-
-	const renderItem = ({ item }: { item: BaseItemDto }) =>
+	const renderItem = (item: BaseItemDto, index: number) =>
 		item.Type === 'Audio' ? (
 			<Track
+				key={ItemKeyExtractor(item, index)}
 				showArtwork
 				queue={'Suggestions'}
 				track={item}
@@ -99,22 +91,20 @@ export default function Suggestions(): React.JSX.Element {
 				navigation={navigation}
 			/>
 		) : (
-			<ItemRow item={item} />
+			<ItemRow key={ItemKeyExtractor(item, index)} item={item} />
 		)
 
-	const filteredSuggestions = suggestions?.filter(
-		(suggestion) => suggestion.Type !== 'MusicArtist',
-	)
+	const { nonArtistResults: filteredSuggestions } = groupSearchResults(suggestions)
 
 	return (
-		<List
-			// Artists are displayed in the header, so we'll filter them out here
-			data={filteredSuggestions}
-			ListHeaderComponent={<SuggestionsHeader suggestions={suggestions} />}
-			ListEmptyComponent={<EmptyState isFetching={fetchingSuggestions} />}
-			onScrollBeginDrag={handleScrollBeginDrag}
-			renderItem={renderItem}
-			getItemType={(item) => (item.Type === 'Audio' ? 'song' : 'item')}
-		/>
+		<View>
+			{/* Upstream nests a List here; a nested vertical List collapses to 0 height in a List row (#484) */}
+			<SuggestionsHeader suggestions={suggestions} />
+			{filteredSuggestions?.length ? (
+				filteredSuggestions.map(renderItem)
+			) : (
+				<EmptyState isFetching={fetchingSuggestions} />
+			)}
+		</View>
 	)
 }

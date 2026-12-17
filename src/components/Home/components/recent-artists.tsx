@@ -1,18 +1,15 @@
 import { useTranslation } from 'react-i18next'
 import React from 'react'
-import { H4, XStack } from 'tamagui'
+import { useNavigation } from 'nitro-ui-navigation'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
+import HorizontalCardList from '../../Global/components/horizontal-list'
 import ItemCard from '../../Global/components/Card'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import HorizontalCardList from '../../../components/Global/components/horizontal-list'
-import Icon from '../../Global/components/icon'
-import { useNavigation } from '@react-navigation/native'
-import HomeStackParamList from '../../../screens/Home/types'
+import type HomeStackParamList from '../../../screens/Home/types'
+import type { NativeStackNavigationProp } from '../../../screens/types'
 import { useRecentArtists } from '../../../api/queries/recents'
 import { pickFirstGenre } from '../../../utils/formatting/genres'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
 import AnimatedRow from '../../Global/utils/Animated/row'
-import { LegendListRenderItemProps } from '@legendapp/list/react-native'
-import { openContextSheet } from '../../../stores/context'
+import HomeSectionHeader from './section-header'
 
 export default function RecentArtists(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -25,7 +22,7 @@ export default function RecentArtists(): React.JSX.Element {
 		navigation.navigate('RecentArtists')
 	}
 
-	const renderItem = ({ item: recentArtist }: LegendListRenderItemProps<BaseItemDto>) => (
+	const renderItem = ({ item: recentArtist }: { item: BaseItemDto }) => (
 		<ItemCard
 			item={recentArtist}
 			caption={recentArtist.Name ?? t('placeholders.unknownArtist')}
@@ -35,27 +32,12 @@ export default function RecentArtists(): React.JSX.Element {
 					artist: recentArtist,
 				})
 			}}
-			onLongPress={() => {
-				openContextSheet({
-					item: recentArtist,
-					navigation,
-				})
-			}}
 		/>
 	)
 
 	return recentArtistsInfiniteQuery.data ? (
 		<AnimatedRow testID='home-recent-artists'>
-			<XStack
-				alignItems='center'
-				onPress={handleHeaderPress}
-				transition='quick'
-				opacity='1 press:0.6'
-				marginHorizontal='2'
-			>
-				<H4 userSelect='none'>{t('home.recentArtists')}</H4>
-				<Icon name='arrow-right' />
-			</XStack>
+			<HomeSectionHeader title={t('home.recentArtists')} onPress={handleHeaderPress} />
 
 			<HorizontalCardList data={recentArtistsInfiniteQuery.data} renderItem={renderItem} />
 		</AnimatedRow>

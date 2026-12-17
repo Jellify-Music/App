@@ -1,13 +1,13 @@
 import { getApi, getUser } from '../../../../stores/auth/utils'
 import {
-	BaseItemDto,
+	type BaseItemDto,
 	BaseItemKind,
 	ItemFields,
 	ItemSortBy,
 	SortOrder,
 } from '@jellyfin/sdk/lib/generated-client/models'
 import { getLibraryApi, getPlaylistApi } from '@jellyfin/sdk/lib/utils/api'
-import { JellifyUser } from '../../../../types/JellifyUser'
+import type { JellifyUser } from '../../../../types/JellifyUser'
 import { Api } from '@jellyfin/sdk'
 import { isUndefined } from 'lodash'
 import { ApiLimits } from '../../../../configs/querying/index.config'

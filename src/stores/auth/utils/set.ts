@@ -1,6 +1,7 @@
 import { queryClient } from '../../../api/client'
 import { PublicServerInfoQueryKey } from '../../../api/queries/public-server-info/keys'
-import JellifyStore, { JellifyStoreGet, JellifyStoreSet } from '../types'
+import type JellifyStore from '../types'
+import type { JellifyStoreGet, JellifyStoreSet } from '../types'
 
 export const setServer =
 	(set: JellifyStoreSet, get: JellifyStoreGet): JellifyStore['setServer'] =>

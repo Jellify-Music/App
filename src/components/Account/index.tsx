@@ -1,19 +1,24 @@
-import { YStack, XStack, SizableText, ScrollView, Avatar, Card } from 'tamagui'
-import { useJellyfinServer } from '../../hooks/auth/server'
-import { usePublicServerInfo } from '../../api/queries/public-server-info'
-import { useNavigation } from '@react-navigation/native'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-
+import React from 'react'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
+import { useNavigation } from 'nitro-ui-navigation'
+import { useTranslation } from 'react-i18next'
 import Icon from '../Global/components/icon'
+import JText from '../Global/components/text'
 import Button from '../Global/utils/button'
 import SettingsSection from '../Settings/components/settings-section'
-import { SettingsStackParamList } from '../../screens/Settings/types'
-import { useJellifyUser, useJellifyLibrary } from '../../stores/auth'
+import AccountAvatar from './components/avatar'
+import ServerInfoChip from './components/chip'
+import type { SettingsStackParamList } from '../../screens/Settings/types'
+import type { NativeStackNavigationProp } from '../../screens/types'
+import { useJellyfinServer } from '../../hooks/auth/server'
+import { usePublicServerInfo } from '../../api/queries/public-server-info'
+import { useIsAudioMuseEnabled } from '../../api/queries/plugins'
+import { useJellifyLibrary, useJellifyUser } from '../../stores/auth'
 import HTTPS from '../../constants/protocols'
 import getUserImageUrl from '../../api/queries/image/utils/avatar'
-import ServerInfoChip from './components/chip'
-import { useIsAudioMuseEnabled } from '../../api/queries/plugins'
-import { useTranslation } from 'react-i18next'
+import { sizableTextMetrics } from '../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
 
 export default function Account(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -31,142 +36,176 @@ export default function Account(): React.JSX.Element {
 	const userAvatarUrl = getUserImageUrl()
 
 	return (
-		<ScrollView showsVerticalScrollIndicator={false}>
-			<YStack testID='settings-screen-account'>
-				{/* Profile Header */}
-				<Card
-					backgroundColor='primary'
-					borderRadius={0}
-					paddingHorizontal='4'
-					paddingVertical='5'
-					marginBottom='2'
-				>
-					<YStack alignItems='center' gap='3'>
-						<Avatar circular size='8' backgroundColor='background25'>
-							<Avatar.Image src={userAvatarUrl} />
-							<Avatar.Fallback>
-								<YStack alignItems='center' justifyContent='center' flex={1}>
-									<Icon size='10' name='account-music' color='background' />
-								</YStack>
-							</Avatar.Fallback>
-						</Avatar>
-						<YStack alignItems='center' gap='1'>
-							<SizableText fontSize='3' fontWeight='6' color='background'>
-								{user?.name ?? t('placeholders.unknownUser')}
-							</SizableText>
-							<SizableText fontSize='2' color='background'>
-								{t('account.jellyfinUser')}
-							</SizableText>
-						</YStack>
-					</YStack>
-				</Card>
+		<View style={themed.screen}>
+			<ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+				<ScrollViewContent>
+					<View testID='settings-screen-account'>
+						<View
+							style={themed.background('primary')}
+							layout={{
+								paddingHorizontal: 18,
+								paddingVertical: 24,
+								marginBottom: 7,
+								alignItems: 'center',
+								gap: 13,
+							}}>
+							<AccountAvatar url={userAvatarUrl} />
+							<View layout={{ alignItems: 'center', gap: 2 }}>
+								<JText
+									fontSize='3'
+									fontWeight='6'
+									color='background'
+									{...sizableTextMetrics('3')}>
+									{user?.name ?? t('placeholders.unknownUser')}
+								</JText>
+								<JText fontSize='2' color='background' {...sizableTextMetrics('2')}>
+									{t('account.jellyfinUser')}
+								</JText>
+							</View>
+						</View>
 
-				{/* Library Section */}
-				<SettingsSection
-					title={t('account.musicLibrary')}
-					icon='book-music'
-					iconColor='primary'
-					defaultExpanded
-					collapsible={false}
-				>
-					<XStack
-						alignItems='center'
-						justifyContent='space-between'
-						padding='2'
-						borderRadius='3'
-					>
-						<XStack alignItems='center' gap='3' flex={1}>
-							<YStack
-								width={40}
-								height={40}
-								borderRadius='2'
-								backgroundColor='primary'
-								alignItems='center'
-								justifyContent='center'
-							>
-								<Icon name='music-box-multiple' color='background' size='7' />
-							</YStack>
-							<YStack flex={1}>
-								<SizableText fontSize='2' fontWeight='6'>
-									{library
-										? (library.musicLibraryName ??
-											t('placeholders.unknownLibrary'))
-										: t('account.allLibraries')}
-								</SizableText>
-								<SizableText fontSize='2' color='borderColor'>
-									{t('account.currentLibrary')}
-								</SizableText>
-							</YStack>
-						</XStack>
-						<Button
-							testID='account-change-library-button'
-							backgroundColor='transparent'
-							borderColor='borderColor'
-							borderWidth={1}
-							paddingHorizontal='2'
-							onPress={() => navigation.navigate('LibrarySelection')}
-							icon={<Icon name='swap-horizontal' color='color' size='7' />}
-						>
-							<SizableText fontSize='2'>{t('common.change')}</SizableText>
-						</Button>
-					</XStack>
-				</SettingsSection>
+						<SettingsSection
+							title={t('account.musicLibrary')}
+							icon='book-music'
+							iconColor='primary'
+							defaultExpanded
+							collapsible={false}>
+							<View
+								layout={{
+									flexDirection: 'row',
+									alignItems: 'center',
+									justifyContent: 'space-between',
+									padding: 7,
+								}}>
+								<View
+									layout={{
+										flex: 1,
+										flexDirection: 'row',
+										alignItems: 'center',
+										gap: 13,
+									}}>
+									<View
+										layout={{
+											width: 40,
+											height: 40,
+											alignItems: 'center',
+											justifyContent: 'center',
+										}}
+										style={[themed.background('primary'), { cornerRadius: 5 }]}>
+										<Icon
+											name='music-box-multiple'
+											color='background'
+											size='7'
+										/>
+									</View>
+									<View layout={{ flex: 1 }}>
+										<JText
+											fontSize='2'
+											fontWeight='6'
+											{...sizableTextMetrics('2')}>
+											{library
+												? (library.musicLibraryName ??
+													t('placeholders.unknownLibrary'))
+												: t('account.allLibraries')}
+										</JText>
+										<JText
+											fontSize='2'
+											color='borderColor'
+											{...sizableTextMetrics('2')}>
+											{t('account.currentLibrary')}
+										</JText>
+									</View>
+								</View>
+								<Button
+									testID='account-change-library-button'
+									backgroundColor='transparent'
+									borderColor='borderColor'
+									padding={7}
+									onPress={() => navigation.navigate('LibrarySelection')}
+									icon={<Icon name='swap-horizontal' color='color' size='7' />}>
+									<JText fontSize='2' {...sizableTextMetrics('2')}>
+										{t('common.change')}
+									</JText>
+								</Button>
+							</View>
+						</SettingsSection>
 
-				{/* Server Section */}
-				<SettingsSection
-					title={t('account.server')}
-					icon={isSecure ? 'lock' : 'lock-open'}
-					iconColor={isSecure ? 'success' : 'warning'}
-					defaultExpanded
-					collapsible={false}
-				>
-					<YStack gap='3'>
-						<XStack alignItems='center' gap='3'>
-							<YStack
-								width={40}
-								height={40}
-								borderRadius='2'
-								backgroundColor={`${isSecure ? 'success' : 'warning'}`}
-								alignItems='center'
-								justifyContent='center'
-							>
-								<Icon name='server' color='background' size='7' />
-							</YStack>
-							<YStack flex={1}>
-								<SizableText fontSize='3' fontWeight='6'>
-									{serverInfo?.ServerName ?? t('placeholders.unknownServer')}
-								</SizableText>
-								<SizableText fontSize='2' color='borderColor'>
-									{server?.url ?? t('placeholders.unknownAddress')}
-								</SizableText>
-							</YStack>
-						</XStack>
+						<SettingsSection
+							title={t('account.server')}
+							icon={isSecure ? 'lock' : 'lock-open'}
+							iconColor={isSecure ? 'success' : 'warning'}
+							defaultExpanded
+							collapsible={false}>
+							<View layout={{ gap: 13 }}>
+								<View
+									layout={{
+										flexDirection: 'row',
+										alignItems: 'center',
+										gap: 13,
+									}}>
+									<View
+										layout={{
+											width: 40,
+											height: 40,
+											alignItems: 'center',
+											justifyContent: 'center',
+										}}
+										style={[
+											themed.background(isSecure ? 'success' : 'warning'),
+											{ cornerRadius: 5 },
+										]}>
+										<Icon name='server' color='background' size='7' />
+									</View>
+									<View layout={{ flex: 1 }}>
+										<JText
+											fontSize='3'
+											fontWeight='6'
+											{...sizableTextMetrics('3')}>
+											{serverInfo?.ServerName ??
+												t('placeholders.unknownServer')}
+										</JText>
+										<JText
+											fontSize='2'
+											color='borderColor'
+											{...sizableTextMetrics('2')}>
+											{server?.url ?? t('placeholders.unknownAddress')}
+										</JText>
+									</View>
+								</View>
 
-						<XStack flexWrap='wrap' gap='2'>
-							<ServerInfoChip
-								label={t('account.version')}
-								value={serverInfo?.Version ?? t('common.unknown')}
-								icon='information'
-							/>
-							<ServerInfoChip
-								label={t('account.connection')}
-								value={isSecure ? t('account.secure') : t('account.insecure')}
-								icon={isSecure ? 'shield-check' : 'shield-alert'}
-								color={isSecure ? 'success' : 'warning'}
-							/>
-
-							{isAudioMuseEnabled && (
-								<ServerInfoChip
-									label={t('account.detected')}
-									value={'AudioMuse AI'}
-									icon='creation'
-									color={'success'}
-								/>
-							)}
-						</XStack>
-					</YStack>
-				</SettingsSection>
-			</YStack>
-		</ScrollView>
+								<View
+									layout={{
+										flexDirection: 'row',
+										flexWrap: 'wrap',
+										gap: 7,
+									}}>
+									<ServerInfoChip
+										label={t('account.version')}
+										value={serverInfo?.Version ?? t('common.unknown')}
+										icon='information'
+									/>
+									<ServerInfoChip
+										label={t('account.connection')}
+										value={
+											isSecure ? t('account.secure') : t('account.insecure')
+										}
+										icon={isSecure ? 'shield-check' : 'shield-alert'}
+										color={isSecure ? 'success' : 'warning'}
+									/>
+									{isAudioMuseEnabled && (
+										<ServerInfoChip
+											label={t('account.detected')}
+											value='AudioMuse AI'
+											icon='creation'
+											color='success'
+										/>
+									)}
+								</View>
+							</View>
+						</SettingsSection>
+					</View>
+				</ScrollViewContent>
+			</ScrollView>
+		</View>
 	)
 }

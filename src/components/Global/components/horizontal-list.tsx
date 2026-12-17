@@ -1,12 +1,8 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
-import { LinearTransition } from 'react-native-reanimated'
-import React from 'react'
-import { AnimatedList, AnimatedListProps } from './Lists/utils'
-import { StyleSheet } from 'react-native'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
+import React, { isValidElement, useState } from 'react'
+import { AnimatedList, type AnimatedListProps } from './Lists/utils'
 import { useDisplayContext } from '../../../providers/Display/display-provider'
-
-// Cards slide to their new positions when a refresh reorders the list
-const itemLayoutAnimation = LinearTransition.springify()
+import { itemCardHeight, type ItemCardHeightProps } from './Card/height'
 
 type HorizontalCardListProps = AnimatedListProps<BaseItemDto> & {
 	slice?: boolean
@@ -21,7 +17,8 @@ type HorizontalCardListProps = AnimatedListProps<BaseItemDto> & {
 export default function HorizontalCardList({
 	data,
 	renderItem,
-	estimatedItemSize = 100,
+	// The exact width of a 104 pt card with its margins: iOS lays the cards out at this size after an animated change.
+	estimatedItemSize = 108,
 	slice = true,
 	...props
 }: HorizontalCardListProps): React.JSX.Element {
@@ -29,25 +26,32 @@ export default function HorizontalCardList({
 
 	const slicedData = slice ? data?.slice(0, horizontalItems) : data
 
+	const measure = () =>
+		Math.max(
+			0,
+			...slicedData.map((item, index) => {
+				const card = renderItem({ item, index })
+				return itemCardHeight(isValidElement<ItemCardHeightProps>(card) ? card.props : {})
+			}),
+		)
+
+	const [measured, setMeasured] = useState(() => ({ data: slicedData, height: measure() }))
+	let { height } = measured
+	if (measured.data !== slicedData) {
+		height = measure()
+		setMeasured({ data: slicedData, height })
+	}
+
 	return (
 		<AnimatedList<BaseItemDto>
 			horizontal
 			data={slicedData}
 			renderItem={renderItem}
 			estimatedItemSize={estimatedItemSize}
-			itemLayoutAnimation={itemLayoutAnimation}
-			contentContainerStyle={styles.contentContainer}
-			style={styles.list}
+			itemLayoutAnimation
+			contentPadding={{ left: 4, right: 4 }}
+			layout={{ height, flex: 0 }}
 			{...props}
 		/>
 	)
 }
-
-const styles = StyleSheet.create({
-	list: {
-		overflow: 'hidden',
-	},
-	contentContainer: {
-		paddingHorizontal: 4,
-	},
-})

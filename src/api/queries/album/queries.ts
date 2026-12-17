@@ -1,15 +1,15 @@
 import { queryClient } from '../../client'
 import { getApi, getLibrary, getUser } from '../../../stores/auth/utils'
-import { JellifyUser } from '../../../types/JellifyUser'
-import { JellifyLibrary } from '../../../types/JellifyLibrary'
+import type { JellifyUser } from '../../../types/JellifyUser'
+import type { JellifyLibrary } from '../../../types/JellifyLibrary'
 import { fetchItem } from '../item'
 import { RecentlyAddedQueryKey } from '../recents/keys'
 import { fetchRecentlyAdded } from '../recents/utils'
 import { AlbumQueryKey } from './keys'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
 import { Api } from '@jellyfin/sdk'
 import { QueryAges } from '../../../constants/durations'
-import { BaseItemDtoInfiniteQueryOptions } from '../../types/infinite-query'
+import type { BaseItemDtoInfiniteQueryOptions } from '../../types/infinite-query'
 
 export const AlbumQuery = (album: BaseItemDto) => {
 	const api = getApi()

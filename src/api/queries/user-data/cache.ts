@@ -1,5 +1,5 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
-import { UserItemDataDto } from '@jellyfin/sdk/lib/generated-client'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
+import type { UserItemDataDto } from '@jellyfin/sdk/lib/generated-client'
 import { queryClient } from '../../client'
 import { getUser } from '../../../stores/auth/utils'
 import UserDataQueryKey from './keys'

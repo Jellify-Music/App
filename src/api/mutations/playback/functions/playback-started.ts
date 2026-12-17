@@ -1,11 +1,12 @@
 import { PlayMethod, SessionApi } from '@jellyfin/sdk/lib/generated-client'
 import { convertSecondsToRunTimeTicks } from '../../../../utils/mapping/ticks-to-seconds'
 import { getApi } from '../../../../stores/auth/utils'
-import { TrackItem } from 'react-native-nitro-player'
-import { TrackExtraPayload } from '../../../../types/JellifyTrack'
+import type { TrackItem } from 'nitro-ui-player'
+import type { TrackExtraPayload } from '../../../../types/JellifyTrack'
 import { captureError } from '../../../../utils/logging'
 import LoggingContext from '../../../../utils/logging/enums'
 import { getTrackMediaSourceInfo } from '../../../../utils/mapping/track-extra-payload'
+import { restoreHeldFavorite } from '../../favorite/utils/now-playing-guard'
 
 export default async function reportPlaybackStarted(
 	track: TrackItem,
@@ -36,4 +37,5 @@ export default async function reportPlaybackStarted(
 	} catch (error) {
 		captureError(error, LoggingContext.PlaybackReporting, 'Unable to report playback started')
 	}
+	await restoreHeldFavorite(track.id)
 }

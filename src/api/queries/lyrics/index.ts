@@ -1,8 +1,8 @@
-import { useQuery, UseQueryResult } from '@tanstack/react-query'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import LyricsQueryKey from './keys'
 import { fetchRawLyrics } from './utils'
 import { getApi } from '../../../stores/auth/utils'
-import { useNowPlaying } from 'react-native-nitro-player'
+import { useNowPlaying } from 'nitro-ui-player'
 import { QueryAges } from '../../../constants/durations'
 
 /**

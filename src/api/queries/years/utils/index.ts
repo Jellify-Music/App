@@ -1,5 +1,5 @@
 import { Api } from '@jellyfin/sdk'
-import { JellifyLibrary } from '../../../../types/JellifyLibrary'
+import type { JellifyLibrary } from '../../../../types/JellifyLibrary'
 import { isUndefined, uniq } from 'lodash'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models'
 import { getFilterApi } from '@jellyfin/sdk/lib/utils/api'

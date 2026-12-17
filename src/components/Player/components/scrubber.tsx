@@ -1,25 +1,31 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { getTokenValue, SizableText, Spacer, useTheme, XStack, YStack } from 'tamagui'
+import { View } from 'nitro-ui-renderer'
+import { Platform } from 'nitro-ui-core'
+import { Presets } from 'app-hapticpresets'
 import { calculateRunTimeFromSeconds, RunTimeSeconds } from '../../Global/utils/time-codes'
 import { useProgress } from '../../../player'
 import QualityBadge from './quality-badge'
 import { useDisplayAudioQualityBadge } from '../../../stores/settings/player'
 import { useCurrentTrack } from '../../../stores/player/queue'
-import { useSharedValue, useAnimatedReaction, withTiming, Easing } from 'react-native-reanimated'
-import { runOnJS } from 'react-native-worklets'
-import Slider from '@jellify-music/react-native-reanimated-slider'
+import Slider, { SLIDER_HIT_SLOP } from '../../Global/components/slider'
+import { Easing, useAnimatedValue } from '../../Global/utils/Animated'
 import getTrackDto, { getTrackMediaSourceInfo } from '../../../utils/mapping/track-extra-payload'
-import { Presets } from 'react-native-pulsar'
-import useAppActive from '../../../hooks/use-app-active'
 import seekTo from '../../../player/controls/seek'
+import JText from '../../Global/components/text'
+import { useTheme } from '../../../theme/ThemeProvider'
+import { sizableTextMetrics } from '../../../theme/tokens'
 
 interface ScrubberProps {
 	onSeekComplete?: (position: number) => void
 }
 
-export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.JSX.Element {
-	const isAppActive = useAppActive()
+// Upstream's slider takes touches past the track ends on Android only, so iOS contains just its vertical slop
+const sliderSlopBox =
+	Platform.OS === 'ios'
+		? { marginVertical: -SLIDER_HIT_SLOP, paddingVertical: SLIDER_HIT_SLOP }
+		: { margin: -SLIDER_HIT_SLOP, padding: SLIDER_HIT_SLOP }
 
+export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.JSX.Element {
 	const nowPlaying = useCurrentTrack()
 
 	const { position, totalDuration } = useProgress()
@@ -27,7 +33,7 @@ export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.
 	const isSeeking = useRef<boolean>(false)
 	const lastDisplaySecond = useRef<number>(Math.round(position))
 
-	const displayPosition = useSharedValue<number>(0)
+	const displayPosition = useAnimatedValue(0)
 	const [positionRunTimeText, setPositionRunTimeText] = useState<string>(
 		calculateRunTimeFromSeconds(position),
 	)
@@ -47,27 +53,22 @@ export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.
 		if (isSeeking.current) Presets.wisp()
 	}
 
-	useAnimatedReaction(
-		() => Math.round(displayPosition.get()),
-		(cur, prev) => {
-			if (cur !== prev) runOnJS(handleDisplaySecondChange)(cur)
-		},
+	useEffect(
+		() => displayPosition.subscribe((value) => handleDisplaySecondChange(Math.round(value))),
+		[displayPosition],
 	)
 
 	useEffect(() => {
-		if (!isSeeking.current && isAppActive) {
+		if (!isSeeking.current) {
 			lastDisplaySecond.current = Math.round(position)
 			setPositionRunTimeText(calculateRunTimeFromSeconds(position))
 
-			displayPosition.set(
-				withTiming(position, {
-					duration:
-						Math.round(Math.abs(displayPosition.get() - position)) === 1 ? 1000 : 100,
-					easing: Easing.linear,
-				}),
-			)
+			displayPosition.timing(position, {
+				duration: Math.round(Math.abs(displayPosition.value - position)) === 1 ? 1000 : 100,
+				easing: Easing.linear,
+			})
 		}
-	}, [position, isAppActive])
+	}, [position])
 
 	const handleValueChange = async (value: number) => {
 		await seekTo(value)
@@ -75,44 +76,53 @@ export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.
 	}
 
 	return (
-		<YStack alignItems='stretch' gap='4'>
+		<View
+			layout={{
+				alignItems: 'stretch',
+				gap: 18,
+				...sliderSlopBox,
+			}}>
 			<Slider
 				value={displayPosition}
 				maxValue={totalDuration}
-				backgroundColor={theme.neutral.val}
-				color={theme.primary.val}
+				backgroundColor={theme.neutral}
+				color={theme.primary}
 				onValueChange={handleValueChange}
-				thumbWidth={getTokenValue('3')}
-				trackHeight={getTokenValue('2')}
+				thumbWidth={7}
+				trackHeight={5}
 				gestureActiveRef={isSeeking}
 				thumbShadowColor='black'
 			/>
 
-			{/* Time display and quality badge */}
-			<XStack alignItems='center' justifyContent='space-between'>
-				<YStack flex={1}>
-					<SizableText
+			<View
+				layout={{
+					flexDirection: 'row',
+					alignItems: 'center',
+					justifyContent: 'space-between',
+				}}>
+				<View layout={{ flex: 1 }}>
+					<JText
 						fontSize='2'
 						fontWeight='6'
-						textAlign={'left'}
+						textAlign='start'
 						fontVariant={['tabular-nums']}
-					>
+						{...sizableTextMetrics('2')}>
 						{positionRunTimeText}
-					</SizableText>
-				</YStack>
+					</JText>
+				</View>
 
-				<YStack alignItems='center' justifyContent='center' flex={2}>
+				<View layout={{ alignItems: 'center', justifyContent: 'center', flex: 2 }}>
 					{nowPlaying && mediaInfo && displayAudioQualityBadge ? (
 						<QualityBadge item={item!} mediaSourceInfo={mediaInfo} />
 					) : (
-						<Spacer />
+						<View />
 					)}
-				</YStack>
+				</View>
 
-				<YStack flex={1}>
+				<View layout={{ flex: 1 }}>
 					<RunTimeSeconds alignment='right'>{totalDuration}</RunTimeSeconds>
-				</YStack>
-			</XStack>
-		</YStack>
+				</View>
+			</View>
+		</View>
 	)
 }

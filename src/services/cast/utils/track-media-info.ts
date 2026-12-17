@@ -1,4 +1,4 @@
-import { Cast, TrackItem } from 'react-native-nitro-player'
+import { Cast, type TrackItem } from 'nitro-ui-player'
 import resolveTrackUrls from '../../../utils/fetching/track-media-info'
 import { getApi } from '../../../stores/auth/utils'
 import { captureError, LoggingContext } from '../../../utils/logging'

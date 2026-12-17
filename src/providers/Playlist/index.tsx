@@ -1,32 +1,32 @@
 import { useUpdatePlaylist } from '../../api/mutations/playlist'
 import { usePlaylistTracks } from '../../api/queries/playlist'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
-import { QueryObserverResult, RefetchOptions, UseMutateFunction } from '@tanstack/react-query'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import type { QueryObserverResult, RefetchOptions, UseMutateFunction } from '@tanstack/react-query'
 import {
 	createContext,
-	Dispatch,
-	ReactNode,
-	RefObject,
-	SetStateAction,
+	type Dispatch,
+	type ReactNode,
+	type RefObject,
+	type SetStateAction,
 	use,
 	useEffect,
 	useRef,
 	useState,
 } from 'react'
 import { applyHapticFeedback } from '../../utils/haptics'
-import { SortableReorderEvent } from 'react-native-drax'
+import type { ReorderEvent } from '../../components/Global/components/Lists/reorderable-list'
 import { useTranslation } from 'react-i18next'
 
 interface PlaylistContext {
 	playlist: BaseItemDto
-	canEdit?: boolean
+	canEdit?: boolean | undefined
 	editing: boolean
 	setEditing: Dispatch<SetStateAction<boolean>>
 	newName: string
 	setNewName: Dispatch<SetStateAction<string>>
 	onCancelEditing: () => void
 	onRemoveTrack: (track: BaseItemDto) => void
-	onReorder: (event: SortableReorderEvent<BaseItemDto>) => void
+	onReorder: (event: ReorderEvent<BaseItemDto>) => void
 	updatePlaylist: UseMutateFunction<
 		void,
 		Error,
@@ -48,7 +48,7 @@ interface PlaylistContext {
 	isPending: boolean
 }
 
-const PlaylistContext = createContext<PlaylistContext>({
+export const PlaylistContext = createContext<PlaylistContext>({
 	playlist: {},
 	canEdit: true,
 	editing: false,
@@ -56,8 +56,8 @@ const PlaylistContext = createContext<PlaylistContext>({
 	newName: '',
 	setNewName: () => {},
 	onCancelEditing: () => {},
-	onReorder: (e) => {},
-	onRemoveTrack: (track) => {},
+	onReorder: () => {},
+	onRemoveTrack: () => {},
 	updatePlaylist: () => Promise.resolve(),
 	isUpdatingPlaylist: false,
 	playlistTracks: [],
@@ -70,7 +70,7 @@ const PlaylistContext = createContext<PlaylistContext>({
 
 interface PlaylistProviderProps {
 	playlist: BaseItemDto
-	canEdit?: boolean
+	canEdit?: boolean | undefined
 	children: ReactNode
 }
 
@@ -111,7 +111,7 @@ export const PlaylistProvider = ({ playlist, canEdit, children }: PlaylistProvid
 		setPlaylistTracks(playlistTracks.filter(({ Id }) => Id !== track.Id))
 	}
 
-	const onReorder = (event: SortableReorderEvent<BaseItemDto>) => {
+	const onReorder = (event: ReorderEvent<BaseItemDto>) => {
 		setPlaylistTracks(event.data)
 	}
 

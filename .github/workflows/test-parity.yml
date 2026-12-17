@@ -1,0 +1,243 @@
+name: Parity
+
+# Runs upstream's Maestro suite (maestro/) against the pinned upstream app and the rewrite on one
+# device, through the recording proxy, and reports Maestro results, screenshot pairs and the
+# Jellyfin request diff. Nightly and manual only (PRs run the harness tests instead): the self-hosted
+# Macs are shared and the queue must stay short. The nightly run uses every input's default.
+on:
+    schedule:
+        - cron: '0 3 * * *'
+    workflow_dispatch:
+        inputs:
+            platform:
+                description: 'Platform'
+                type: choice
+                options: [both, android, ios]
+                default: both
+            iterations:
+                description: 'Apps in run order (upstream,rewrite,upstream marks run-to-run noise as unstable)'
+                required: false
+                default: 'upstream,rewrite'
+            flows:
+                description: 'Flow areas to run, comma-separated (empty for all)'
+                required: false
+                default: ''
+            proxy:
+                description: 'Record Jellyfin requests through the parity proxy'
+                type: boolean
+                default: true
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    android:
+        name: Parity (Android)
+        if: inputs.platform != 'ios' && (github.event_name != 'schedule' || github.repository_owner == 'Jellify-Music')
+        runs-on: [self-hosted, macOS]
+        timeout-minutes: 180
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Show toolchain
+              id: setup
+              run: |
+                  echo "bun $(bun --version)"
+                  echo "node $(node --version)"
+                  echo "maestro $(maestro --version 2>/dev/null | tail -n 1)"
+                  java -version 2>&1 | head -n 1
+                  echo "ANDROID_HOME=$ANDROID_HOME"
+                  if ! command -v maestro >/dev/null && [[ ! -x "$HOME/.maestro/bin/maestro" ]]; then
+                    echo "::error::Maestro is not installed on $RUNNER_NAME."
+                    exit 1
+                  fi
+                  if [[ "$RUNNER_ARCH" == "ARM64" ]]; then abi=arm64-v8a; else abi=x86_64; fi
+                  echo "abi=$abi" >> "$GITHUB_OUTPUT"
+                  bun -e 'const u = require("./parity/upstream.json"); console.log(`repo=${u.repo}\nsha=${u.sha}`)' >> "$GITHUB_OUTPUT"
+
+            - uses: actions/checkout@v7
+              with:
+                  repository: ${{ steps.setup.outputs.repo }}
+                  ref: ${{ steps.setup.outputs.sha }}
+                  path: parity-work/upstream
+
+            - name: Check maestro/ against upstream
+              run: bun parity/sync-maestro.ts --check --from parity-work/upstream
+
+            - name: Install dependencies
+              run: bun install --frozen-lockfile
+
+            - name: Restore upstream build
+              id: upstream-cache
+              uses: actions/cache/restore@v6
+              with:
+                  path: parity-work/builds/android-upstream
+                  key: parity-upstream-android-${{ runner.arch }}-${{ steps.setup.outputs.abi }}-${{ steps.setup.outputs.sha }}
+
+            - name: Build upstream
+              if: steps.upstream-cache.outputs.cache-hit != 'true'
+              run: bun parity/build.ts --platform android --app upstream --abi ${{ steps.setup.outputs.abi }}
+
+            - name: Save upstream build
+              if: steps.upstream-cache.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v6
+              with:
+                  path: parity-work/builds/android-upstream
+                  key: ${{ steps.upstream-cache.outputs.cache-primary-key }}
+
+            - name: Restore rewrite build
+              id: rewrite-cache
+              uses: actions/cache/restore@v6
+              with:
+                  path: parity-work/builds/android-rewrite
+                  key: parity-rewrite-android-${{ runner.arch }}-${{ steps.setup.outputs.abi }}-${{ hashFiles('src/**', 'android/**', 'Modules/**', 'assets/**', 'vendor/**', 'patches/**', 'scripts/**', 'app.json', 'package.json', 'bun.lock', 'tsconfig.json', '.env', 'parity/build.ts') }}
+
+            - name: Build rewrite
+              if: steps.rewrite-cache.outputs.cache-hit != 'true'
+              run: bun parity/build.ts --platform android --app rewrite --abi ${{ steps.setup.outputs.abi }}
+
+            - name: Save rewrite build
+              if: steps.rewrite-cache.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v6
+              with:
+                  path: parity-work/builds/android-rewrite
+                  key: ${{ steps.rewrite-cache.outputs.cache-primary-key }}
+
+            - name: Run parity
+              uses: reactivecircus/android-emulator-runner@v2
+              env:
+                  ITERATIONS: ${{ inputs.iterations }}
+                  FLOWS: ${{ inputs.flows }}
+                  PROXY: ${{ github.event.inputs.proxy }}
+              with:
+                  api-level: 34
+                  target: google_apis
+                  arch: ${{ steps.setup.outputs.abi }}
+                  profile: pixel_6
+                  ram-size: 4096M
+                  heap-size: 1024M
+                  disk-size: 6G
+                  cores: 4
+                  disable-animations: true
+                  disable-spellchecker: true
+                  disable-linux-hw-accel: true
+                  emulator-boot-timeout: 600
+                  avd-name: parity_emulator_${{ steps.setup.outputs.abi }}
+                  force-avd-creation: false
+                  emulator-options: -no-window -gpu host -noaudio -no-boot-anim
+                  script: bun parity/run.ts --platform android --device emulator-5554 --iterations "$ITERATIONS" --flows "$FLOWS" $([ "$PROXY" = false ] && echo --no-proxy)
+
+            - name: Check artifacts for secrets
+              if: always()
+              run: bun parity/redact.ts parity-out
+
+            - uses: actions/upload-artifact@v7
+              if: always()
+              with:
+                  name: parity-android-results
+                  path: parity-out/android/
+                  include-hidden-files: true
+                  retention-days: 14
+
+    ios:
+        name: Parity (iOS)
+        if: inputs.platform != 'android' && (github.event_name != 'schedule' || github.repository_owner == 'Jellify-Music')
+        runs-on: [self-hosted, macOS]
+        timeout-minutes: 180
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Show toolchain
+              id: setup
+              run: |
+                  echo "bun $(bun --version)"
+                  echo "node $(node --version)"
+                  echo "maestro $(maestro --version 2>/dev/null | tail -n 1)"
+                  if ! command -v maestro >/dev/null && [[ ! -x "$HOME/.maestro/bin/maestro" ]]; then
+                    echo "::error::Maestro is not installed on $RUNNER_NAME."
+                    exit 1
+                  fi
+                  if ! xcodebuild -version; then
+                    echo "::error::Full Xcode is not installed or selected on $RUNNER_NAME."
+                    exit 1
+                  fi
+                  runtimes=$(xcrun simctl list runtimes available 2>&1)
+                  if grep -q 'not agreed to the Xcode license' <<<"$runtimes"; then
+                    echo "::error::The Xcode license hasn't been accepted on $RUNNER_NAME (sudo xcodebuild -license accept && sudo xcodebuild -runFirstLaunch)."
+                    exit 1
+                  fi
+                  if ! grep -q '^iOS' <<<"$runtimes"; then
+                    echo "$runtimes"
+                    echo "::error::No iOS simulator runtime on $RUNNER_NAME (xcodebuild -downloadPlatform iOS)."
+                    exit 1
+                  fi
+                  grep '^iOS' <<<"$runtimes"
+                  bun -e 'const u = require("./parity/upstream.json"); console.log(`repo=${u.repo}\nsha=${u.sha}`)' >> "$GITHUB_OUTPUT"
+
+            - uses: actions/checkout@v7
+              with:
+                  repository: ${{ steps.setup.outputs.repo }}
+                  ref: ${{ steps.setup.outputs.sha }}
+                  path: parity-work/upstream
+
+            - name: Check maestro/ against upstream
+              run: bun parity/sync-maestro.ts --check --from parity-work/upstream
+
+            - name: Install dependencies
+              run: bun install --frozen-lockfile
+
+            - name: Restore upstream build
+              id: upstream-cache
+              uses: actions/cache/restore@v6
+              with:
+                  path: parity-work/builds/ios-upstream
+                  key: parity-upstream-ios-${{ runner.arch }}-${{ steps.setup.outputs.sha }}
+
+            - name: Build upstream
+              if: steps.upstream-cache.outputs.cache-hit != 'true'
+              run: bun parity/build.ts --platform ios --app upstream
+
+            - name: Save upstream build
+              if: steps.upstream-cache.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v6
+              with:
+                  path: parity-work/builds/ios-upstream
+                  key: ${{ steps.upstream-cache.outputs.cache-primary-key }}
+
+            - name: Restore rewrite build
+              id: rewrite-cache
+              uses: actions/cache/restore@v6
+              with:
+                  path: parity-work/builds/ios-rewrite
+                  key: parity-rewrite-ios-${{ runner.arch }}-${{ hashFiles('src/**', 'ios/**', 'Modules/**', 'assets/**', 'vendor/**', 'patches/**', 'scripts/**', 'app.json', 'package.json', 'bun.lock', 'tsconfig.json', '.env', 'parity/build.ts') }}
+
+            - name: Build rewrite
+              if: steps.rewrite-cache.outputs.cache-hit != 'true'
+              run: bun parity/build.ts --platform ios --app rewrite
+
+            - name: Save rewrite build
+              if: steps.rewrite-cache.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v6
+              with:
+                  path: parity-work/builds/ios-rewrite
+                  key: ${{ steps.rewrite-cache.outputs.cache-primary-key }}
+
+            - name: Run parity
+              env:
+                  ITERATIONS: ${{ inputs.iterations }}
+                  FLOWS: ${{ inputs.flows }}
+                  PROXY: ${{ github.event.inputs.proxy }}
+              run: bun parity/run.ts --platform ios --iterations "$ITERATIONS" --flows "$FLOWS" $([ "$PROXY" = false ] && echo --no-proxy)
+
+            - name: Check artifacts for secrets
+              if: always()
+              run: bun parity/redact.ts parity-out
+
+            - uses: actions/upload-artifact@v7
+              if: always()
+              with:
+                  name: parity-ios-results
+                  path: parity-out/ios/
+                  include-hidden-files: true
+                  retention-days: 14

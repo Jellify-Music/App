@@ -1,11 +1,11 @@
 import { Api } from '@jellyfin/sdk'
 import { FrequentlyPlayedTracksQueryKey } from './keys'
-import { JellifyLibrary } from '@/src/types/JellifyLibrary'
-import { JellifyUser } from '@/src/types/JellifyUser'
+import type { JellifyLibrary } from '../../../types/JellifyLibrary'
+import type { JellifyUser } from '../../../types/JellifyUser'
 import { fetchFrequentlyPlayed } from './utils/frequents'
 import { ApiLimits } from '../../../configs/querying/index.config'
 import { QueryAges } from '../../../constants/durations'
-import { BaseItemDtoInfiniteQueryOptions } from '../../types/infinite-query'
+import type { BaseItemDtoInfiniteQueryOptions } from '../../types/infinite-query'
 
 const FREQUENTS_QUERY_CONFIG: Pick<
 	BaseItemDtoInfiniteQueryOptions,

@@ -1,4 +1,4 @@
-import { Cast } from 'react-native-nitro-player'
+import { Cast } from 'nitro-ui-player'
 import { updateCastTrackMediaInfo } from './utils/track-media-info'
 
 export default function registerCast() {

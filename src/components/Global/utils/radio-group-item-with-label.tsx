@@ -1,45 +1,77 @@
-import { useId } from 'react'
-import { SizeTokens, Token, XStack, RadioGroup, Label, getTokenValue } from 'tamagui'
+import type { ComponentProps } from 'react'
+import { usePressable } from '../../../theme/pressable'
+import { bodyLineHeights, sizableTextMetrics } from '../../../theme/tokens'
+import { useRadioGroup } from '../components/radio-group'
+import JText from '../components/text'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
+
+const circleSizes = { '3': 36, '4': 44 } as const
 
 interface RadioGroupItemWithLabelProps {
-	size: SizeTokens & Token
+	size: keyof typeof circleSizes
 	value: string
 	label: string
+	circleRef?: ComponentProps<typeof View>['ref']
+	labelRef?: ComponentProps<typeof JText>['ref']
 }
 
-export function RadioGroupItemWithLabel({ size, value, label }: RadioGroupItemWithLabelProps) {
-	const id = useId()
-	// Tamagui v3 radio sizes use named control sizes, not the numeric label tokens.
-	const diameter = getTokenValue(size, 'size') / 2
+export function RadioGroupItemWithLabel({
+	size,
+	value,
+	label,
+	circleRef,
+	labelRef,
+}: RadioGroupItemWithLabelProps) {
+	const group = useRadioGroup()
+	const checked = group.value === value
+	const diameter = circleSizes[size] / 2
+
+	const select = () => group.onValueChange?.(value)
+	const circlePress = usePressable({ onPress: select })
+	const labelPress = usePressable({ onPress: select })
 
 	return (
-		<XStack alignItems='center' gap='2' paddingVertical='1-5'>
-			<RadioGroup.Item
-				value={value}
-				id={id}
+		<View
+			layout={{
+				flexDirection: 'row',
+				alignItems: 'center',
+				gap: 7,
+				paddingVertical: 4,
+			}}>
+			<View
+				ref={circleRef}
+				layout={{
+					width: diameter,
+					height: diameter,
+					flexShrink: 0,
+					alignItems: 'center',
+					justifyContent: 'center',
+				}}
+				style={[
+					{ borderWidth: 1 },
+					themed.background('background'),
+					themed.border('borderColor'),
+					{ cornerRadius: diameter / 2 },
+				]}
 				accessibilityLabel={label}
-				width={diameter}
-				height={diameter}
-				flexShrink={0}
-				alignItems='center'
-				justifyContent='center'
-				borderWidth={1}
-				borderRadius={diameter / 2}
-				activeTheme={null}
-				backgroundColor='background'
-				borderColor='borderColor'
-			>
-				<RadioGroup.Indicator
-					width={diameter / 2}
-					height={diameter / 2}
-					borderRadius={diameter / 4}
-					backgroundColor='primary'
-				/>
-			</RadioGroup.Item>
-
-			<Label fontSize='2' fontWeight='6' size={size} htmlFor={id} flexShrink={1}>
-				{label}
-			</Label>
-		</XStack>
+				gestureRecognizers={circlePress}>
+				{checked ? (
+					<View
+						layout={{ width: diameter / 2, height: diameter / 2 }}
+						style={[themed.background('primary'), { cornerRadius: diameter / 4 }]}
+					/>
+				) : null}
+			</View>
+			<View layout={{ flexShrink: 1 }} gestureRecognizers={labelPress}>
+				<JText
+					ref={labelRef}
+					fontSize='2'
+					fontWeight='6'
+					{...sizableTextMetrics('2', undefined, bodyLineHeights[size])}>
+					{label}
+				</JText>
+			</View>
+		</View>
 	)
 }

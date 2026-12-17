@@ -1,32 +1,29 @@
-import ServerAuthenticationScreen from './server-authentication'
+import { createStackNavigator } from 'nitro-ui-navigation'
 import ServerAddressScreen from './server-address'
-import { createNativeStackNavigator } from '@react-navigation/native-stack'
-import LoginStackParamList from './types'
+import ServerAuthenticationScreen from './server-authentication'
 import QuickConnectScreen from './quick-connect'
+import type LoginStackParamList from './types'
+import { stackScreenLayout } from '../screen-layout'
 
-const LoginStack = createNativeStackNavigator<LoginStackParamList>({
-	initialRouteName: 'ServerAddress',
-	screenOptions: {
-		gestureEnabled: false,
-	},
-	screens: {
-		ServerAddress: {
-			screen: ServerAddressScreen,
-			options: {
-				headerShown: false,
-			},
-		},
-		ServerAuthentication: {
-			screen: ServerAuthenticationScreen,
-			options: {
-				title: '',
-				headerBackButtonDisplayMode: 'minimal',
-			},
-		},
-		QuickConnect: {
-			screen: QuickConnectScreen,
-		},
-	},
-})
+const Stack = createStackNavigator<LoginStackParamList>()
 
-export default LoginStack
+export default function LoginStack() {
+	return (
+		<Stack.Navigator
+			initialRouteName='ServerAddress'
+			screenOptions={{ gestureEnabled: false }}
+			screenLayout={stackScreenLayout}>
+			<Stack.Screen
+				name='ServerAddress'
+				component={ServerAddressScreen}
+				options={{ headerShown: false, title: '' }}
+			/>
+			<Stack.Screen
+				name='ServerAuthentication'
+				component={ServerAuthenticationScreen}
+				options={{ title: '', headerBackButtonDisplayMode: 'minimal' }}
+			/>
+			<Stack.Screen name='QuickConnect' component={QuickConnectScreen} />
+		</Stack.Navigator>
+	)
+}

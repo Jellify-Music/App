@@ -1,47 +1,24 @@
-import { ComponentProps } from 'react'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import { Sheet, View } from 'tamagui'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useRecentlyUpdatedPlaylists } from '../../api/queries/playlist'
+import SheetContent from '../Global/components/sheet-content'
 import { AnimatedList } from '../Global/components/Lists/utils'
-import type { LegendListRenderItemProps } from '@legendapp/list/react-native'
-import { LinearTransition } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import type { RecycledListRenderItemInfo } from '../Global/components/Lists/recycled-list'
 import AddToPlaylistRow from './components/row'
 import AddToPlaylistHeader from './components/header'
-import {
-	AddToPlaylistSheetParams,
-	closeAddToPlaylistSheet,
-	useAddToPlaylistSheet,
-} from '../../stores/add-to-playlist'
+import { type AddToPlaylistSheetParams, useAddToPlaylistSheet } from '../../stores/add-to-playlist'
+import { useLastDefined } from '../../screens/sheets'
+import { useSheetBottomInset } from '../../providers/WindowSafeArea'
 
-// RN ScrollView props are compatible at runtime, but their web event types differ from Tamagui's
-type SheetScrollViewProps = ComponentProps<typeof Sheet.ScrollView>
+/** tamagui@3.3.3 `SheetScrollView`'s `paddingHorizontal: '2'` plus upstream's `marginHorizontal: 14` on the list. */
+const ROW_INSET = 7 + 14
 
 /**
- * Add to playlist sheet. Mounted alongside the player in {@link App}, and opened
- * via {@link openAddToPlaylistSheet}.
+ * Add to playlist sheet. A native sheet on the root stack, opened via {@link openAddToPlaylistSheet}.
  */
 export default function AddToPlaylistSheet(): React.JSX.Element {
-	const params = useAddToPlaylistSheet()
+	const params = useLastDefined(useAddToPlaylistSheet())
 
-	return (
-		<Sheet
-			open={!!params}
-			snapPointsMode='percent'
-			snapPoints={[85]}
-			modal
-			dismissOnOverlayPress
-			dismissOnSnapToBottom
-			onOpenChange={(open: boolean) => !open && closeAddToPlaylistSheet()}
-			transition='quickLessBouncy'
-		>
-			<Sheet.Overlay transition='medium' opacity='0.5 enter:0 exit:0' />
-			<Sheet.Background backgroundColor='background' />
-			<Sheet.Container>
-				{params && <AddToPlaylist tracks={params.tracks} source={params.source} />}
-			</Sheet.Container>
-		</Sheet>
-	)
+	return params ? <AddToPlaylist tracks={params.tracks} source={params.source} /> : <></>
 }
 
 function AddToPlaylist({ tracks, source }: AddToPlaylistSheetParams): React.JSX.Element {
@@ -51,31 +28,26 @@ function AddToPlaylist({ tracks, source }: AddToPlaylistSheetParams): React.JSX.
 		isSuccess: playlistsFetchSuccess,
 	} = useRecentlyUpdatedPlaylists()
 
-	const { bottom } = useSafeAreaInsets()
+	const bottom = useSheetBottomInset()
 
-	const renderItem = ({ item: playlist }: LegendListRenderItemProps<BaseItemDto>) => (
+	const renderItem = ({ item: playlist }: RecycledListRenderItemInfo<BaseItemDto>) => (
 		<AddToPlaylistRow playlist={playlist} tracks={tracks} />
 	)
 
 	return (
-		<View flex={1}>
+		<SheetContent fill>
 			<AddToPlaylistHeader source={source} tracks={tracks} />
 			{!playlistsFetchPending && playlistsFetchSuccess && (
 				// Adding to a playlist moves it to the front of the list, so animate the reorder
 				<AnimatedList<BaseItemDto>
 					data={playlists}
-					itemLayoutAnimation={LinearTransition.springify()}
+					itemLayoutAnimation
 					renderItem={renderItem}
-					// Use the sheet's scroll view so scrolling and drag-to-dismiss cooperate
-					renderScrollComponent={(props) => (
-						<Sheet.ScrollView {...(props as SheetScrollViewProps)} />
-					)}
-					contentContainerStyle={{
-						marginHorizontal: 14,
-						paddingBottom: bottom,
-					}}
+					isNestedScrollingEnabled
+					layout={{ flex: 1 }}
+					contentPadding={{ left: ROW_INSET, right: ROW_INSET, bottom }}
 				/>
 			)}
-		</View>
+		</SheetContent>
 	)
 }

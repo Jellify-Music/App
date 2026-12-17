@@ -1,4 +1,3 @@
-import { fetch } from 'react-native-nitro-fetch'
 import type { Patron } from '../../../../types/patron'
 
 import { PATRON_API_ENDPOINT } from '../../../../configs/patrons.config'

@@ -1,4 +1,4 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 
 export function isExplicit(item: BaseItemDto | undefined) {
 	if (!item) return false

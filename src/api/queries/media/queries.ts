@@ -5,11 +5,11 @@ import {
 	useDownloadingDeviceProfileStore,
 	useStreamingDeviceProfileStore,
 } from '../../../stores/profile'
-import { SourceType } from '../../../types/JellifyTrack'
+import type { SourceType } from '../../../types/JellifyTrack'
 import { CAST_DEVICE_PROFILE } from '../../../utils/audio/device-profiles'
 import { queryClient } from '../../client'
-import { PlaybackInfoResponse } from '@jellyfin/sdk/lib/generated-client/models/playback-info-response'
-import { QueryExecuteOptions } from '@tanstack/react-query'
+import type { PlaybackInfoResponse } from '@jellyfin/sdk/lib/generated-client/models/playback-info-response'
+import type { QueryExecuteOptions } from '@tanstack/react-query'
 import { QueryAges } from '../../../constants/durations'
 
 export const MediaInfoQuery = (

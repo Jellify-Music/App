@@ -1,5 +1,4 @@
-import { BaseItemDto, MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client/models'
-import getTrackDto from '../utils/mapping/track-extra-payload'
+import type { BaseItemDto, MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client/models'
 
 export type SourceType = 'stream' | 'download' | 'cast'
 
@@ -22,7 +21,7 @@ export type TrackExtraPayload = Record<string, unknown> & {
 	/**
 	 * The full {@link BaseItemDto} of the track.
 	 *
-	 * You should use the {@link getTrackDto} function to access this with
+	 * You should use the getTrackDto function to access this with
 	 * type safety (and convenience!)
 	 */
 	item: string

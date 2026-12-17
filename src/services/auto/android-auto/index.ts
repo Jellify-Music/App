@@ -1,7 +1,7 @@
-import { Platform } from 'react-native'
-import { getBundleId } from 'react-native-device-info'
+import { Platform } from 'nitro-ui-core'
+import { getBundleId } from 'app-deviceinfo'
 import {
-	BaseItemDto,
+	type BaseItemDto,
 	BaseItemKind,
 	ImageType,
 	ItemFields,
@@ -13,9 +13,9 @@ import {
 	PlayerQueue,
 	TrackPlayer,
 	type MediaItem,
-} from 'react-native-nitro-player'
+} from 'nitro-ui-player'
 
-import NetInfo from '@react-native-community/netinfo'
+import NetInfo from 'app-netinfo'
 import { getApi, getLibrary, getUser } from '../../../stores/auth/utils'
 import useJellifyStore from '../../../stores/auth'
 import { restoreFromStorage } from '../../player/utils/initialization'

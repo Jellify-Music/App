@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "viewinsets"],
+	"apple": {
+		"moduleName": "ViewInsets"
+	},
+	"android": {
+		"namespace": ["app", "viewinsets"],
+		"cxxLibName": "ViewInsets"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

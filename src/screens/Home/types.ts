@@ -1,5 +1,4 @@
-import { BaseStackParamList } from '../types'
-import { NativeStackScreenProps } from '@react-navigation/native-stack'
+import type { BaseStackParamList, NativeStackScreenProps } from '../types'
 
 type HomeStackParamList = BaseStackParamList & {
 	HomeScreen: undefined
@@ -11,7 +10,7 @@ type HomeStackParamList = BaseStackParamList & {
 	RecentPlaylists: undefined
 }
 
-export default HomeStackParamList
+export type { HomeStackParamList as default }
 
 export type RecentArtistsProps = NativeStackScreenProps<HomeStackParamList, 'RecentArtists'>
 export type RecentTracksProps = NativeStackScreenProps<HomeStackParamList, 'RecentTracks'>

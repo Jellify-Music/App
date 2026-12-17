@@ -1,4 +1,4 @@
-import { BaseItemDto, BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models'
+import { type BaseItemDto, BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models'
 import formatTrackName from './track-names'
 import i18n from '../../i18n'
 

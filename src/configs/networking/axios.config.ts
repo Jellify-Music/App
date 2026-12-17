@@ -1,53 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import axios, {
-	AxiosAdapter,
-	AxiosError,
-	AxiosHeaders,
-	AxiosResponse,
-	InternalAxiosRequestConfig,
-} from 'axios'
-import { nitroFetchOnWorklet } from 'react-native-nitro-fetch'
+import axios, { AxiosError, AxiosHeaders } from 'axios'
+import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 
 const NETWORK_TIMEOUT = 15_000
-
-type NitroMappedResponse = {
-	status: number
-	statusText: string
-	headers: Array<{ key: string; value: string }>
-	data: unknown
-}
-
-function mapNitroJsonPayload(payload: {
-	status: number
-	statusText: string
-	headers: Array<{ key: string; value: string }>
-	bodyString?: string
-}): NitroMappedResponse {
-	'worklet'
-
-	const rawBody = payload.bodyString ?? ''
-	let data: unknown = null
-	if (rawBody.length > 0) {
-		try {
-			data = JSON.parse(rawBody)
-		} catch {
-			data = rawBody
-		}
-	}
-
-	return {
-		status: payload.status,
-		statusText: payload.statusText,
-		headers: payload.headers,
-		data,
-	}
-}
 
 const nitroAxiosAdapter: AxiosAdapter = async (config) => {
 	const url = buildFullURL(config)
 
-	// Merge axios's signal / cancelToken / timeout into one AbortController
-	// so native code sees a single abort event.
 	const controller = new AbortController()
 	const abortWith = (reason?: unknown) => controller.abort(reason)
 
@@ -81,23 +40,23 @@ const nitroAxiosAdapter: AxiosAdapter = async (config) => {
 			normalizedHeaders[key] = Array.isArray(value) ? value.join(',') : String(value)
 		}
 
-		const mapper = mapNitroJsonPayload
-
-		const requestPromise = nitroFetchOnWorklet(
-			url,
-			{
-				method: (config.method ?? 'get').toUpperCase(),
-				headers: normalizedHeaders,
-				// `config.data` is already transformed by axios's transformRequest
-				// pipeline by the time the adapter sees it (string / FormData /
-				// URLSearchParams / Blob / ArrayBuffer). Don't re-serialize.
-				body: config.data,
-			},
-			mapper,
-			{
-				preferBytes: false,
-			},
-		)
+		const requestPromise = fetch(url, {
+			method: (config.method ?? 'get').toUpperCase(),
+			headers: normalizedHeaders,
+			body: config.data,
+			signal: controller.signal,
+		} as any).then(async (fetched) => {
+			const rawBody = await fetched.text()
+			let data: unknown = null
+			if (rawBody.length > 0) {
+				try {
+					data = JSON.parse(rawBody)
+				} catch {
+					data = rawBody
+				}
+			}
+			return { response: fetched, data }
+		})
 
 		const canceledPromise = new Promise<never>((_, reject) => {
 			const onAbort = () => {
@@ -119,12 +78,10 @@ const nitroAxiosAdapter: AxiosAdapter = async (config) => {
 			controller.signal.addEventListener('abort', onAbort, { once: true })
 		})
 
-		const response = await Promise.race([requestPromise, canceledPromise])
-
-		const data = response.data
+		const { response, data } = await Promise.race([requestPromise, canceledPromise])
 
 		const responseHeaders = new AxiosHeaders()
-		response.headers.forEach(({ value, key }) => responseHeaders.set(key, value))
+		response.headers.forEach((value: string, key: string) => responseHeaders.set(key, value))
 
 		const axiosResponse: AxiosResponse = {
 			data,
@@ -159,7 +116,7 @@ const nitroAxiosAdapter: AxiosAdapter = async (config) => {
 	}
 }
 
-function buildFullURL(config: InternalAxiosRequestConfig): string {
+export function buildFullURL(config: InternalAxiosRequestConfig): string {
 	let url = config.url ?? ''
 	const isAbsolute = /^([a-z][a-z\d+\-.]*:)?\/\//i.test(url)
 	if (config.baseURL && !isAbsolute) {

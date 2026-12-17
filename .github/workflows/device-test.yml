@@ -1,0 +1,110 @@
+name: Device tests (physical phones)
+
+on:
+    workflow_dispatch:
+        inputs:
+            test_pattern:
+                description: 'Harness test name pattern (-t), empty for all'
+                required: false
+                default: ''
+            probe_only:
+                description: 'Only report which runners have physical phones'
+                type: boolean
+                default: false
+
+concurrency:
+    group: device-test
+    cancel-in-progress: false
+
+jobs:
+    pixel:
+        name: Phone (attempt ${{ matrix.attempt }})
+        runs-on: [self-hosted, macOS]
+        timeout-minutes: 75
+        strategy:
+            fail-fast: false
+            matrix:
+                attempt: [1, 2, 3]
+        steps:
+            - name: Find a physical phone
+              id: find
+              run: |
+                  adb devices -l
+                  xcrun devicectl list devices 2>/dev/null || xcrun xctrace list devices 2>/dev/null | sed -n '/== Devices ==/,/== Simulators ==/p'
+                  unauthorized=$(adb devices | awk '$2 == "unauthorized" && $1 !~ /^emulator-/ {print $1}')
+                  if [[ -n "$unauthorized" ]]; then
+                    echo "::error::Device $unauthorized on $RUNNER_NAME is unauthorized: accept the USB debugging prompt (Always allow) on the phone."
+                  fi
+                  serial=$(adb devices -l | awk '/ device / && $1 !~ /^emulator-/ {print $1; exit}')
+                  echo "runner=$RUNNER_NAME serial=${serial:-none}"
+                  if [[ -n "$serial" ]] && ! mkdir /tmp/re-jellify-pixel.lock 2>/dev/null; then
+                    echo "Another job is using the phone on this host."
+                    serial=""
+                  fi
+                  echo "serial=$serial" >> "$GITHUB_OUTPUT"
+
+            - name: Mark this attempt as the one on a phone
+              if: steps.find.outputs.serial != ''
+              run: echo "$RUNNER_NAME ${{ steps.find.outputs.serial }}" > pixel-ran.txt
+
+            - uses: actions/upload-artifact@v7
+              if: steps.find.outputs.serial != ''
+              with:
+                  name: pixel-ran-${{ matrix.attempt }}
+                  path: pixel-ran.txt
+                  retention-days: 3
+
+            - uses: actions/checkout@v7
+              if: steps.find.outputs.serial != '' && !inputs.probe_only
+              with:
+                  clean: false
+
+            - name: Install dependencies
+              if: steps.find.outputs.serial != '' && !inputs.probe_only
+              run: bun install --frozen-lockfile
+
+            - name: Build, install and launch release
+              if: steps.find.outputs.serial != '' && !inputs.probe_only
+              run: bun run android --device ${{ steps.find.outputs.serial }} --release
+
+            - name: Harness tests
+              if: steps.find.outputs.serial != '' && !inputs.probe_only
+              run: |
+                  args=(--platform android --device ${{ steps.find.outputs.serial }} --skip-build)
+                  [[ -n "${{ inputs.test_pattern }}" ]] && args+=(-t "${{ inputs.test_pattern }}")
+                  bun run nitro-ui test "${args[@]}" 2>&1 | tee harness.log
+
+            - name: Logcat
+              if: always() && steps.find.outputs.serial != '' && !inputs.probe_only
+              run: adb -s ${{ steps.find.outputs.serial }} logcat -d -t 3000 > logcat.txt || true
+
+            - uses: actions/upload-artifact@v7
+              if: always() && steps.find.outputs.serial != '' && !inputs.probe_only
+              with:
+                  name: pixel-results-${{ matrix.attempt }}
+                  path: |
+                      harness.log
+                      logcat.txt
+                  retention-days: 14
+
+            - name: Release the phone
+              if: always() && steps.find.outputs.serial != ''
+              run: rmdir /tmp/re-jellify-pixel.lock || true
+
+    found:
+        name: A phone was used
+        needs: pixel
+        if: always()
+        runs-on: [self-hosted, Linux]
+        permissions:
+            actions: read
+        steps:
+            - name: Check that one attempt ran on a phone
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  n=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" | grep -c '"name": "pixel-ran-' || true)
+                  if [[ "$n" == "0" ]]; then
+                    echo "::error::No runner had an authorized physical phone; rerun the workflow."
+                    exit 1
+                  fi

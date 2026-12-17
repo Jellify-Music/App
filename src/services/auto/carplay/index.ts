@@ -1,6 +1,6 @@
-import { Platform } from 'react-native'
-import NetInfo from '@react-native-community/netinfo'
-import { CarPlayHelper, PlayerQueue, TrackPlayer } from 'react-native-nitro-player'
+import { Platform } from 'nitro-ui-core'
+import NetInfo from 'app-netinfo'
+import { CarPlayHelper, PlayerQueue, TrackPlayer } from 'nitro-ui-player'
 import useJellifyStore from '../../../stores/auth'
 import { useAutoStore } from '../../../stores/auto'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
@@ -27,8 +27,8 @@ export function refreshCarPlayLibrary(templateId?: string): void {
 }
 
 /**
- * Registers the CarPlay templates. react-native-nitro-player keeps them across launches
- * and starts JS when the car connects, so the car can start Jellify with the app closed.
+ * Registers the CarPlay templates. nitro-ui-player keeps them across launches and NitroUI runs
+ * the bundle before any scene connects, so the car can start Jellify with the app closed.
  *
  * @returns A clean-up function
  */

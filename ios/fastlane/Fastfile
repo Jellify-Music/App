@@ -18,7 +18,7 @@ default_platform(:ios)
 platform :ios do
   desc "Push a new beta build to TestFlight"
 
-  lane :build do 
+  lane :build do
     setup_ci
     match(
       type: "appstore",
@@ -29,12 +29,12 @@ platform :ios do
       app_identifier: ["com.cosmonautical.jellify", "com.cosmonautical.jellify.stickers"],
     )
     appIdentifier = "com.cosmonautical.jellify"
-    
-    target = "Jellify"
-   
+
     build_app(
-      scheme: "Jellify - Release",
-      workspace: "Jellify.xcworkspace",
+      scheme: "Release",
+      project: "Jellify.xcodeproj",
+      configuration: "Release",
+      output_name: "Jellify",
       export_method: "app-store",
       export_options: {
         provisioningProfiles: {
@@ -43,7 +43,7 @@ platform :ios do
         }
       }
     )
-  end 
+  end
 
   lane :beta do
     setup_ci
@@ -53,9 +53,11 @@ platform :ios do
     )
 
     build_app(
-      scheme: "Jellify - Release",
-      workspace: "Jellify.xcworkspace"
-      
+      scheme: "Release",
+      project: "Jellify.xcodeproj",
+      configuration: "Release",
+      derived_data_path: "build",
+      output_name: "Jellify"
     )
     # http://docs.fastlane.tools/actions/upload_to_testflight/#upload_to_testflight
     upload_to_testflight(
@@ -70,18 +72,18 @@ platform :ios do
       changelog: ENV["RELEASE_NOTES"]
     )
   end
-   
+
   lane :notifyOnDiscord do |options|
     title = options[:title]
     description = options[:description]
-  
+
     discord_notifier(
-        webhook_url: ENV["DISCORD_WEBHOOK_URL"], 
+        webhook_url: ENV["DISCORD_WEBHOOK_URL"],
         title: title,
         description: description,
         success:true
       )
-    
+
   end
 
   lane :installProfile do

@@ -1,13 +1,14 @@
-import { SectionList, SectionListRef } from '@legendapp/list/section-list'
-import { UseInfiniteQueryResult } from '@tanstack/react-query'
-import { JSX, RefObject } from 'react'
-import { LibrarySectionListData, LibrarySectionListRenderItemInfo } from '../../types'
-import { SizableText, useTheme, XStack, YStack } from 'tamagui'
-import { RefreshControl } from 'react-native'
+import type { UseInfiniteQueryResult } from '@tanstack/react-query'
+import type { JSX, RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { LibrarySectionListData, LibrarySectionListRenderItemInfo } from '../../types'
+import { useTheme } from '../../../../theme'
 import { closeAllSwipeableRows } from '../SwipeableRow/registery'
 import AZScroller from '../AZScroller'
+import JText from '../text'
 import ListStickyHeader from './list-sticky-header'
-import { useTranslation } from 'react-i18next'
+import SectionList, { type SectionListRef } from './section-list'
+import { View } from 'unistyles'
 
 interface ItemSectionListProps {
 	ref: RefObject<SectionListRef | null>
@@ -31,23 +32,20 @@ export default function ItemSectionList({
 	}
 
 	return (
-		<XStack flex={1}>
+		<View style={{ flex: 1, flexDirection: 'row' }}>
 			<SectionList
 				ref={ref}
 				sections={query.data ?? []}
 				renderSectionHeader={({ section }) => (
 					<ListStickyHeader text={section.title.toUpperCase()} />
 				)}
-				recycleItems
 				stickySectionHeadersEnabled
 				renderItem={renderItem}
-				refreshControl={
-					<RefreshControl
-						refreshing={query.isFetching}
-						onRefresh={onRefresh}
-						tintColor={theme.primary.val}
-					/>
-				}
+				refreshControl={{
+					refreshing: query.isFetching,
+					onRefresh,
+					tintColor: theme.primary,
+				}}
 				onStartReached={() => {
 					if (query.hasPreviousPage) query.fetchPreviousPage()
 				}}
@@ -56,15 +54,15 @@ export default function ItemSectionList({
 				}}
 				onScrollBeginDrag={closeAllSwipeableRows}
 				ListEmptyComponent={
-					<YStack flex={1} justify='center' alignItems='center'>
-						<SizableText fontSize='2' marginVertical='auto' color='borderColor'>
+					<View style={{ justifyContent: 'center', alignItems: 'center' }}>
+						<JText fontSize='2' style={{ marginVertical: 'auto' }} color='borderColor'>
 							{t('common.noItems')}
-						</SizableText>
-					</YStack>
+						</JText>
+					</View>
 				}
 			/>
 
 			<AZScroller query={query} reverseOrder={sortDescending} sectionListRef={ref} />
-		</XStack>
+		</View>
 	)
 }

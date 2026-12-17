@@ -1,7 +1,7 @@
-import { JellifyLibrary } from '../../../../types/JellifyLibrary'
-import { Api } from '@jellyfin/sdk/lib/api'
+import type { JellifyLibrary } from '../../../../types/JellifyLibrary'
+import type { Api } from '@jellyfin/sdk/lib/api'
 import {
-	BaseItemDto,
+	type BaseItemDto,
 	BaseItemKind,
 	ImageType,
 	ItemFields,
@@ -9,7 +9,7 @@ import {
 	SortOrder,
 } from '@jellyfin/sdk/lib/generated-client/models'
 import { getArtistApi, getLibraryApi } from '@jellyfin/sdk/lib/utils/api'
-import { JellifyUser } from '../../../../types/JellifyUser'
+import type { JellifyUser } from '../../../../types/JellifyUser'
 import { ApiLimits } from '../../../../configs/querying/index.config'
 import { getApi } from '../../../../stores/auth/utils'
 

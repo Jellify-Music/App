@@ -1,4 +1,4 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 

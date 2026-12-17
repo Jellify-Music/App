@@ -1,17 +1,20 @@
-import { ScrollView, RefreshControl } from 'react-native'
-import { YStack, getToken, useTheme } from 'tamagui'
+import { View } from 'nitro-ui-renderer'
+import { useIsRestoring } from '@tanstack/react-query'
+import { usePreventRemove } from '@react-navigation/core'
 import RecentArtists from './components/recent-artists'
 import RecentlyPlayed from './components/recently-played'
 import FrequentArtists from './components/frequent-artists'
 import FrequentlyPlayedTracks from './components/frequent-tracks'
 import RecentPlaylists from './components/recent-playlists'
-import { usePreventRemove } from '@react-navigation/native'
 import useHomeQueries from '../../api/mutations/home'
 import { usePerformanceMonitor } from '../../hooks/use-performance-monitor'
-import { useIsRestoring } from '@tanstack/react-query'
 import { useRecentlyPlayedTracks } from '../../api/queries/recents'
+import RecycledList from '../Global/components/Lists/recycled-list'
+import { useTheme } from '../../theme'
 
 const COMPONENT_NAME = 'Home'
+
+const CONTENT = ['home-content']
 
 export function Home(): React.JSX.Element {
 	const theme = useTheme()
@@ -31,27 +34,24 @@ export function Home(): React.JSX.Element {
 	}
 
 	return (
-		<ScrollView
-			contentInsetAdjustmentBehavior='automatic'
-			contentContainerStyle={{
-				paddingVertical: getToken('2'),
+		<RecycledList<string>
+			data={CONTENT}
+			keyExtractor={(key) => key}
+			renderItem={() => <HomeContent />}
+			contentPadding={{ top: 5, bottom: 5 }}
+			showsVerticalScrollIndicator
+			refreshControl={{
+				refreshing: refreshing || loadingInitialData || isRestoring,
+				onRefresh,
+				tintColor: theme.primary,
 			}}
-			refreshControl={
-				<RefreshControl
-					refreshing={refreshing || loadingInitialData || isRestoring}
-					onRefresh={onRefresh}
-					tintColor={theme.primary.val}
-				/>
-			}
-		>
-			<HomeContent />
-		</ScrollView>
+		/>
 	)
 }
 
 function HomeContent(): React.JSX.Element {
 	return (
-		<YStack gap='2'>
+		<View layout={{ gap: 7 }}>
 			<RecentArtists />
 
 			<RecentlyPlayed />
@@ -61,6 +61,6 @@ function HomeContent(): React.JSX.Element {
 			<FrequentArtists />
 
 			<FrequentlyPlayedTracks />
-		</YStack>
+		</View>
 	)
 }

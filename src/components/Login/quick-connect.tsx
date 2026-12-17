@@ -1,25 +1,49 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { View } from 'nitro-ui-renderer'
+import { useNavigation } from 'nitro-ui-navigation'
+import { Clipboard } from 'nitro-ui-clipboard'
+import { useTranslation } from 'react-i18next'
 import useAuthenticateWithQuickConnect, {
 	useInitiateQuickConnect,
 } from '../../api/mutations/quickconnect'
 import useGetQuickConnectState from '../../api/queries/quickconnect'
-import { Spinner, YStack, XStack, H3, Spacer, View, H5, H6 } from 'tamagui'
-import { useNavigation } from '@react-navigation/native'
-import LoginStackParamList from '@/src/screens/Login/types'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import Icon from '../Global/components/icon'
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
-import Toast from 'react-native-toast-message'
-import Clipboard from '@react-native-clipboard/clipboard'
+import type { NativeStackNavigationProp } from '../../screens/types'
+import type LoginStackParamList from '../../screens/Login/types'
+import { toast } from 'nitro-ui-toasts'
+import Icon, { type MaterialDesignIconsIconName } from '../Global/components/icon'
+import Spinner from '../Global/components/spinner'
+import JText from '../Global/components/text'
+import Button from '../Global/utils/button'
+import { applyOpacity, useAnimatedValue, useBoundRef } from '../Global/utils/Animated'
 import AnimatedJellifyLogo from '../Branding/animated-logo'
 import { BUTTON_PRESS_STYLES, ICON_PRESS_STYLES } from '../../configs/styling/elements'
+import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { applyHapticFeedback } from '../../utils/haptics'
-import { MaterialDesignIconsIconName } from '@react-native-vector-icons/material-design-icons'
-import { loginStyles } from './styles'
-import Button from '../Global/utils/button'
-import { useTranslation } from 'react-i18next'
+import { usePressable } from '../../theme/pressable'
+import { lineBoxMetrics } from '../../theme/tokens'
 
-// Handles polling, code display, error, and authentication
+const titleMetrics = lineBoxMetrics(28, 34)
+
+export function useCopyCode(code: string) {
+	const { t } = useTranslation()
+
+	const [copyIconName, setCopyIconName] =
+		useState<MaterialDesignIconsIconName>('clipboard-outline')
+
+	const onCodePress = () => {
+		applyHapticFeedback('info')
+		Clipboard.setString(code)
+		setCopyIconName('check')
+		toast.show({
+			preset: 'info',
+			title: t('login.copiedToClipboard'),
+		})
+		setTimeout(() => setCopyIconName('clipboard-outline'), 1500)
+	}
+
+	return { copyIconName, onCodePress }
+}
+
 function QuickConnectDisplay({
 	secret,
 	code,
@@ -29,11 +53,6 @@ function QuickConnectDisplay({
 	code: string
 	onExpired: () => void
 }) {
-	const { t } = useTranslation()
-
-	const [copyIconName, setCopyIconName] =
-		useState<MaterialDesignIconsIconName>('clipboard-outline')
-
 	const { mutate: authenticate, isPending: isAuthenticating } = useAuthenticateWithQuickConnect()
 
 	const {
@@ -42,25 +61,16 @@ function QuickConnectDisplay({
 		refetch: refetchQuickConnectData,
 	} = useGetQuickConnectState(secret)
 
-	const onCodePress = () => {
-		applyHapticFeedback('info')
-		Clipboard.setString(code)
-		setCopyIconName('check')
-		Toast.show({
-			type: 'info',
-			text1: t('login.copiedToClipboard'),
-		})
-		setTimeout(() => setCopyIconName('clipboard-outline'), 1500)
-	}
+	const { copyIconName, onCodePress } = useCopyCode(code)
 
-	// Authenticate when ready
+	const pressable = usePressable({ onPress: onCodePress, scale: BUTTON_PRESS_STYLES.press })
+
 	useEffect(() => {
 		if (quickConnectData?.data.Authenticated && secret) {
 			authenticate(secret)
 		}
 	}, [quickConnectData?.data.Authenticated, secret, authenticate])
 
-	// Handle expired/errored code
 	useEffect(() => {
 		if (quickConnectError) {
 			onExpired()
@@ -78,27 +88,36 @@ function QuickConnectDisplay({
 	}, [secret, quickConnectData?.data.Authenticated, refetchQuickConnectData])
 
 	return (
-		<YStack justifyContent='center' alignContent='center' flex={1} gap='4'>
-			<XStack
-				alignItems={'center'}
-				justifyContent='center'
-				flexShrink={1}
-				{...BUTTON_PRESS_STYLES}
-				gap='1'
-				onPress={onCodePress}
-			>
-				<Icon size={'7'} name={copyIconName} color='primary' />
+		<View
+			layout={{
+				flex: 1,
+				gap: 18,
+				justifyContent: 'center',
+			}}>
+			<View
+				layout={{
+					flexDirection: 'row',
+					alignItems: 'center',
+					justifyContent: 'center',
+					flexShrink: 1,
+					gap: 2,
+				}}
+				gestureRecognizers={pressable}>
+				<Icon size='7' name={copyIconName} color='primary' />
 
-				<H6 fontWeight='6' color='primary'>
+				<JText fontSize={20} {...lineBoxMetrics(20, 24)} fontWeight={600} color='primary'>
 					{code}
-				</H6>
-			</XStack>
-			{isAuthenticating ? <Spinner color='primary' /> : <Spacer />}
-		</YStack>
+				</JText>
+			</View>
+			{isAuthenticating ? (
+				<Spinner color='primary' />
+			) : (
+				<View layout={{ width: 18, height: 18 }} />
+			)}
+		</View>
 	)
 }
 
-// Initiates quick connect, manages secret/code state, and renders display
 export default function QuickConnectInitiator() {
 	const { t } = useTranslation()
 
@@ -120,44 +139,64 @@ export default function QuickConnectInitiator() {
 		beginQuickConnect()
 	}, [])
 
+	const reducedMotion = useReducedMotion()
+	const headerOpacity = useAnimatedValue(reducedMotion ? 1 : 0)
+	const headerRef = useBoundRef(headerOpacity, applyOpacity)
+
+	useEffect(() => {
+		if (reducedMotion) return
+		headerOpacity.spring(1)
+		return () => headerOpacity.cancel()
+	}, [headerOpacity, reducedMotion])
+
 	return (
-		<View flex={1}>
-			<XStack alignItems='center' flexShrink={1}>
+		<View layout={{ flex: 1 }}>
+			<View layout={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
 				<Button
-					icon={<Icon name='chevron-left' size={'7'} />}
+					icon={<Icon name='chevron-left' size='7' />}
 					onPress={() => {
 						navigation.navigate('ServerAuthentication', undefined, {
 							merge: true,
 							pop: true,
 						})
 					}}
-					{...ICON_PRESS_STYLES}
-				>
+					borderColor='transparent'
+					opacity={ICON_PRESS_STYLES.press}>
 					{t('login.signInManually')}
 				</Button>
-			</XStack>
+			</View>
 
-			<YStack
-				marginHorizontal='4'
-				gap='3'
-				flex={1}
-				justifyContent='center'
-				alignContent='center'
-			>
+			<View
+				layout={{
+					flex: 1,
+					marginHorizontal: 18,
+					gap: 13,
+					justifyContent: 'center',
+				}}>
 				<AnimatedJellifyLogo rotateColor />
-				<Animated.View
-					entering={FadeIn.springify()}
-					exiting={FadeOut.springify()}
-					style={loginStyles.headerSection}
-				>
-					<H3 marginHorizontal='2' textAlign='center' testID='quick_connect_title'>
+				<View
+					ref={headerRef}
+					layout={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+					<JText
+						fontSize={28}
+						lineHeight={titleMetrics.lineHeight}
+						layout={{ ...titleMetrics.layout, marginHorizontal: 7 }}
+						fontWeight={800}
+						textAlign='center'
+						testID='quick_connect_title'>
 						{t('login.quickConnect')}
-					</H3>
+					</JText>
 
-					<H5 textAlign={'center'}>{t('login.quickConnectHint')}</H5>
-				</Animated.View>
+					<JText
+						fontSize={22}
+						{...lineBoxMetrics(22, 26)}
+						fontWeight={600}
+						textAlign='center'>
+						{t('login.quickConnectHint')}
+					</JText>
+				</View>
 
-				<YStack flex={2} justifyContent='center' gap='4'>
+				<View layout={{ flex: 2, justifyContent: 'center', gap: 18 }}>
 					{isInitiating ? (
 						<Spinner color='primary' />
 					) : quickConnectData?.data.Secret && quickConnectData?.data.Code ? (
@@ -169,8 +208,8 @@ export default function QuickConnectInitiator() {
 					) : (
 						<Button onPress={beginQuickConnect}>{t('common.retry')}</Button>
 					)}
-				</YStack>
-			</YStack>
+				</View>
+			</View>
 		</View>
 	)
 }

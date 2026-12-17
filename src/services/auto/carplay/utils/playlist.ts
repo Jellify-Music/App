@@ -1,4 +1,4 @@
-import { PlayerQueue, TrackItem, TrackPlayer } from 'react-native-nitro-player'
+import { PlayerQueue, type TrackItem, TrackPlayer } from 'nitro-ui-player'
 import { AA_PLAYLIST_NAME_PREFIX } from '../../android-auto'
 
 // Tracks only play from a PlayerQueue playlist; build one per list, replacing the previous copy afterwards

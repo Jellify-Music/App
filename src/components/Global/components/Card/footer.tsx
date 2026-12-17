@@ -1,9 +1,10 @@
-import { useAppSettingsStore } from '../../../../stores/settings/app'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
-import { StyleSheet } from 'react-native'
-import { Square, Card, getTokenValue } from 'tamagui'
+import { useAppSettingsStore } from '../../../../stores/settings/app'
+import { supportedShadow } from '../../../../utils/shadows'
 import Icon from '../icon'
-import { CardSizeToken } from './types'
+import type { CardSize } from './types'
+import { View } from 'unistyles'
+import { Surface, useMaterial } from 'dorisha/material'
 
 const footerTypesNeedingIndicating: BaseItemKind[] = [
 	BaseItemKind.MusicAlbum,
@@ -12,80 +13,76 @@ const footerTypesNeedingIndicating: BaseItemKind[] = [
 
 interface ItemCardComponentFooterProps {
 	type: BaseItemKind
-	size: CardSizeToken
+	size: CardSize
 }
+
+const shadow = [
+	{
+		offsetY: 3,
+		offsetX: 0,
+		blurRadius: 6,
+		spreadDistance: 1,
+		color: 'black',
+	},
+] as const
 
 export default function ItemCardFooter({ size, type }: ItemCardComponentFooterProps) {
 	const { hideItemIndicators } = useAppSettingsStore()
+	const accent = useMaterial('accent')
 
 	const displayFooter = footerTypesNeedingIndicating.includes(type) && !hideItemIndicators
 
 	const iconName: 'cassette' | 'disc' = type === BaseItemKind.Playlist ? 'cassette' : 'disc'
 
-	const cornerSize = getTokenValue(size, 'size') * 0.45
+	const cornerSize = size * 0.45
 	const squareSize = cornerSize * Math.SQRT2
 	const iconSize = cornerSize / 2.5
-	// Inset the larger glyph from the circular card's edge.
 	const iconInset = cornerSize / 10
 
+	if (!displayFooter) return null
+
+	const backgroundLayout = {
+		position: 'absolute',
+		bottom: -squareSize / 2,
+		right: -squareSize / 2,
+		width: squareSize,
+		height: squareSize,
+	} as const
+
 	return (
-		displayFooter && (
-			<Card.Footer
-				testID='card-footer'
-				position='absolute'
-				bottom={0}
-				right={0}
-				width={cornerSize}
-				height={cornerSize}
-				padding={0}
-				pointerEvents='none'
-			>
-				<Square
-					testID='card-footer-background'
-					backgroundColor='primary'
-					size={squareSize}
-					position='absolute'
-					bottom={-squareSize / 2}
-					right={-squareSize / 2}
-					style={styles.shadow}
-					rotate='45deg'
-				/>
-				<Icon
-					testID={`card-footer-${iconName}`}
-					size={iconSize}
-					color='background'
-					name={iconName}
-					position='absolute'
-					bottom={iconInset}
-					right={iconInset}
-					width={iconSize}
-					height={iconSize}
-					style={styles.icon}
-				/>
-			</Card.Footer>
-		)
+		<View
+			testID='card-footer'
+			isUserInteractionEnabled={false}
+			layout={{
+				position: 'absolute',
+				bottom: 0,
+				right: 0,
+				width: cornerSize,
+				height: cornerSize,
+			}}>
+			<Surface
+				testID='card-footer-background'
+				material='accent'
+				layout={backgroundLayout}
+				style={
+					accent.kind === 'glass'
+						? { rotate: 45 }
+						: { rotate: 45, boxShadow: supportedShadow(shadow) }
+				}
+			/>
+			<Icon
+				testID={`card-footer-${iconName}`}
+				size={iconSize}
+				color='background'
+				name={iconName}
+				layout={{
+					position: 'absolute',
+					bottom: iconInset,
+					right: iconInset,
+					width: iconSize,
+					height: iconSize,
+				}}
+			/>
+		</View>
 	)
 }
-
-const styles = StyleSheet.create({
-	icon: {
-		shadowColor: 'black',
-		shadowRadius: 3,
-		shadowOpacity: 0.1,
-		shadowOffset: {
-			height: 3,
-			width: 0,
-		},
-	},
-	shadow: {
-		boxShadow: [
-			{
-				offsetY: 3,
-				offsetX: 0,
-				blurRadius: 6,
-				spreadDistance: 1,
-				color: 'black',
-			},
-		],
-	},
-})

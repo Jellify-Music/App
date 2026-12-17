@@ -1,5 +1,5 @@
 import { queryClient } from '../../api/client'
-import { DownloadedTrack } from 'react-native-nitro-player'
+import type { DownloadedTrack } from 'nitro-ui-player'
 import ALL_DOWNLOADS_QUERY from './queries'
 
 export const ensureDownloadedTracks = async () =>

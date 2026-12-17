@@ -1,5 +1,5 @@
 import { PlayerEngine } from '../../enums/player-engine'
-import { useIsCasting as useNitroIsCasting, useCastState } from 'react-native-nitro-player'
+import { useIsCasting as useNitroIsCasting, useCastState } from 'nitro-ui-player'
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 

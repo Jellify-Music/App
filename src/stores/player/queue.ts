@@ -1,8 +1,8 @@
-import { Queue } from '@/src/services/types/queue-item'
+import type { Queue } from '../../services/types/queue-item'
 import { createVersionedMmkvStorage } from '../../constants/versioned-storage'
 import { create } from 'zustand'
-import { devtools, persist, PersistStorage, StorageValue } from 'zustand/middleware'
-import { RepeatMode, TrackItem } from 'react-native-nitro-player'
+import { devtools, persist, type PersistStorage, type StorageValue } from 'zustand/middleware'
+import type { RepeatMode, TrackItem } from 'nitro-ui-player'
 import { useShallow } from 'zustand/react/shallow'
 import getTrackDto from '../../utils/mapping/track-extra-payload'
 

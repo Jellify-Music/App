@@ -1,5 +1,5 @@
-import { EventHandler } from '../../../types/Events'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import type { EventHandler } from '../../../types/Events'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 
 /**
  * Represents the parameters for updating a playlist

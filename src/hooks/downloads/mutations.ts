@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { DownloadedTrack, DownloadManager } from 'react-native-nitro-player'
+import { type DownloadedTrack, DownloadManager } from 'nitro-ui-player'
 import { queryClient } from '../../api/client'
 import ALL_DOWNLOADS_KEY from './keys'
 import { downloadItems } from './functions'

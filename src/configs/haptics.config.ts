@@ -1,4 +1,4 @@
-import { Presets } from 'react-native-pulsar'
+import { Presets } from 'app-hapticpresets'
 
 export const Haptics = {
 	info: Presets.peck,

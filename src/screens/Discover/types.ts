@@ -1,5 +1,4 @@
-import { BaseStackParamList } from '../types'
-import { NativeStackScreenProps } from '@react-navigation/native-stack'
+import type { BaseStackParamList, NativeStackScreenProps } from '../types'
 
 export enum DiscoverAlbumScreenType {
 	RecentlyAdded = 'RecentlyAdded',
@@ -15,7 +14,7 @@ type DiscoverStackParamList = BaseStackParamList & {
 	SuggestedArtists: undefined
 }
 
-export default DiscoverStackParamList
+export type { DiscoverStackParamList as default }
 
 export type DiscoverAlbumsProps = NativeStackScreenProps<DiscoverStackParamList, 'Albums'>
 export type PublicPlaylistsProps = NativeStackScreenProps<DiscoverStackParamList, 'PublicPlaylists'>

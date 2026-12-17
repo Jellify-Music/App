@@ -2,8 +2,9 @@ import { ensureDownloadedTracks } from '../../hooks/downloads/utils'
 import { usePlayerQueueStore } from '../../stores/player/queue'
 import { mapDtosToTracks } from '../../utils/mapping/item-to-track'
 import { isNull } from 'lodash'
-import { PlayerQueue, TrackItem, TrackPlayer } from 'react-native-nitro-player'
-import { AddToQueueMutation } from '../interfaces'
+import { PlayerQueue, TrackPlayer } from 'nitro-ui-player'
+import type { TrackItem } from 'nitro-ui-player'
+import type { AddToQueueMutation } from '../interfaces'
 
 /**
  * Inserts a track at the next index in the queue

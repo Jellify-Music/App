@@ -1,20 +1,15 @@
+import { PlayerQueue, TrackPlayer } from 'nitro-ui-player'
+import type { Reason, TrackItem, TrackPlayerState } from 'nitro-ui-player'
 import reportPlaybackProgress from '../../../api/mutations/playback/functions/playback-progress'
+import reportPlaybackCompleted from '../../../api/mutations/playback/functions/playback-completed'
+import reportPlaybackStarted from '../../../api/mutations/playback/functions/playback-started'
 import { usePlayerPlaybackStore } from '../../../stores/player/playback'
 import { setNewQueue, usePlayerQueueStore } from '../../../stores/player/queue'
-import {
-	PlayerQueue,
-	TrackPlayer,
-	Reason,
-	TrackPlayerState,
-	TrackItem,
-} from 'react-native-nitro-player'
-import handleAutoDownload from './auto-download'
 import applyAudioNormalizationIfEnabled from '../../../utils/audio/normalization'
+import handleAutoDownload from './auto-download'
 import { captureError } from '../../../utils/logging'
 import LoggingContext from '../../../utils/logging/enums'
 import { updateTrackMediaInfo } from './track-media-info'
-import reportPlaybackCompleted from '../../../api/mutations/playback/functions/playback-completed'
-import reportPlaybackStarted from '../../../api/mutations/playback/functions/playback-started'
 import { syncFavoriteButton } from './favorite-button'
 
 /**

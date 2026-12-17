@@ -1,42 +1,33 @@
 name: Build / JS Bundle
 
 on:
-  pull_request:
+    pull_request:
+    workflow_dispatch:
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
 
 jobs:
-  build-bundle:
-    # Fork PRs go to GitHub's runners, never Jellify's own hardware. A
-    # missing head repo (deleted fork) counts as a fork.
-    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON('["self-hosted", "Linux"]') }}
+    build-bundle:
+        name: JS bundle
+        # Fork PRs go to GitHub's runners, never Jellify's own hardware. A missing head repo (deleted fork) counts as a fork.
+        runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON('["self-hosted", "Linux"]') }}
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
 
-    steps:
-      - name: 🧾 Checkout repository
-        uses: actions/checkout@v6
+            - uses: ./.github/actions/install-deps
 
-      - name: 📥 Install dependencies
-        uses: ./.github/actions/install-deps
+            - name: Build JS bundle for iOS
+              run: |
+                  mkdir -p "$RUNNER_TEMP/bundle"
+                  bun run nitro-ui bundle --release --platform ios \
+                    --output "$RUNNER_TEMP/bundle/main.hbc" \
+                    --asset-catalog "$RUNNER_TEMP/bundle/ios-assets.xcassets"
 
-
-      - name: 🧩 Build JS bundle for iOS
-        run: |
-          mkdir -p ios/build
-          bun x react-native bundle \
-            --platform ios \
-            --dev false \
-            --entry-file index.js \
-            --bundle-output ios/main.jsbundle \
-            --assets-dest ios
-
-      - name: 🧩 Build JS bundle for Android
-        run: |
-          mkdir -p android/app/src/main/assets
-          mkdir -p android/app/src/main/res
-          bun x react-native bundle \
-            --platform android \
-            --dev false \
-            --entry-file index.js \
-            --bundle-output android/app/src/main/assets/index.android.bundle \
-            --assets-dest android/app/src/main/res
+            - name: Build JS bundle for Android
+              run: |
+                  bun run nitro-ui bundle --release --platform android \
+                    --output "$RUNNER_TEMP/bundle/index.android.bundle" \
+                    --android-assets-dir "$RUNNER_TEMP/bundle/android-assets"

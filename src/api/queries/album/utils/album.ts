@@ -1,14 +1,14 @@
 import {
-	BaseItemDto,
+	type BaseItemDto,
 	BaseItemKind,
 	ItemFields,
 	ItemSortBy,
 	SortOrder,
 } from '@jellyfin/sdk/lib/generated-client/models'
-import { JellifyLibrary } from '../../../../types/JellifyLibrary'
+import type { JellifyLibrary } from '../../../../types/JellifyLibrary'
 import { Api } from '@jellyfin/sdk'
 import { fetchItem } from '../../item'
-import { JellifyUser } from '../../../../types/JellifyUser'
+import type { JellifyUser } from '../../../../types/JellifyUser'
 import { ApiLimits } from '../../../../configs/querying/index.config'
 import buildYearsParam from '../../../../utils/mapping/build-years-param'
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api'

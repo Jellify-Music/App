@@ -1,7 +1,7 @@
 import { ApiNotAvailableError } from '../../../../types/errors'
 import { getApi } from '../../../../stores/auth/utils'
 import { getPluginApi } from '@jellyfin/sdk/lib/utils/api'
-import { PluginInfo } from '@jellyfin/sdk/lib/generated-client'
+import type { PluginInfo } from '@jellyfin/sdk/lib/generated-client'
 
 /**
  * Fetches the list of installed server plugins

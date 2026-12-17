@@ -1,8 +1,7 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import { BaseStackParamList } from '../types'
-import { NavigatorScreenParams } from '@react-navigation/native'
-import { FetchNextPageOptions, InfiniteData } from '@tanstack/react-query'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import type { NavigatorScreenParams } from '@react-navigation/core'
+import type { FetchNextPageOptions, InfiniteData } from '@tanstack/react-query'
+import type { BaseStackParamList, NativeStackScreenProps } from '../types'
 
 type LibraryStackParamList = BaseStackParamList & {
 	LibraryScreen: NavigatorScreenParams<BaseStackParamList> | undefined
@@ -10,6 +9,7 @@ type LibraryStackParamList = BaseStackParamList & {
 	GeneratePlaylist: undefined
 	DeletePlaylist: {
 		playlist: BaseItemDto
+		onDelete: () => void
 	}
 	Filters: {
 		currentTab?: 'Tracks' | 'Albums' | 'Artists'
@@ -23,7 +23,7 @@ type LibraryStackParamList = BaseStackParamList & {
 	YearSelection: { tab?: 'Tracks' | 'Albums' }
 }
 
-export default LibraryStackParamList
+export type { LibraryStackParamList as default }
 
 export type LibraryScreenProps = NativeStackScreenProps<LibraryStackParamList, 'LibraryScreen'>
 export type LibraryArtistProps = NativeStackScreenProps<LibraryStackParamList, 'Artist'>

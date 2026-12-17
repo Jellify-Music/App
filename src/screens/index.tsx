@@ -1,95 +1,114 @@
+import { useEffect, useState } from 'react'
+import type { InitialState } from '@react-navigation/core'
+import { createStackNavigator, NavigationContainer } from 'nitro-ui-navigation'
+import { useDisplayMode, usePalette } from 'dorisha/theme'
 import Tabs from './Tabs'
-import OtaScreen from './Ota'
-import { RootStackParamList } from './types'
-import { createNativeStackNavigator } from '@react-navigation/native-stack'
+import type { RootStackParamList } from './types'
 import { getUser } from '../stores/auth/utils'
-import DeletePlaylist from './Library/delete-playlist'
-import { bottomSheetPresentation } from '../utils/navigating/form-sheet'
-import { createStaticNavigation, InitialState } from '@react-navigation/native'
+import { bottomSheetOptions, nativeSheetOptions } from '../utils/navigating/form-sheet'
 import navigationRef from './navigation'
 import { navigationIntegration } from '../utils/logging/sentry'
 import { getJellifyNavTheme } from '../components/theme'
-import { useColorPresetSetting, useThemeSetting } from '../stores/settings/app'
-import { useColorScheme } from 'react-native'
-import { useState } from 'react'
 import LoginStack from './Login'
+import DeletePlaylist from './Library/delete-playlist'
+import OtaScreen from './Ota'
 import PrivacyPolicyScreen from './PrivacyPolicy'
+import { sheetScreenLayout, stackScreenLayout } from './screen-layout'
 import i18n from '../i18n'
+import PlayerRoute from './Player'
+import MultipleArtistsSheet from '../components/Context/multiple-artists'
+import AddToPlaylistSheet from '../components/AddToPlaylist'
+import AudioSpecsSheet from '../components/AudioSpecs'
+import { bindSheetRoutes } from './sheets'
+
+const RootStack = createStackNavigator<RootStackParamList>()
 
 /**
  * The root navigation stack for Jellify. Contains all top level screens, such as the login screen
  * and the main tab navigator, as well as any modals or sheets that can be opened from anywhere in
- * the app (e.g. the player, context menu, filters, etc).
+ * the app (e.g. the player, filters, etc).
  */
-const RootStack = createNativeStackNavigator<RootStackParamList>({
-	screens: {
-		Login: {
-			screen: LoginStack,
-			options: {
-				headerShown: false,
-			},
-		},
-		Tabs: {
-			screen: Tabs,
-			options: {
-				headerShown: false,
-				gestureEnabled: false,
-			},
-		},
-		DeletePlaylist: {
-			screen: DeletePlaylist,
-			options: {
-				title: i18n.t('context.deletePlaylist'),
-				presentation: bottomSheetPresentation,
-				headerShown: false,
-				sheetGrabberVisible: true,
-				sheetAllowedDetents: 'fitToContents',
-			},
-		},
-		PrivacyPolicy: {
-			screen: PrivacyPolicyScreen,
-			options: {
-				headerShown: false,
-				presentation: bottomSheetPresentation,
-				sheetAllowedDetents: 'fitToContents',
-				sheetGrabberVisible: true,
-			},
-		},
-		Ota: {
-			screen: OtaScreen,
-			options: {
-				headerShown: false,
-				presentation: bottomSheetPresentation,
-				sheetAllowedDetents: 'fitToContents',
-				sheetGrabberVisible: true,
-			},
-		},
-	},
-})
-
-const RootNavigation = createStaticNavigation(RootStack)
+function RootStackNavigator() {
+	return (
+		<RootStack.Navigator screenLayout={stackScreenLayout}>
+			<RootStack.Screen
+				name='Login'
+				component={LoginStack}
+				options={{ headerShown: false }}
+			/>
+			<RootStack.Screen
+				name='Tabs'
+				component={Tabs}
+				options={{ headerShown: false, gestureEnabled: false }}
+			/>
+			<RootStack.Screen
+				name='DeletePlaylist'
+				component={DeletePlaylist}
+				options={{
+					title: i18n.t('context.deletePlaylist'),
+					...bottomSheetOptions,
+					headerShown: false,
+				}}
+			/>
+			<RootStack.Screen
+				name='PrivacyPolicy'
+				component={PrivacyPolicyScreen}
+				options={{ headerShown: false, ...bottomSheetOptions }}
+			/>
+			<RootStack.Screen
+				name='Ota'
+				component={OtaScreen}
+				options={{ headerShown: false, ...bottomSheetOptions }}
+			/>
+			<RootStack.Screen
+				name='Player'
+				component={PlayerRoute}
+				options={{ ...nativeSheetOptions([1]), sheetGrabberVisible: false }}
+			/>
+			<RootStack.Screen
+				name='MultipleArtists'
+				layout={sheetScreenLayout}
+				component={MultipleArtistsSheet}
+				options={nativeSheetOptions()}
+			/>
+			<RootStack.Screen
+				name='AddToPlaylist'
+				component={AddToPlaylistSheet}
+				options={nativeSheetOptions([0.85])}
+			/>
+			<RootStack.Screen
+				name='AudioSpecs'
+				layout={sheetScreenLayout}
+				component={AudioSpecsSheet}
+				options={nativeSheetOptions()}
+			/>
+		</RootStack.Navigator>
+	)
+}
 
 export default function Root(): React.JSX.Element {
-	const [theme] = useThemeSetting()
-	const [colorPreset] = useColorPresetSetting()
-
-	const isDarkMode = useColorScheme() === 'dark'
-	const resolvedMode = theme === 'system' ? (isDarkMode ? 'dark' : 'light') : theme
+	const colorPreset = usePalette()
+	const resolvedMode = useDisplayMode()
 
 	// Resolved on mount rather than at module load, since Android can recreate the activity
 	// (e.g. after switching app icons) while the JS runtime, and the user's session, live on
+	const [ready, setReady] = useState(false)
+	useEffect(() => (ready ? bindSheetRoutes() : undefined), [ready])
+
 	const [initialState] = useState<InitialState>(() => ({
 		routes: [{ name: getUser() ? 'Tabs' : 'Login' }],
 	}))
 
-	const onReady = () => navigationIntegration.registerNavigationContainer(navigationRef)
-
 	return (
-		<RootNavigation
+		<NavigationContainer
 			ref={navigationRef}
 			initialState={initialState}
-			theme={getJellifyNavTheme(colorPreset, resolvedMode)}
-			onReady={onReady}
-		/>
+			onReady={() => {
+				navigationIntegration.registerNavigationContainer(navigationRef)
+				setReady(true)
+			}}
+			theme={getJellifyNavTheme(colorPreset, resolvedMode)}>
+			<RootStackNavigator />
+		</NavigationContainer>
 	)
 }

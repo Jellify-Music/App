@@ -1,4 +1,4 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { queryClient } from '../../client'
 import { artistAlbumsQuery, artistQuery } from './queries'
 

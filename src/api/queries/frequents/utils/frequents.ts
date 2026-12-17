@@ -1,5 +1,5 @@
 import {
-	BaseItemDto,
+	type BaseItemDto,
 	BaseItemKind,
 	ImageType,
 	ItemFields,
@@ -9,9 +9,9 @@ import {
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api'
 import { Api } from '@jellyfin/sdk'
 import { isEmpty, isNull, isUndefined } from 'lodash'
-import { JellifyLibrary } from '../../../../types/JellifyLibrary'
+import type { JellifyLibrary } from '../../../../types/JellifyLibrary'
 import { ApiLimits } from '../../../../configs/querying/index.config'
-import { JellifyUser } from '@/src/types/JellifyUser'
+import type { JellifyUser } from '../../../../types/JellifyUser'
 import { queryClient } from '../../../client'
 import { FrequentlyPlayedTracksQuery } from '../queries'
 import { ArtistQueryKey } from '../../artist/keys'
@@ -84,7 +84,6 @@ export function fetchFrequentlyPlayedArtists(
 			.infiniteQuery({
 				...FrequentlyPlayedTracksQuery(user, library, api),
 				staleTime: 'static',
-				// Keep the pages, since artists are derived from one page at a time
 				select: (data) => data,
 			})
 			.then(async (frequentlyPlayed) => {
@@ -122,7 +121,6 @@ export function fetchFrequentlyPlayedArtists(
 					.map(({ artist }) => artist.Id!)
 					.filter((id) => !isUndefined(id))
 
-				// Fetch full artist details to get ImageTags
 				if (uniqueArtistIds.length > 0) {
 					const { data } = await getLibraryApi(api!).getItems({
 						ids: uniqueArtistIds,
@@ -140,7 +138,6 @@ export function fetchFrequentlyPlayedArtists(
 							queryClient.setQueryData(ArtistQueryKey(artist.Id), artist)
 						})
 
-						// Return artists in the same sorted order
 						const artistMap = new Map(data.Items.map((a) => [a.Id, a]))
 						return resolve(
 							uniqueArtistIds

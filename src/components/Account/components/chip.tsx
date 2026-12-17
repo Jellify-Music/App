@@ -1,12 +1,15 @@
-import { MaterialDesignIconsIconName } from '@react-native-vector-icons/material-design-icons'
-import { ThemeTokens, XStack, YStack, SizableText } from 'tamagui'
-import Icon from '../../Global/components/icon'
+import React from 'react'
+import { View } from 'nitro-ui-renderer'
+import Icon, { type MaterialDesignIconsIconName } from '../../Global/components/icon'
+import JText from '../../Global/components/text'
+import type { ThemeKey } from '../../../theme/resolve'
+import { sizableTextMetrics } from '../../../theme/tokens'
 
 interface ServerInfoChipProps {
 	label: string
 	value: string
 	icon?: MaterialDesignIconsIconName
-	color?: ThemeTokens
+	color?: ThemeKey
 }
 
 export default function ServerInfoChip({
@@ -14,18 +17,26 @@ export default function ServerInfoChip({
 	value,
 	icon,
 	color = 'borderColor',
-}: ServerInfoChipProps) {
+}: ServerInfoChipProps): React.JSX.Element {
 	return (
-		<XStack flex={1} minWidth={140} alignItems='center' gap='2' padding='2' borderRadius='3'>
+		<View
+			layout={{
+				flex: 1,
+				minWidth: 140,
+				flexDirection: 'row',
+				alignItems: 'center',
+				gap: 7,
+				padding: 7,
+			}}>
 			{icon && <Icon name={icon} color={color} size='7' />}
-			<YStack flex={1}>
-				<SizableText fontSize='2' fontWeight='6' numberOfLines={1}>
+			<View layout={{ flex: 1 }}>
+				<JText fontSize='2' fontWeight='6' numberOfLines={1} {...sizableTextMetrics('2')}>
 					{value}
-				</SizableText>
-				<SizableText fontSize='2' color='borderColor'>
+				</JText>
+				<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
 					{label}
-				</SizableText>
-			</YStack>
-		</XStack>
+				</JText>
+			</View>
+		</View>
 	)
 }

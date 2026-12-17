@@ -1,9 +1,18 @@
-import React from 'react'
-import { Platform } from 'react-native'
-import { SizableText, Input as TamaguiInput, XStack, YStack } from 'tamagui'
-import Icon from '../../components/icon'
+import { useLayoutEffect, useRef } from 'react'
+import { TextInput, View, useRootContext, type TextInputRef } from 'nitro-ui-renderer'
+import { Platform } from 'nitro-ui-core'
 import { useTranslation } from 'react-i18next'
-import { InputProps } from './types'
+import useFont from '../../../../hooks/use-font'
+import { usePressable } from '../../../../theme/pressable'
+import { registerTextInput } from '../../../../theme/keyboard-taps'
+import { sizableTextMetrics } from '../../../../theme/tokens'
+import { getFontSize } from '../../../../theme/helpers'
+import { FULL_RADIUS } from '../../../../theme/styles'
+import { useTheme } from '../../../../theme/ThemeProvider'
+import Icon from '../../components/icon'
+import JText from '../../components/text'
+import type { InputProps } from './types'
+import useControlledText from './use-controlled-text'
 
 /**
  * On Android, `clearButtonMode` is iOS-only and produces no UI. We render a
@@ -14,6 +23,7 @@ import { InputProps } from './types'
  */
 export default function Input(props: InputProps): React.JSX.Element {
 	const { t } = useTranslation()
+	const theme = useTheme()
 
 	const {
 		prependElement,
@@ -22,8 +32,37 @@ export default function Input(props: InputProps): React.JSX.Element {
 		onChangeText,
 		clearButtonMode,
 		testID,
+		title,
+		flex,
+		fontSize,
+		fontWeight,
+		marginHorizontal,
+		style,
+		autoFocus,
+		ref,
 		...inputProps
 	} = props
+
+	const input = useRef<TextInputRef | null>(null)
+
+	const attach = (node: TextInputRef | null) => {
+		input.current = node
+		if (typeof ref === 'function') ref(node)
+		else if (ref) ref.current = node
+	}
+
+	const handleTextChanged = useControlledText(value, input, onChangeText)
+
+	const controller = useRootContext()
+
+	useLayoutEffect(() => {
+		const node = input.current
+		const unregister = node ? registerTextInput(node, controller) : undefined
+		return () => {
+			unregister?.()
+			if (node?.isFocused) node.blur()
+		}
+	}, [controller])
 
 	const showAndroidClearButton =
 		Platform.OS === 'android' &&
@@ -46,60 +85,89 @@ export default function Input(props: InputProps): React.JSX.Element {
 	 */
 	const clearButtonTestID = testID ? `${testID}-clear` : 'input-clear-button'
 
+	const inputFontSize = getFontSize(fontSize ?? '3')
+
+	const inputFont = useFont(fontWeight ?? '4')
+
+	const clear = usePressable({ onPress: () => onChangeText?.('') })
+
 	return (
-		<YStack flex={props.flex}>
-			{props.title && (
-				<SizableText flexShrink={1} fontWeight='6' color='borderColor'>
-					{props.title}
-				</SizableText>
+		<View layout={{ flex }}>
+			{title && (
+				<JText
+					fontSize='4'
+					{...sizableTextMetrics('4', { flexShrink: 1 })}
+					fontWeight='6'
+					color='borderColor'>
+					{title}
+				</JText>
 			)}
-			<XStack alignItems='flex-start' flexGrow={1}>
+			<View layout={{ flexDirection: 'row', alignItems: 'flex-start', flexGrow: 1 }}>
 				{prependElement && (
-					<YStack
-						flexShrink={1}
-						alignItems='center'
-						justifyContent='center'
-						paddingRight='2'
-					>
+					<View
+						layout={{
+							flexShrink: 0,
+							alignItems: 'center',
+							justifyContent: 'center',
+							paddingRight: 7,
+						}}>
 						{prependElement}
-					</YStack>
+					</View>
 				)}
 
-				<TamaguiInput
-					flexGrow={1}
-					value={value}
-					onChangeText={onChangeText}
+				<TextInput
+					{...inputProps}
+					ref={attach}
+					defaultValue={value}
+					onTextChanged={(change) => handleTextChanged(change.text)}
 					testID={testID}
 					clearButtonMode={resolvedClearButtonMode}
-					borderRadius={'2'}
-					borderColor={'borderColor'}
-					fontSize='3'
-					fontWeight='4'
-					{...inputProps}
+					color={style?.color ?? theme.color}
+					fontSize={inputFontSize}
+					font={inputFont}
+					layout={{
+						flexGrow: 1,
+						flexShrink: 1,
+						minWidth: 0,
+						marginHorizontal,
+						// iOS UITextField content is 21.7 pt for 16 pt Figtree where RN's is 19.2 (#281)
+						height: Platform.OS === 'ios' ? 2 + 7 * 2 + inputFontSize * 1.2 : undefined,
+						borderWidth: 1,
+						paddingHorizontal: 18,
+						paddingVertical: 7,
+					}}
+					style={{
+						background: style?.backgroundColor ?? theme.background,
+						borderColor: theme.borderColor,
+						cornerRadius: FULL_RADIUS,
+					}}
 				/>
 
 				{appendElement && (
-					<YStack alignItems='center' justifyContent='center' paddingLeft='2'>
+					<View
+						layout={{
+							alignItems: 'center',
+							justifyContent: 'center',
+							paddingLeft: 7,
+						}}>
 						{appendElement}
-					</YStack>
+					</View>
 				)}
 
 				{showAndroidClearButton && (
-					<YStack
-						accessibilityRole='button'
+					<View
 						accessibilityLabel={t('input.clear')}
-						accessibilityHint={t('input.clearHint')}
-						onPress={() => onChangeText?.('')}
 						testID={clearButtonTestID}
-						alignItems='center'
-						justifyContent='center'
-						paddingLeft='2'
-						hitSlop={10}
-					>
-						<Icon size={'7'} name='close-circle' color={'neutral'} />
-					</YStack>
+						layout={{
+							alignItems: 'center',
+							justifyContent: 'center',
+							paddingLeft: 7,
+						}}
+						gestureRecognizers={clear}>
+						<Icon size='7' name='close-circle' color='neutral' />
+					</View>
 				)}
-			</XStack>
-		</YStack>
+			</View>
+		</View>
 	)
 }
