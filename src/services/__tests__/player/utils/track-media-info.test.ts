@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
-import { TrackPlayer, type TrackItem } from 'nitro-ui-player'
-import { resetNitroPlayerMock } from '../../../../../tests/mocks/nitro-ui-player'
+import type { TrackItem } from 'nitro-ui-player'
+import { TrackPlayer, resetNitroPlayerMock } from '../../../../../tests/mocks/nitro-ui-player'
 
 const resolveTrackUrls = mock()
 const updateQueueTracks = mock()
@@ -18,7 +18,8 @@ mock.module('../../../../stores/player/queue', () => ({
 
 mock.module('../../../../utils/audio/normalization', () => ({ default: mock() }))
 
-const { updateTrackMediaInfo } = await import('../../../player/utils/track-media-info')
+const { updateTrackMediaInfo, resumeOnceResolved, clearPendingResume } =
+	await import('../../../player/utils/track-media-info')
 const { onTracksNeedUpdate } = await import('../../../player/utils/event-handlers')
 
 const createTrack = (id: string, url = `https://example.com/${id}.mp3`): TrackItem =>
@@ -46,6 +47,7 @@ beforeEach(() => {
 	resetNitroPlayerMock()
 	resolveTrackUrls.mockReset()
 	updateQueueTracks.mockReset()
+	clearPendingResume()
 })
 
 describe('updateTrackMediaInfo', () => {
@@ -96,6 +98,55 @@ describe('updateTrackMediaInfo', () => {
 	})
 })
 
+describe('resumeOnceResolved', () => {
+	const playing = (id: string) =>
+		TrackPlayer.getState.mockImplementation(
+			async () => ({ currentTrack: createTrack(id) }) as never,
+		)
+
+	it('seeks once the waiting track gets its URL', async () => {
+		playing('a')
+		resolveTrackUrls.mockResolvedValue([createTrack('a')])
+		resumeOnceResolved('a', 42)
+
+		await updateTrackMediaInfo([createTrack('a', '')])
+		await updateTrackMediaInfo([createTrack('a', '')])
+
+		expect(TrackPlayer.seek.mock.calls).toEqual([[42]])
+	})
+
+	it('waits while only other tracks resolve', async () => {
+		playing('a')
+		resolveTrackUrls.mockResolvedValue([createTrack('b')])
+		resumeOnceResolved('a', 42)
+
+		await updateTrackMediaInfo([createTrack('b', '')])
+
+		expect(TrackPlayer.seek).not.toHaveBeenCalled()
+	})
+
+	it('drops the position when another track is playing by then', async () => {
+		playing('b')
+		resolveTrackUrls.mockResolvedValue([createTrack('a')])
+		resumeOnceResolved('a', 42)
+
+		await updateTrackMediaInfo([createTrack('a', '')])
+
+		expect(TrackPlayer.seek).not.toHaveBeenCalled()
+	})
+
+	it('is forgotten when cleared', async () => {
+		playing('a')
+		resolveTrackUrls.mockResolvedValue([createTrack('a')])
+		resumeOnceResolved('a', 42)
+		clearPendingResume()
+
+		await updateTrackMediaInfo([createTrack('a', '')])
+
+		expect(TrackPlayer.seek).not.toHaveBeenCalled()
+	})
+})
+
 describe('onTracksNeedUpdate', () => {
 	it('returns immediately and does not fetch media info when the tracks array is empty', async () => {
 		await onTracksNeedUpdate([], 5)
@@ -121,5 +172,13 @@ describe('onTracksNeedUpdate', () => {
 		await onTracksNeedUpdate(tracks, 10)
 
 		expect(resolveTrackUrls).toHaveBeenCalledWith(tracks, 'stream', undefined)
+	})
+
+	it('does not reject when resolving fails', async () => {
+		resolveTrackUrls.mockRejectedValue(new Error('offline'))
+
+		await onTracksNeedUpdate([createTrack('a', '')], 3)
+
+		expect(TrackPlayer.updateTracks).not.toHaveBeenCalled()
 	})
 })

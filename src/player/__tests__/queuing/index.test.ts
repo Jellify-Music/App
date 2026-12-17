@@ -34,7 +34,10 @@ mock.module('../../../utils/fetching/track-media-info', () => ({
 	__esModule: true,
 	default: resolveTrackUrls,
 }))
-mock.module('../../../services/player/utils/track-media-info', () => ({ updateTrackMediaInfo }))
+mock.module('../../../services/player/utils/track-media-info', () => ({
+	updateTrackMediaInfo,
+	clearPendingResume: mock(),
+}))
 mock.module('react-native-uuid', () => ({ default: { v4: mock(() => 'test-uuid') } }))
 
 const { loadNewQueue, addToQueue, removeItemFromQueue } = await import('../../queuing')
@@ -82,62 +85,24 @@ describe('Queue - loadNewQueue', () => {
 		)
 	})
 
-	it('resolves the starting track URL before adding it to the playlist', async () => {
+	it('queues every track without a URL and leaves resolving to the player', async () => {
 		const dtos = [createDto('a'), createDto('b')]
 		filterTracksOnNetworkStatus.mockReturnValue(dtos)
 		mapDtoToTrack.mockImplementation((dto: BaseItemDto) => createTrackItem(dto.Id!))
-		resolveTrackUrls.mockImplementation(async (tracks: TrackItem[]) =>
-			tracks.map((track) => ({ ...track, url: `https://server/${track.id}` })),
-		)
 
 		await loadNewQueue({
 			track: dtos[1],
 			index: 1,
 			tracklist: dtos,
 			queue: 'Library',
-			startPlayback: false,
-		})
-
-		expect(resolveTrackUrls).toHaveBeenCalledTimes(1)
-		expect(resolveTrackUrls.mock.calls[0][0].map((t: TrackItem) => t.id)).toEqual(['b'])
-		const added = (PlayerQueue.addTracksToPlaylist as ReturnType<typeof mock>).mock.calls[0][1]
-		expect(added.map((t: TrackItem) => t.url)).toEqual(['', 'https://server/b'])
-	})
-
-	it('does not resolve a downloaded starting track', async () => {
-		const dto = createDto('a')
-		ensureDownloadedTracks.mockResolvedValue([{ trackId: 'a' }])
-		filterTracksOnNetworkStatus.mockReturnValue([dto])
-		mapDtoToTrack.mockReturnValue(createTrackItem('a'))
-
-		await loadNewQueue({
-			track: dto,
-			index: 0,
-			tracklist: [dto],
-			queue: 'Library',
-			startPlayback: false,
-		})
-
-		expect(resolveTrackUrls).not.toHaveBeenCalled()
-	})
-
-	it('still loads the playlist with an empty URL when resolving fails', async () => {
-		const dto = createDto('a')
-		resolveTrackUrls.mockRejectedValue(new Error('offline'))
-		filterTracksOnNetworkStatus.mockReturnValue([dto])
-		mapDtoToTrack.mockReturnValue(createTrackItem('a'))
-
-		await loadNewQueue({
-			track: dto,
-			index: 0,
-			tracklist: [dto],
-			queue: 'Library',
 			startPlayback: true,
 		})
 
+		expect(resolveTrackUrls).not.toHaveBeenCalled()
+		expect(updateTrackMediaInfo).not.toHaveBeenCalled()
 		const added = (PlayerQueue.addTracksToPlaylist as ReturnType<typeof mock>).mock.calls[0][1]
-		expect(added[0].url).toBe('')
-		expect(PlayerQueue.loadPlaylist).toHaveBeenCalledWith('test-playlist-id', 0)
+		expect(added.map((t: TrackItem) => t.url)).toEqual(['', ''])
+		expect(PlayerQueue.loadPlaylist).toHaveBeenCalledWith('test-playlist-id', 1)
 		expect(TrackPlayer.play).toHaveBeenCalled()
 	})
 

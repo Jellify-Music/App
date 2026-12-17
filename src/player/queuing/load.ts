@@ -4,7 +4,7 @@ import { useNetworkStore } from '../../stores/network'
 import { setPlaybackPosition } from '../../stores/player/playback'
 import { usePlayerQueueStore, setNewQueue } from '../../stores/player/queue'
 import { mapDtosToTracks } from '../../utils/mapping/item-to-track'
-import resolveTrackUrls from '../../utils/fetching/track-media-info'
+import { clearPendingResume } from '../../services/player/utils/track-media-info'
 import { TrackPlayer, PlayerQueue } from 'nitro-ui-player'
 import { filterTracksOnNetworkStatus, clearPlaylists } from '../utils/queue'
 import { shuffleJellifyTracks } from '../utils/shuffle'
@@ -57,28 +57,17 @@ export default async function loadQueue({
 	const rawStartIndex = playlist.findIndex((item) => item.id === startingTrack.Id)
 	const finalStartIndex = rawStartIndex >= 0 ? rawStartIndex : 0
 
-	const isStreamedStart =
-		rawStartIndex >= 0 &&
-		!playlist[finalStartIndex].url &&
-		!downloadedTracks?.some((track) => track.trackId === startingTrack.Id)
-
-	const resolvingStart = isStreamedStart
-		? resolveTrackUrls([playlist[finalStartIndex]], 'stream').catch(() => undefined)
-		: undefined
+	// A saved position belongs to the queue being replaced
+	clearPendingResume()
 
 	const clearing = clearPlaylists()
 
 	const playlistId = await PlayerQueue.createPlaylist(uuid.v4(), undefined, undefined)
 
-	const [resolvedStart] = (await resolvingStart) ?? []
+	// Every track goes in without a URL; the player asks for them through onTracksNeedUpdate
+	await PlayerQueue.addTracksToPlaylist(playlistId, playlist)
 
-	const tracks = resolvedStart?.url
-		? playlist.map((track, i) => (i === finalStartIndex ? resolvedStart : track))
-		: playlist
-
-	await PlayerQueue.addTracksToPlaylist(playlistId, tracks)
-
-	setNewQueue(tracks, queue, finalStartIndex, shuffled)
+	setNewQueue(playlist, queue, finalStartIndex, shuffled)
 	setPlaybackPosition(0)
 
 	await Promise.all([pausing, clearing])
@@ -87,6 +76,6 @@ export default async function loadQueue({
 
 	return {
 		finalStartIndex,
-		tracks,
+		tracks: playlist,
 	}
 }

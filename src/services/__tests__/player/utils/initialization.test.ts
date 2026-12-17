@@ -10,8 +10,13 @@ import {
 mock.module('app-androidpermissions', () => ({ AndroidPermissions: class {} }))
 
 const updateTrackMediaInfo = mock(async (..._args: unknown[]) => {})
+const resumeOnceResolved = mock()
 
-mock.module('../../../player/utils/track-media-info', () => ({ updateTrackMediaInfo }))
+mock.module('../../../player/utils/track-media-info', () => ({
+	updateTrackMediaInfo,
+	resumeOnceResolved,
+	clearPendingResume: mock(),
+}))
 
 const { usePlayerQueueStore } = await import('../../../../stores/player/queue')
 const { usePlayerPlaybackStore } = await import('../../../../stores/player/playback')
@@ -46,6 +51,7 @@ const playerStates = (...tracks: Array<TrackItem | null>) => {
 beforeEach(() => {
 	resetNitroPlayerMock()
 	updateTrackMediaInfo.mockClear()
+	resumeOnceResolved.mockClear()
 	PlayerQueue.createPlaylist.mockImplementation(async () => 'restored')
 	usePlayerQueueStore.setState({ queue: stored, currentIndex: 1, repeatMode: 'Playlist' })
 	usePlayerPlaybackStore.setState({ position: 42 })
@@ -99,37 +105,38 @@ describe('registerPlayerEventHandlers', () => {
 })
 
 describe('restoreFromStorage', () => {
-	test('loads the persisted queue at the saved index and position without playing', async () => {
-		const needingUrls = [track('b')]
-		TrackPlayer.getTracksNeedingUrls.mockImplementation(async () => needingUrls)
+	test('loads the persisted queue at the saved index without URLs or playing', async () => {
+		const saved = [track('a'), { ...track('b'), url: 'https://stale/b' }, track('c')]
+		usePlayerQueueStore.setState({ queue: saved })
 
 		await restoreFromStorage()
 
 		expect(PlayerQueue.createPlaylist).toHaveBeenCalledWith('Restored Playlist')
 		expect(PlayerQueue.addTracksToPlaylist).toHaveBeenCalledWith('restored', stored)
 		expect(PlayerQueue.loadPlaylist).toHaveBeenCalledWith('restored', 1)
-		expect(TrackPlayer.seek.mock.calls).toEqual([[42], [42]])
-		expect(updateTrackMediaInfo).toHaveBeenCalledWith(needingUrls)
+		expect(updateTrackMediaInfo).not.toHaveBeenCalled()
 		expect(TrackPlayer.setRepeatMode).toHaveBeenCalledWith('Playlist')
 		expect(PlayerQueue.deletePlaylist).not.toHaveBeenCalled()
 		expect(TrackPlayer.play).not.toHaveBeenCalled()
 	})
 
-	test('skips the media info update when every track has a URL', async () => {
+	test('waits for the current track URL before seeking to the saved position', async () => {
+		playerStates(null, null, track('b'))
+		TrackPlayer.getTracksNeedingUrls.mockImplementation(async () => [track('b'), track('c')])
+
 		await restoreFromStorage()
 
-		expect(updateTrackMediaInfo).not.toHaveBeenCalled()
+		expect(TrackPlayer.seek).not.toHaveBeenCalled()
+		expect(resumeOnceResolved).toHaveBeenCalledWith('b', 42)
 	})
 
-	test('keeps going when the media info update fails', async () => {
-		TrackPlayer.getTracksNeedingUrls.mockImplementation(async () => {
-			throw new Error('offline')
-		})
+	test('seeks at once when the current track needs no URL', async () => {
+		playerStates(null, null, track('b'))
 
 		await restoreFromStorage()
 
-		expect(TrackPlayer.setRepeatMode).toHaveBeenCalledWith('Playlist')
-		expect(TrackPlayer.seek).toHaveBeenCalledTimes(2)
+		expect(TrackPlayer.seek.mock.calls).toEqual([[42]])
+		expect(resumeOnceResolved).not.toHaveBeenCalled()
 	})
 
 	test('keeps the queue the car already started', async () => {
@@ -169,7 +176,8 @@ describe('restoreFromStorage', () => {
 
 		await restoreFromStorage()
 
-		expect(TrackPlayer.seek.mock.calls).toEqual([[0]])
+		expect(TrackPlayer.seek).not.toHaveBeenCalled()
+		expect(resumeOnceResolved).not.toHaveBeenCalled()
 	})
 
 	test('shares one restore between overlapping callers', async () => {

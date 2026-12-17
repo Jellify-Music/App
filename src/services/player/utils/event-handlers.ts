@@ -50,7 +50,11 @@ export async function onTracksNeedUpdate(tracks: TrackItem[], lookahead: number)
 
 	console.debug(`[Player Event] Updating media info for track lookahead ${tracksToUpdate.length}`)
 
-	await updateTrackMediaInfo(tracksToUpdate)
+	try {
+		await updateTrackMediaInfo(tracksToUpdate)
+	} catch (error) {
+		captureError(error, LoggingContext.NitroPlayer, 'Failed to resolve track URLs')
+	}
 }
 
 /**
