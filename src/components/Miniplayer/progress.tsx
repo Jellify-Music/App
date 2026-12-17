@@ -1,16 +1,15 @@
 import { useEffect, useRef } from 'react'
-import { processColor, View, type ViewRef } from 'nitro-ui-renderer'
+import { processColor, View, type ColorValue, type ViewRef } from 'nitro-ui-renderer'
 import { useMeasureOnLayout } from '../../hooks/use-measure-on-layout'
 import { useProgress } from '../../player'
 import { useTheme } from '../../theme/ThemeProvider'
-import { colorTokens } from '../../theme/tokens'
 import { supportedShadow } from '../../utils/shadows'
 import { Easing, useAnimatedValue, useBoundRef, type Apply } from '../Global/utils/Animated'
 
 const FILL_RADIUS = 8
 const SHADOW_OPACITY = 0.75
 
-const withOpacity = (color: string, opacity: number) => {
+const withOpacity = (color: ColorValue, opacity: number) => {
 	const rgba = processColor(color)
 	const alpha = Math.round((rgba & 0xff) * opacity)
 	return ((rgba & 0xffffff00) | alpha) >>> 0
@@ -18,7 +17,7 @@ const withOpacity = (color: string, opacity: number) => {
 
 export default function MiniPlayerProgress(): React.JSX.Element {
 	const { position, totalDuration } = useProgress()
-	const theme = useTheme()
+	const { borderColor, primary, shadowColor } = useTheme()
 	const progressValue = useAnimatedValue(
 		position === 0 || totalDuration === 0 ? 0 : (position / totalDuration) * 100,
 	)
@@ -60,19 +59,19 @@ export default function MiniPlayerProgress(): React.JSX.Element {
 	const bindFill = useBoundRef(progressValue, applyProgress)
 
 	return (
-		<View ref={track} layout={{ height: 2 }} style={{ background: theme.borderColor }}>
+		<View ref={track} layout={{ height: 2 }} style={{ background: borderColor }}>
 			<View
 				ref={bindFill}
 				layout={{ height: '100%' }}
 				style={{
-					background: theme.primary,
+					background: primary,
 					cornerRadius: FILL_RADIUS,
 					boxShadow: supportedShadow([
 						{
 							offsetX: 4,
 							offsetY: 0,
 							blurRadius: 2,
-							color: withOpacity(colorTokens.darkBackground75, SHADOW_OPACITY),
+							color: withOpacity(shadowColor, SHADOW_OPACITY),
 						},
 					]),
 				}}

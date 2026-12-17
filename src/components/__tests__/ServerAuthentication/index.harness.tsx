@@ -19,6 +19,7 @@ import {
 } from '../../../__tests__/support/press'
 import { displayScale } from '../../../__tests__/support/row-height'
 import { SEPARATOR_HEIGHT } from '../../Global/components/separator'
+import { FULL_RADIUS } from '../../../theme/styles'
 
 const navigate = fn()
 const originalAdapter = AXIOS_INSTANCE.defaults.adapter
@@ -117,7 +118,9 @@ describe('ServerAuthentication', () => {
 		const signIn = viewOfTestID('sign_in_button')!.getFrameInWindow()
 		const quickConnect = mountedViews()
 			.filter(
-				(view) => view.cornerRadius === 5 && Math.abs(view.getFrame().height - 38) < 0.5,
+				(view) =>
+					view.cornerRadius === FULL_RADIUS &&
+					Math.abs(view.getFrame().height - 38) < 0.5,
 			)
 			.map((view) => view.getFrameInWindow())
 			.filter((frame) => frame.y > signIn.y)

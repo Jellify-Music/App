@@ -132,7 +132,6 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 						}}>
 						<Button
 							icon={<Icon size='7' name='play' color='background' />}
-							borderRadius={5}
 							backgroundColor='primary'
 							onPress={() => playAlbum(false)}
 							layout={{ flex: 1 }}>
@@ -143,7 +142,6 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 
 						<Button
 							icon={<Icon size='7' name='shuffle' color='primary' />}
-							borderRadius={5}
 							borderColor='primary'
 							borderWidth={2}
 							onPress={() => playAlbum(true)}

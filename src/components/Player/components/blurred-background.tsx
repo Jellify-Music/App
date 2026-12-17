@@ -10,7 +10,6 @@ import { getBlurhashFromDto } from '../../../utils/parsing/blurhash'
 import { useCurrentTrack } from '../../../stores/player/queue'
 import { useDisplayLyrics } from '../../../stores/player'
 import { useTheme } from '../../../theme/ThemeProvider'
-import { colorTokens } from '../../../theme/tokens'
 
 const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const
 
@@ -63,26 +62,23 @@ interface BackgroundOverlayProps {
 }
 
 function BackgroundOverlay({ pageHeight }: BackgroundOverlayProps): React.JSX.Element {
-	const theme = useTheme()
+	const { background, background75 } = useTheme()
 
 	const isLightMode = useIsLightMode()
 
 	const displayLyrics = useDisplayLyrics()
 
 	const darkGradientColors = [
-		colorTokens.black,
-		colorTokens.black75,
-		!displayLyrics ? 'transparent' : colorTokens.black75,
-		colorTokens.black75,
-		colorTokens.black,
-		colorTokens.black,
+		background,
+		background75,
+		!displayLyrics ? 'transparent' : background75,
+		background75,
+		background,
+		background,
 	]
 
 	return isLightMode ? (
-		<View
-			layout={{ ...FILL, height: pageHeight }}
-			style={{ background: theme.background, opacity: 0.5 }}
-		/>
+		<View layout={{ ...FILL, height: pageHeight }} style={{ background, opacity: 0.5 }} />
 	) : (
 		<View
 			layout={FILL}

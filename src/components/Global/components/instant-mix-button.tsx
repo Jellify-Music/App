@@ -37,7 +37,6 @@ export function InstantMixButton({
 
 	return (
 		<Button
-			borderRadius={5}
 			icon={<Icon name='access-point' color='success' size='7' />}
 			onPress={() =>
 				navigation.dispatch(

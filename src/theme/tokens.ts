@@ -129,52 +129,5 @@ export const fontSizeTokens = {
 	'10': 44,
 } as const
 
-export const colorTokens = {
-	dangerDark: '#FF066F',
-	dangerLight: '#B30077',
-	warningDark: '#FF6625',
-	warningLight: '#a93300ff',
-	purpleDark: '#0C0622',
-	tealLight: 'rgba(16, 175, 141, 1)',
-	tealDark: 'rgba(87, 233, 201, 1)',
-	purple: '#100538',
-	purpleGray: '#66617B',
-
-	amethyst: 'rgba(126, 114, 175, 1)',
-	amethyst25: 'rgba(126, 114, 175, 0.25)',
-	amethyst50: 'rgba(126, 114, 175, 0.5)',
-	amethyst75: 'rgba(126, 114, 175, 0.75)',
-
-	secondaryDark: 'rgba(75, 125, 215, 1)',
-	secondaryLight: 'rgba(0, 58, 159, 1)',
-
-	primaryLight: '#4b0fd6ff',
-	primaryDark: '#887BFF',
-	white: '#ffffff',
-	neutral: '#77748E',
-	offwhite: '#ececec',
-
-	darkBackground: 'rgba(25, 24, 28, 1)',
-	darkBackground75: 'rgba(25, 24, 28, 0.75)',
-	darkBackground50: 'rgba(25, 24, 28, 0.5)',
-	darkBackground25: 'rgba(25, 24, 28, 0.25)',
-
-	darkBorder: '#CEAAFF',
-
-	lightBackground: 'rgb(235, 221, 255)',
-	lightBackground75: 'rgba(235, 221, 255, 0.75)',
-	lightBackground50: 'rgba(235, 221, 255, 0.5)',
-	lightBackground25: 'rgba(235, 221, 255, 0.25)',
-
-	black: '#000000',
-	black10: 'rgba(0, 0, 0, 0.1)',
-	black25: 'rgba(0, 0, 0, 0.25)',
-	black50: 'rgba(0, 0, 0, 0.5)',
-	black75: 'rgba(0, 0, 0, 0.75)',
-
-	lightTranslucent: 'rgba(255, 255, 255, 0.75)',
-	darkTranslucent: 'rgba(0, 0, 0, 0.5)',
-} as const
-
 export type FontSizeToken = keyof typeof fontSizeTokens
 export { fontWeightTokens, type FontWeightToken } from './font-weights'

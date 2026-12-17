@@ -21,8 +21,16 @@ describe('theme resolution', () => {
 			}
 		}
 		expect(themes.haze_dark.primary).toBe('#887BFF')
-		expect(themes.haze_light['background-focus']).toBe(PRESET_PALETTES.haze.light.background75)
+		expect(themes.haze_light.backgroundFocus).toBe(PRESET_PALETTES.haze.light.background75)
 		expect(themes.ocean_oled.albumButtonText).toBe('rgba(79, 193, 246)')
+	})
+
+	it('derives dark shadow colours in every mode', () => {
+		expect(themes.haze_dark.shadowColor).toBe(0x19181cbf)
+		expect(themes.haze_oled.shadowColorSoft).toBe(0x00000040)
+		// Light mode shadows take the dark text colour, not the light background
+		expect(themes.haze_light.shadowColor).toBe(0x0c0622bf)
+		expect(themes.ocean_light.shadowColorSoft).toBe(0x01579b40)
 	})
 
 	it('keeps the preset and mode order', () => {

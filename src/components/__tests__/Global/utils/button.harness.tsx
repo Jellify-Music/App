@@ -131,9 +131,9 @@ describe('Button', () => {
 		})
 	}
 
-	it('preserves the default rounded corners for non-circular buttons', async () => {
+	it('gives non-circular buttons fully rounded ends', async () => {
 		const button = await renderButton({})
-		expect(button.cornerRadius).toBe(5)
+		expect(button.cornerRadius).toBeGreaterThanOrEqual(button.getFrame().height / 2)
 	})
 
 	it('renders a non-circular button at the default height', async () => {

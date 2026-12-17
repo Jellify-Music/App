@@ -16,7 +16,7 @@ import { sizableParagraphMetrics, sizableTextMetrics } from '../../theme/tokens'
 import { useTranslation } from 'react-i18next'
 import AppIconSettings from '../../components/Settings/components/settings/AppIcon'
 import { View } from 'unistyles'
-import { themed } from '../../theme/styles'
+import { shared, themed } from '../../theme/styles'
 
 type ThemeOptionConfig = {
 	value: Appearance
@@ -76,7 +76,7 @@ function ThemeOptionCard({
 	return (
 		<View
 			layout={cardLayout}
-			style={[themed.selectable(isSelected), { cornerRadius: 9 }]}
+			style={[themed.selectable(isSelected), shared.pill]}
 			gestureRecognizers={press}>
 			<Icon size='7' name={option.icon} color={isSelected ? 'primary' : 'borderColor'} />
 			<JText fontSize='2' fontWeight='6' {...sizableParagraphMetrics('2', { flex: 1 })}>
@@ -109,7 +109,7 @@ function ColorPresetCard({
 	return (
 		<View
 			layout={cardLayout}
-			style={[themed.selectable(isSelected), { cornerRadius: 9 }]}
+			style={[themed.selectable(isSelected), shared.pill]}
 			gestureRecognizers={press}>
 			<View
 				layout={{ width: 20, height: 20 }}
@@ -143,7 +143,7 @@ function FontOptionCard({
 	return (
 		<View
 			layout={cardLayout}
-			style={[themed.selectable(isSelected), { cornerRadius: 9 }]}
+			style={[themed.selectable(isSelected), shared.pill]}
 			gestureRecognizers={press}
 			testID={`settings-font-${family}`}>
 			<Icon size='7' name='format-font' color={isSelected ? 'primary' : 'borderColor'} />

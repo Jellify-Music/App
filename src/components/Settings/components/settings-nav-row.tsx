@@ -8,7 +8,7 @@ import type { ThemeKey } from '../../../theme/resolve'
 import { usePressable } from '../../../theme/pressable'
 import { sizableTextMetrics } from '../../../theme/tokens'
 import { View } from 'unistyles'
-import { themed } from '../../../theme/styles'
+import { shared, themed } from '../../../theme/styles'
 
 interface SettingsNavRowProps {
 	title: string
@@ -39,11 +39,7 @@ export default function SettingsNavRow({
 				marginVertical: 4,
 				borderWidth: 2,
 			}}
-			style={[
-				themed.background('background'),
-				themed.border('borderColor'),
-				{ cornerRadius: 9 },
-			]}
+			style={[themed.background('background'), themed.border('borderColor'), shared.pill]}
 			gestureRecognizers={press}>
 			<View
 				layout={{

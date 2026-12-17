@@ -158,7 +158,7 @@ export default function StorageSelectionModal(): React.JSX.Element {
 										</View>
 										{index < selectedDownloads.length - 1 && (
 											<Separator
-												borderColor='background-focus'
+												borderColor='backgroundFocus'
 												layout={separatorOverflow()}
 											/>
 										)}

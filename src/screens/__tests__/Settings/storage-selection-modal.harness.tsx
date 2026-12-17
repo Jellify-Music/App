@@ -165,7 +165,7 @@ describe('Storage selection review sheet against the local fixture server', () =
 		expect(context!.isDeleting).toBe(false)
 	}, 180_000)
 
-	it("draws upstream's background-focus Separator between downloads without adding a gap", async () => {
+	it("draws upstream's backgroundFocus Separator between downloads without adding a gap", async () => {
 		await cleanup()
 		recordPresses()
 		queryClient.setQueryData(ALL_DOWNLOADS_KEY, downloads)
@@ -199,7 +199,7 @@ describe('Storage selection review sheet against the local fixture server', () =
 		const second = viewOfText('Selected 2')!.getFrameInWindow()
 		const between = second.y - (first.y + first.height)
 		expect(Math.abs(between - 2 * 13) * displayScale).toBeLessThanOrEqual(1)
-		const lines = viewsColored('backgroundColor', 'background-focus').filter(
+		const lines = viewsColored('backgroundColor', 'backgroundFocus').filter(
 			(view) => Math.abs(view.getFrame().height - SEPARATOR_HEIGHT) * displayScale <= 1,
 		)
 		expect(lines).toHaveLength(1)

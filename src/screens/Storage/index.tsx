@@ -25,7 +25,7 @@ import { formatBytes } from '../../utils/formatting/bytes'
 import { useDeletionToast } from '../../utils/toasts/deletion-toast'
 import type { EventHandler } from '../../types/Events'
 import { View } from 'unistyles'
-import { themed } from '../../theme/styles'
+import { FULL_RADIUS, themed } from '../../theme/styles'
 
 const getDownloadSize = (download: DownloadedTrack) => download.fileSize ?? 0
 
@@ -183,7 +183,7 @@ export default function StorageManagementScreen(): React.JSX.Element {
 							paddingVertical: 7,
 							borderWidth: 0,
 						}}
-						radius={9}>
+						radius={FULL_RADIUS}>
 						<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2')}>
 							{t('storage.selectedCount', { count: selectedIds.length })}
 						</JText>

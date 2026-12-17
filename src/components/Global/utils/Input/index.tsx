@@ -7,6 +7,7 @@ import { usePressable } from '../../../../theme/pressable'
 import { registerTextInput } from '../../../../theme/keyboard-taps'
 import { sizableTextMetrics } from '../../../../theme/tokens'
 import { getFontSize } from '../../../../theme/helpers'
+import { FULL_RADIUS } from '../../../../theme/styles'
 import { useTheme } from '../../../../theme/ThemeProvider'
 import Icon from '../../components/icon'
 import JText from '../../components/text'
@@ -138,7 +139,7 @@ export default function Input(props: InputProps): React.JSX.Element {
 					style={{
 						background: style?.backgroundColor ?? theme.background,
 						borderColor: theme.borderColor,
-						cornerRadius: 5,
+						cornerRadius: FULL_RADIUS,
 					}}
 				/>
 

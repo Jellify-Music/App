@@ -28,7 +28,6 @@ export default function ActionChip({
 			borderColor={active ? 'success' : 'borderColor'}
 			padding={7}
 			size='xs'
-			borderRadius={0}
 			icon={<Icon name={icon} color={active ? 'background' : 'color'} size='7' />}>
 			<JText
 				fontWeight='6'

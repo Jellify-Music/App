@@ -17,7 +17,7 @@ import type { YearSelectionProps } from '../Library/types'
 import type { NativeStackNavigationProp } from '../types'
 import { applyHapticFeedback } from '../../utils/haptics'
 import { View } from 'unistyles'
-import { themed } from '../../theme/styles'
+import { shared, themed } from '../../theme/styles'
 
 const ANY = 'any'
 type Picking = 'min' | 'max' | null
@@ -45,7 +45,7 @@ function PickerRow({ label, selected, onPress }: PickerRowProps) {
 		<View gestureRecognizers={press}>
 			<View
 				layout={{ padding: 13, flexDirection: 'row', alignItems: 'center' }}
-				style={[selected && themed.background('background75'), { cornerRadius: 5 }]}>
+				style={[selected && themed.background('background75'), shared.pill]}>
 				<JText
 					fontSize='4'
 					{...sizableTextMetrics('4')}
@@ -71,7 +71,7 @@ function YearField({ value, onPress }: { value: string; onPress: () => void }) {
 					{ borderWidth: 1 },
 					themed.background('background75'),
 					themed.border('borderColor'),
-					{ cornerRadius: 5 },
+					shared.pill,
 				]}>
 				<JText fontSize='4' {...sizableTextMetrics('4')}>
 					{value}

@@ -12,7 +12,7 @@ import type { NativeStackNavigationProp } from '../../screens/types'
 import useLibraryStore from '../../stores/library'
 import { usePressable } from '../../theme/pressable'
 import type { ThemeKey } from '../../theme/resolve'
-import { colorTokens } from '../../theme/tokens'
+import { useTheme } from '../../theme/ThemeProvider'
 import { handleError } from '../../utils/errors'
 import { applyHapticFeedback } from '../../utils/haptics'
 import { LoggingContext } from '../../utils/logging'
@@ -31,6 +31,8 @@ export default function LibraryTabBar(props: MaterialTopTabBarProps) {
 
 	const audioMuseEnabled = useIsAudioMuseEnabled()
 
+	const { shadowColor } = useTheme()
+
 	const tabBarShadowStyle = {
 		boxShadow: supportedShadow([
 			{
@@ -38,7 +40,7 @@ export default function LibraryTabBar(props: MaterialTopTabBarProps) {
 				offsetX: 0,
 				blurRadius: 6,
 				spreadDistance: 1,
-				color: colorTokens.darkBackground75,
+				color: shadowColor,
 			},
 		]),
 	}

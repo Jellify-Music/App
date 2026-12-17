@@ -5,7 +5,7 @@ import { useCurrentTrack } from '../../../stores/player/queue'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
 import { useAlbumCoverGesture } from '../../../hooks/gestures/player'
 import { supportedShadow } from '../../../utils/shadows'
-import { colorTokens } from '../../../theme/tokens'
+import { useTheme } from '../../../theme/ThemeProvider'
 import Lyrics from '../../Lyrics/lyrics'
 import ItemImage from '../../Global/components/image'
 import FadeInView from '../../Miniplayer/fade-in-view'
@@ -47,6 +47,8 @@ function PlayerArtwork(): React.JSX.Element {
 	const nowPlaying = useCurrentTrack()
 
 	const albumCoverGesture = useAlbumCoverGesture()
+
+	const { shadowColor } = useTheme()
 
 	const item = getTrackDto(nowPlaying)
 
@@ -107,7 +109,7 @@ function PlayerArtwork(): React.JSX.Element {
 											offsetY: 2,
 											blurRadius: size / 10,
 											spreadDistance: size / 25,
-											color: colorTokens.darkBackground75,
+											color: shadowColor,
 										},
 									]),
 								}}>

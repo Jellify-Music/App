@@ -2,7 +2,7 @@ import { View } from 'nitro-ui-renderer'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { getItemName } from '../../../utils/formatting/item-names'
 import { supportedShadow } from '../../../utils/shadows'
-import { colorTokens } from '../../../theme/tokens'
+import { useTheme } from '../../../theme/ThemeProvider'
 import { Ticker } from '../utils/Animated/text'
 import ItemImage from './image'
 import JText from './text'
@@ -14,6 +14,8 @@ interface ModalHeaderProps {
 export default function ModalHeader({ item }: ModalHeaderProps) {
 	const isArtist = !item.Type || item.Type === BaseItemKind.MusicArtist
 
+	const { shadowColorSoft } = useTheme()
+
 	return (
 		<View
 			layout={{
@@ -23,7 +25,7 @@ export default function ModalHeader({ item }: ModalHeaderProps) {
 			}}
 			style={{
 				boxShadow: supportedShadow([
-					{ offsetX: 0, offsetY: 6, blurRadius: 6, color: colorTokens.black25 },
+					{ offsetX: 0, offsetY: 6, blurRadius: 6, color: shadowColorSoft },
 				]),
 			}}>
 			<ItemImage

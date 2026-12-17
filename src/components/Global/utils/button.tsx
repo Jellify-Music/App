@@ -106,7 +106,7 @@ export default function Button({
 		borderColor ?? (variant === 'outlined' ? 'borderColor' : 'transparent'),
 	)
 	const borderWidthPoints = borderWidth ?? 1
-	const cornerRadius = circular ? FULL_RADIUS : (borderRadius ?? 5)
+	const cornerRadius = borderRadius ?? FULL_RADIUS
 
 	const button = (
 		<StyledView

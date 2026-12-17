@@ -1,3 +1,4 @@
+import { relativeLuminance, withAlpha } from 'dorisha/color'
 import { defineFontFamily, defineDorisha } from 'dorisha/config'
 import alloMetrics from '../assets/fonts/Allo-Regular.otf?dorisha-metrics'
 import figtreeMetrics from '../assets/fonts/Figtree-Regular.otf?dorisha-metrics'
@@ -12,10 +13,18 @@ import { useAppSettingsStore } from './stores/settings/app'
 import type { ColorPresetPalette } from './types/theme'
 
 /** Values every theme adds to its palette, for focus and shadow states. */
-export const interactionStates = (palette: ColorPresetPalette) => ({
-	'background-focus': palette.background75,
-	'shadow-color': palette.translucent,
-})
+export const interactionStates = (palette: ColorPresetPalette) => {
+	// The background in dark and OLED modes, the text colour in light mode, so shadows stay dark
+	const shadowBase =
+		relativeLuminance(palette.background) <= relativeLuminance(palette.color)
+			? palette.background
+			: palette.color
+	return {
+		backgroundFocus: palette.background75,
+		shadowColor: withAlpha(shadowBase, 0.75),
+		shadowColorSoft: withAlpha(shadowBase, 0.25),
+	}
+}
 
 const dorisha = defineDorisha({
 	palettes: PRESET_PALETTES,

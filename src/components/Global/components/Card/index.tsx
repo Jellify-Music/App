@@ -2,7 +2,7 @@ import { type BaseItemDto, BaseItemKind } from '@jellyfin/sdk/lib/generated-clie
 import warmItemContext from '../../../../utils/fetching/item-context'
 import { usePerformanceMonitor } from '../../../../hooks/use-performance-monitor'
 import { usePressable } from '../../../../theme/pressable'
-import { colorTokens } from '../../../../theme/tokens'
+import { useTheme } from '../../../../theme/ThemeProvider'
 import { BUTTON_PRESS_STYLES } from '../../../../configs/styling/elements'
 import { supportedShadow } from '../../../../utils/shadows'
 import type { SpringPreset } from '../../utils/sheet'
@@ -29,8 +29,6 @@ interface CardProps {
 /** `bouncy` {duration: 400, bounce: 0.5} from `@tamagui/animation-helpers@3.3.3`; the duration puts the undamped period at 0.4 s with NitroUI's omega = 4.6 / (dampingRatio * duration). */
 const BOUNCY: SpringPreset = { duration: 0.586, dampingRatio: 0.5 }
 
-const shadow = [{ offsetX: 0, offsetY: 1, blurRadius: 10, color: colorTokens.black75 }] as const
-
 /**
  * Displays an item as a card.
  *
@@ -49,6 +47,8 @@ export default function ItemCard({
 	marginHorizontal,
 }: CardProps) {
 	usePerformanceMonitor('ItemCard', 2)
+
+	const { shadowColor } = useTheme()
 
 	const squared = item.Type !== BaseItemKind.MusicArtist
 
@@ -81,7 +81,14 @@ export default function ItemCard({
 					themed.background('background'),
 					{
 						cornerRadius: squared ? 5 : 50,
-						boxShadow: supportedShadow(shadow),
+						boxShadow: supportedShadow([
+							{
+								offsetX: 0,
+								offsetY: 1,
+								blurRadius: 10,
+								color: shadowColor,
+							},
+						]),
 					},
 				]}>
 				<ItemCardBackground item={item} squared={squared} />

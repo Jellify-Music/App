@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { View } from 'nitro-ui-renderer'
+import { BottomTabBarHeightContext } from 'nitro-ui-navigation'
 import LibrarySelector from '../../LibrarySelector'
 import '../../../i18n'
 import useJellifyStore from '../../../stores/auth'
@@ -14,6 +15,7 @@ import {
 	press,
 	recordPresses,
 	stopRecordingPresses,
+	viewOfTestID,
 } from '../../../__tests__/support/press'
 
 /**
@@ -32,8 +34,9 @@ const musicLibraries = [
 const onLibrarySelected = fn()
 
 async function renderLibrarySelector(
-	libraries: typeof musicLibraries | null = musicLibraries,
+	libraries: { Id: string; Name: string; CollectionType: string }[] | null = musicLibraries,
 	library?: JellifyLibrary,
+	tabBarHeight?: number,
 ) {
 	recordPresses()
 	useJellifyStore.getState().setServer(undefined)
@@ -44,16 +47,18 @@ async function renderLibrarySelector(
 	await render(
 		<QueryClientProvider client={queryClient}>
 			<ThemeProvider>
-				<View layout={{ width: 400, height: 800 }}>
-					<LibrarySelector
-						onLibrarySelected={onLibrarySelected}
-						onCancel={fn()}
-						primaryButtonText="Let's Go!"
-						primaryButtonIcon='guitar-electric'
-						cancelButtonText='Cancel'
-						cancelButtonIcon='chevron-left'
-					/>
-				</View>
+				<BottomTabBarHeightContext.Provider value={tabBarHeight}>
+					<View layout={{ width: 400, height: 800 }}>
+						<LibrarySelector
+							onLibrarySelected={onLibrarySelected}
+							onCancel={fn()}
+							primaryButtonText="Let's Go!"
+							primaryButtonIcon='guitar-electric'
+							cancelButtonText='Cancel'
+							cancelButtonIcon='chevron-left'
+						/>
+					</View>
+				</BottomTabBarHeightContext.Provider>
 			</ThemeProvider>
 		</QueryClientProvider>,
 	)
@@ -159,6 +164,26 @@ describe('LibrarySelector', () => {
 		press("Let's Go!")
 
 		expect(onLibrarySelected).toHaveBeenCalledWith(expect.objectContaining({ Id: 'music-a' }))
+	})
+
+	it('scrolls a long list of libraries clear of the tab bar, keeping the heading and buttons on screen', async () => {
+		// Settings sits under iOS's floating tab bar and miniplayer, which the tab bar height covers
+		const tabBarHeight = 150
+		const many = Array.from({ length: 30 }, (_, i) => ({
+			Id: `music-${i}`,
+			Name: `Library ${i}`,
+			CollectionType: 'music',
+		}))
+		await renderLibrarySelector(many, undefined, tabBarHeight)
+
+		await waitFor(() => expect(viewOfTestID('let_s_go_button')).toBeDefined())
+		const screen = viewOfTestID('library_selection_screen')!.getFrameInWindow()
+		const button = viewOfTestID('let_s_go_button')!.getFrameInWindow()
+		const hint = viewOfTestID('library_filter_hint')!.getFrameInWindow()
+		expect(button.y + button.height).toBeLessThanOrEqual(
+			screen.y + screen.height - tabBarHeight + 0.5,
+		)
+		expect(hint.y).toBeGreaterThanOrEqual(screen.y)
 	})
 
 	it('cannot pick the only music library', async () => {

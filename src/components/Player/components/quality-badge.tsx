@@ -9,7 +9,7 @@ import { useIsDownloaded } from '../../../hooks/downloads'
 import { usePressable } from '../../../theme/pressable'
 import { sizableTextMetrics } from '../../../theme/tokens'
 import { View } from 'unistyles'
-import { themed } from '../../../theme/styles'
+import { shared, themed } from '../../../theme/styles'
 
 interface QualityBadgeProps {
 	item: BaseItemDto
@@ -43,7 +43,7 @@ export default function QualityBadge({
 	if (!bitrate || !container) return <></>
 
 	const layout = { justifyContent: 'center', paddingHorizontal: 7 } as const
-	const style = { cornerRadius: 5 }
+	const style = shared.pill
 
 	const label = (
 		<JText

@@ -6,7 +6,6 @@ import { isEmpty } from 'lodash'
 import { getBlurhashFromDto } from '../../../utils/parsing/blurhash'
 import { getItemImageUrl, type ImageUrlOptions } from '../../../api/queries/image/utils'
 import { supportedShadow } from '../../../utils/shadows'
-import { colorTokens } from '../../../theme/tokens'
 import {
 	artworkTokens,
 	clampRadius,
@@ -36,18 +35,6 @@ interface ItemImageProps {
 	containerRef?: ComponentProps<typeof View>['ref']
 	containerTestID?: string | undefined
 	containerMargin?: { marginRight?: number; marginVertical?: 'auto' } | undefined
-}
-
-const ELEVATED_STYLE = {
-	boxShadow: supportedShadow([
-		{
-			offsetY: 2,
-			offsetX: 0,
-			blurRadius: 4,
-			spreadDistance: 1,
-			color: colorTokens.darkBackground75,
-		},
-	]),
 }
 
 const BLURHASH_DECODE_SIZE = Platform.OS === 'android' ? 8 : 32
@@ -82,7 +69,7 @@ function ItemImage({
 	containerTestID,
 	containerMargin,
 }: ItemImageProps): React.JSX.Element {
-	const { color, neutral } = useTheme()
+	const { color, neutral, shadowColor } = useTheme()
 
 	const [failedToLoad, setFailedToLoad] = useState(false)
 
@@ -109,7 +96,19 @@ function ItemImage({
 
 	const displayImage = !isEmpty(imageUrl) && !failedToLoad
 
-	const shadowStyle = elevate ? ELEVATED_STYLE : undefined
+	const shadowStyle = elevate
+		? {
+				boxShadow: supportedShadow([
+					{
+						offsetY: 2,
+						offsetX: 0,
+						blurRadius: 4,
+						spreadDistance: 1,
+						color: shadowColor,
+					},
+				]),
+			}
+		: undefined
 
 	useEffect(() => {
 		setFailedToLoad(false)

@@ -15,8 +15,10 @@ import OneLibraryMessage from './components/one-library'
 import Heading from './components/heading'
 import NoLibrariesMessage from './components/no-libraries'
 import LoadErrorMessage from './components/loading-error'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import { View } from 'unistyles'
-import { themed } from '../../theme/styles'
+import { useTabBarInset } from '../Global/components/Lists/tab-bar-inset'
+import { shared, themed } from '../../theme/styles'
 
 const TOGGLE_ITEM_HEIGHT = 38
 
@@ -69,7 +71,7 @@ function LibraryToggleItem({
 			style={[
 				themed.background(isSelected ? 'primary' : 'background'),
 				themed.border(isSelected ? 'primary' : 'borderColor'),
-				{ cornerRadius: 5 },
+				shared.pill,
 			]}
 			accessibilityLabel={library.Name!}
 			gestureRecognizers={press}>
@@ -116,6 +118,8 @@ export default function LibrarySelector({
 		}
 	}
 
+	const tabBarInset = useTabBarInset(false)
+
 	const hasMultipleLibraries = libraries.length > 1
 
 	const toggleDisabled = !hasMultipleLibraries && !isOnboarding
@@ -157,59 +161,60 @@ export default function LibrarySelector({
 				</JText>
 			)}
 
-			<View layout={{ flexShrink: 1 }}>
-				{isPending ? (
-					<View testID='library_selection_loading' layout={{ alignItems: 'center' }}>
-						<Spinner size='large' />
-					</View>
-				) : isError ? (
-					<LoadErrorMessage />
-				) : libraries.length === 0 ? (
-					<NoLibrariesMessage />
-				) : (
-					<View layout={{ marginVertical: 18 }} style={{ cornerRadius: 5 }}>
-						{libraryToggleItems}
-					</View>
-				)}
-
+			{isPending ? (
 				<View
-					layout={{
-						flexDirection: 'row',
-						flexShrink: 1,
-						alignItems: 'flex-end',
-						gap: 13,
-					}}>
-					{showCancelButton && (
-						<Button
-							variant='outlined'
-							borderColor='borderColor'
-							icon={<Icon name={cancelButtonIcon} size='7' />}
-							onPress={onCancel}
-							layout={{ flex: 1 }}
-							borderWidth={2}>
-							{cancelButtonText}
-						</Button>
-					)}
+					testID='library_selection_loading'
+					layout={{ alignItems: 'center', marginVertical: 18 }}>
+					<Spinner size='large' />
+				</View>
+			) : isError ? (
+				<LoadErrorMessage />
+			) : libraries.length === 0 ? (
+				<NoLibrariesMessage />
+			) : (
+				// flex 0 sizes it to the libraries (ScrollView defaults to flex 1), and it scrolls once they outgrow the screen
+				<ScrollView
+					layout={{ flex: 0, flexShrink: 1, marginVertical: 18 }}
+					showsVerticalScrollIndicator={false}>
+					<ScrollViewContent layout={{ gap: 7 }}>{libraryToggleItems}</ScrollViewContent>
+				</ScrollView>
+			)}
 
+			<View
+				layout={{
+					flexDirection: 'row',
+					alignItems: 'flex-end',
+					gap: 13,
+				}}>
+				{showCancelButton && (
 					<Button
 						variant='outlined'
-						borderColor='primary'
-						disabled={libraries.length === 0}
-						icon={<Icon name={primaryButtonIcon} size='7' color='primary' />}
-						onPress={handleLibrarySelection}
-						testID='let_s_go_button'
+						borderColor='borderColor'
+						icon={<Icon name={cancelButtonIcon} size='7' />}
+						onPress={onCancel}
 						layout={{ flex: 1 }}
 						borderWidth={2}>
-						<JText
-							color='primary'
-							fontWeight='6'
-							fontSize='3'
-							{...sizableTextMetrics('3')}>
-							{primaryButtonText}
-						</JText>
+						{cancelButtonText}
 					</Button>
-				</View>
+				)}
+
+				<Button
+					variant='outlined'
+					borderColor='primary'
+					disabled={libraries.length === 0}
+					icon={<Icon name={primaryButtonIcon} size='7' color='primary' />}
+					onPress={handleLibrarySelection}
+					testID='let_s_go_button'
+					layout={{ flex: 1 }}
+					borderWidth={2}>
+					<JText color='primary' fontWeight='6' fontSize='3' {...sizableTextMetrics('3')}>
+						{primaryButtonText}
+					</JText>
+				</Button>
 			</View>
+
+			{/* Keeps the buttons above the tab bar and miniplayer */}
+			{tabBarInset}
 		</View>
 	)
 }
