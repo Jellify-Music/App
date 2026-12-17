@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 import { processColor, View, type ViewRef } from 'nitro-ui-renderer'
-import useAppActive from '../../hooks/use-app-active'
 import { useMeasureOnLayout } from '../../hooks/use-measure-on-layout'
 import { useProgress } from '../../player'
 import { useTheme } from '../../theme/ThemeProvider'
@@ -28,8 +27,6 @@ export default function MiniPlayerProgress(): React.JSX.Element {
 	const width = useRef(0)
 	const track = useRef<ViewRef | null>(null)
 
-	const isAppActive = useAppActive()
-
 	const handleDisplayPositionChange = (newPosition: number, prevPosition: number) => {
 		const timingDuration =
 			Math.round(Math.abs(newPosition - (prevPosition ?? 0))) === 1 ? 1000 : 200
@@ -43,10 +40,8 @@ export default function MiniPlayerProgress(): React.JSX.Element {
 	}
 
 	useEffect(() => {
-		if (isAppActive) {
-			handleDisplayPositionChange(position, previousPosition.current)
-		}
-	}, [position, isAppActive])
+		handleDisplayPositionChange(position, previousPosition.current)
+	}, [position])
 
 	const measure = () => {
 		const measured = track.current?.getFrame().width ?? 0

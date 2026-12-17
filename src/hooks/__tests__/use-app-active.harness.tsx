@@ -1,11 +1,11 @@
 import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
-import useAppActive from '../use-app-active'
+import useIsAppActive from '../use-app-active'
 
 describe('useAppActive', () => {
 	it('reports true while the app is in front', async () => {
 		let active: boolean | undefined
 		function Probe() {
-			active = useAppActive()
+			active = useIsAppActive()
 			return null
 		}
 		await render(<Probe />)

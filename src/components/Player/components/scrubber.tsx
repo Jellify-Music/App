@@ -10,7 +10,6 @@ import { useCurrentTrack } from '../../../stores/player/queue'
 import Slider, { SLIDER_HIT_SLOP } from '../../Global/components/slider'
 import { Easing, useAnimatedValue } from '../../Global/utils/Animated'
 import getTrackDto, { getTrackMediaSourceInfo } from '../../../utils/mapping/track-extra-payload'
-import useAppActive from '../../../hooks/use-app-active'
 import seekTo from '../../../player/controls/seek'
 import JText from '../../Global/components/text'
 import { useTheme } from '../../../theme/ThemeProvider'
@@ -27,8 +26,6 @@ const sliderSlopBox =
 		: { margin: -SLIDER_HIT_SLOP, padding: SLIDER_HIT_SLOP }
 
 export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.JSX.Element {
-	const isAppActive = useAppActive()
-
 	const nowPlaying = useCurrentTrack()
 
 	const { position, totalDuration } = useProgress()
@@ -62,7 +59,7 @@ export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.
 	)
 
 	useEffect(() => {
-		if (!isSeeking.current && isAppActive) {
+		if (!isSeeking.current) {
 			lastDisplaySecond.current = Math.round(position)
 			setPositionRunTimeText(calculateRunTimeFromSeconds(position))
 
@@ -71,7 +68,7 @@ export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.
 				easing: Easing.linear,
 			})
 		}
-	}, [position, isAppActive])
+	}, [position])
 
 	const handleValueChange = async (value: number) => {
 		await seekTo(value)
