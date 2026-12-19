@@ -35,7 +35,7 @@ export default function LyricLineItem({
 }: LyricLineItemProps) {
 	const theme = useTheme()
 
-	const primaryColor = processColor(theme.primary)
+	const primaryColor = processColor(theme.color)
 	const neutralColor = processColor(theme.color + '95')
 	const highlightColor = processColor(theme.primary)
 	const backgroundHighlight = processColor(theme.translucent || theme.primary + '15')

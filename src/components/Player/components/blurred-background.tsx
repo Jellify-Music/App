@@ -61,20 +61,25 @@ interface BackgroundOverlayProps {
 	pageHeight: number
 }
 
+// Black, not the theme background: Dark mode's grey background disappears against the dark
+// artwork backdrop, so the gradient and the dimming behind lyrics no longer show
+const BLACK = '#000000'
+const BLACK_75 = 'rgba(0, 0, 0, 0.75)'
+
 function BackgroundOverlay({ pageHeight }: BackgroundOverlayProps): React.JSX.Element {
-	const { background, background75 } = useTheme()
+	const { background } = useTheme()
 
 	const isLightMode = useIsLightMode()
 
 	const displayLyrics = useDisplayLyrics()
 
 	const darkGradientColors = [
-		background,
-		background75,
-		!displayLyrics ? 'transparent' : background75,
-		background75,
-		background,
-		background,
+		BLACK,
+		BLACK_75,
+		!displayLyrics ? 'transparent' : BLACK_75,
+		BLACK_75,
+		BLACK,
+		BLACK,
 	]
 
 	return isLightMode ? (
