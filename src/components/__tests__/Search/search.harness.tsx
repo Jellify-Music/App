@@ -20,7 +20,9 @@ import AXIOS_INSTANCE from '../../../configs/networking/axios.config'
 import Root from '../../../screens'
 import navigationRef from '../../../screens/navigation'
 import { DisplayProvider } from '../../../providers/Display/display-provider'
+import { ThemeProvider } from '../../../theme/ThemeProvider'
 import useJellifyStore from '../../../stores/auth'
+import { useAppSettingsStore } from '../../../stores/settings/app'
 import { QueryKeys } from '../../../enums/query-keys'
 import { SuggestionQueryKeys } from '../../../api/queries/suggestions/keys'
 import { ALL_MUSIC_LIBRARIES } from '../../../api/queries/libraries/keys'
@@ -184,9 +186,11 @@ async function renderSearch(client: QueryClient) {
 	watchElements()
 	await render(
 		<QueryClientProvider client={client}>
-			<DisplayProvider>
-				<Root />
-			</DisplayProvider>
+			<ThemeProvider>
+				<DisplayProvider>
+					<Root />
+				</DisplayProvider>
+			</ThemeProvider>
 		</QueryClientProvider>,
 	)
 	await waitFor(() => expect(currentRouteName()).toBe('HomeScreen'))
@@ -284,22 +288,30 @@ describe('Search', () => {
 
 	for (const [query, upstream] of Object.entries(UPSTREAM_NO_RESULTS[device] ?? {})) {
 		it(`lays the no results message for "${query}" out in upstream's pixels`, async () => {
-			const client = new QueryClient()
-			seed(client, query, [])
-			await renderSearch(client)
-			typeText(query)
+			// Upstream's pixels are Figtree's; the app's default family is Allo.
+			useAppSettingsStore.getState().setFontFamily('figtree')
+			try {
+				const client = new QueryClient()
+				seed(client, query, [])
+				await renderSearch(client)
+				typeText(query)
 
-			const message = `No results found for "${query}". Try a different search term.`
-			await waitFor(() => expect(labelWithText(message)).toBeTruthy(), { timeout: 3000 })
-			await waitFor(() => {
-				const frame = labelWithText(message)!.getFrameInWindow()
-				const title = labelWithText('No Results')!.getFrameInWindow()
-				expect({
-					x: Math.round(frame.x * displayScale),
-					width: Math.round(frame.width * displayScale),
-					bottomBelowTitle: Math.round((frame.y + frame.height - title.y) * displayScale),
-				}).toEqual(upstream)
-			})
+				const message = `No results found for "${query}". Try a different search term.`
+				await waitFor(() => expect(labelWithText(message)).toBeTruthy(), { timeout: 3000 })
+				await waitFor(() => {
+					const frame = labelWithText(message)!.getFrameInWindow()
+					const title = labelWithText('No Results')!.getFrameInWindow()
+					expect({
+						x: Math.round(frame.x * displayScale),
+						width: Math.round(frame.width * displayScale),
+						bottomBelowTitle: Math.round(
+							(frame.y + frame.height - title.y) * displayScale,
+						),
+					}).toEqual(upstream)
+				})
+			} finally {
+				useAppSettingsStore.getState().setFontFamily('allo')
+			}
 		})
 	}
 

@@ -263,7 +263,9 @@ describe('keyboardShouldPersistTaps', () => {
 		await waitFor(() => expect(nativeRow?.view).toBeDefined())
 		const { input, softKeyboard } = await focusInput()
 
-		tapNativeRow()
+		// The list can recycle the row and dispose the recognizer recorded first; reading a disposed
+		// recognizer throws before it runs, so retry until the mounted row's recognizer takes the tap.
+		await waitFor(() => tapNativeRow())
 
 		expect(onPress).toHaveBeenCalledTimes(1)
 		if (!softKeyboard) {
@@ -279,7 +281,9 @@ describe('keyboardShouldPersistTaps', () => {
 		await waitFor(() => expect(nativeRow?.view).toBeDefined())
 		const { input } = await focusInput()
 
-		tapNativeRow()
+		// The list can recycle the row and dispose the recognizer recorded first; reading a disposed
+		// recognizer throws before it runs, so retry until the mounted row's recognizer takes the tap.
+		await waitFor(() => tapNativeRow())
 
 		expect(onPress).toHaveBeenCalledTimes(1)
 		await wait(300)
@@ -391,7 +395,9 @@ describe('keyboardShouldPersistTaps', () => {
 			if (!keyboardStayed) return
 			await waitFor(() => expect(nativeRow?.view).toBeDefined())
 
-			tapNativeRow()
+			// The list can recycle the row and dispose the recognizer recorded first; reading a disposed
+			// recognizer throws before it runs, so retry until the mounted row's recognizer takes the tap.
+			await waitFor(() => tapNativeRow())
 
 			expect(onPress).toHaveBeenCalledTimes(1)
 			await waitFor(() => expect(keyboard).toBe(0), keyboardTimeout)

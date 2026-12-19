@@ -32,6 +32,13 @@ jobs:
             - name: Install dependencies
               run: bun install --frozen-lockfile
 
+            - name: Start the fixture server
+              run: |
+                  # Kept outside the work folder, which is deleted before every job, so the library is built once per Mac.
+                  echo "FIXTURE_ROOT=$HOME/jellify-fixture" >> "$GITHUB_ENV"
+                  echo "JELLYFIN_APP=$HOME/jellify-fixture/Jellyfin.app" >> "$GITHUB_ENV"
+                  FIXTURE_ROOT="$HOME/jellify-fixture" JELLYFIN_APP="$HOME/jellify-fixture/Jellyfin.app" testing/fixture-server/ci.sh
+
             - name: Harness tests
               env:
                   TEST_PATTERN: ${{ inputs.test_pattern }}
@@ -52,6 +59,10 @@ jobs:
                   emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
                   script: bash -c 'args=(--platform android --device emulator-5554); [[ -n "$TEST_PATTERN" ]] && args+=(-t "$TEST_PATTERN"); bun run nitro-ui test "${args[@]}" 2>&1 | tee harness-android.log; exit ${PIPESTATUS[0]}'
 
+            - name: Stop the fixture server
+              if: always()
+              run: testing/fixture-server/stop.sh
+
             - uses: actions/upload-artifact@v7
               if: always()
               with:
@@ -70,6 +81,13 @@ jobs:
             - name: Install dependencies
               run: bun install --frozen-lockfile
 
+            - name: Start the fixture server
+              run: |
+                  # Kept outside the work folder, which is deleted before every job, so the library is built once per Mac.
+                  echo "FIXTURE_ROOT=$HOME/jellify-fixture" >> "$GITHUB_ENV"
+                  echo "JELLYFIN_APP=$HOME/jellify-fixture/Jellyfin.app" >> "$GITHUB_ENV"
+                  FIXTURE_ROOT="$HOME/jellify-fixture" JELLYFIN_APP="$HOME/jellify-fixture/Jellyfin.app" testing/fixture-server/ci.sh
+
             - name: Create and boot a simulator
               id: sim
               run: |
@@ -87,6 +105,10 @@ jobs:
                   [[ -n "$TEST_PATTERN" ]] && args+=(-t "$TEST_PATTERN")
                   bun run nitro-ui test "${args[@]}" 2>&1 | tee harness-ios.log
                   exit ${PIPESTATUS[0]}
+
+            - name: Stop the fixture server
+              if: always()
+              run: testing/fixture-server/stop.sh
 
             - uses: actions/upload-artifact@v7
               if: always()

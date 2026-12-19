@@ -9,6 +9,7 @@ import { getJellifyNavTheme } from '../../components/theme'
 import useJellifyStore from '../../stores/auth'
 import { useAppSettingsStore } from '../../stores/settings/app'
 import { getFont } from '../../theme/fonts'
+import { ThemeProvider } from '../../theme/ThemeProvider'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
 
@@ -104,7 +105,12 @@ describe('root navigation', () => {
 	it('centres header titles and hides Artist, Album and Playlist titles', async () => {
 		useAppSettingsStore.getState().setFontFamily('figtree')
 		let stackScreenOptions: StackNavigationOptions = {}
-		await render(<StackOptionsProbe onOptions={(options) => (stackScreenOptions = options)} />)
+		// useFont reads the family from DorishaProvider, which follows the app settings store.
+		await render(
+			<ThemeProvider>
+				<StackOptionsProbe onOptions={(options) => (stackScreenOptions = options)} />
+			</ThemeProvider>,
+		)
 		expect(stackScreenOptions.headerTitleAlign).toBe('center')
 		expect(stackScreenOptions.headerTitleStyle?.font).toBe(getFont('figtree', 600))
 		expect(stackScreenOptions.headerBackTitleStyle?.font).toBe(getFont('figtree', 600))

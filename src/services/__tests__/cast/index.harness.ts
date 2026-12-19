@@ -11,20 +11,24 @@ import { CAST_DEVICE_PROFILE } from '../../../utils/audio/device-profiles'
 import useJellifyStore from '../../../stores/auth'
 import registerCast from '../../cast'
 import { updateCastTrackMediaInfo } from '../../cast/utils/track-media-info'
+import { findFixtureTrackId } from '../../../__tests__/support/fixture-items'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
 const SERVER = `http://${ADDRESS}`
-const TRACK_ID = 'fb6970e4ab9f7c7f1f2d4c4331ecf8e5'
 
-const track: TrackItem = {
-	id: TRACK_ID,
+const trackFor = (id: string): TrackItem => ({
+	id,
 	title: 'Cast',
 	artist: 'Artist',
 	album: 'Album',
 	duration: 1,
 	url: '',
-	extraPayload: { item: JSON.stringify({ Id: TRACK_ID }) },
-}
+	extraPayload: { item: JSON.stringify({ Id: id }) },
+})
+
+/** A fixture track, looked up by name once signed in: fixture ids depend on where the fixture lives. */
+let TRACK_ID = 'cast-track'
+let track = trackFor(TRACK_ID)
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -65,6 +69,12 @@ describe('Cast URL resolution against the local fixture server', () => {
 			user: { id: data.User!.Id!, name: 'demo', accessToken: data.AccessToken! },
 			library: undefined,
 		})
+		TRACK_ID = await findFixtureTrackId({
+			server: SERVER,
+			userId: data.User!.Id!,
+			accessToken: data.AccessToken!,
+		})
+		track = trackFor(TRACK_ID)
 	})
 
 	afterAll(async () => {

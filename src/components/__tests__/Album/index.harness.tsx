@@ -153,7 +153,8 @@ describe('Album screen against the local fixture server', () => {
 
 		const between = runtime.x - (year.x + year.width)
 		const upstream = 2 * 13 + SEPARATOR_HEIGHT
-		expect(Math.abs(between - upstream) * displayScale).toBeLessThanOrEqual(1)
+		// Within one device pixel; frames are float32 points, so a pixel off reads as 1.00003.
+		expect(Math.round(Math.abs(between - upstream) * displayScale)).toBeLessThanOrEqual(1)
 		expect(lines.length).toBeGreaterThan(0)
 		expect(lines[0]!.translation.x).toBe(-0.5)
 	})

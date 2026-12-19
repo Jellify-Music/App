@@ -15,9 +15,11 @@ import {
 	onNotificationButtonPress,
 	syncFavoriteButton,
 } from '../../../player/utils/favorite-button'
+import { findFixtureTrackId } from '../../../../__tests__/support/fixture-items'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
-const FIXTURE_TRACK_ID = 'fb6970e4ab9f7c7f1f2d4c4331ecf8e5'
+/** Looked up by name in `beforeAll`: fixture ids depend on where the fixture lives. */
+let FIXTURE_TRACK_ID = ''
 const SERVER = `http://${ADDRESS}`
 
 describe('favorite button in the media controls against the local fixture server', () => {
@@ -53,6 +55,7 @@ describe('favorite button in the media controls against the local fixture server
 		})
 		accessToken = data.AccessToken!
 		userId = data.User!.Id!
+		FIXTURE_TRACK_ID = await findFixtureTrackId({ server: SERVER, userId, accessToken })
 		useJellifyStore.setState({
 			server: { url: SERVER, address: ADDRESS },
 			user: { id: userId, name: 'demo', accessToken },

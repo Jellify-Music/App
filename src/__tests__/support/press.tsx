@@ -8,6 +8,7 @@ import {
 	type ViewRef,
 } from 'nitro-ui-renderer'
 import { Text as StyledText, UnistylesRuntime, View as StyledView } from 'unistyles'
+import { Fragment } from 'react'
 import jsxRuntime from 'react/jsx-runtime'
 import JText from '../../components/Global/components/text'
 import { themes, type ThemeKey, type ThemeName } from '../../theme/resolve'
@@ -63,11 +64,26 @@ function textOf(node: unknown): string {
 }
 
 function record(args: unknown[]) {
+	// A Fragment wrapping a string renders after the element that carries the text's props, and
+	// its only prop is its children.
+	if (args[0] === Fragment) return
 	const props = args[1] as
-		{ gestureRecognizers?: Recognizer[]; children?: unknown; testID?: string } | undefined
+		| {
+				gestureRecognizers?: Recognizer[]
+				children?: unknown
+				testID?: string
+				text?: unknown
+				uni?: { input?: { text?: Record<string, unknown> } }
+		  }
+		| undefined
 	if (typeof props?.children === 'string') {
 		texts.add(props.children)
 		textProps.set(props.children, props)
+	} else if (typeof props?.text === 'string') {
+		// The Unistyles bundler plugin compiles `<Text>` to a host element whose children are its
+		// `text` prop and whose typography props (`ellipsizeMode`, `lineHeight`...) are in its frame.
+		texts.add(props.text)
+		textProps.set(props.text, { ...props.uni?.input?.text, ...props })
 	}
 	if (props?.testID) testIDs.add(props.testID)
 	if (props) {
