@@ -1,4 +1,4 @@
-import { NativeStackScreenProps } from '@react-navigation/native-stack'
+import type { NativeStackScreenProps } from '../types'
 
 export type SettingsStackParamList = {
 	Settings: undefined

@@ -1,9 +1,17 @@
-import { YStack, XStack, SizableText, useTheme } from 'tamagui'
-import { usePlayerSettingsStore } from '../../../../stores/settings/player'
-import { useSharedValue } from 'react-native-reanimated'
-import Slider from '@jellify-music/react-native-reanimated-slider'
-import { getTokenValue } from '@tamagui/core'
+import { useState } from 'react'
+import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
+import { usePlayerSettingsStore } from '../../../../stores/settings/player'
+import Slider from '../../../Global/components/slider'
+import JText from '../../../Global/components/text'
+import { useTheme } from '../../../../theme/ThemeProvider'
+import { sizableTextMetrics } from '../../../../theme/tokens'
+import { shared, themed } from '../../../../theme/styles'
+
+const valueMetrics = sizableTextMetrics('4')
+const valuePaddingBottom =
+	'paddingBottom' in valueMetrics.layout ? valueMetrics.layout.paddingBottom : 0
+
 export default function LookaheadSettings() {
 	const { t } = useTranslation()
 
@@ -12,47 +20,64 @@ export default function LookaheadSettings() {
 
 	const { primary, neutral } = useTheme()
 
-	const lookaheadSharedValue = useSharedValue(lookahead)
+	const [initialLookahead] = useState(lookahead)
 
 	return (
-		<YStack gap='3'>
-			<XStack alignItems='center' justifyContent='space-between' width='100%'>
-				<YStack flex={1}>
-					<SizableText fontSize='3' fontWeight='6'>
+		<View
+			layout={{
+				gap: 13,
+				marginTop: -13,
+				marginBottom: -18,
+				marginHorizontal: -16,
+				paddingTop: 13,
+				paddingBottom: 18,
+				paddingHorizontal: 16,
+			}}>
+			<View
+				layout={{
+					flexDirection: 'row',
+					alignItems: 'center',
+					justifyContent: 'space-between',
+					width: '100%',
+				}}>
+				<View layout={{ flex: 1 }}>
+					<JText fontSize='3' {...sizableTextMetrics('3')} fontWeight='6'>
 						{t('settings.lookahead.title')}
-					</SizableText>
-					<SizableText fontSize='2' color='borderColor'>
+					</JText>
+					<JText fontSize='2' {...sizableTextMetrics('2')} color='borderColor'>
 						{t('settings.lookahead.description')}
-					</SizableText>
-				</YStack>
+					</JText>
+				</View>
 
-				<SizableText
+				<JText
 					fontSize='4'
+					lineHeight={valueMetrics.lineHeight}
 					fontWeight='6'
 					fontVariant={['tabular-nums']}
 					color='primary'
-					flexShrink={1}
-					borderWidth={'1'}
-					borderRadius={'2'}
-					borderColor='primary'
-					padding='2'
-				>
+					layout={{
+						flexShrink: 1,
+						borderWidth: 2,
+						padding: 7,
+						paddingBottom: 7 + valuePaddingBottom,
+					}}
+					style={[themed.border('primary'), shared.pill]}>
 					{lookahead}
-				</SizableText>
-			</XStack>
+				</JText>
+			</View>
 
 			<Slider
-				value={lookaheadSharedValue}
+				value={initialLookahead}
 				onValueUpdate={setLookahead}
 				onValueChange={setLookahead}
 				maxValue={10}
 				thumbWidth={8}
-				color={primary.val}
-				backgroundColor={neutral.val}
+				color={primary}
+				backgroundColor={neutral}
 				thumbShadowColor='black'
-				trackHeight={getTokenValue('2')}
+				trackHeight={5}
 				step={1}
 			/>
-		</YStack>
+		</View>
 	)
 }

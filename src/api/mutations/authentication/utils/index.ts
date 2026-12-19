@@ -1,5 +1,5 @@
-import { Api } from '@jellyfin/sdk'
-import { AuthenticationResult } from '@jellyfin/sdk/lib/generated-client'
+import type { Api } from '@jellyfin/sdk'
+import type { AuthenticationResult } from '@jellyfin/sdk/lib/generated-client'
 import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/authentication-api'
 import { isUndefined } from 'lodash'
 

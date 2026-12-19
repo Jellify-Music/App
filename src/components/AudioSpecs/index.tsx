@@ -1,41 +1,24 @@
-import { MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
-import { ListItem, Sheet, SizableText, View, YGroup } from 'tamagui'
-import Icon from '../Global/components/icon'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useEffect } from 'react'
-import { parseBitrateFromTranscodingUrl } from '../../utils/audio/transcoding'
-import { SourceType } from '../../types/JellifyTrack'
-import { capitalize } from 'lodash'
 import { useTranslation } from 'react-i18next'
+import { capitalize } from 'lodash'
+import { View } from 'nitro-ui-renderer'
+import type { MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
+import Icon from '../Global/components/icon'
+import SheetContent, { useNativeSheetBottomInset } from '../Global/components/sheet-content'
 import ModalHeader from '../Global/components/modal-header'
-import {
-	AudioSpecsSheetParams,
-	closeAudioSpecsSheet,
-	useAudioSpecsSheet,
-} from '../../stores/audio-specs'
+import JText from '../Global/components/text'
+import { sizableTextMetrics } from '../../theme/tokens'
+import type { SourceType } from '../../types/JellifyTrack'
+import { type AudioSpecsSheetParams, useAudioSpecsSheet } from '../../stores/audio-specs'
+import { useLastDefined } from '../../screens/sheets'
+import { getMediaSourceSpecs } from './specs'
 
 /**
- * Audio specs sheet. Mounted alongside the player in {@link App}, and opened
- * via {@link openAudioSpecsSheet}.
+ * Audio specs sheet. A native sheet on the root stack, opened via {@link openAudioSpecsSheet}.
  */
 export default function AudioSpecsSheet(): React.JSX.Element {
-	const params = useAudioSpecsSheet()
+	const params = useLastDefined(useAudioSpecsSheet())
 
-	return (
-		<Sheet
-			open={!!params}
-			snapPointsMode='fit'
-			modal
-			dismissOnOverlayPress
-			dismissOnSnapToBottom
-			onOpenChange={(open: boolean) => !open && closeAudioSpecsSheet()}
-			transition='quickLessBouncy'
-		>
-			<Sheet.Overlay transition='medium' opacity='0.5 enter:0 exit:0' />
-			<Sheet.Background backgroundColor='background' />
-			<Sheet.Container>{params && <AudioSpecs {...params} />}</Sheet.Container>
-		</Sheet>
-	)
+	return params ? <AudioSpecs {...params} /> : <></>
 }
 
 function AudioSpecs({
@@ -43,18 +26,55 @@ function AudioSpecs({
 	streamingMediaSourceInfo,
 	downloadedMediaSourceInfo,
 }: AudioSpecsSheetParams): React.JSX.Element {
-	const { bottom } = useSafeAreaInsets()
+	const bottom = useNativeSheetBottomInset()
 
 	return (
-		<View paddingBottom={bottom}>
-			<ModalHeader item={item} />
-			{streamingMediaSourceInfo && (
-				<MediaSourceInfoView type='stream' mediaInfo={streamingMediaSourceInfo} />
-			)}
+		<SheetContent>
+			<View layout={{ paddingBottom: bottom }}>
+				<ModalHeader item={item} />
+				{streamingMediaSourceInfo && (
+					<MediaSourceInfoView type='stream' mediaInfo={streamingMediaSourceInfo} />
+				)}
 
-			{downloadedMediaSourceInfo && (
-				<MediaSourceInfoView type='download' mediaInfo={downloadedMediaSourceInfo} />
-			)}
+				{downloadedMediaSourceInfo && (
+					<MediaSourceInfoView type='download' mediaInfo={downloadedMediaSourceInfo} />
+				)}
+			</View>
+		</SheetContent>
+	)
+}
+
+const ROW_LAYOUT = {
+	flexDirection: 'row',
+	alignItems: 'center',
+	justifyContent: 'flex-start',
+	width: '100%',
+	minHeight: 43,
+	paddingHorizontal: 16,
+	gap: 7,
+} as const
+
+const TITLE_ROW_LAYOUT = { ...ROW_LAYOUT, minHeight: 36 } as const
+
+function SpecRow({
+	icon,
+	children,
+	tabular,
+}: {
+	icon: 'file-music' | 'radio-tower' | 'sine-wave' | 'music-box-outline'
+	children: string
+	tabular?: boolean
+}): React.JSX.Element {
+	return (
+		<View layout={ROW_LAYOUT}>
+			<Icon size='7' name={icon} color='primary' />
+			<JText
+				fontSize='4'
+				fontWeight='6'
+				{...(tabular ? { fontVariant: ['tabular-nums'] as const } : {})}
+				{...sizableTextMetrics('4')}>
+				{children}
+			</JText>
 		</View>
 	)
 }
@@ -68,55 +88,29 @@ function MediaSourceInfoView({
 }): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const { Bitrate, Container, TranscodingUrl, TranscodingContainer } = mediaInfo
-
-	const bitrate = TranscodingUrl ? parseBitrateFromTranscodingUrl(TranscodingUrl) : Bitrate
-	const container = TranscodingContainer || Container
-
-	useEffect(() => {}, [])
+	const { bitrate, container, transcoded } = getMediaSourceSpecs(mediaInfo)
 
 	return (
-		<YGroup>
-			<ListItem justifyContent='flex-start'>
-				<SizableText fontWeight='6'>{`${capitalize(type)} Specs`}</SizableText>
-			</ListItem>
-			<ListItem gap='2' justifyContent='flex-start'>
-				<Icon
-					size='7'
-					name={type === 'download' ? 'file-music' : 'radio-tower'}
-					color='primary'
-				/>
-
-				<SizableText fontWeight='6'>
-					{type === 'download'
-						? t('audioSpecs.downloadedFile')
-						: TranscodingUrl
-							? t('audioSpecs.transcodedStream')
-							: t('audioSpecs.directStream')}
-				</SizableText>
-			</ListItem>
+		<View>
+			<View layout={TITLE_ROW_LAYOUT}>
+				<JText fontSize='4' fontWeight='6' {...sizableTextMetrics('4')}>
+					{`${capitalize(type)} Specs`}
+				</JText>
+			</View>
+			<SpecRow icon={type === 'download' ? 'file-music' : 'radio-tower'}>
+				{type === 'download'
+					? t('audioSpecs.downloadedFile')
+					: transcoded
+						? t('audioSpecs.transcodedStream')
+						: t('audioSpecs.directStream')}
+			</SpecRow>
 			{bitrate && (
-				<YGroup.Item>
-					<ListItem gap='2' justifyContent='flex-start'>
-						<Icon size='7' name='sine-wave' color={'primary'} />
-
-						<SizableText
-							fontWeight='6'
-							fontVariant={['tabular-nums']}
-						>{`${Math.floor(bitrate / 1000)}kbps`}</SizableText>
-					</ListItem>
-				</YGroup.Item>
+				<SpecRow icon='sine-wave' tabular>
+					{`${Math.floor(bitrate / 1000)}kbps`}
+				</SpecRow>
 			)}
 
-			{container && (
-				<YGroup.Item>
-					<ListItem gap='2' justifyContent='flex-start'>
-						<Icon size='7' name='music-box-outline' color={'primary'} />
-
-						<SizableText fontWeight='6'>{container.toUpperCase()}</SizableText>
-					</ListItem>
-				</YGroup.Item>
-			)}
-		</YGroup>
+			{container && <SpecRow icon='music-box-outline'>{container.toUpperCase()}</SpecRow>}
+		</View>
 	)
 }

@@ -1,0 +1,258 @@
+import {
+	createElement,
+	isValidElement,
+	useImperativeHandle,
+	useLayoutEffect,
+	useRef,
+	useState,
+	type ComponentType,
+	type ReactElement,
+	type ReactNode,
+	type Ref,
+} from 'react'
+import {
+	ListDataSource,
+	List as NativeList,
+	type ListHandle,
+	type ListItem,
+	type ListProps as NativeListProps,
+	type ListRenderers,
+} from 'nitro-ui-renderer'
+import { useTabBarInset } from './tab-bar-inset'
+import {
+	KeyboardTapsContext,
+	type KeyboardShouldPersistTaps,
+} from '../../../../theme/keyboard-taps'
+import { useScrollViewKeyboardTaps } from '../../../../theme/pressable'
+
+export type RecycledListRenderItemInfo<T> = { item: T; index: number }
+
+export type Slot = ComponentType | ReactElement | null | undefined
+
+export type RecycledListRef = {
+	scrollToIndex: (params: {
+		index: number
+		animated?: boolean
+		viewPosition?: number
+		viewOffset?: number
+	}) => void
+	scrollToOffset: (params: { offset: number; animated?: boolean }) => void
+	scrollToEnd: (params?: { animated?: boolean }) => void
+}
+
+export type RecycledListProps<T> = Pick<
+	NativeListProps<Rows<T>>,
+	| 'horizontal'
+	| 'estimatedItemSize'
+	| 'drawDistance'
+	| 'contentPadding'
+	| 'refreshControl'
+	| 'scrollEnabled'
+	| 'isNestedScrollingEnabled'
+	| 'showsVerticalScrollIndicator'
+	| 'showsHorizontalScrollIndicator'
+	| 'layout'
+	| 'style'
+	| 'testID'
+	| 'onScroll'
+	| 'onScrollBeginDrag'
+	| 'onStartReached'
+	| 'onStartReachedThreshold'
+	| 'onEndReached'
+	| 'onEndReachedThreshold'
+> & {
+	ref?: Ref<RecycledListRef>
+	data: readonly T[]
+	renderItem: (info: RecycledListRenderItemInfo<T>) => ReactNode
+	keyExtractor: (item: T, index: number) => string
+	getItemType?: (item: T, index: number) => string
+	/** Indices into `data` of rows that pin to the top while scrolled past. */
+	stickyHeaderIndices?: readonly number[]
+	ListHeaderComponent?: Slot
+	ListFooterComponent?: Slot
+	ListEmptyComponent?: Slot
+	/** Animates inserts, removals and moves when the data changes. */
+	animateChanges?: boolean
+	/** Row scrolled to when the list first shows data, offset by `initialScrollOffset` points. */
+	initialScrollIndex?: number
+	initialScrollOffset?: number
+	/** Which taps reach the rows while the keyboard is open, as on a React Native ScrollView. Defaults to `never`. */
+	keyboardShouldPersistTaps?: KeyboardShouldPersistTaps
+}
+
+type Row<T> = { item: T; index: number }
+
+type SlotRow = { slot: Slot }
+
+type Rows<T> = Record<string, Row<T> | SlotRow>
+
+const HEADER = 'list-header'
+const FOOTER = 'list-footer'
+const EMPTY = 'list-empty'
+const TAB_BAR_INSET = 'list-tab-bar-inset'
+const ROW = 'row'
+
+/** LegendList's default `drawDistance`. */
+export const DEFAULT_DRAW_DISTANCE = 250
+
+export const renderSlot = (slot: Slot): ReactNode =>
+	slot == null ? null : isValidElement(slot) ? slot : createElement(slot)
+
+const isSameRow = <T,>(before: ListItem<Rows<T>>, after: ListItem<Rows<T>>) => {
+	const a = before.data
+	const b = after.data
+	if (a && 'slot' in a) return !!b && 'slot' in b && a.slot === b.slot
+	if (!a || !b || 'slot' in b) return a === b
+	return a.item === b.item && a.index === b.index
+}
+
+const rowType = (type: string | undefined) => (type === undefined ? ROW : `${ROW}:${type}`)
+
+/**
+ * A recycled native list with LegendList's props: rows are keyed by `keyExtractor`,
+ * typed by `getItemType`, and header, footer and empty components render as their own rows.
+ */
+export default function RecycledList<T>({
+	ref,
+	data,
+	renderItem,
+	keyExtractor,
+	getItemType,
+	stickyHeaderIndices,
+	ListHeaderComponent,
+	ListFooterComponent,
+	ListEmptyComponent,
+	onStartReached,
+	onEndReached,
+	animateChanges,
+	initialScrollIndex,
+	initialScrollOffset,
+	keyboardShouldPersistTaps,
+	drawDistance,
+	...props
+}: RecycledListProps<T>) {
+	const [dataSource] = useState(
+		() =>
+			new ListDataSource<Rows<T>>({
+				isContentEqualByType: new Proxy(
+					{},
+					{
+						get: () => isSameRow<T>,
+					},
+				),
+			}),
+	)
+	const native = useRef<ListHandle<Rows<T>>>(null)
+
+	const hasHeader = !!ListHeaderComponent
+	const hasFooter = !!ListFooterComponent
+	const hasEmpty = !!ListEmptyComponent
+
+	const tabBarInset = useTabBarInset(props.horizontal)
+
+	const rows = (() => {
+		const items: ListItem<Rows<T>>[] = []
+		if (hasHeader)
+			items.push({ type: HEADER, key: HEADER, data: { slot: ListHeaderComponent } })
+		if (data.length === 0 && hasEmpty)
+			items.push({ type: EMPTY, key: EMPTY, data: { slot: ListEmptyComponent } })
+		const keys = new Set<string>()
+		data.forEach((item, index) => {
+			const key = keyExtractor(item, index)
+			items.push({
+				type: rowType(getItemType?.(item, index)),
+				key: keys.has(key) ? `${key}-${index}` : key,
+				data: { item, index },
+			})
+			keys.add(key)
+		})
+		if (hasFooter)
+			items.push({ type: FOOTER, key: FOOTER, data: { slot: ListFooterComponent } })
+		if (tabBarInset)
+			items.push({ type: TAB_BAR_INSET, key: TAB_BAR_INSET, data: { slot: tabBarInset } })
+		return items
+	})()
+
+	const firstRow = hasHeader ? 1 : 0
+
+	const afterHeader = hasHeader ? rows[1] : undefined
+	const drawDistanceStartItem = afterHeader && { type: afterHeader.type, key: afterHeader.key }
+
+	const stickyItems = stickyHeaderIndices
+		?.map((index) => rows[index + firstRow])
+		.filter((row) => row !== undefined)
+		.map(({ type, key }) => ({ type, key }))
+
+	const renderers = (() => {
+		const renderRow: ListRenderers<Rows<T>>[string] = ({ item }) =>
+			item.data && 'item' in item.data ? renderItem(item.data) : null
+		return new Proxy({} as ListRenderers<Rows<T>>, {
+			get: (_, type) =>
+				type === HEADER
+					? () => renderSlot(ListHeaderComponent)
+					: type === FOOTER
+						? () => renderSlot(ListFooterComponent)
+						: type === EMPTY
+							? () => renderSlot(ListEmptyComponent)
+							: type === TAB_BAR_INSET
+								? () => tabBarInset
+								: renderRow,
+		})
+	})()
+
+	useLayoutEffect(() => {
+		dataSource.replaceData(rows, animateChanges ?? false)
+	}, [dataSource, rows, animateChanges])
+
+	const initialScrolled = useRef(false)
+	useLayoutEffect(() => {
+		if (initialScrolled.current || initialScrollIndex === undefined) return
+		const row = rows[initialScrollIndex + firstRow]
+		if (!row) return
+		initialScrolled.current = true
+		native.current?.scrollToItem(row, {
+			animated: false,
+			viewOffset: initialScrollOffset ?? 0,
+		})
+	}, [rows, firstRow, initialScrollIndex, initialScrollOffset])
+
+	const keyboardTaps = useScrollViewKeyboardTaps(keyboardShouldPersistTaps)
+
+	useImperativeHandle(
+		ref,
+		() => ({
+			scrollToIndex: ({ index, animated, viewPosition, viewOffset }) => {
+				const row = rows[index + firstRow]
+				if (row) native.current?.scrollToItem(row, { animated, viewPosition, viewOffset })
+			},
+			scrollToOffset: ({ offset, animated }) =>
+				native.current?.scrollToOffset(offset, { animated }),
+			scrollToEnd: (params) => {
+				const row = rows[rows.length - 1]
+				if (row)
+					native.current?.scrollToItem(row, {
+						animated: params?.animated,
+						viewPosition: 1,
+					})
+			},
+		}),
+		[rows, firstRow],
+	)
+
+	return (
+		<KeyboardTapsContext value={keyboardTaps.keyboardShouldPersistTaps}>
+			<NativeList
+				{...props}
+				ref={native}
+				drawDistance={drawDistance ?? DEFAULT_DRAW_DISTANCE}
+				drawDistanceStartItem={drawDistanceStartItem}
+				dataSource={dataSource}
+				renderers={renderers}
+				stickyItems={stickyItems}
+				onStartReached={data.length === 0 ? undefined : onStartReached}
+				onEndReached={data.length === 0 ? undefined : onEndReached}
+				gestureRecognizers={keyboardTaps.gestureRecognizers}
+			/>
+		</KeyboardTapsContext>
+	)
+}

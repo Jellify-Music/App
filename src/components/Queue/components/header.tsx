@@ -1,63 +1,75 @@
-import { Paragraph, Spacer, Square, XStack, YStack } from 'tamagui'
-import { StyleSheet } from 'react-native'
-import { usePlayerContext } from '../../../providers/Player'
-import Icon from '../../Global/components/icon'
-import { ITEM_ROW_HEIGHT } from '../../../configs/styling/dimensions'
+import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { usePlayerContext } from '../../../providers/Player'
+import { ITEM_ROW_HEIGHT } from '../../../configs/styling/dimensions'
+import Icon, { ICON_HIT_SLOP } from '../../Global/components/icon'
+import { getFontSize } from '../../../theme/helpers'
+import JText from '../../Global/components/text'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
-export default function QueueListHeader() {
+const ICON_WIDTH = 24
+
+const CHEVRON_BOX = getFontSize('7') + ICON_HIT_SLOP * 2
+
+export default function QueueListHeader(): React.JSX.Element {
 	const { t } = useTranslation()
-
-	const { top } = useSafeAreaInsets()
 
 	const { scrollViewRef } = usePlayerContext()
 
 	const onPressUpIcon = () => scrollViewRef.current?.scrollTo({ y: 0 })
 
 	return (
-		<XStack
-			alignContent='center'
-			justifyContent='center'
-			paddingHorizontal='2'
-			borderBottomWidth='1'
-			borderColor='borderColor'
-			backgroundColor='background'
-			height={ITEM_ROW_HEIGHT}
-			marginTop={top}
-		>
-			<Icon
-				width={24}
-				size='7'
-				name='chevron-up'
-				style={styles.icon}
-				onPress={onPressUpIcon}
-			/>
+		<View
+			style={themed.background('background')}
+			layout={{
+				flexDirection: 'row',
+				justifyContent: 'center',
+				paddingHorizontal: 7,
+				paddingBottom: 2,
+				height: ITEM_ROW_HEIGHT,
+			}}>
+			<View layout={{ width: ICON_WIDTH, alignSelf: 'center', alignItems: 'center' }}>
+				<Icon
+					size='7'
+					name='chevron-up'
+					layout={{ width: CHEVRON_BOX }}
+					onPress={onPressUpIcon}
+				/>
+			</View>
 
-			<YStack justifyContent='space-evenly' alignContent='center' flex={1} paddingTop='2'>
-				<Square
-					opacity={0.5}
-					backgroundColor='borderColor'
-					width='3'
-					height='0-5'
-					borderRadius='8'
-					alignSelf='center'
+			<View
+				layout={{
+					flex: 1,
+					justifyContent: 'space-evenly',
+					paddingTop: 7,
+				}}>
+				<View
+					layout={{
+						width: 36,
+						height: 4,
+						alignSelf: 'center',
+					}}
+					style={[themed.background('borderColor'), { opacity: 0.5, cornerRadius: 22 }]}
 				/>
 
-				<Paragraph fontSize={'3'} fontWeight='6' textAlign='center'>
+				<JText fontSize='3' fontWeight='6' textAlign='center'>
 					{t('queue.nowPlaying')}
-				</Paragraph>
-			</YStack>
-			<Spacer width={24} />
-		</XStack>
+				</JText>
+			</View>
+
+			<View layout={{ width: ICON_WIDTH }} />
+
+			<View
+				style={themed.background('borderColor')}
+				layout={{
+					position: 'absolute',
+					left: 0,
+					right: 0,
+					bottom: 0,
+					height: 2,
+				}}
+			/>
+		</View>
 	)
 }
-
-const styles = StyleSheet.create({
-	icon: {
-		flexShrink: 1,
-		marginVertical: 'auto',
-		alignContent: 'center',
-		justifyContent: 'center',
-	},
-})

@@ -1,23 +1,23 @@
-import { H5, useTheme, XStack, YStack } from 'tamagui'
+import { View } from 'nitro-ui-renderer'
+import { useTranslation } from 'react-i18next'
 import { useInstantMixContext } from '../../providers/InstantMix'
 import ItemImage from '../Global/components/image'
+import JText from '../Global/components/text'
 import { getItemName } from '../../utils/formatting/item-names'
-import { useTranslation } from 'react-i18next'
+import { lineBoxMetrics } from '../../theme/tokens'
 
 export default function MixTrackListHeader() {
 	const { t } = useTranslation()
 
 	const { item } = useInstantMixContext()
 
-	const theme = useTheme()
-
 	return (
-		<YStack flex={1} marginTop='4' gap='2' alignContent='center'>
-			<XStack justifyContent='center'>
+		<View layout={{ marginTop: 18, gap: 7 }}>
+			<View layout={{ flexDirection: 'row', justifyContent: 'center' }}>
 				<ItemImage
 					item={item}
-					width={'15'}
-					height={'15'}
+					width='15'
+					height='15'
 					imageOptions={{
 						maxHeight: 750,
 						maxWidth: 750,
@@ -25,11 +25,11 @@ export default function MixTrackListHeader() {
 					elevate
 					circular
 				/>
-			</XStack>
+			</View>
 
-			<H5 lineBreakStrategyIOS='standard' textAlign='center'>
+			<JText fontSize={22} {...lineBoxMetrics(22, 26)} fontWeight={600} textAlign='center'>
 				{t('instantMix.title', { name: getItemName(item) })}
-			</H5>
-		</YStack>
+			</JText>
+		</View>
 	)
 }

@@ -1,7 +1,7 @@
 import { Api } from '@jellyfin/sdk/lib/api'
 import { isEmpty, isUndefined } from 'lodash'
 import { getLyricApi } from '@jellyfin/sdk/lib/utils/api'
-import { LyricDto } from '@jellyfin/sdk/lib/generated-client/models'
+import type { LyricDto } from '@jellyfin/sdk/lib/generated-client/models'
 
 /**
  * Fetch raw lyrics text for a given track item.

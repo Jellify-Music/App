@@ -1,14 +1,15 @@
-import { networkStatusTypes } from '../../components/Network/internetConnectionWatcher'
+import { networkStatusTypes } from '../../components/Network/network-status-types'
 import { ensureDownloadedTracks } from '../../hooks/downloads/utils'
 import { useNetworkStore } from '../../stores/network'
 import { setPlaybackPosition } from '../../stores/player/playback'
 import { usePlayerQueueStore, setNewQueue } from '../../stores/player/queue'
 import { mapDtosToTracks } from '../../utils/mapping/item-to-track'
-import { TrackPlayer, PlayerQueue } from 'react-native-nitro-player'
+import { clearPendingResume } from '../../services/player/utils/track-media-info'
+import { TrackPlayer, PlayerQueue } from 'nitro-ui-player'
 import { filterTracksOnNetworkStatus, clearPlaylists } from '../utils/queue'
 import { shuffleJellifyTracks } from '../utils/shuffle'
-import { QueueMutation } from '../interfaces'
-import { LoadQueueResult } from './types'
+import type { QueueMutation } from '../interfaces'
+import type { LoadQueueResult } from './types'
 import uuid from 'react-native-uuid'
 
 export default async function loadQueue({
@@ -17,7 +18,7 @@ export default async function loadQueue({
 	queue,
 	shuffled = false,
 }: QueueMutation): Promise<LoadQueueResult> {
-	await TrackPlayer.pause()
+	const pausing = TrackPlayer.pause()
 
 	const networkStatus = useNetworkStore.getState().networkStatus ?? networkStatusTypes.ONLINE
 
@@ -56,14 +57,20 @@ export default async function loadQueue({
 	const rawStartIndex = playlist.findIndex((item) => item.id === startingTrack.Id)
 	const finalStartIndex = rawStartIndex >= 0 ? rawStartIndex : 0
 
-	await clearPlaylists()
+	// A saved position belongs to the queue being replaced
+	clearPendingResume()
+
+	const clearing = clearPlaylists()
 
 	const playlistId = await PlayerQueue.createPlaylist(uuid.v4(), undefined, undefined)
 
+	// Every track goes in without a URL; the player asks for them through onTracksNeedUpdate
 	await PlayerQueue.addTracksToPlaylist(playlistId, playlist)
 
 	setNewQueue(playlist, queue, finalStartIndex, shuffled)
 	setPlaybackPosition(0)
+
+	await Promise.all([pausing, clearing])
 
 	await PlayerQueue.loadPlaylist(playlistId, finalStartIndex)
 

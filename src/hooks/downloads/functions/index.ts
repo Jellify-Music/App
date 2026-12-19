@@ -1,11 +1,10 @@
 import resolveTrackUrls from '../../../utils/fetching/track-media-info'
 import { mapDtosToTracks } from '../../../utils/mapping/item-to-track'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
-import { DownloadManager } from 'react-native-nitro-player'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import { DownloadManager } from 'nitro-ui-player'
 import { ensureDownloadedTracks } from '../utils'
 
 export async function downloadItems(items: BaseItemDto[]) {
-	// Filter out items that are already downloaded
 	const downloadedTracks = await ensureDownloadedTracks()
 	const downloadedTrackIds = downloadedTracks.map((t) => t.trackId)
 	const itemsToDownload = items.filter((item) => !downloadedTrackIds.includes(item.Id!))

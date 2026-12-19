@@ -1,6 +1,6 @@
-import { QuickAction, SwipeAction } from '../../../hooks/gestures/types'
+import type { QuickAction, SwipeAction } from '../../../hooks/gestures/types'
 import type { EventHandler } from '../../../types/Events'
-import { SwipeActionType } from '../../../stores/settings/gestures'
+import type { SwipeActionType } from '../../../stores/settings/gestures'
 import i18n from '../../../i18n'
 
 export type SwipeHandlers = {
@@ -21,7 +21,6 @@ function toSwipeAction(type: SwipeActionType, handlers: SwipeHandlers): SwipeAct
 		case 'AddToQueue':
 			return {
 				label: i18n.t('swipe.playLater'),
-				// Use a distinct icon from Add to Playlist to avoid confusion
 				icon: 'playlist-play',
 				color: 'success',
 				onTrigger: handlers.addToQueue,
@@ -56,7 +55,6 @@ function toQuickAction(type: SwipeActionType, handlers: SwipeHandlers): QuickAct
 		case 'AddToQueue':
 			return {
 				label: i18n.t('swipe.playLater'),
-				// Distinct icon for Play Later quick action
 				icon: 'playlist-play',
 				color: 'success',
 				onPress: handlers.addToQueue,

@@ -1,5 +1,5 @@
 import React from 'react'
-import { MostPlayedArtistsProps, RecentArtistsProps } from './types'
+import type { MostPlayedArtistsProps, RecentArtistsProps } from './types'
 import { useRecentArtists } from '../../api/queries/recents'
 import { useFrequentlyPlayedArtists } from '../../api/queries/frequents'
 import InfiniteItemList from '../../components/Global/components/Lists/item-list'

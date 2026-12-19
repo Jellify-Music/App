@@ -1,8 +1,8 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api'
 import { ApiLimits } from '../../../../configs/querying/index.config'
 import { isUndefined } from 'lodash'
-import { JellifyUser } from '../../../../types/JellifyUser'
+import type { JellifyUser } from '../../../../types/JellifyUser'
 import { getApi } from '../../../../stores/auth/utils'
 
 export default function fetchSimilarArtists(

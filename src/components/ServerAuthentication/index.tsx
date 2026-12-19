@@ -1,31 +1,36 @@
-import { IS_MAESTRO_BUILD } from '../../configs/config'
+import { useEffect, useState } from 'react'
+import { View } from 'nitro-ui-renderer'
+import { useNavigation } from 'nitro-ui-navigation'
 import { isEmpty, isUndefined } from 'lodash'
-import { H3, H5, Separator, Spinner, YStack } from 'tamagui'
-import Icon from '../Global/components/icon'
-import useAuthenticateUserByName from '../../api/mutations/authentication'
-import { useState } from 'react'
-import LoginStackParamList from '../../screens/Login/types'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { useNavigation } from '@react-navigation/native'
-import Input from '../Global/utils/Input'
-import { StyleSheet } from 'react-native'
-import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated'
-import { ICON_PRESS_STYLES } from '../../configs/styling/elements'
-import Button from '../Global/utils/button'
-import { usePublicServerInfo } from '../../api/queries/public-server-info'
-import { RootStackParamList } from '../../screens/types'
 import { useTranslation } from 'react-i18next'
+import { IS_MAESTRO_BUILD } from '../../configs/config'
+import { ICON_PRESS_STYLES } from '../../configs/styling/elements'
+import { useReducedMotion } from '../../hooks/use-reduced-motion'
+import useAuthenticateUserByName from '../../api/mutations/authentication'
+import { usePublicServerInfo } from '../../api/queries/public-server-info'
+import type { NativeStackNavigationProp, RootStackParamList } from '../../screens/types'
+import type LoginStackParamList from '../../screens/Login/types'
+import { lineBoxMetrics, sizableTextMetrics } from '../../theme/tokens'
+import Separator from '../Global/components/separator'
+import Icon from '../Global/components/icon'
+import Spinner from '../Global/components/spinner'
+import JText from '../Global/components/text'
+import { applyOpacity, Easing, useAnimatedValue, useBoundRef } from '../Global/utils/Animated'
+import Button from '../Global/utils/button'
+import Input from '../Global/utils/Input'
 
-export default function ServerAuthentication(): React.JSX.Element {
-	const { t } = useTranslation()
+const FADE_MS = 300
 
+const inputStyle = {
+	backgroundColor: IS_MAESTRO_BUILD ? '#000' : undefined,
+	color: IS_MAESTRO_BUILD ? '#000' : undefined,
+}
+
+export function useSignIn() {
 	const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
-	const navigation = useNavigation<NativeStackNavigationProp<LoginStackParamList>>()
 
 	const [username, setUsername] = useState<string | undefined>(undefined)
 	const [password, setPassword] = useState<string>('')
-
-	const { data: serverInfo } = usePublicServerInfo()
 
 	const { mutate: authenticateUserByName, isPending } = useAuthenticateUserByName({
 		onSuccess: () => rootNavigation.navigate('Tabs'),
@@ -37,31 +42,63 @@ export default function ServerAuthentication(): React.JSX.Element {
 		}
 	}
 
-	return (
-		<YStack
-			flex={1}
-			justifyContent='space-between'
-			marginHorizontal='4'
-			testID='server_authentication_screen'
-		>
-			<YStack gap='2' flex={1} justifyContent='flex-start'>
-				<Animated.View
-					entering={FadeIn.easing(Easing.ease)}
-					exiting={FadeOut.easing(Easing.ease)}
-				>
-					<H3 textAlign='center' testID='server_authentication_title'>
-						{t('login.signInTo', { server: serverInfo?.ServerName ?? 'Jellyfin' })}
-					</H3>
-					<H5 textAlign='center'>{serverInfo?.Version ?? t('login.unknownVersion')}</H5>
-				</Animated.View>
-			</YStack>
+	return { username, setUsername, password, setPassword, isPending, onSubmitEditing }
+}
 
-			<YStack gap='4' flex={1} justifyContent='flex-end'>
+export default function ServerAuthentication(): React.JSX.Element {
+	const { t } = useTranslation()
+
+	const navigation = useNavigation<NativeStackNavigationProp<LoginStackParamList>>()
+
+	const { data: serverInfo } = usePublicServerInfo()
+
+	const { username, setUsername, password, setPassword, isPending, onSubmitEditing } = useSignIn()
+
+	// Upstream's exiting FadeOut is not ported: NitroUI has no exit transitions (margelo/nitro-ui#1047)
+	const reducedMotion = useReducedMotion()
+	const opacity = useAnimatedValue(reducedMotion ? 1 : 0)
+	const fade = useBoundRef(opacity, applyOpacity)
+
+	useEffect(() => {
+		if (reducedMotion) return
+		opacity.timing(1, { duration: FADE_MS, easing: Easing.in(Easing.ease) })
+		return () => opacity.cancel()
+	}, [opacity, reducedMotion])
+
+	return (
+		<View
+			layout={{
+				flex: 1,
+				justifyContent: 'space-between',
+				marginHorizontal: 18,
+			}}
+			testID='server_authentication_screen'>
+			<View layout={{ gap: 7, flex: 1, justifyContent: 'flex-start' }}>
+				<View ref={fade}>
+					<JText
+						fontSize={28}
+						{...lineBoxMetrics(28, 34)}
+						fontWeight={800}
+						textAlign='center'
+						testID='server_authentication_title'>
+						{t('login.signInTo', { server: serverInfo?.ServerName ?? 'Jellyfin' })}
+					</JText>
+					<JText
+						fontSize={22}
+						{...lineBoxMetrics(22, 26)}
+						fontWeight={600}
+						textAlign='center'>
+						{serverInfo?.Version ?? t('login.unknownVersion')}
+					</JText>
+				</View>
+			</View>
+
+			<View layout={{ gap: 18, flex: 1, justifyContent: 'flex-end' }}>
 				<Input
-					prependElement={<Icon name='human-greeting-variant' color={'primary'} />}
+					prependElement={<Icon name='human-greeting-variant' color='primary' />}
 					placeholder={t('login.username')}
 					value={username}
-					style={styles.input}
+					style={inputStyle}
 					testID='username_input'
 					secureTextEntry={IS_MAESTRO_BUILD} // If Maestro build, don't show the username as screen Records
 					onChangeText={setUsername}
@@ -73,12 +110,11 @@ export default function ServerAuthentication(): React.JSX.Element {
 					returnKeyType='next'
 					autoFocus
 					clearButtonMode='while-editing'
-					tabIndex={0}
 					onSubmitEditing={onSubmitEditing}
 				/>
 
 				<Input
-					prependElement={<Icon name='lock-outline' color={'primary'} />}
+					prependElement={<Icon name='lock-outline' color='primary' />}
 					placeholder={t('login.password')}
 					value={password}
 					onChangeText={setPassword}
@@ -89,40 +125,44 @@ export default function ServerAuthentication(): React.JSX.Element {
 					importantForAutofill='yes'
 					returnKeyType='done'
 					testID='password_input'
-					style={styles.input}
+					style={inputStyle}
 					secureTextEntry
 					clearButtonMode='while-editing'
-					tabIndex={1}
 					onSubmitEditing={onSubmitEditing}
 				/>
 
 				<Button
 					backgroundColor={isEmpty(username) || isPending ? 'neutral' : 'primary'}
+					borderColor='transparent'
 					testID='sign_in_button'
 					onPress={onSubmitEditing}
-					color='background'
-				>
-					{isPending ? <Spinner color='background' /> : t('login.signIn')}
+					color='background'>
+					{isPending ? (
+						<Spinner color='background' />
+					) : (
+						<JText
+							color='background'
+							fontSize='3'
+							{...sizableTextMetrics('3')}
+							fontWeight='6'>
+							{t('login.signIn')}
+						</JText>
+					)}
 				</Button>
 
-				<Separator borderColor='borderColor' flexShrink={1} />
+				<Separator borderColor='borderColor' />
 
 				<Button
 					color='primary'
+					borderColor='transparent'
 					onPress={() => navigation.navigate('QuickConnect')}
-					icon={<Icon size={'6'} name='chevron-right' color='primary' />}
-					{...ICON_PRESS_STYLES}
-				>
-					{t('login.useQuickConnect')}
+					icon={<Icon size='6' name='chevron-right' color='primary' />}
+					opacity={ICON_PRESS_STYLES.press}>
+					<JText color='primary' fontSize='3' {...sizableTextMetrics('3')} fontWeight='6'>
+						{t('login.useQuickConnect')}
+					</JText>
 				</Button>
-			</YStack>
-		</YStack>
+			</View>
+		</View>
 	)
 }
-
-const styles = StyleSheet.create({
-	input: {
-		backgroundColor: IS_MAESTRO_BUILD ? '#000' : undefined,
-		color: IS_MAESTRO_BUILD ? '#000' : undefined,
-	},
-})

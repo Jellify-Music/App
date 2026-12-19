@@ -1,14 +1,12 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
-import { SectionListData, SectionListRenderItemInfo } from 'react-native'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 
-type LibrarySection = {
+export type LibrarySectionListData = {
 	title: string
 	data: BaseItemDto[]
 }
 
-export type LibrarySectionListRenderItemInfo = SectionListRenderItemInfo<
-	BaseItemDto,
-	LibrarySection
->
-
-export type LibrarySectionListData = SectionListData<BaseItemDto, LibrarySection>
+export type LibrarySectionListRenderItemInfo = {
+	item: BaseItemDto
+	index: number
+	section: LibrarySectionListData
+}

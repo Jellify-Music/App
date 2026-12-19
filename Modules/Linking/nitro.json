@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "linking"],
+	"apple": {
+		"moduleName": "Linking"
+	},
+	"android": {
+		"namespace": ["app", "linking"],
+		"cxxLibName": "Linking"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

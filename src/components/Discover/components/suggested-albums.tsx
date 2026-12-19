@@ -1,17 +1,18 @@
-import { formatArtistNames } from '../../../utils/formatting/artist-names'
-import ItemCard from '../../Global/components/Card'
-import HorizontalCardList from '../../Global/components/horizontal-list'
-import { H4, XStack } from 'tamagui'
-import Icon from '../../Global/components/icon'
-import { useNavigation } from '@react-navigation/native'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import DiscoverStackParamList, { DiscoverAlbumScreenType } from '../../../screens/Discover/types'
-import { useDiscoverAlbums } from '../../../api/queries/suggestions'
-import AnimatedRow from '../../Global/utils/Animated/row'
+import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { openContextSheet } from '../../../stores/context'
+import { useNavigation } from 'nitro-ui-navigation'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
+import HorizontalCardList from '../../Global/components/horizontal-list'
+import ItemCard from '../../Global/components/Card'
+import AnimatedRow from '../../Global/utils/Animated/row'
+import DiscoverSectionHeader from './section-header'
+import { DiscoverAlbumScreenType } from '../../../screens/Discover/types'
+import type DiscoverStackParamList from '../../../screens/Discover/types'
+import type { NativeStackNavigationProp } from '../../../screens/types'
+import { formatArtistNames } from '../../../utils/formatting/artist-names'
+import { useDiscoverAlbums } from '../../../api/queries/suggestions'
 
-export default function SuggestedAlbums() {
+export default function SuggestedAlbums(): React.JSX.Element {
 	const { t } = useTranslation()
 
 	const suggestedAlbumsInfiniteQuery = useDiscoverAlbums()
@@ -21,45 +22,29 @@ export default function SuggestedAlbums() {
 	const suggestedAlbumsExist =
 		suggestedAlbumsInfiniteQuery.data && suggestedAlbumsInfiniteQuery.data.length > 0
 
+	const renderItem = ({ item }: { item: BaseItemDto }) => (
+		<ItemCard
+			caption={item.Name}
+			subCaption={formatArtistNames(item.Artists)}
+			size={104}
+			item={item}
+			onPress={() => {
+				navigation.navigate('Album', { album: item })
+			}}
+			captionAlign='left'
+		/>
+	)
+
 	return suggestedAlbumsExist ? (
 		<AnimatedRow testID='discover-suggested-albums'>
-			<XStack
-				alignItems='center'
-				marginHorizontal='2'
+			<DiscoverSectionHeader
+				title={t('discover.moreFromTheVault')}
 				onPress={() => {
-					navigation.navigate('Albums', {
-						type: DiscoverAlbumScreenType.Suggested,
-					})
+					navigation.navigate('Albums', { type: DiscoverAlbumScreenType.Suggested })
 				}}
-				transition='quick'
-				opacity='1 press:0.6'
-			>
-				<H4 userSelect='none'>{t('discover.moreFromTheVault')}</H4>
-				<Icon name='arrow-right' />
-			</XStack>
-			<HorizontalCardList
-				data={suggestedAlbumsInfiniteQuery.data}
-				renderItem={({ item }) => (
-					<ItemCard
-						caption={item.Name}
-						subCaption={formatArtistNames(item.Artists)}
-						size={'10'}
-						item={item}
-						onPress={() => {
-							navigation.navigate('Album', {
-								album: item,
-							})
-						}}
-						onLongPress={() =>
-							openContextSheet({
-								item,
-								navigation,
-							})
-						}
-						captionAlign='left'
-					/>
-				)}
 			/>
+
+			<HorizontalCardList data={suggestedAlbumsInfiniteQuery.data} renderItem={renderItem} />
 		</AnimatedRow>
 	) : (
 		<></>

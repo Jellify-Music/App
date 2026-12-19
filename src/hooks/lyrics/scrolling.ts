@@ -1,32 +1,18 @@
 import { useEffect } from 'react'
+import { usePressable } from '../../theme/pressable'
 import { SCROLL_RESET_DELAY } from './config'
-import { useTapGesture } from 'react-native-gesture-handler'
-import { UseResetScrollParams, UseLyricLineTapGestureParams } from './types'
+import type { UseResetScrollParams, UseLyricLineTapGestureParams } from './types'
 
 /**
- * Hook to reset the scroll position based on the current lyric index after a delay.
+ * Hook to resume auto scroll after a delay following each current lyric change.
  */
-export const useResetScroll = ({
-	currentLyricIndex,
-	isUserScrolling,
-}: UseResetScrollParams): void => {
+export const useResetScroll = ({ currentLyricIndex, onReset }: UseResetScrollParams): void => {
 	useEffect(() => {
-		const timer = setTimeout(() => {
-			isUserScrolling.value = false
-		}, SCROLL_RESET_DELAY)
+		const timer = setTimeout(onReset, SCROLL_RESET_DELAY)
 
 		return () => clearTimeout(timer)
 	}, [currentLyricIndex])
 }
 
 export const useLyricLineTapGesture = ({ onPress, item, index }: UseLyricLineTapGestureParams) =>
-	useTapGesture({
-		maxDistance: 10,
-		maxDuration: 500,
-		runOnJS: true,
-		onFinalize: (result) => {
-			if (!result.canceled) {
-				onPress(item.startTime, index)
-			}
-		},
-	})
+	usePressable({ onPress: () => onPress(item.startTime, index) })

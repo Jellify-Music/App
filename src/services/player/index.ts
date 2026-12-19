@@ -1,5 +1,6 @@
-import { PlayerConfig, TrackPlayer } from 'react-native-nitro-player'
-import { PermissionsAndroid, Platform } from 'react-native'
+import { TrackPlayer, type PlayerConfig } from 'nitro-ui-player'
+import { Platform } from 'nitro-ui-core'
+import { AndroidPermissions } from 'app-androidpermissions'
 import { captureError, LoggingContext } from '../../utils/logging'
 import { usePlayerSettingsStore } from '../../stores/settings/player'
 import {
@@ -31,8 +32,11 @@ export default function registerNitroPlayer() {
 		.then(() => {
 			Initialize()
 
-			if (Platform.OS === 'android' && Platform.Version >= 33) {
-				PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS)
+			if (Platform.OS === 'android') {
+				const permissions = new AndroidPermissions()
+				if (permissions.getApiLevel() >= 33) {
+					permissions.request('android.permission.POST_NOTIFICATIONS')
+				}
 			}
 		})
 		.catch((error) => {

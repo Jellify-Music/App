@@ -1,5 +1,5 @@
 import { postFullCapabilities } from '../../../api/mutations/capabilities/utils'
-import { DeviceProfileStore } from '../types'
+import type { DeviceProfileStore } from '../types'
 
 /**
  * Posts the rehydrated device profile to the server on app start.

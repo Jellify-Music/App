@@ -1,10 +1,10 @@
-import { YStack } from 'tamagui'
+import { View } from 'nitro-ui-renderer'
+import { useTranslation } from 'react-i18next'
 import type { EventHandler } from '../../../types/Events'
 import SendMetricsAndCrashDataSetting from '../../Settings/components/settings/send-metrics-and-crash-data'
 import Input from '../../Global/utils/Input'
 import { IS_MAESTRO_BUILD } from '../../../configs/config'
 import { DEFAULT_SERVER_ADDRESS } from '../../../configs/defaults.config'
-import { useTranslation } from 'react-i18next'
 
 interface AddressInputProps {
 	setServerAddress: (address: string) => void
@@ -15,7 +15,7 @@ export default function AddressInput({ setServerAddress, connectWithAddress }: A
 	const { t } = useTranslation()
 
 	return (
-		<YStack gap='2'>
+		<View layout={{ gap: 7 }}>
 			<Input
 				onChangeText={setServerAddress}
 				autoCapitalize='none'
@@ -26,10 +26,9 @@ export default function AddressInput({ setServerAddress, connectWithAddress }: A
 				returnKeyType='done'
 				onSubmitEditing={connectWithAddress}
 				title={t('login.serverAddress')}
-				tabIndex={0}
 			/>
 
 			<SendMetricsAndCrashDataSetting />
-		</YStack>
+		</View>
 	)
 }

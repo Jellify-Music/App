@@ -1,6 +1,6 @@
 import { postFullCapabilities } from '../../../api/mutations/capabilities/utils'
-import JellifyStore from '../../auth/types'
-import { DeviceProfileStore } from '../types'
+import type JellifyStore from '../../auth/types'
+import type { DeviceProfileStore } from '../types'
 
 /**
  * Posts the device profile to the server when a user signs in.

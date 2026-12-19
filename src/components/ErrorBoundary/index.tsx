@@ -1,13 +1,20 @@
-import { useAppSettingsStore } from '../../stores/settings/app'
 import React from 'react'
-import type { EventHandler } from '../../types/Events'
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native'
-import * as Sentry from '@sentry/react-native'
+import {
+	AnimationCurve,
+	GestureRecognizerState,
+	LongPressGestureRecognizer,
+	TapGestureRecognizer,
+	Text,
+	View,
+} from 'nitro-ui-renderer'
+import { useAppSettingsStore } from '../../stores/settings/app'
 import i18n from '../../i18n'
+import { captureException } from '@sentry/core'
+import { guarded } from '../../utils/logging/globalErrorHandler'
 
 type Props = {
 	reloader: number
-	onRetry: EventHandler
+	onRetry: () => void
 	onError?: (error: Error, info: React.ErrorInfo) => void
 	children: React.ReactNode
 }
@@ -15,6 +22,41 @@ type Props = {
 type State = {
 	hasError: boolean
 	error: Error | null
+}
+
+function RetryButton({ onPress }: { onPress: () => void }) {
+	const tap = guarded(new TapGestureRecognizer())
+	tap.onTap = () => onPress()
+	const press = guarded(new LongPressGestureRecognizer())
+	press.minimumPressDuration = 0
+	press.onLongPress = ({ state }, view) => {
+		let opacity: number
+		if (state === GestureRecognizerState.Began) {
+			opacity = 0.2
+		} else if (
+			state === GestureRecognizerState.Ended ||
+			state === GestureRecognizerState.Cancelled
+		) {
+			opacity = 1
+		} else {
+			return
+		}
+		view.animate(0.15, AnimationCurve.Linear, () => {
+			view.opacity = opacity
+		}).startAnimation()
+	}
+	const gestures = [tap, press]
+
+	return (
+		<View
+			layout={{ marginTop: 8, paddingVertical: 12, paddingHorizontal: 32 }}
+			style={{ background: 0x2563ebff, cornerRadius: 25 }}
+			gestureRecognizers={gestures}>
+			<Text color={0xffffffff} fontSize={17} fontWeight='semibold'>
+				{i18n.t('common.retry')}
+			</Text>
+		</View>
+	)
 }
 
 export default class ErrorBoundary extends React.Component<Props, State> {
@@ -33,19 +75,13 @@ export default class ErrorBoundary extends React.Component<Props, State> {
 		const metricsEnabled = useAppSettingsStore.getState().sendMetrics
 
 		if (metricsEnabled) {
-			// Log the error to Sentry
-			Sentry.captureException(error, {
-				extra: {
-					componentStack: info.componentStack,
-				},
-			})
+			captureException(error, { extra: { componentStack: info.componentStack } })
 		}
 
 		this.setState({ hasError: true, error })
 	}
 
 	componentDidUpdate(prevProps: Props) {
-		// Reset error state if reloader prop changes
 		if (this.props.reloader !== prevProps.reloader) {
 			this.setState({ hasError: false, error: null })
 		}
@@ -53,72 +89,42 @@ export default class ErrorBoundary extends React.Component<Props, State> {
 
 	handleRetry = () => {
 		if (this.props.onRetry) this.props.onRetry()
-		// Parent should increment reloader to trigger reset
 	}
 
 	render() {
 		if (this.state.hasError) {
 			return (
-				<View style={styles.container}>
-					<Text style={styles.emoji}>🎵😵‍💫</Text>
-					<Text style={styles.title}>{i18n.t('errorBoundary.title')}</Text>
-					<Text style={styles.subtitle}>{i18n.t('errorBoundary.message')}</Text>
-					<TouchableOpacity style={styles.button} onPress={this.handleRetry}>
-						<Text style={styles.buttonText}>{i18n.t('common.retry')}</Text>
-					</TouchableOpacity>
-					{/* {__DEV__ && this.state.error && (
-						<Text style={styles.devError}>{this.state.error.toString()}</Text>
-					)} */}
+				<View
+					layout={{
+						flex: 1,
+						alignItems: 'center',
+						justifyContent: 'center',
+						padding: 32,
+					}}
+					style={{ background: 0x18181bff }}>
+					<Text fontSize={60} layout={{ marginBottom: 16 }}>
+						🎵😵‍💫
+					</Text>
+					<Text
+						color={0xffffffff}
+						fontSize={24}
+						fontWeight='bold'
+						textAlign='center'
+						layout={{ marginBottom: 12 }}>
+						{i18n.t('errorBoundary.title')}
+					</Text>
+					<Text
+						color={0xa1a1aaff}
+						fontSize={16}
+						lineHeight={22}
+						textAlign='center'
+						layout={{ marginBottom: 32 }}>
+						{i18n.t('errorBoundary.message')}
+					</Text>
+					<RetryButton onPress={this.handleRetry} />
 				</View>
 			)
 		}
 		return this.props.children
 	}
 }
-
-const { width, height } = Dimensions.get('window')
-const styles = StyleSheet.create({
-	container: {
-		flex: 1,
-		width,
-		height,
-		backgroundColor: '#18181b',
-		alignItems: 'center',
-		justifyContent: 'center',
-		padding: 32,
-	},
-	emoji: { fontSize: 60, marginBottom: 16 },
-	title: {
-		color: '#fff',
-		fontSize: 24,
-		fontWeight: 'bold',
-		marginBottom: 12,
-		textAlign: 'center',
-	},
-	subtitle: {
-		color: '#a1a1aa',
-		fontSize: 16,
-		marginBottom: 32,
-		textAlign: 'center',
-		lineHeight: 22,
-	},
-	button: {
-		backgroundColor: '#2563eb',
-		borderRadius: 25,
-		paddingVertical: 12,
-		paddingHorizontal: 32,
-		marginTop: 8,
-	},
-	buttonText: {
-		color: '#fff',
-		fontSize: 17,
-		fontWeight: '600',
-		letterSpacing: 1,
-	},
-	devError: {
-		marginTop: 24,
-		color: '#f87171',
-		fontSize: 12,
-		textAlign: 'center',
-	},
-})

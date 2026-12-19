@@ -1,6 +1,6 @@
 import { getArtistApi, getLibraryApi } from '@jellyfin/sdk/lib/utils/api'
 import {
-	BaseItemDto,
+	type BaseItemDto,
 	BaseItemKind,
 	ImageType,
 	ItemFields,
@@ -9,7 +9,7 @@ import {
 } from '@jellyfin/sdk/lib/generated-client/models'
 import { Api } from '@jellyfin/sdk'
 import { isUndefined } from 'lodash'
-import { JellifyUser } from '../../../../types/JellifyUser'
+import type { JellifyUser } from '../../../../types/JellifyUser'
 import { getApi } from '../../../../stores/auth/utils'
 
 /**

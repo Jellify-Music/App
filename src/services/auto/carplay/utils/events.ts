@@ -1,5 +1,5 @@
 import i18n from '../../../../i18n'
-import { CarPlayListItem, CarPlayListTemplate } from 'react-native-nitro-player'
+import { type CarPlayListItem, type CarPlayListTemplate } from 'nitro-ui-player'
 import { RETRY_ID, titles } from '../constants'
 
 export const message = (title: string): CarPlayListItem => ({ id: `message:${title}`, title })

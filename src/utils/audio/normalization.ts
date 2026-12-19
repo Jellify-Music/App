@@ -1,7 +1,7 @@
 import { isNull, isUndefined } from 'lodash'
-import { TrackItem, TrackPlayer } from 'react-native-nitro-player'
+import { type TrackItem, TrackPlayer } from 'nitro-ui-player'
 import getTrackDto from '../../utils/mapping/track-extra-payload'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { usePlayerSettingsStore } from '../../stores/settings/player'
 
 /**

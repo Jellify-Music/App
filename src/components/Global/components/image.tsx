@@ -1,12 +1,24 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import { getTokenValue, SizeTokens, Square, Token, useTheme } from 'tamagui'
-import { ImageType } from '@jellyfin/sdk/lib/generated-client/models'
-import { getBlurhashFromDto } from '../../../utils/parsing/blurhash'
-import { getItemImageUrl, ImageUrlOptions } from '../../../api/queries/image/utils'
-import Image from '../utils/image'
-import JellifyLogo from '../../Branding/logo'
-import { useState, useEffect } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
+import { View } from 'nitro-ui-renderer'
+import { Platform } from 'nitro-ui-core'
+import { type BaseItemDto, ImageType } from '@jellyfin/sdk/lib/generated-client/models'
 import { isEmpty } from 'lodash'
+import { getBlurhashFromDto } from '../../../utils/parsing/blurhash'
+import { getItemImageUrl, type ImageUrlOptions } from '../../../api/queries/image/utils'
+import { supportedShadow } from '../../../utils/shadows'
+import {
+	artworkTokens,
+	clampRadius,
+	getBorderRadius,
+	isArtworkToken,
+	type ArtworkToken,
+} from '../utils/border-radius'
+import { useTheme } from '../../../theme/ThemeProvider'
+import JellifyLogo from '../../Branding/logo'
+import Blurhash from './blurhash'
+import { RemoteImage } from '../utils/remote-image'
+
+type Length = number | `${number}%`
 
 interface ItemImageProps {
 	item: BaseItemDto
@@ -14,12 +26,32 @@ interface ItemImageProps {
 	type?: ImageType
 	cornered?: boolean | undefined
 	circular?: boolean | undefined
-	width?: SizeTokens | number | `${number}%` | undefined
-	height?: SizeTokens | number | string | undefined
+	width?: ArtworkToken | number | `${number}%` | undefined
+	height?: ArtworkToken | number | string | undefined
 	testID?: string | undefined
 	/** Image resolution options for requesting higher quality images */
 	imageOptions?: ImageUrlOptions
 	elevate?: boolean
+	containerRef?: ComponentProps<typeof View>['ref']
+	containerTestID?: string | undefined
+	containerMargin?: { marginRight?: number; marginVertical?: 'auto' } | undefined
+}
+
+const BLURHASH_DECODE_SIZE = Platform.OS === 'android' ? 8 : 32
+
+const fill = {
+	position: 'absolute',
+	top: 0,
+	left: 0,
+	width: '100%',
+	height: '100%',
+	overflow: 'hidden',
+} as const
+
+function toLength(value: ArtworkToken | number | string): Length {
+	if (typeof value === 'number') return value
+	if (isArtworkToken(value)) return artworkTokens[value].size
+	return value as Length
 }
 
 function ItemImage({
@@ -33,8 +65,11 @@ function ItemImage({
 	testID,
 	imageOptions,
 	elevate,
+	containerRef,
+	containerTestID,
+	containerMargin,
 }: ItemImageProps): React.JSX.Element {
-	const { color, darkBackground75 } = useTheme()
+	const { color, neutral, shadowColor } = useTheme()
 
 	const [failedToLoad, setFailedToLoad] = useState(false)
 
@@ -47,21 +82,31 @@ function ItemImage({
 
 	const blurhash = customBlurhash ?? getBlurhashFromDto(item, type)
 
-	const borderRadius: number = cornered ? 0 : getBorderRadius(circular, width)
+	const layout = {
+		width: toLength(width),
+		height: toLength(height),
+		alignSelf: 'center',
+		overflow: 'hidden',
+		...containerMargin,
+	} as const
+
+	const borderRadius: number = cornered
+		? 0
+		: clampRadius(getBorderRadius(circular, width), layout.width, layout.height)
 
 	const displayImage = !isEmpty(imageUrl) && !failedToLoad
 
 	const shadowStyle = elevate
 		? {
-				boxShadow: [
+				boxShadow: supportedShadow([
 					{
 						offsetY: 2,
 						offsetX: 0,
 						blurRadius: 4,
 						spreadDistance: 1,
-						color: darkBackground75.val,
+						color: shadowColor,
 					},
-				],
+				]),
 			}
 		: undefined
 
@@ -70,63 +115,35 @@ function ItemImage({
 	}, [item.Id])
 
 	return displayImage ? (
-		<Image
-			cachePolicy='dataCache'
-			objectFit='cover'
-			src={imageUrl}
-			testID={testID}
-			width={width}
-			height={height}
-			borderRadius={borderRadius}
-			placeholder={{
-				blurhash,
-			}}
-			alignSelf='center'
-			onFailure={onError}
-			style={shadowStyle}
-		/>
+		<View
+			ref={containerRef}
+			testID={containerTestID}
+			layout={layout}
+			style={{ cornerRadius: borderRadius, ...shadowStyle }}>
+			<Blurhash
+				blurhash={blurhash}
+				layout={fill}
+				decodeWidth={BLURHASH_DECODE_SIZE}
+				decodeHeight={BLURHASH_DECODE_SIZE}
+			/>
+			<RemoteImage
+				url={imageUrl!}
+				testID={testID}
+				resizeMode='cover'
+				layout={fill}
+				style={elevate ? { cornerRadius: borderRadius } : undefined}
+				onFailure={onError}
+			/>
+		</View>
 	) : (
-		<Square
-			backgroundColor='neutral'
-			width={width}
-			height={height}
-			borderRadius={borderRadius}
-			alignSelf='center'
-		>
-			<JellifyLogo size={'67%'} color={color.val} />
-		</Square>
+		<View
+			ref={containerRef}
+			testID={containerTestID}
+			layout={{ ...layout, alignItems: 'center', justifyContent: 'center' }}
+			style={{ background: neutral, cornerRadius: borderRadius }}>
+			<JellifyLogo size='67%' color={color} />
+		</View>
 	)
-}
-
-/**
- * Get the border radius for the image
- * @param circular - Whether the image is circular
- * @param width - The width of the image
- * @returns The border radius of the image
- */
-function getBorderRadius(
-	circular: boolean | undefined,
-	width: Token | string | number | boolean,
-): number {
-	let borderRadius
-
-	if (circular) {
-		borderRadius =
-			typeof width === 'number'
-				? width
-				: typeof width === 'boolean' || (typeof width === 'string' && width.endsWith('%'))
-					? getTokenValue('20') * 25
-					: getTokenValue(width as Token) * 25
-	} else {
-		borderRadius =
-			typeof width === 'number'
-				? width / 25
-				: typeof width === 'boolean' || (typeof width === 'string' && width.endsWith('%'))
-					? getTokenValue('2')
-					: Math.log(getTokenValue(width as Token))
-	}
-
-	return borderRadius
 }
 
 export default ItemImage

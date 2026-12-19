@@ -3,7 +3,7 @@ import { createJSONStorage, devtools, persist } from 'zustand/middleware'
 import { mmkvStateStorage } from '../../../constants/storage'
 import { StreamingQuality } from '../../../enums/audio-quality'
 import { DEFAULT_PLAYER_LOOKAHEAD } from '../../../configs/player/index.config'
-import { PlayerSettingsStore } from './types'
+import type { PlayerSettingsStore } from './types'
 import { setStreamingQuality, setEnableAudioNormalization, setLookahead } from './utils/set'
 
 export const usePlayerSettingsStore = create<PlayerSettingsStore>()(

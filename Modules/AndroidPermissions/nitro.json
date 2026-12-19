@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "androidpermissions"],
+	"apple": {
+		"moduleName": "AndroidPermissions"
+	},
+	"android": {
+		"namespace": ["app", "androidpermissions"],
+		"cxxLibName": "AndroidPermissions"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

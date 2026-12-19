@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "appicon"],
+	"apple": {
+		"moduleName": "AppIcon"
+	},
+	"android": {
+		"namespace": ["app", "appicon"],
+		"cxxLibName": "AppIcon"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

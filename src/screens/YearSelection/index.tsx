@@ -1,17 +1,156 @@
 import React, { useState } from 'react'
-import { YStack, XStack, Button, Spinner, Paragraph, SizableText } from 'tamagui'
-import { Modal, ScrollView, Pressable } from 'react-native'
+import { useNavigation } from '@react-navigation/core'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
+import { Modal } from 'app-modal'
+import { useTranslation } from 'react-i18next'
+import Button from '../../components/Global/utils/button'
 import Icon from '../../components/Global/components/icon'
+import JText from '../../components/Global/components/text'
+import Spinner from '../../components/Global/components/spinner'
+import { usePressable, useScrollViewKeyboardTaps } from '../../theme/pressable'
+import { KeyboardTapsContext } from '../../theme/keyboard-taps'
+import { bodyLineHeights, sizableTextMetrics } from '../../theme/tokens'
 import useLibraryStore from '../../stores/library'
 import { useLibraryYears } from '../../api/queries/years'
-import LibraryStackParamList, { YearSelectionProps } from '../Library/types'
-import { useNavigation } from '@react-navigation/native'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import type LibraryStackParamList from '../Library/types'
+import type { YearSelectionProps } from '../Library/types'
+import type { NativeStackNavigationProp } from '../types'
 import { applyHapticFeedback } from '../../utils/haptics'
-import { useTranslation } from 'react-i18next'
+import { View } from 'unistyles'
+import { shared, themed } from '../../theme/styles'
 
 const ANY = 'any'
 type Picking = 'min' | 'max' | null
+
+const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const
+const PICKER_MAX_HEIGHT = 330
+const BUTTON_LAYOUT = { paddingHorizontal: 16 } as const
+
+type PressableViewProps = {
+	onPress: () => void
+	pressedOpacity?: number
+	children: React.ReactNode
+}
+
+function PressableView({ onPress, pressedOpacity, children }: PressableViewProps) {
+	const press = usePressable({ onPress, opacity: pressedOpacity })
+	return <View gestureRecognizers={press}>{children}</View>
+}
+
+type PickerRowProps = { label: string; selected: boolean; onPress: () => void }
+
+function PickerRow({ label, selected, onPress }: PickerRowProps) {
+	const press = usePressable({ onPress, opacity: 0.6 })
+	return (
+		<View gestureRecognizers={press}>
+			<View
+				layout={{ padding: 13, flexDirection: 'row', alignItems: 'center' }}
+				style={[selected && themed.background('background75'), shared.pill]}>
+				<JText
+					fontSize='4'
+					{...sizableTextMetrics('4')}
+					fontWeight={selected ? 600 : undefined}>
+					{label}
+				</JText>
+			</View>
+		</View>
+	)
+}
+
+function YearField({ value, onPress }: { value: string; onPress: () => void }) {
+	return (
+		<PressableView onPress={onPress}>
+			<View
+				layout={{
+					flexDirection: 'row',
+					alignItems: 'center',
+					justifyContent: 'space-between',
+					padding: 13,
+				}}
+				style={[
+					{ borderWidth: 1 },
+					themed.background('background75'),
+					themed.border('borderColor'),
+					shared.pill,
+				]}>
+				<JText fontSize='4' {...sizableTextMetrics('4')}>
+					{value}
+				</JText>
+				<Icon name='chevron-down' color='borderColor' />
+			</View>
+		</PressableView>
+	)
+}
+
+type PickerSheetProps = {
+	title: string
+	options: number[]
+	currentValue: number | typeof ANY
+	anyLabel: string
+	onSelect: (year: number | typeof ANY) => void
+	onClose: () => void
+}
+
+function PickerSheet({
+	title,
+	options,
+	currentValue,
+	anyLabel,
+	onSelect,
+	onClose,
+}: PickerSheetProps) {
+	const dismiss = usePressable({ onPress: onClose })
+	const keyboardTaps = useScrollViewKeyboardTaps('handled')
+
+	return (
+		<View layout={{ flex: 1, justifyContent: 'flex-end' }}>
+			<View layout={FILL} style={{ background: 0x00000080 }} gestureRecognizers={dismiss} />
+			<View layout={{ justifyContent: 'flex-end' }}>
+				<View
+					layout={{ padding: 18, maxHeight: '100%' }}
+					style={[
+						themed.background('background'),
+						{
+							cornerRadius: 9,
+							maskedCorners: ['topLeft', 'topRight'],
+						},
+					]}>
+					<JText
+						fontSize='5'
+						{...sizableTextMetrics('5', undefined, bodyLineHeights['5'])}
+						fontWeight='6'
+						layout={{ marginBottom: 13 }}>
+						{title}
+					</JText>
+					<ScrollView
+						layout={{ flex: 0, maxHeight: PICKER_MAX_HEIGHT }}
+						showsVerticalScrollIndicator
+						gestureRecognizers={keyboardTaps.gestureRecognizers}>
+						<KeyboardTapsContext value={keyboardTaps.keyboardShouldPersistTaps}>
+							<ScrollViewContent>
+								<PickerRow
+									label={anyLabel}
+									selected={currentValue === ANY}
+									onPress={() => onSelect(ANY)}
+								/>
+								{options.map((y) => (
+									<PickerRow
+										key={y}
+										label={String(y)}
+										selected={currentValue === y}
+										onPress={() => onSelect(y)}
+									/>
+								))}
+							</ScrollViewContent>
+						</KeyboardTapsContext>
+					</ScrollView>
+				</View>
+			</View>
+		</View>
+	)
+}
+
+const readLibraryFilters = () => useLibraryStore.getState().filters
 
 export default function YearSelectionScreen({ route }: YearSelectionProps): React.JSX.Element {
 	const { t } = useTranslation()
@@ -20,19 +159,17 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 
 	const tab = route.params?.tab ?? 'Tracks'
 	const { years: availableYears, isPending, isError } = useLibraryYears()
-	const storeFilters = useLibraryStore.getState().filters[tab === 'Albums' ? 'albums' : 'tracks']
+	const storeFilters = readLibraryFilters()[tab === 'Albums' ? 'albums' : 'tracks']
 	const [minYear, setMinYear] = useState<number | typeof ANY>(storeFilters.yearMin ?? ANY)
 	const [maxYear, setMaxYear] = useState<number | typeof ANY>(storeFilters.yearMax ?? ANY)
 	const [picking, setPicking] = useState<Picking>(null)
 
-	// Min year options: if maxYear is set, only years <= maxYear
 	const minYearOptions = (() => {
 		if (availableYears.length === 0) return []
 		const max = typeof maxYear === 'number' ? maxYear : Math.max(...availableYears)
 		return availableYears.filter((y) => y <= max)
 	})()
 
-	// Max year options: if minYear is set, only years >= minYear
 	const maxYearOptions = (() => {
 		if (availableYears.length === 0) return []
 		const min = typeof minYear === 'number' ? minYear : Math.min(...availableYears)
@@ -94,30 +231,42 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 	}
 
 	const hasSelection = minYear !== ANY || maxYear !== ANY
-	const rangeLabel =
-		minYear !== ANY || maxYear !== ANY
-			? `${minYear === ANY ? '…' : minYear} – ${maxYear === ANY ? '…' : maxYear}`
-			: null
+	const rangeLabel = hasSelection
+		? `${minYear === ANY ? '…' : minYear} – ${maxYear === ANY ? '…' : maxYear}`
+		: null
 
 	const minLabel = minYear === ANY ? t('common.any') : String(minYear)
 	const maxLabel = maxYear === ANY ? t('common.any') : String(maxYear)
 
 	if (isPending && availableYears.length === 0) {
 		return (
-			<YStack flex={1} alignItems='center' justifyContent='center'>
+			<View layout={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
 				<Spinner size='large' />
-			</YStack>
+			</View>
 		)
 	}
 
 	if (isError) {
 		return (
-			<YStack flex={1} alignItems='center' justifyContent='center' padding='4'>
-				<SizableText color='borderColor'>{t('years.loadError')}</SizableText>
-				<Button marginTop='4' onPress={libraryStackNavigation.goBack}>
-					{t('common.goBack')}
-				</Button>
-			</YStack>
+			<View
+				layout={{
+					flex: 1,
+					alignItems: 'center',
+					justifyContent: 'center',
+					padding: 18,
+				}}>
+				<JText fontSize='4' {...sizableTextMetrics('4')} color='borderColor'>
+					{t('years.loadError')}
+				</JText>
+				<View layout={{ marginTop: 18 }}>
+					<Button
+						size='md'
+						layout={BUTTON_LAYOUT}
+						onPress={libraryStackNavigation.goBack}>
+						{t('common.goBack')}
+					</Button>
+				</View>
+			</View>
 		)
 	}
 
@@ -126,155 +275,103 @@ export default function YearSelectionScreen({ route }: YearSelectionProps): Reac
 	const currentValue = picking === 'min' ? minYear : maxYear
 
 	return (
-		<YStack flex={1} backgroundColor='background'>
-			<XStack
-				justifyContent='space-between'
-				alignItems='center'
-				padding='4'
-				borderBottomWidth={1}
-				borderBottomColor='borderColor'
-			>
-				<Button variant='outlined' size='md' onPress={libraryStackNavigation.goBack}>
+		<View style={themed.screen}>
+			<View
+				layout={{
+					flexDirection: 'row',
+					justifyContent: 'space-between',
+					alignItems: 'center',
+					padding: 18,
+				}}>
+				<Button
+					variant='outlined'
+					size='md'
+					layout={BUTTON_LAYOUT}
+					onPress={libraryStackNavigation.goBack}>
 					{t('common.cancel')}
 				</Button>
-				<SizableText size='6' fontWeight='8'>
+				<JText
+					fontSize='6'
+					{...sizableTextMetrics('6', undefined, bodyLineHeights['6'])}
+					fontWeight='8'>
 					{t('filters.yearRange')}
-				</SizableText>
-				<Button variant='outlined' size='md' onPress={handleClear} disabled={!hasSelection}>
+				</JText>
+				<Button
+					variant='outlined'
+					size='md'
+					layout={BUTTON_LAYOUT}
+					onPress={handleClear}
+					disabled={!hasSelection}>
 					{t('common.clear')}
 				</Button>
-			</XStack>
+			</View>
+			<View style={themed.hairline} />
 
-			<YStack flex={1} padding='4' gap='2'>
-				<SizableText size='5' fontWeight='6' marginBottom='2'>
+			<View layout={{ flex: 1, padding: 18, gap: 7 }}>
+				<JText
+					fontSize='5'
+					{...sizableTextMetrics('5', undefined, bodyLineHeights['5'])}
+					fontWeight='6'
+					layout={{ marginBottom: 7 }}>
 					{t('years.min')}
-				</SizableText>
-				<Pressable onPress={handleOpenMin}>
-					<XStack
-						alignItems='center'
-						justifyContent='space-between'
-						padding='3'
-						backgroundColor='background75'
-						borderRadius='2'
-						borderWidth={1}
-						borderColor='borderColor'
-					>
-						<SizableText>{minLabel}</SizableText>
-						<Icon name='chevron-down' color='borderColor' />
-					</XStack>
-				</Pressable>
+				</JText>
+				<YearField value={minLabel} onPress={handleOpenMin} />
 
-				<SizableText size='5' fontWeight='6' marginBottom='2' marginTop='3'>
+				<JText
+					fontSize='5'
+					{...sizableTextMetrics('5', undefined, bodyLineHeights['5'])}
+					fontWeight='6'
+					layout={{ marginBottom: 7, marginTop: 13 }}>
 					{t('years.max')}
-				</SizableText>
-				<Pressable onPress={handleOpenMax}>
-					<XStack
-						alignItems='center'
-						justifyContent='space-between'
-						padding='3'
-						backgroundColor='background75'
-						borderRadius='2'
-						borderWidth={1}
-						borderColor='borderColor'
-					>
-						<SizableText>{maxLabel}</SizableText>
-						<Icon name='chevron-down' color='borderColor' />
-					</XStack>
-				</Pressable>
-			</YStack>
+				</JText>
+				<YearField value={maxLabel} onPress={handleOpenMax} />
+			</View>
 
-			{/* Dropdown picker modal */}
+			{hasSelection && (
+				<>
+					<View style={themed.hairline} />
+					<View
+						layout={{
+							flexDirection: 'row',
+							justifyContent: 'space-evenly',
+							alignItems: 'center',
+							padding: 18,
+						}}>
+						<JText
+							fontSize='3'
+							{...sizableTextMetrics('3', undefined, bodyLineHeights['3'])}
+							fontWeight='8'
+							color='primary'>
+							{rangeLabel ?? ''}
+						</JText>
+						<Button
+							variant='outlined'
+							size='md'
+							layout={BUTTON_LAYOUT}
+							borderColor='primary'
+							onPress={handleSave}>
+							<JText fontSize='4' color='primary' fontWeight='6'>
+								{t('common.apply')}
+							</JText>
+						</Button>
+					</View>
+				</>
+			)}
+
 			<Modal
 				visible={picking !== null}
 				transparent
 				animationType='fade'
-				onRequestClose={() => setPicking(null)}
-			>
-				<Pressable
-					style={{
-						flex: 1,
-						justifyContent: 'flex-end',
-						backgroundColor: 'rgba(0,0,0,0.5)',
-					}}
-					onPress={() => setPicking(null)}
-				>
-					<Pressable style={{ maxHeight: '100%' }} onPress={(e) => e.stopPropagation()}>
-						<YStack
-							backgroundColor='background'
-							borderTopLeftRadius='4'
-							borderTopRightRadius='4'
-							padding='4'
-							maxHeight='100%'
-						>
-							<SizableText size='5' fontWeight='6' marginBottom='3'>
-								{picking === 'min' ? t('years.selectMin') : t('years.selectMax')}
-							</SizableText>
-							<ScrollView
-								style={{ maxHeight: 330 }}
-								showsVerticalScrollIndicator
-								keyboardShouldPersistTaps='handled'
-							>
-								<Pressable
-									onPress={() => onSelectOption(ANY)}
-									style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-								>
-									<XStack
-										padding='3'
-										alignItems='center'
-										backgroundColor={`${currentValue === ANY ? 'background75' : 'transparent'}`}
-										borderRadius='2'
-									>
-										<SizableText
-											fontWeight={currentValue === ANY ? 'bold' : undefined}
-										>
-											{t('common.any')}
-										</SizableText>
-									</XStack>
-								</Pressable>
-								{pickerOptions.map((y) => (
-									<Pressable
-										key={y}
-										onPress={() => onSelectOption(y)}
-										style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-									>
-										<XStack
-											padding='3'
-											alignItems='center'
-											backgroundColor={`${currentValue === y ? 'background75' : 'transparent'}`}
-											borderRadius='2'
-										>
-											<SizableText
-												fontWeight={currentValue === y ? 'bold' : undefined}
-											>
-												{String(y)}
-											</SizableText>
-										</XStack>
-									</Pressable>
-								))}
-							</ScrollView>
-						</YStack>
-					</Pressable>
-				</Pressable>
+				onRequestClose={() => setPicking(null)}>
+				<PickerSheet
+					title={picking === 'min' ? t('years.selectMin') : t('years.selectMax')}
+					options={pickerOptions}
+					currentValue={currentValue}
+					anyLabel={t('common.any')}
+					onSelect={onSelectOption}
+					onClose={() => setPicking(null)}
+				/>
 			</Modal>
-
-			{hasSelection && (
-				<XStack
-					justifyContent='space-evenly'
-					alignItems='center'
-					padding='4'
-					borderTopWidth={1}
-					borderTopColor='borderColor'
-				>
-					<SizableText size='3' fontWeight='8' color='primary'>
-						{rangeLabel ?? ''}
-					</SizableText>
-					<Button variant='outlined' borderColor='primary' size='md' onPress={handleSave}>
-						<Paragraph color='primary' fontWeight='6'>
-							{t('common.apply')}
-						</Paragraph>
-					</Button>
-				</XStack>
-			)}
-		</YStack>
+		</View>
 	)
 }

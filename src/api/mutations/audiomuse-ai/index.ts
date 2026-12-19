@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query'
-import { useNavigation } from '@react-navigation/native'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import Toast from 'react-native-toast-message'
-import LibraryStackParamList from '@/src/screens/Library/types'
+import { useNavigation } from '@react-navigation/core'
+import { toast } from 'nitro-ui-toasts'
+import type { NativeStackNavigationProp } from '../../../screens/types'
+import type LibraryStackParamList from '../../../screens/Library/types'
 import { generatePlaylistWithAudioMuseAI, saveAudioMuseAIPlaylist } from './utils'
 import { refreshUserPlaylists } from '../../queries/playlist/cache'
 import { refreshAndroidAutoLibrary } from '../../../services/auto/android-auto'
@@ -45,10 +45,10 @@ export const useSaveAudioMuseAIPlaylist = () => {
 			refreshCarPlayLibrary('playlists')
 			applyHapticFeedback('success')
 
-			Toast.show({
-				text1: i18n.t('playlist.created'),
-				text2: i18n.t('playlist.createdMessage', { name }),
-				type: 'success',
+			toast.show({
+				title: i18n.t('playlist.created'),
+				message: i18n.t('playlist.createdMessage', { name }),
+				preset: 'success',
 			})
 
 			libraryStackNavigation.goBack()

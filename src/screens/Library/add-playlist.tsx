@@ -1,14 +1,17 @@
-import Input from '../../components/Global/utils/Input'
 import React, { useState } from 'react'
-import { Label, Spinner, XStack, SizableText, YStack } from 'tamagui'
+import { View } from 'nitro-ui-renderer'
+import { useNavigation } from 'nitro-ui-navigation'
+import { isEmpty } from 'lodash'
+import { useTranslation } from 'react-i18next'
+import Input from '../../components/Global/utils/Input'
 import Button from '../../components/Global/utils/button'
 import Icon from '../../components/Global/components/icon'
-import { isEmpty } from 'lodash'
+import JText from '../../components/Global/components/text'
+import Spinner from '../../components/Global/components/spinner'
 import { useAddPlaylist } from '../../api/mutations/playlist'
-import LibraryStackParamList from './types'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { useNavigation } from '@react-navigation/native'
-import { useTranslation } from 'react-i18next'
+import { bodyLineHeights, sizableTextMetrics } from '../../theme/tokens'
+import type LibraryStackParamList from './types'
+import type { NativeStackNavigationProp } from '../types'
 
 export default function AddPlaylist(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -20,47 +23,61 @@ export default function AddPlaylist(): React.JSX.Element {
 	const addPlaylist = useAddPlaylist()
 
 	return (
-		<YStack margin='4' flex={1} gap='4'>
-			<YStack gap='2'>
-				<Label size='2' htmlFor='name' fontWeight='6' justifyContent='flex-end'>
+		<View layout={{ margin: 18, gap: 18 }}>
+			<View layout={{ gap: 7 }}>
+				<JText
+					fontSize='2'
+					fontWeight='6'
+					{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 					{t('playlist.name')}
-				</Label>
-				<Input id='name' onChangeText={setName} />
-			</YStack>
-			<XStack justifyContent='space-evenly' gap='2'>
+				</JText>
+				<Input onChangeText={setName} />
+			</View>
+			<View
+				layout={{
+					flexDirection: 'row',
+					justifyContent: 'space-evenly',
+					gap: 7,
+				}}>
 				<Button
 					danger
-					borderWidth={'1'}
-					borderColor={'borderColor'}
-					onPress={libraryStackNavigation.goBack}
-					flex={1}
-					icon={<Icon name='chevron-left' size='6' color={'borderColor'} />}
-				>
-					<SizableText fontSize='2' fontWeight='6' color={'borderColor'}>
+					borderColor='borderColor'
+					onPress={() => libraryStackNavigation.goBack()}
+					layout={{ flex: 1 }}
+					borderWidth={2}
+					icon={<Icon name='chevron-left' size='6' color='borderColor' />}>
+					<JText
+						fontSize='2'
+						{...sizableTextMetrics('2')}
+						fontWeight='6'
+						color='borderColor'>
 						{t('common.cancel')}
-					</SizableText>
+					</JText>
 				</Button>
 				<Button
 					onPress={() => addPlaylist.mutate({ name })}
-					flex={1}
-					borderWidth={'1'}
-					borderColor={'primary'}
+					layout={{ flex: 1 }}
+					borderWidth={2}
+					borderColor='primary'
 					icon={
 						!addPlaylist.isPending ? (
-							<Icon name='content-save' size='6' color={'primary'} />
+							<Icon name='content-save' size='6' color='primary' />
 						) : undefined
 					}
-					disabled={isEmpty(name) || addPlaylist.isPending}
-				>
+					disabled={isEmpty(name) || addPlaylist.isPending}>
 					{addPlaylist.isPending ? (
 						<Spinner color='primary' />
 					) : (
-						<SizableText fontSize='2' fontWeight='6' color={'primary'}>
+						<JText
+							fontSize='2'
+							{...sizableTextMetrics('2')}
+							fontWeight='6'
+							color='primary'>
 							{t('common.save')}
-						</SizableText>
+						</JText>
 					)}
 				</Button>
-			</XStack>
-		</YStack>
+			</View>
+		</View>
 	)
 }

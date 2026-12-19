@@ -1,5 +1,5 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
-import { CarPlayListItem } from 'react-native-nitro-player'
+import { type BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import { type CarPlayListItem } from 'nitro-ui-player'
 import { PLACEHOLDERS } from '../constants'
 import { cover } from './cover'
 import { opens } from './events'

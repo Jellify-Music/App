@@ -1,0 +1,3 @@
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:alpha="0.4" android:color="@color/accent_material" />
+</selector>

@@ -1,16 +1,22 @@
 import React from 'react'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
+import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import type { EventHandler } from '../../types/Events'
 import type { Appearance, ColorPreset } from '../../types/theme'
-import { YStack, XStack, SizableText, ScrollView } from 'tamagui'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { FONT_FAMILIES, type FontFamily } from '../../configs/styling/fonts'
 
-import Icon from '../../components/Global/components/icon'
+import Icon, { type MaterialDesignIconsIconName } from '../../components/Global/components/icon'
+import JText from '../../components/Global/components/text'
 import { SwitchWithLabel } from '../../components/Global/utils/switch-with-label'
 import { useAppSettingsStore } from '../../stores/settings/app'
 import { PRESET_PALETTES } from '../../configs/styling/themes'
-import { MaterialDesignIconsIconName } from '@react-native-vector-icons/material-design-icons'
-import AppIconSettings from '../../components/Settings/components/settings/AppIcon'
+import { usePressable } from '../../theme/pressable'
+import type { SpringPreset } from '../../components/Global/utils/sheet'
+import { sizableParagraphMetrics, sizableTextMetrics } from '../../theme/tokens'
 import { useTranslation } from 'react-i18next'
+import AppIconSettings from '../../components/Settings/components/settings/AppIcon'
+import { View } from 'unistyles'
+import { shared, themed } from '../../theme/styles'
 
 type ThemeOptionConfig = {
 	value: Appearance
@@ -34,7 +40,21 @@ const COLOR_PRESET_OPTIONS: ColorPresetConfig[] = [
 	{ value: 'forest' },
 	{ value: 'sunset' },
 	{ value: 'peanut' },
+	{ value: 'cyberpunk' },
 ]
+
+const CARD_PRESS_SCALE = 0.97
+const CARD_PRESS_INSTANT: SpringPreset = { duration: 0, dampingRatio: 1 }
+
+const cardLayout = {
+	flexDirection: 'row',
+	borderWidth: 1,
+	padding: 10,
+	alignItems: 'center',
+	gap: 7,
+	flex: 1,
+	minWidth: '45%',
+} as const
 
 function ThemeOptionCard({
 	option,
@@ -47,26 +67,23 @@ function ThemeOptionCard({
 }) {
 	const { t } = useTranslation()
 
+	const press = usePressable({
+		onPress,
+		scale: CARD_PRESS_SCALE,
+		spring: CARD_PRESS_INSTANT,
+	})
+
 	return (
-		<XStack
-			onPress={onPress}
-			scale='1 press:0.97'
-			borderWidth={1}
-			borderColor={`${isSelected ? 'primary' : 'borderColor'}`}
-			backgroundColor={`${isSelected ? 'background25' : 'background'}`}
-			borderRadius='4'
-			padding='2-5'
-			alignItems='center'
-			gap='2'
-			flex={1}
-			minWidth='45%'
-		>
+		<View
+			layout={cardLayout}
+			style={[themed.selectable(isSelected), shared.pill]}
+			gestureRecognizers={press}>
 			<Icon size='7' name={option.icon} color={isSelected ? 'primary' : 'borderColor'} />
-			<SizableText fontSize='2' fontWeight='6' flex={1}>
+			<JText fontSize='2' fontWeight='6' {...sizableParagraphMetrics('2', { flex: 1 })}>
 				{t(`settings.appearance.themes.${option.value}`)}
-			</SizableText>
+			</JText>
 			{isSelected && <Icon size='7' name='check-circle-outline' color='primary' />}
-		</XStack>
+		</View>
 	)
 }
 
@@ -83,39 +100,73 @@ function ColorPresetCard({
 
 	const palette = PRESET_PALETTES[preset.value].dark
 
+	const press = usePressable({
+		onPress,
+		scale: CARD_PRESS_SCALE,
+		spring: CARD_PRESS_INSTANT,
+	})
+
 	return (
-		<XStack
-			onPress={onPress}
-			scale='1 press:0.97'
-			borderWidth={1}
-			borderColor={`${isSelected ? 'primary' : 'borderColor'}`}
-			backgroundColor={`${isSelected ? 'background25' : 'background'}`}
-			borderRadius='4'
-			padding='2-5'
-			alignItems='center'
-			gap='2'
-			flex={1}
-			minWidth='45%'
-		>
-			<YStack width={20} height={20} borderRadius={10} backgroundColor={palette.primary} />
-			<SizableText fontSize='2' fontWeight='6' flex={1}>
+		<View
+			layout={cardLayout}
+			style={[themed.selectable(isSelected), shared.pill]}
+			gestureRecognizers={press}>
+			<View
+				layout={{ width: 20, height: 20 }}
+				style={{ cornerRadius: 10, background: palette.primary }}
+			/>
+			<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2', { flex: 1 })}>
 				{t(`settings.appearance.colorPresets.${preset.value}`)}
-			</SizableText>
+			</JText>
 			{isSelected && <Icon size='7' name='check-circle-outline' color='primary' />}
-		</XStack>
+		</View>
+	)
+}
+
+function FontOptionCard({
+	family,
+	isSelected,
+	onPress,
+}: {
+	family: FontFamily
+	isSelected: boolean
+	onPress: EventHandler
+}) {
+	const { t } = useTranslation()
+
+	const press = usePressable({
+		onPress,
+		scale: CARD_PRESS_SCALE,
+		spring: CARD_PRESS_INSTANT,
+	})
+
+	return (
+		<View
+			layout={cardLayout}
+			style={[themed.selectable(isSelected), shared.pill]}
+			gestureRecognizers={press}
+			testID={`settings-font-${family}`}>
+			<Icon size='7' name='format-font' color={isSelected ? 'primary' : 'borderColor'} />
+			<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2', { flex: 1 })}>
+				{t(`settings.appearance.fonts.${family}`)}
+			</JText>
+			{isSelected && <Icon size='7' name='check-circle-outline' color='primary' />}
+		</View>
 	)
 }
 
 export default function AppearanceScreen(): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const { bottom } = useSafeAreaInsets()
+	const { bottom } = useWindowSafeAreaInsets()
 
 	const {
 		theme: themeSetting,
 		setTheme: setThemeSetting,
 		colorPreset,
 		setColorPreset,
+		fontFamily,
+		setFontFamily,
 		hideRunTimes,
 		setHideRunTimes,
 		hideItemIndicators,
@@ -123,79 +174,125 @@ export default function AppearanceScreen(): React.JSX.Element {
 	} = useAppSettingsStore()
 
 	return (
-		<YStack flex={1} backgroundColor='background' testID='settings-screen-appearance'>
-			<ScrollView
-				contentContainerStyle={{ paddingBottom: Math.max(bottom, 16) + 16 }}
-				showsVerticalScrollIndicator={false}
-			>
-				<YStack padding='4' gap='6'>
-					<YStack gap='3'>
-						<SizableText fontSize='3' fontWeight='6'>
-							{t('settings.appearance.theme')}
-						</SizableText>
-						<XStack flexWrap='wrap' gap='2'>
-							{THEME_OPTIONS.map((option) => (
-								<ThemeOptionCard
-									key={option.value}
-									option={option}
-									isSelected={themeSetting === option.value}
-									onPress={() => setThemeSetting(option.value)}
-								/>
-							))}
-						</XStack>
-					</YStack>
+		<View style={themed.screen} testID='settings-screen-appearance'>
+			<ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+				<ScrollViewContent layout={{ paddingBottom: Math.max(bottom, 16) + 16 }}>
+					<View layout={{ padding: 18, gap: 32 }}>
+						<View layout={{ gap: 13 }}>
+							<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
+								{t('settings.appearance.theme')}
+							</JText>
+							<View
+								layout={{
+									flexDirection: 'row',
+									flexWrap: 'wrap',
+									gap: 7,
+								}}>
+								{THEME_OPTIONS.map((option) => (
+									<ThemeOptionCard
+										key={option.value}
+										option={option}
+										isSelected={themeSetting === option.value}
+										onPress={() => setThemeSetting(option.value)}
+									/>
+								))}
+							</View>
+						</View>
 
-					<YStack gap='3'>
-						<SizableText fontSize='3' fontWeight='6'>
-							{t('settings.appearance.colorScheme')}
-						</SizableText>
-						<XStack flexWrap='wrap' gap='2'>
-							{COLOR_PRESET_OPTIONS.map((preset) => (
-								<ColorPresetCard
-									key={preset.value}
-									preset={preset}
-									isSelected={colorPreset === preset.value}
-									onPress={() => setColorPreset(preset.value)}
-								/>
-							))}
-						</XStack>
-					</YStack>
+						<View layout={{ gap: 13 }}>
+							<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
+								{t('settings.appearance.colorScheme')}
+							</JText>
+							<View
+								layout={{
+									flexDirection: 'row',
+									flexWrap: 'wrap',
+									gap: 7,
+								}}>
+								{COLOR_PRESET_OPTIONS.map((preset) => (
+									<ColorPresetCard
+										key={preset.value}
+										preset={preset}
+										isSelected={colorPreset === preset.value}
+										onPress={() => setColorPreset(preset.value)}
+									/>
+								))}
+							</View>
+						</View>
 
-					<AppIconSettings />
+						<View layout={{ gap: 13 }}>
+							<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
+								{t('settings.appearance.font')}
+							</JText>
+							<View
+								layout={{
+									flexDirection: 'row',
+									flexWrap: 'wrap',
+									gap: 7,
+								}}>
+								{FONT_FAMILIES.map((family) => (
+									<FontOptionCard
+										key={family}
+										family={family}
+										isSelected={fontFamily === family}
+										onPress={() => setFontFamily(family)}
+									/>
+								))}
+							</View>
+						</View>
 
-					<XStack alignItems='center' justifyContent='space-between'>
-						<YStack flex={1}>
-							<SizableText fontSize='3' fontWeight='6'>
-								{t('settings.appearance.hideRuntimes')}
-							</SizableText>
-							<SizableText fontSize='2' color='borderColor'>
-								{t('settings.appearance.hideRuntimesDescription')}
-							</SizableText>
-						</YStack>
-						<SwitchWithLabel
-							checked={hideRunTimes}
-							onCheckedChange={setHideRunTimes}
-							size='2'
-						/>
-					</XStack>
+						<AppIconSettings />
 
-					<XStack alignItems='center' justifyContent='space-between'>
-						<YStack flex={1}>
-							<SizableText fontSize='3' fontWeight='6'>
-								{t('settings.appearance.hideCardIndicators')}
-							</SizableText>
-							<SizableText fontSize='2' color='borderColor'>
-								{t('settings.appearance.hideCardIndicatorsDescription')}
-							</SizableText>
-						</YStack>
-						<SwitchWithLabel
-							checked={hideItemIndicators}
-							onCheckedChange={setHideItemIndicators}
-							size='2'
-						/>
-					</XStack>
-				</YStack>
+						<View
+							layout={{
+								flexDirection: 'row',
+								alignItems: 'center',
+								justifyContent: 'space-between',
+							}}>
+							<View layout={{ flex: 1 }}>
+								<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
+									{t('settings.appearance.hideRuntimes')}
+								</JText>
+								<JText
+									fontSize='2'
+									color='borderColor'
+									{...sizableTextMetrics('2')}>
+									{t('settings.appearance.hideRuntimesDescription')}
+								</JText>
+							</View>
+							<SwitchWithLabel
+								checked={hideRunTimes}
+								onCheckedChange={setHideRunTimes}
+								size='2'
+							/>
+						</View>
+
+						<View
+							layout={{
+								flexDirection: 'row',
+								alignItems: 'center',
+								justifyContent: 'space-between',
+							}}>
+							<View layout={{ flex: 1 }}>
+								<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
+									{t('settings.appearance.hideCardIndicators')}
+								</JText>
+								<JText
+									fontSize='2'
+									color='borderColor'
+									{...sizableTextMetrics('2')}>
+									{t('settings.appearance.hideCardIndicatorsDescription')}
+								</JText>
+							</View>
+							<SwitchWithLabel
+								checked={hideItemIndicators}
+								onCheckedChange={setHideItemIndicators}
+								size='2'
+							/>
+						</View>
+					</View>
+				</ScrollViewContent>
 			</ScrollView>
-		</YStack>
+		</View>
 	)
 }

@@ -1,9 +1,9 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { queryOptions } from '@tanstack/react-query'
 import { PlaylistTracksQueryKey, PublicPlaylistsQueryKey, UserPlaylistsQueryKey } from './keys'
 import { fetchPlaylistTracks, fetchPublicPlaylists, fetchUserPlaylists } from './utils'
 import { getApi, getUser } from '../../../stores/auth/utils'
-import { JellifyUser } from '../../../types/JellifyUser'
+import type { JellifyUser } from '../../../types/JellifyUser'
 
 export const UserPlaylistsQuery = (user: JellifyUser | undefined = getUser()) =>
 	queryOptions({

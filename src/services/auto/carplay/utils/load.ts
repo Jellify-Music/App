@@ -4,7 +4,7 @@ import { fetchRecentlyAdded, fetchRecentlyPlayed } from '../../../../api/queries
 import i18n from '../../../../i18n'
 import { getApi, getUser, getLibrary } from '../../../../stores/auth/utils'
 import { BaseItemKind, ItemSortBy, SortOrder } from '@jellyfin/sdk/lib/generated-client'
-import { CarPlayTemplate, CarPlayListSection } from 'react-native-nitro-player'
+import { type CarPlayTemplate, type CarPlayListSection } from 'nitro-ui-player'
 import { byLetter, playableItems, withMore } from '.'
 import { titles, PAGE_SIZE, LETTERS, TRACK_FIELDS } from '../constants'
 import home from '../home'

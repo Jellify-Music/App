@@ -1,4 +1,27 @@
 {
 	"name": "Jellify",
-	"displayName": "Jellify"
+	"modules": [
+		"Modules/*",
+		"node_modules/nitro-ui-glass",
+		"node_modules/nitro-ui-toasts",
+		"node_modules/dorisha"
+	],
+	"ios": {
+		"project": "ios/Jellify.xcodeproj",
+		"scheme": "Jellify",
+		"target": "Jellify"
+	},
+	"bundler": {
+		"plugins": ["unistyles/bundler", "dorisha/bundler"]
+	},
+	"harness": {
+		"servers": [
+			{
+				"command": ["bun", "Modules/Ota/test-server/server.ts"],
+				"port": 8091
+			},
+			{ "command": ["bun", "testing/image-server/server.ts"], "port": 9878 },
+			{ "command": ["bun", "testing/device-server/server.ts"], "port": 9879 }
+		]
+	}
 }

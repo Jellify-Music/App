@@ -1,5 +1,5 @@
-import { BaseStackParamList } from '../types'
-import { RouteProp } from '@react-navigation/native'
+import type { BaseStackParamList } from '../types'
+import type { RouteProp } from '@react-navigation/core'
 import React from 'react'
 import Playlist from '../../components/Playlist/index'
 import { PlaylistProvider } from '../../providers/Playlist'

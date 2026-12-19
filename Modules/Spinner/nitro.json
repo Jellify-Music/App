@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "spinner"],
+	"apple": {
+		"moduleName": "Spinner"
+	},
+	"android": {
+		"namespace": ["app", "spinner"],
+		"cxxLibName": "Spinner"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

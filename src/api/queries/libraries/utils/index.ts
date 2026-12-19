@@ -1,10 +1,10 @@
-import { BaseItemDto, CollectionType } from '@jellyfin/sdk/lib/generated-client/models'
+import { type BaseItemDto, CollectionType } from '@jellyfin/sdk/lib/generated-client/models'
 import { getUserViewApi } from '@jellyfin/sdk/lib/utils/api'
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api'
 import { ApiNotAvailableError, UserNotAvailableError } from '../../../../types/errors'
-import { captureError, LoggingContext } from '../../../../utils/logging'
-import { JellifyUser } from '../../../../types/JellifyUser'
+import type { JellifyUser } from '../../../../types/JellifyUser'
 import { Api } from '@jellyfin/sdk'
+import { captureError, LoggingContext } from '../../../../utils/logging'
 
 export async function fetchPlaylistLibrary(
 	api?: Api,

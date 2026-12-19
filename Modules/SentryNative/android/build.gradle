@@ -1,0 +1,3 @@
+dependencies {
+  implementation "io.sentry:sentry-android-core:8.66.0"
+}

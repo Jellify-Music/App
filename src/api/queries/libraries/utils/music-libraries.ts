@@ -1,7 +1,7 @@
 import { isUndefined } from 'lodash'
 import { queryClient } from '../../../client'
 import { LibrariesQuery } from '../queries'
-import { JellifyLibrary } from '../../../../types/JellifyLibrary'
+import type { JellifyLibrary } from '../../../../types/JellifyLibrary'
 import { getUser } from '../../../../stores/auth/utils'
 import { QueryAges } from '../../../../constants/durations'
 

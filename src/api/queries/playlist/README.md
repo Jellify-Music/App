@@ -33,15 +33,15 @@ The raw query options live in `queries.ts` if you need to compose your own call 
 
 After a mutation, update the caches with the helpers in `cache.ts` instead of calling `setQueryData` directly, so every screen stays in sync:
 
-| Helper | Use after |
-|---|---|
-| `addUserPlaylist` | Creating a playlist |
-| `updateCachedPlaylist` | Renaming or otherwise changing a playlist |
-| `removeCachedPlaylist` | Deleting a playlist (also drops its cached tracks) |
-| `appendPlaylistTracks` | Adding tracks (also moves the playlist to the front of the user's playlists) |
-| `setPlaylistTracks` | Reordering or removing tracks |
-| `invalidatePlaylistTracks` | Refetching one playlist's tracks |
-| `invalidatePlaylists` | Refetching everything, i.e. after changing libraries |
+| Helper                     | Use after                                                                    |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| `addUserPlaylist`          | Creating a playlist                                                          |
+| `updateCachedPlaylist`     | Renaming or otherwise changing a playlist                                    |
+| `removeCachedPlaylist`     | Deleting a playlist (also drops its cached tracks)                           |
+| `appendPlaylistTracks`     | Adding tracks (also moves the playlist to the front of the user's playlists) |
+| `setPlaylistTracks`        | Reordering or removing tracks                                                |
+| `invalidatePlaylistTracks` | Refetching one playlist's tracks                                             |
+| `invalidatePlaylists`      | Refetching everything, i.e. after changing libraries                         |
 
 ## Query keys
 
@@ -51,9 +51,9 @@ Every key in `keys.ts` starts with `QueryKeys.Playlists`, so invalidating `Playl
 
 TanStack Query 5.104 deprecates `fetchQuery`, `prefetchQuery` and `ensureQueryData` in favour of `queryClient.query()`:
 
-| Instead of | Use |
-|---|---|
-| `fetchQuery(options)` | `query(options)` |
-| `prefetchQuery(options)` | `query(options).catch(() => {})` |
-| `ensureQueryData(options)` | `query({ ...options, staleTime: 'static' })` |
-| `refetch` regardless of staleness | `query({ ...options, staleTime: 0 })` |
+| Instead of                        | Use                                          |
+| --------------------------------- | -------------------------------------------- |
+| `fetchQuery(options)`             | `query(options)`                             |
+| `prefetchQuery(options)`          | `query(options).catch(() => {})`             |
+| `ensureQueryData(options)`        | `query({ ...options, staleTime: 'static' })` |
+| `refetch` regardless of staleness | `query({ ...options, staleTime: 0 })`        |

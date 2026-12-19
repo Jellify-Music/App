@@ -14,17 +14,17 @@
  */
 
 import {
-	DeviceProfile,
+	type DeviceProfile,
 	DlnaProfileType,
 	EncodingContext,
 	MediaStreamProtocol,
 } from '@jellyfin/sdk/lib/generated-client'
 import { capitalize } from 'lodash'
-import { SourceType } from '../../types/JellifyTrack'
-import { StreamingQuality, DownloadQuality } from '../../enums/audio-quality'
+import type { SourceType } from '../../types/JellifyTrack'
+import { StreamingQuality, type DownloadQuality } from '../../enums/audio-quality'
 import uuid from 'react-native-uuid'
-import { Platform } from 'react-native'
-import { AudioQuality } from '../../types/Audio/quality'
+import { Platform } from 'nitro-ui-core'
+import type { AudioQuality } from '../../types/Audio/quality'
 
 /**
  * Gets quality-specific parameters for transcoding

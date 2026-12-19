@@ -1,0 +1,51 @@
+name: CI
+
+# Checks run on every PR; the Android and iOS builds only when dispatched with builds=true.
+on:
+    pull_request:
+    workflow_dispatch:
+        inputs:
+            builds:
+                description: 'Also build Android and iOS'
+                type: boolean
+                default: false
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    checks:
+        name: Typecheck, lint, format and unit tests
+        # Fork PRs go to GitHub's runners, never Jellify's own hardware. A missing head repo (deleted fork) counts as a fork.
+        runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON('["self-hosted", "Linux"]') }}
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
+
+            # postinstall runs nitro-ui prepare, which generates the Nitro bindings typecheck needs.
+            - uses: ./.github/actions/install-deps
+
+            - name: Typecheck
+              run: bun run typecheck
+
+            - name: Lint
+              run: bun run lint
+
+            - name: Format
+              run: bun run format:check
+
+            - name: Unit tests
+              run: bun run test
+
+    android:
+        name: Android build
+        if: github.event_name == 'workflow_dispatch' && inputs.builds
+        uses: ./.github/workflows/build-android.yml
+        secrets: inherit
+
+    ios:
+        name: iOS build
+        if: github.event_name == 'workflow_dispatch' && inputs.builds
+        uses: ./.github/workflows/build-ios.yml
+        secrets: inherit

@@ -1,17 +1,18 @@
-import { UseInfiniteQueryResult } from '@tanstack/react-query'
-import { LibrarySectionListData } from '../../types'
+import type { UseInfiniteQueryResult } from '@tanstack/react-query'
+import type { LibrarySectionListData } from '../../types'
 
 export default async function onLetterPaginateQuery(
 	selectedLetter: string,
 	query: UseInfiniteQueryResult<LibrarySectionListData[], Error>,
 ) {
+	const letter = selectedLetter.toUpperCase()
+	let result: Awaited<ReturnType<typeof query.fetchNextPage>>
 	do {
-		await query.fetchNextPage()
+		result = await query.fetchNextPage()
 	} while (
-		!query.isFetchNextPageError &&
-		!query.isError &&
-		query.hasNextPage &&
-		query.data?.filter((section) => section.title.localeCompare(selectedLetter) === 0)
-			.length === 0
+		!result.isFetchNextPageError &&
+		!result.isError &&
+		result.hasNextPage &&
+		!result.data?.some((section) => section.title.toUpperCase() === letter)
 	)
 }

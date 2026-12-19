@@ -1,16 +1,20 @@
-import { H5, XStack, YStack } from 'tamagui'
-import { SettingsStackParamList } from './types'
+import React from 'react'
+import { View } from 'nitro-ui-renderer'
+import { useNavigation } from 'nitro-ui-navigation'
+import { CommonActions } from '@react-navigation/core'
+import { DownloadManager, TrackPlayer } from 'nitro-ui-player'
+import { useTranslation } from 'react-i18next'
+import type { SettingsStackParamList } from './types'
+import type { NativeStackNavigationProp } from '../types'
 import Button from '../../components/Global/utils/button'
 import Icon from '../../components/Global/components/icon'
+import JText from '../../components/Global/components/text'
 import { usePublicServerInfo } from '../../api/queries/public-server-info'
-import { CommonActions, useNavigation } from '@react-navigation/native'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { DownloadManager, TrackPlayer } from 'react-native-nitro-player'
 import navigationRef from '../navigation'
 import resetQueue from '../../player/queuing/reset'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { useSignOut } from '../../stores/auth'
-import { useTranslation } from 'react-i18next'
+import { useSheetSafeAreaViewInsets } from '../../providers/WindowSafeArea'
+import { lineBoxMetrics } from '../../theme/tokens'
 
 export default function SignOutModal(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -21,6 +25,8 @@ export default function SignOutModal(): React.JSX.Element {
 		useNavigation<NativeStackNavigationProp<SettingsStackParamList>>()
 
 	const signOut = useSignOut()
+
+	const { top, right, bottom, left } = useSheetSafeAreaViewInsets()
 
 	const clearDownloads = async () => {
 		await DownloadManager.deleteAllDownloads()
@@ -50,33 +56,39 @@ export default function SignOutModal(): React.JSX.Element {
 	}
 
 	return (
-		<SafeAreaView>
-			<YStack margin='4' gap='4'>
-				<H5>{`Sign out of ${server?.ServerName ?? 'Jellyfin'}?`}</H5>
-				<XStack gap='2'>
+		<View
+			layout={{
+				paddingTop: top,
+				paddingRight: right,
+				paddingBottom: bottom,
+				paddingLeft: left,
+			}}>
+			<View layout={{ margin: 18, gap: 18 }}>
+				<JText fontSize={22} {...lineBoxMetrics(22, 26)} fontWeight={600}>
+					{`Sign out of ${server?.ServerName ?? 'Jellyfin'}?`}
+				</JText>
+				<View layout={{ flexDirection: 'row', gap: 7 }}>
 					<Button
 						testID='sign-out-cancel-button'
-						icon={() => <Icon name='chevron-left' size='7' color={'borderColor'} />}
-						borderWidth={'1'}
-						borderColor={'borderColor'}
-						color={'borderColor'}
-						flex={1}
-						onPress={settingsStackNavigation.goBack}
-					>
+						icon={<Icon name='chevron-left' size='7' color='borderColor' />}
+						borderWidth={2}
+						borderColor='borderColor'
+						color='borderColor'
+						layout={{ flex: 1 }}
+						onPress={settingsStackNavigation.goBack}>
 						{t('common.cancel')}
 					</Button>
 					<Button
 						testID='sign-out-button'
-						flex={1}
-						icon={<Icon name='logout' size='7' color={'danger'} />}
-						borderColor={'danger'}
-						color={'danger'}
-						onPress={onSignOut}
-					>
+						layout={{ flex: 1 }}
+						icon={<Icon name='logout' size='7' color='danger' />}
+						borderColor='danger'
+						color='danger'
+						onPress={onSignOut}>
 						{t('settings.signOut')}
 					</Button>
-				</XStack>
-			</YStack>
-		</SafeAreaView>
+				</View>
+			</View>
+		</View>
 	)
 }

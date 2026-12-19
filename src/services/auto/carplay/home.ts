@@ -1,7 +1,7 @@
 import { fetchFrequentlyPlayed } from '../../../api/queries/frequents/utils/frequents'
 import { fetchRecentlyPlayed, fetchRecentlyAdded } from '../../../api/queries/recents/utils'
 import i18n from '../../../i18n'
-import { CarPlayListItem, CarPlayListSection, DownloadManager } from 'react-native-nitro-player'
+import { type CarPlayListItem, type CarPlayListSection, DownloadManager } from 'nitro-ui-player'
 import { albumTiles, songTiles } from './utils/tiles'
 import { getApi, getLibrary, getUser } from '../../../stores/auth/utils'
 import { opens, problem } from './utils/events'

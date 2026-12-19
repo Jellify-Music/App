@@ -1,5 +1,5 @@
 import { isUndefined } from 'lodash'
-import { TrackPlayer, PlayerQueue } from 'react-native-nitro-player'
+import { TrackPlayer, PlayerQueue } from 'nitro-ui-player'
 import { clearQueueStore, usePlayerQueueStore } from '../../../stores/player/queue'
 import { usePlayerPlaybackStore } from '../../../stores/player/playback'
 import {
@@ -19,7 +19,7 @@ import {
 import { usePlayerSettingsStore } from '../../../stores/settings/player'
 import { useUsageSettingsStore } from '../../../stores/settings/usage'
 import { getDeviceProfile } from '../../../utils/audio/device-profiles'
-import { updateTrackMediaInfo } from './track-media-info'
+import { resumeOnceResolved } from './track-media-info'
 import { onNotificationButtonPress } from './favorite-button'
 
 /**
@@ -88,10 +88,14 @@ async function restore() {
 		!isUndefined(persistedIndex) &&
 		persistedIndex !== null
 	) {
-		// Create player playlist from stored queue
+		// Create player playlist from stored queue. Saved URLs are dropped: they may
+		// have expired, and the player asks for fresh ones through onTracksNeedUpdate
 		const playlistId = await PlayerQueue.createPlaylist('Restored Playlist')
 
-		await PlayerQueue.addTracksToPlaylist(playlistId, storedPlayQueue)
+		await PlayerQueue.addTracksToPlaylist(
+			playlistId,
+			storedPlayQueue.map((track) => ({ ...track, url: '' })),
+		)
 
 		// The car may have picked a song while this playlist was being built
 		if ((await TrackPlayer.getState()).currentTrack) {
@@ -101,43 +105,26 @@ async function restore() {
 
 		// Load playlist and set current track
 		await PlayerQueue.loadPlaylist(playlistId, persistedIndex)
-
-		await TrackPlayer.seek(savedPosition)
-
-		try {
-			const tracksNeedingUrls = await TrackPlayer.getTracksNeedingUrls()
-			if (tracksNeedingUrls.length > 0) {
-				await updateTrackMediaInfo(tracksNeedingUrls)
-			}
-		} catch (error) {
-			captureError(
-				error,
-				LoggingContext.Initialization,
-				'Error restoring track media info during initialization',
-			)
-		}
 	}
 
 	try {
-		const restoredRepeatMode = repeatMode ?? 'off'
-		TrackPlayer.setRepeatMode(restoredRepeatMode)
+		TrackPlayer.setRepeatMode(repeatMode ?? 'off')
 
-		// Restore saved playback position after queue is loaded
-		if (!carQueue && savedPosition > 0) {
-			try {
-				await TrackPlayer.seek(savedPosition)
-				console.log('Restored playback position:', savedPosition)
-			} catch (error) {
-				captureError(
-					error,
-					LoggingContext.Initialization,
-					'Failed to restore playback position',
-				)
-			}
-		}
+		if (!carQueue && savedPosition > 0) await restorePosition(savedPosition)
 	} catch (error) {
 		captureError(error, LoggingContext.Initialization, 'Error restoring player state')
 	}
+}
+
+// A streamed track has nothing to seek until its URL arrives; a downloaded one plays at once
+async function restorePosition(position: number) {
+	const { currentTrack } = await TrackPlayer.getState()
+	const awaitingUrl =
+		!!currentTrack &&
+		(await TrackPlayer.getTracksNeedingUrls()).some((track) => track.id === currentTrack.id)
+
+	if (currentTrack && awaitingUrl) resumeOnceResolved(currentTrack.id, position)
+	else await TrackPlayer.seek(position)
 }
 
 /**

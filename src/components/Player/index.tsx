@@ -1,7 +1,7 @@
 import React from 'react'
+import { View } from 'nitro-ui-renderer'
 import { PlayerProvider, usePlayerContext } from '../../providers/Player'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { YStack, ZStack } from 'tamagui'
+import { useSafeAreaInsets } from 'nitro-ui-renderer'
 import Scrubber from './components/scrubber'
 import Controls from './components/controls'
 import Footer from './components/footer'
@@ -13,9 +13,23 @@ import Queue from '../Queue'
 import PlayerHeading from './components/heading'
 import BlurredBackground from './components/blurred-background'
 
-export default function PlayerScreen(): React.JSX.Element {
+/** Keeps the heading clear of the sheet's rounded top edge. */
+const SHEET_TOP_INSET = 18
+
+const controlsInset = {
+	marginTop: 18,
+	paddingHorizontal: 18,
+	paddingBottom: 18,
+}
+
+export default function PlayerScreen({
+	onPageChange,
+}: {
+	/** Called with the page the player settles on: 0 for the player, 1 for the queue. */
+	onPageChange?: (page: number) => void
+}): React.JSX.Element {
 	return (
-		<PlayerProvider>
+		<PlayerProvider onPageChange={onPageChange}>
 			<Player />
 
 			<Queue />
@@ -33,23 +47,35 @@ export function Player(): React.JSX.Element {
 	const { pageHeight } = usePlayerContext()
 
 	return nowPlaying ? (
-		<ZStack justifyContent='center' paddingTop={top} paddingBottom={bottom} height={pageHeight}>
+		<View
+			layout={{
+				justifyContent: 'center',
+				paddingTop: top + SHEET_TOP_INSET,
+				paddingBottom: bottom,
+				height: pageHeight,
+			}}>
 			<BlurredBackground pageHeight={pageHeight} />
 
-			<YStack flex={1}>
+			<View layout={{ flex: 1 }}>
 				<PlayerHeading />
 
 				{/* flexGrow 1 */}
 				<PlayerContent />
 
-				<YStack flexShrink={1} gap='4' justifyContent='flex-start' margin='4'>
+				<View
+					layout={{
+						flexShrink: 1,
+						gap: 18,
+						justifyContent: 'flex-start',
+						...controlsInset,
+					}}>
 					<SongInfo />
 					<Scrubber />
 					<Controls />
 					<Footer />
-				</YStack>
-			</YStack>
-		</ZStack>
+				</View>
+			</View>
+		</View>
 	) : (
 		<></>
 	)

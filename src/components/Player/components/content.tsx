@@ -1,32 +1,45 @@
-import { YStack, useTheme, View } from 'tamagui'
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { View, type ViewRef } from 'nitro-ui-renderer'
 import usePlayerStore from '../../../stores/player'
-import ItemImage from '../../Global/components/image'
-import Animated, {
-	Easing,
-	FadeIn,
-	FadeOut,
-	SnappySpringConfig,
-	useAnimatedStyle,
-	useSharedValue,
-	withSpring,
-} from 'react-native-reanimated'
-import { LayoutChangeEvent, StyleSheet } from 'react-native'
 import { useCurrentTrack } from '../../../stores/player/queue'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
-import { GestureDetector } from 'react-native-gesture-handler'
 import { useAlbumCoverGesture } from '../../../hooks/gestures/player'
+import { supportedShadow } from '../../../utils/shadows'
+import { useTheme } from '../../../theme/ThemeProvider'
 import Lyrics from '../../Lyrics/lyrics'
+import ItemImage from '../../Global/components/image'
+import FadeInView from '../../Miniplayer/fade-in-view'
+import { applyScale, useAnimatedValue, useBoundRef } from '../../Global/utils/Animated'
+import { useMeasureOnLayout } from '../../../hooks/use-measure-on-layout'
+
+const INITIAL_ARTWORK_SIZE = 200
+const SNAPPY_SPRING = { damping: 110, mass: 4, stiffness: 900 }
 
 export default function PlayerContent(): React.JSX.Element {
-	const { displayLyrics } = usePlayerStore()
+	const displayLyrics = usePlayerStore((state) => state.displayLyrics)
 
 	return (
-		<YStack flex={1} justifyContent='flex-start'>
-			<View flex={1} maxHeight='67%' marginVertical={'auto'}>
-				{displayLyrics ? <Lyrics /> : <PlayerArtwork />}
-			</View>
-		</YStack>
+		<View layout={{ flex: 1, justifyContent: 'flex-start' }}>
+			{displayLyrics ? (
+				<>
+					<View layout={{ flex: 16.5 }} />
+					<View layout={{ flex: 67 }}>
+						<Lyrics />
+					</View>
+					<View layout={{ flex: 16.5 }} />
+				</>
+			) : (
+				<View
+					layout={{
+						flex: 1,
+						maxHeight: '67%',
+						marginTop: 'auto',
+						marginBottom: 'auto',
+					}}>
+					<PlayerArtwork />
+				</View>
+			)}
+		</View>
 	)
 }
 
@@ -35,62 +48,81 @@ function PlayerArtwork(): React.JSX.Element {
 
 	const albumCoverGesture = useAlbumCoverGesture()
 
-	const theme = useTheme()
+	const { shadowColor } = useTheme()
 
 	const item = getTrackDto(nowPlaying)
 
-	const artworkMaxHeight = useSharedValue<number>(200)
-	const artworkMaxWidth = useSharedValue<number>(200)
+	const container = useRef<ViewRef>(null)
+	const shownSize = useRef(INITIAL_ARTWORK_SIZE)
+	const [size, setSize] = useState(INITIAL_ARTWORK_SIZE)
 
-	const animatedStyle = useAnimatedStyle(() => ({
-		width: withSpring(artworkMaxWidth.get(), SnappySpringConfig),
-		height: withSpring(artworkMaxWidth.get(), SnappySpringConfig),
-		boxShadow: [
-			{
-				offsetX: 0,
-				offsetY: 2,
-				blurRadius: withSpring(artworkMaxWidth.get() / 10, SnappySpringConfig),
-				spreadDistance: withSpring(artworkMaxWidth.get() / 25, SnappySpringConfig),
-				color: theme.darkBackground75.val,
-			},
-		],
-		borderRadius: Math.log(artworkMaxWidth.get()),
-	}))
+	const scale = useAnimatedValue(1)
+	const bindScale = useBoundRef(scale, applyScale)
 
-	const handleLayout = (event: LayoutChangeEvent) => {
-		artworkMaxHeight.set(event.nativeEvent.layout.height)
-		artworkMaxWidth.set(event.nativeEvent.layout.height)
+	const measure = () => {
+		const measured = container.current?.getFrame().height ?? 0
+		if (measured > 0 && measured !== shownSize.current) {
+			scale.set(shownSize.current / measured)
+			shownSize.current = measured
+			setSize(measured)
+		}
+		return measured
 	}
 
+	useMeasureOnLayout(measure)
+
+	useEffect(() => {
+		if (scale.value !== 1) scale.spring(1, SNAPPY_SPRING)
+	}, [size, scale])
+
 	return (
-		<YStack
-			flex={1}
-			alignItems='center'
-			justifyContent='center'
-			paddingHorizontal='2'
-			marginHorizontal='4'
-			onLayout={handleLayout}
-		>
-			<GestureDetector gesture={albumCoverGesture}>
-				<View justifyContent='center' alignItems='center' style={StyleSheet.absoluteFill}>
-					{nowPlaying && item && (
-						<Animated.View
-							entering={FadeIn.easing(Easing.in(Easing.ease))}
-							exiting={FadeOut.easing(Easing.out(Easing.ease))}
-							key={`${nowPlaying.id}-item-image`}
-							style={{
-								...animatedStyle,
-							}}
-						>
-							<ItemImage
-								item={item}
-								testID='player-image-test-id'
-								imageOptions={{ maxWidth: 800, maxHeight: 800 }}
-							/>
-						</Animated.View>
-					)}
-				</View>
-			</GestureDetector>
-		</YStack>
+		<View
+			ref={container}
+			layout={{
+				flex: 1,
+				alignItems: 'center',
+				justifyContent: 'center',
+				paddingHorizontal: 7,
+				marginHorizontal: 18,
+			}}>
+			<View
+				layout={{
+					position: 'absolute',
+					top: 0,
+					left: 0,
+					right: 0,
+					bottom: 0,
+					alignItems: 'center',
+					justifyContent: 'center',
+				}}
+				gestureRecognizers={albumCoverGesture.recognizers}>
+				{nowPlaying && item && (
+					<FadeInView>
+						<View ref={bindScale}>
+							<View
+								layout={{ width: size, height: size }}
+								style={{
+									cornerRadius: Math.log(size),
+									boxShadow: supportedShadow([
+										{
+											offsetX: 0,
+											offsetY: 2,
+											blurRadius: size / 10,
+											spreadDistance: size / 25,
+											color: shadowColor,
+										},
+									]),
+								}}>
+								<ItemImage
+									item={item}
+									testID='player-image-test-id'
+									imageOptions={{ maxWidth: 800, maxHeight: 800 }}
+								/>
+							</View>
+						</View>
+					</FadeInView>
+				)}
+			</View>
+		</View>
 	)
 }

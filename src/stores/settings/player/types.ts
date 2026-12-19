@@ -1,5 +1,5 @@
-import { StateCreator } from 'zustand'
-import { StreamingQuality } from '../../../enums/audio-quality'
+import type { StateCreator } from 'zustand'
+import type { StreamingQuality } from '../../../enums/audio-quality'
 
 export type PlayerSettingsStore = {
 	streamingQuality: StreamingQuality

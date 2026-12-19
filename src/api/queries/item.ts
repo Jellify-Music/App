@@ -1,5 +1,5 @@
 import {
-	BaseItemDto,
+	type BaseItemDto,
 	BaseItemKind,
 	ItemFields,
 	ItemSortBy,
@@ -7,11 +7,10 @@ import {
 } from '@jellyfin/sdk/lib/generated-client/models'
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api'
 import { groupBy, isEmpty, isEqual, isUndefined } from 'lodash'
-import { SectionList } from 'react-native'
 import { Api } from '@jellyfin/sdk/lib/api'
-import { JellifyLibrary } from '../../types/JellifyLibrary'
+import type { JellifyLibrary } from '../../types/JellifyLibrary'
 import { ApiLimits } from '../../configs/querying/index.config'
-import { JellifyUser } from '../../types/JellifyUser'
+import type { JellifyUser } from '../../types/JellifyUser'
 import { getApi } from '../../stores/auth/utils'
 
 /**

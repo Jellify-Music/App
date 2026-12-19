@@ -1,4 +1,4 @@
-import { NameGuidPair } from '@jellyfin/sdk/lib/generated-client'
+import type { NameGuidPair } from '@jellyfin/sdk/lib/generated-client'
 import i18n from '../../i18n'
 
 export function formatArtistName(

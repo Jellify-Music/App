@@ -27,9 +27,10 @@ rm -rf ../App-Bundles-prev
 git worktree add --detach ../App-Bundles-prev HEAD
 cd ../..
 bun createBundle:android
+rm -f android/main.js.map
 cd android/App-Bundles
 bash ../../scripts/getRandomVersion.sh --PR
-bash ../../scripts/generate-ota-patch.sh ../App-Bundles-prev .
+bash ../../scripts/generate-ota-patch.sh ../App-Bundles-prev . main.js
 git add .
 git commit -m "OTA-Update - $(date +'%b %d %H:%M')"
 git push https://x-access-token:$SIGNING_REPO_PAT@github.com/Jellify-Music/App-Bundles.git "$target_branch"
@@ -57,9 +58,10 @@ git worktree add --detach ../App-Bundles-prev HEAD
 rm -rf Readme.md
 cd ../..
 bun createBundle:ios
+rm -f ios/main.hbc.map
 cd ios/App-Bundles
 bash ../../scripts/getRandomVersion.sh --PR
-bash ../../scripts/generate-ota-patch.sh ../App-Bundles-prev .
+bash ../../scripts/generate-ota-patch.sh ../App-Bundles-prev . main.hbc
 git add .
 git commit -m "OTA-Update - $(date +'%b %d %H:%M')"
 git push https://x-access-token:$SIGNING_REPO_PAT@github.com/Jellify-Music/App-Bundles.git "$target_branch"

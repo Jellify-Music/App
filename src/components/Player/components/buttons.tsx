@@ -1,9 +1,14 @@
-import { Circle, Spinner, View } from 'tamagui'
-import IconButton from '../../Global/utils/icon-button'
 import React from 'react'
+import { useNowPlaying } from 'nitro-ui-player'
 import Icon from '../../Global/components/icon'
+import IconButton from '../../Global/utils/icon-button'
+import Spinner from '../../Global/components/spinner'
 import { togglePlayback } from '../../../player/controls/playback'
-import { useNowPlaying } from 'react-native-nitro-player'
+import { View } from 'unistyles'
+import { shared, themed } from '../../../theme/styles'
+
+const SPINNER_MARGIN = 10
+const BUFFERING_BORDER_WIDTH = 4
 
 export default function PlayPauseButton({
 	flex,
@@ -15,15 +20,25 @@ export default function PlayPauseButton({
 	const iconName = currentState === 'playing' ? 'pause' : 'play'
 
 	return (
-		<View justifyContent='center' alignItems='center' flex={flex}>
+		<View layout={{ justifyContent: 'center', alignItems: 'center', flex }}>
 			{currentState === 'buffering' ? (
-				<Circle size={'7'} borderWidth='1-5' borderColor='primary' disabled>
-					<Spinner margin={10} size='small' color='primary' />
-				</Circle>
+				<View
+					style={[themed.border('primary'), shared.pill]}
+					layout={{
+						width: 74,
+						height: 74,
+						alignItems: 'center',
+						justifyContent: 'center',
+						borderWidth: BUFFERING_BORDER_WIDTH,
+					}}>
+					<View layout={{ margin: SPINNER_MARGIN }}>
+						<Spinner color='primary' />
+					</View>
+				</View>
 			) : (
 				<IconButton
 					circular
-					size={'7'}
+					size='7'
 					name={iconName}
 					testID='play-button-test-id'
 					onPress={togglePlayback}
@@ -39,7 +54,9 @@ export function PlayPauseIcon(): React.JSX.Element {
 	const iconName = currentState === 'playing' ? 'pause' : 'play'
 
 	return currentState === 'buffering' ? (
-		<Spinner margin={10} color='primary' />
+		<View layout={{ margin: SPINNER_MARGIN }}>
+			<Spinner color='primary' />
+		</View>
 	) : (
 		<Icon name={iconName} color='primary' onPress={togglePlayback} />
 	)

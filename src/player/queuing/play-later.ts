@@ -2,8 +2,8 @@ import { ensureDownloadedTracks } from '../../hooks/downloads/utils'
 import { usePlayerQueueStore } from '../../stores/player/queue'
 import { mapDtosToTracks } from '../../utils/mapping/item-to-track'
 import { isNull } from 'lodash'
-import { PlayerQueue, TrackPlayer } from 'react-native-nitro-player'
-import { AddToQueueMutation } from '../interfaces'
+import { PlayerQueue, TrackPlayer } from 'nitro-ui-player'
+import type { AddToQueueMutation } from '../interfaces'
 
 const playLaterInQueue = async ({ tracks }: AddToQueueMutation) => {
 	const downloadedTracks = await ensureDownloadedTracks()

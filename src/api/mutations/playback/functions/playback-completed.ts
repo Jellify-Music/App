@@ -1,10 +1,11 @@
-import { TrackExtraPayload } from '../../../../types/JellifyTrack'
+import type { TrackExtraPayload } from '../../../../types/JellifyTrack'
 import { SessionApi } from '@jellyfin/sdk/lib/generated-client'
-import { TrackItem } from 'react-native-nitro-player'
+import type { TrackItem } from 'nitro-ui-player'
 import getTrackDto, { getTrackMediaSourceInfo } from '../../../../utils/mapping/track-extra-payload'
 import { getApi } from '../../../../stores/auth/utils'
 import { captureError } from '../../../../utils/logging'
 import LoggingContext from '../../../../utils/logging/enums'
+import { restoreHeldFavorite } from '../../favorite/utils/now-playing-guard'
 
 export default async function reportPlaybackCompleted(track: TrackItem): Promise<void> {
 	const api = getApi()
@@ -30,4 +31,5 @@ export default async function reportPlaybackCompleted(track: TrackItem): Promise
 	} catch (error) {
 		captureError(error, LoggingContext.PlaybackReporting, 'Unable to report playback completed')
 	}
+	await restoreHeldFavorite(id, true)
 }

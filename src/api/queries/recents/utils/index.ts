@@ -1,5 +1,5 @@
 import {
-	BaseItemDto,
+	type BaseItemDto,
 	BaseItemKind,
 	ImageType,
 	ItemFields,
@@ -10,8 +10,8 @@ import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api'
 import { ApiLimits } from '../../../../configs/querying/index.config'
 import { Api } from '@jellyfin/sdk'
 import { isUndefined, orderBy } from 'lodash'
-import { JellifyLibrary } from '../../../../types/JellifyLibrary'
-import { JellifyUser } from '../../../../types/JellifyUser'
+import type { JellifyLibrary } from '../../../../types/JellifyLibrary'
+import type { JellifyUser } from '../../../../types/JellifyUser'
 import { queryClient } from '../../../client'
 import { RECENTLY_PLAYED_ALBUM_THRESHOLD } from '../../../../configs/categorizing/home.config'
 import { PlayItAgainQuery } from '..'

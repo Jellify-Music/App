@@ -3,13 +3,13 @@
  * This module provides helper functions to safely access and type the extraPayload field.
  */
 
-import { TrackExtraPayload } from '../../types/JellifyTrack'
+import type { TrackExtraPayload } from '../../types/JellifyTrack'
 import {
-	NameGuidPair,
-	BaseItemDto,
-	MediaSourceInfo,
+	type NameGuidPair,
+	type BaseItemDto,
+	type MediaSourceInfo,
 } from '@jellyfin/sdk/lib/generated-client/models'
-import { TrackItem } from 'react-native-nitro-player'
+import type { TrackItem } from 'nitro-ui-player'
 
 export default function getTrackDto(track: TrackItem | undefined): BaseItemDto | undefined {
 	const item = JSON.parse((track?.extraPayload as TrackExtraPayload)?.item ?? '{}') as BaseItemDto

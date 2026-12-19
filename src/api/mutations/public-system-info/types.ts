@@ -1,5 +1,5 @@
-import { SetJellyfinServerParams } from '../../../stores/auth/types'
-import { PublicSystemInfo } from '@jellyfin/sdk/lib/generated-client'
+import type { SetJellyfinServerParams } from '../../../stores/auth/types'
+import type { PublicSystemInfo } from '@jellyfin/sdk/lib/generated-client'
 
 export type PublicSystemInfoMutation = {
 	serverAddress: string

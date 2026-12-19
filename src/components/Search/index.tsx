@@ -1,30 +1,34 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { useSearchInputGesture } from '../../hooks/gestures/search'
-import Input from '../Global/utils/Input'
-import ItemRow from '../Global/components/item-row'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { H3, H5, SizableText, Spinner, TamaguiElement, YStack } from 'tamagui'
-import Suggestions from './suggestions'
-import { isEmpty } from 'lodash'
-import HorizontalCardList from '../Global/components/horizontal-list'
-import ItemCard from '../Global/components/Card'
-import SearchParamList from '../../screens/Search/types'
-import { closeAllSwipeableRows } from '../Global/components/SwipeableRow/registery'
-import { useNavigation } from '@react-navigation/native'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
-import Track from '../Global/components/Track'
-import { pickRandomItemFromArray } from '../../utils/parsing/random'
-import { SEARCH_PLACEHOLDERS } from '../../configs/messaging/search'
-import { formatArtistName } from '../../utils/formatting/artist-names'
-import useSearchResults from '../../api/queries/search'
-import List from '../Global/components/Lists/utils'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { View, type TextInputRef } from 'nitro-ui-renderer'
+import { useNavigation, type SearchBarCommands } from 'nitro-ui-navigation'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useTranslation } from 'react-i18next'
-import { openContextSheet } from '../../stores/context'
+import { useSearchInputGesture } from '../../hooks/gestures/search'
+import ItemRow from '../Global/components/item-row'
+import Track from '../Global/components/Track'
+import Spinner from '../Global/components/spinner'
+import JText from '../Global/components/text'
+import RecycledList from '../Global/components/Lists/recycled-list'
+import { closeAllSwipeableRows } from '../Global/components/SwipeableRow/registery'
+import { registerKeyboardInput } from '../../theme/keyboard-taps'
+import useSearchResults from '../../api/queries/search'
+import { lineBoxMetrics, sizableParagraphMetrics } from '../../theme/tokens'
+import { SearchHeader } from './header'
+import Suggestions from './suggestions'
+import { usesNativeSearchField } from './native-search-field'
+import type { SearchStackNavigation } from './types'
+import {
+	getSearchItemType,
+	groupSearchResults,
+	scheduleSearchString,
+	searchBarKeyboardInput,
+	searchRowKey,
+} from './utils'
 
 export default function Search(): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const navigation = useNavigation<NativeStackNavigationProp<SearchParamList>>()
+	const navigation = useNavigation<SearchStackNavigation>()
 
 	/**
 	 * Raw text input value from the user, updates immediately as they type
@@ -32,21 +36,18 @@ export default function Search(): React.JSX.Element {
 	const [inputValue, setInputValue] = useState<string | undefined>(undefined)
 
 	/**
-	 * Debounced search string that updates 500ms after the user stops typing, used to trigger the search query
+	 * Debounced search string that updates 150ms after the user stops typing, used to trigger the search query
 	 * which is keyed off of this value for caching.
 	 */
 	const [searchString, setSearchString] = useState<string | undefined>(undefined)
 
-	const inputRef = useRef<TamaguiElement>(null)
+	const inputRef = useRef<TextInputRef>(null)
 
-	useSearchInputGesture({ inputRef, navigation })
+	const searchBarRef = useRef<SearchBarCommands>(null)
 
-	useEffect(() => {
-		const timeout = setTimeout(() => {
-			setSearchString(inputValue || undefined)
-		}, 500)
-		return () => clearTimeout(timeout)
-	}, [inputValue])
+	useSearchInputGesture({ inputRef: usesNativeSearchField ? searchBarRef : inputRef, navigation })
+
+	useEffect(() => scheduleSearchString(inputValue, setSearchString), [inputValue])
 
 	const { data: items, isFetching: fetchingResults } = useSearchResults(searchString)
 
@@ -58,16 +59,24 @@ export default function Search(): React.JSX.Element {
 		closeAllSwipeableRows()
 	}
 
-	/**
-	 * Pick the placeholder once per session via lazy initial state. Previously
-	 * this re-randomized on every render, which made the input twitch — React
-	 * Compiler can't fix that because it has to assume the random call is a
-	 * fresh value each render.
-	 */
-	const [placeholder] = useState(() => pickRandomItemFromArray(SEARCH_PLACEHOLDERS))
+	useLayoutEffect(() => {
+		if (!usesNativeSearchField) return
+		navigation.setOptions({
+			headerSearchBarOptions: {
+				placeholder: t('navigation.search'),
+				testID: 'search-input',
+				onChangeText: handleSearchStringUpdate,
+				ref: searchBarRef,
+			},
+		})
+	}, [navigation, t, handleSearchStringUpdate])
 
-	const artistResults = items?.filter((result) => result.Type === 'MusicArtist')
-	const nonArtistResults = items?.filter((result) => result.Type !== 'MusicArtist')
+	useEffect(() => {
+		if (!usesNativeSearchField) return
+		return registerKeyboardInput(searchBarKeyboardInput(searchBarRef))
+	}, [])
+
+	const { artistResults, nonArtistResults } = groupSearchResults(items)
 
 	const renderItem = ({ item }: { item: BaseItemDto; index: number }) =>
 		item.Type === 'Audio' ? (
@@ -84,88 +93,76 @@ export default function Search(): React.JSX.Element {
 		)
 
 	return (
-		<List
-			contentInsetAdjustmentBehavior='automatic'
+		<RecycledList<BaseItemDto>
 			ListHeaderComponent={
-				<YStack flex={1} paddingHorizontal='2'>
-					<Input
-						ref={inputRef}
-						placeholder={t(placeholder)}
-						onChangeText={handleSearchStringUpdate}
-						value={inputValue}
-						testID='search-input'
-						accessibilityLabel={t('search.inputLabel')}
-						accessibilityHint={t('search.inputHint')}
-						clearButtonMode='always'
-					/>
-
-					{!isEmpty(artistResults) && (
-						<YStack accessibilityLabel={t('search.artistResults')} flex={1}>
-							<H3>{t('search.results')}</H3>
-
-							<HorizontalCardList
-								data={artistResults}
-								testID='artist-search-results'
-								renderItem={({ index, item: artistResult }) => (
-									<ItemCard
-										testID={`artist-search-result-${index}`}
-										item={artistResult}
-										onPress={() => {
-											navigation.push('Artist', {
-												artist: artistResult,
-											})
-										}}
-										onLongPress={() => {
-											openContextSheet({
-												item: artistResult,
-											})
-										}}
-										size={'10'}
-										caption={formatArtistName(artistResult.Name)}
-									/>
-								)}
-								slice={false}
-							/>
-						</YStack>
-					)}
-				</YStack>
+				<SearchHeader
+					showInput={!usesNativeSearchField}
+					inputRef={inputRef}
+					inputValue={inputValue}
+					onChangeText={handleSearchStringUpdate}
+					artistResults={artistResults}
+					navigation={navigation}
+				/>
 			}
-			ListEmptyComponent={() => {
-				// Show spinner while fetching
-				if (fetchingResults) {
-					return (
-						<YStack alignContent='center' justifyContent='center' marginTop='4'>
-							<Spinner />
-						</YStack>
-					)
-				}
-
-				// Show "No Results" when user has searched but got no results
-				if (!isEmpty(searchString) && isEmpty(items)) {
-					return (
-						<YStack
-							alignItems='center'
-							justifyContent='center'
-							marginTop='8'
-							gap='3'
-							paddingHorizontal='4'
-						>
-							<H5>{t('search.noResults')}</H5>
-							<SizableText fontSize='2' textAlign='center'>
-								{`No results found for "${searchString}". Try a different search term.`}
-							</SizableText>
-						</YStack>
-					)
-				}
-
-				// Show suggestions when no search is active
-				return !isEmpty(searchString) ? null : <Suggestions />
-			}}
-			data={nonArtistResults}
-			refreshing={fetchingResults}
+			ListEmptyComponent={
+				<SearchEmpty
+					fetching={fetchingResults}
+					searchString={searchString}
+					hasItems={!!items?.length}
+				/>
+			}
+			data={nonArtistResults ?? []}
+			keyExtractor={searchRowKey}
 			renderItem={renderItem}
-			getItemType={(item) => (item.Type === 'Audio' ? 'song' : 'item')}
+			getItemType={getSearchItemType}
 			onScrollBeginDrag={handleScrollBeginDrag}
 		/>
 	)
+}
+
+function SearchEmpty({
+	fetching,
+	searchString,
+	hasItems,
+}: {
+	fetching: boolean
+	searchString: string | undefined
+	hasItems: boolean
+}): React.JSX.Element | null {
+	const { t } = useTranslation()
+
+	if (fetching) {
+		return (
+			<View
+				layout={{
+					alignItems: 'center',
+					justifyContent: 'center',
+					marginTop: 18,
+				}}>
+				<Spinner />
+			</View>
+		)
+	}
+
+	if (searchString && !hasItems) {
+		return (
+			<View
+				layout={{
+					alignItems: 'center',
+					justifyContent: 'center',
+					marginTop: 46,
+					gap: 13,
+					paddingHorizontal: 18,
+				}}>
+				<JText fontSize={22} {...lineBoxMetrics(22, 26)} fontWeight={600}>
+					{t('search.noResults')}
+				</JText>
+				<JText fontSize='2' textAlign='center' {...sizableParagraphMetrics('2')}>
+					{`No results found for "${searchString}". Try a different search term.`}
+				</JText>
+			</View>
+		)
+	}
+
+	return searchString ? null : <Suggestions />
 }

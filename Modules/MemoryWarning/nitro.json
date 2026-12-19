@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "memorywarning"],
+	"apple": {
+		"moduleName": "MemoryWarning"
+	},
+	"android": {
+		"namespace": ["app", "memorywarning"],
+		"cxxLibName": "MemoryWarning"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

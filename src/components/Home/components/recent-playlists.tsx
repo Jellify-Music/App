@@ -1,18 +1,15 @@
 import { useTranslation } from 'react-i18next'
 import React from 'react'
-import { H4, XStack } from 'tamagui'
+import { useNavigation } from 'nitro-ui-navigation'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
 import ItemCard from '../../Global/components/Card'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import HorizontalCardList from '../../../components/Global/components/horizontal-list'
-import Icon from '../../Global/components/icon'
-import { useNavigation } from '@react-navigation/native'
-import HomeStackParamList from '../../../screens/Home/types'
+import HorizontalCardList from '../../Global/components/horizontal-list'
+import type HomeStackParamList from '../../../screens/Home/types'
+import type { NativeStackNavigationProp } from '../../../screens/types'
 import { pickFirstGenre } from '../../../utils/formatting/genres'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
 import AnimatedRow from '../../Global/utils/Animated/row'
 import { useRecentlyUpdatedPlaylists } from '../../../api/queries/playlist'
-import { LegendListRenderItemProps } from '@legendapp/list/react-native'
-import { openContextSheet } from '../../../stores/context'
+import HomeSectionHeader from './section-header'
 
 export default function RecentPlaylists(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -25,7 +22,7 @@ export default function RecentPlaylists(): React.JSX.Element {
 		navigation.navigate('RecentPlaylists')
 	}
 
-	const renderItem = ({ item: recentPlaylist }: LegendListRenderItemProps<BaseItemDto>) => (
+	const renderItem = ({ item: recentPlaylist }: { item: BaseItemDto }) => (
 		<ItemCard
 			item={recentPlaylist}
 			caption={recentPlaylist.Name ?? t('placeholders.unknownPlaylist')}
@@ -37,27 +34,12 @@ export default function RecentPlaylists(): React.JSX.Element {
 					canEdit: true,
 				})
 			}}
-			onLongPress={() => {
-				openContextSheet({
-					item: recentPlaylist,
-					navigation,
-				})
-			}}
 		/>
 	)
 
 	return recentPlaylistsQuery.data ? (
 		<AnimatedRow testID='home-recent-playlists'>
-			<XStack
-				alignItems='center'
-				onPress={handleHeaderPress}
-				transition='quick'
-				opacity='1 press:0.6'
-				marginHorizontal='2'
-			>
-				<H4 userSelect='none'>{t('home.yourPlaylists')}</H4>
-				<Icon name='arrow-right' />
-			</XStack>
+			<HomeSectionHeader title={t('home.yourPlaylists')} onPress={handleHeaderPress} />
 
 			<HorizontalCardList data={recentPlaylistsQuery.data} renderItem={renderItem} />
 		</AnimatedRow>

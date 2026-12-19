@@ -1,23 +1,24 @@
-import Toast from 'react-native-toast-message'
-import Clipboard from '@react-native-clipboard/clipboard'
+import { Clipboard } from 'nitro-ui-clipboard'
+import type { TOptions } from 'i18next'
+import { toast } from 'nitro-ui-toasts'
+import { TOAST_ICONS } from '../configs/styling/toast-icons'
+import { resolveGlyph } from '../theme/icon-glyph'
 import { captureError, LoggingContext } from './logging'
 import { applyHapticFeedback } from './haptics'
-import { TOptions } from 'i18next'
 import i18n from '../i18n'
 import type en from '../i18n/locales/en.json'
 
 type ErrorTitle = keyof (typeof en)['errors']
 
 /**
- * Handles an error the user should know about: logs it (and reports it to Sentry
- * if enabled), gives error haptic feedback, and shows an error toast with the
- * error's message that can be tapped to copy the message to the clipboard
+ * Handles an error the user should know about: logs it, gives error haptic feedback and
+ * shows an error toast with the error's message that can be tapped to copy the message to the
+ * clipboard. Copying swaps the toast's icon to a clipboard check.
  * @param error The error that occurred
  * @param context The {@link LoggingContext} the error occurred in
  * @param title The key of the toast's headline, under `errors` in the locale files
  * @param values Values to interpolate into the title
  * @param message The message to log and report, if it should differ from the English title.
- * Use this to keep personal details, like the server address, out of Sentry
  */
 export function handleError(
 	error: unknown,
@@ -32,10 +33,19 @@ export function handleError(
 
 	const errorMessage = error instanceof Error ? error.message : String(error)
 
-	Toast.show({
-		text1: i18n.t(`errors.${title}`, values ?? {}),
-		text2: errorMessage,
-		type: 'error',
-		onPress: () => Clipboard.setString(errorMessage),
-	})
+	const errorToast = {
+		preset: 'error',
+		title: i18n.t(`errors.${title}`, values ?? {}),
+		message: errorMessage,
+	}
+	const onPress = () => {
+		Clipboard.setString(errorMessage)
+		applyHapticFeedback('info')
+		toast.update(id, {
+			...errorToast,
+			icon: resolveGlyph(TOAST_ICONS.errorCopied),
+			onPress,
+		})
+	}
+	const id = toast.show({ ...errorToast, onPress })
 }

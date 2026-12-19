@@ -1,9 +1,8 @@
-import { ParsedLyricLine } from '../../types/Lyrics'
-import { SharedValue } from 'react-native-reanimated'
+import type { ParsedLyricLine } from '../../types/Lyrics'
 
 export type UseResetScrollParams = {
 	currentLyricIndex: number
-	isUserScrolling: SharedValue<boolean>
+	onReset: () => void
 }
 
 export type LyricLineTapGestureHandler = (startTime: number, index: number) => void

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, devtools, persist } from 'zustand/middleware'
 import { mmkvStateStorage } from '../../constants/storage'
-import { StreamingQuality, DownloadQuality } from '../../enums/audio-quality'
+import { StreamingQuality, type DownloadQuality } from '../../enums/audio-quality'
 import { useDownloadingDeviceProfileStore } from '../profile'
 import { getDeviceProfile } from '../../utils/audio/device-profiles'
 

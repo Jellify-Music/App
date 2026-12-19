@@ -1,5 +1,5 @@
-import { ParsedLyricLine } from '../../types/Lyrics'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import type { ParsedLyricLine } from '../../types/Lyrics'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import uuid from 'react-native-uuid'
 
 /**

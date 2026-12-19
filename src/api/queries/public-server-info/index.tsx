@@ -1,11 +1,11 @@
-import { UndefinedInitialDataOptions, useQuery } from '@tanstack/react-query'
+import { type UndefinedInitialDataOptions, useQuery } from '@tanstack/react-query'
 import { QueryAges } from '../../../constants/durations'
 import { useJellyfinServer } from '../../../hooks/auth/server'
 import { PublicServerInfoQueryKey } from './keys'
 import fetchPublicServerInfo from './utils'
 import { queryClient } from '../../client'
-import { PublicSystemInfo } from '@jellyfin/sdk/lib/generated-client/models/public-system-info'
-import { JellyfinServer } from '../../../types/JellyfinServer'
+import type { PublicSystemInfo } from '@jellyfin/sdk/lib/generated-client/models/public-system-info'
+import type { JellyfinServer } from '../../../types/JellyfinServer'
 import useJellifyStore from '../../../stores/auth'
 
 const getPublicServerInfoQuery: (

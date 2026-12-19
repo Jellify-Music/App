@@ -1,5 +1,5 @@
-import { useInfiniteQuery, UseInfiniteQueryResult } from '@tanstack/react-query'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import { useInfiniteQuery, type UseInfiniteQueryResult } from '@tanstack/react-query'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { fetchGenres, sortGenres } from './utils'
 import { GenresQueryKey } from './keys'
 import { getApi, getUser } from '../../../stores/auth/utils'

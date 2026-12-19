@@ -1,28 +1,10 @@
-import React from 'react'
-// Google Cast device list removed — nitro-player's CastButton opens the native
-// Cast device picker directly, so this custom RNGC device dialog is unused.
-// import { Device, useCastDevice, useDevices } from 'react-native-google-cast'
-// import CastDevice from './device'
-// import { LegendList, LegendListRenderItemProps } from '@legendapp/list/react-native'
-import { Paragraph, YStack } from 'tamagui'
-import Icon from '../Global/components/icon'
+import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
+import Icon from '../Global/components/icon'
+import JText from '../Global/components/text'
+import { sizableParagraphMetrics } from '../../theme/tokens'
 
-export default function CastDialog(): React.JSX.Element {
-	// const devices = useDevices()
-	// const currentDevice = useCastDevice()
-	// const renderItem = ({ item }: LegendListRenderItemProps<Device>) => (
-	// 	<CastDevice device={item} isActive={currentDevice?.deviceId === item.deviceId} />
-	// )
-	// return (
-	// 	<LegendList
-	// 		contentInsetAdjustmentBehavior='automatic'
-	// 		data={devices}
-	// 		ListEmptyComponent={CastDialogNoDevices}
-	// 		renderItem={renderItem}
-	// 	/>
-	// )
-
+export default function CastDialog() {
 	return <CastDialogNoDevices />
 }
 
@@ -30,9 +12,11 @@ function CastDialogNoDevices() {
 	const { t } = useTranslation()
 
 	return (
-		<YStack justifyContent='center' alignContent='center'>
+		<View layout={{ justifyContent: 'center' }}>
 			<Icon size='10' name='speaker-off' />
-			<Paragraph fontWeight='6'>{t('cast.noDevices')}</Paragraph>
-		</YStack>
+			<JText fontSize='4' fontWeight='6' {...sizableParagraphMetrics('4')}>
+				{t('cast.noDevices')}
+			</JText>
+		</View>
 	)
 }

@@ -1,10 +1,15 @@
-import { SizableText, Square } from 'tamagui'
+import React from 'react'
+import type { BaseItemDto, MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
+import JText from '../../Global/components/text'
 import { formatContainerName } from '../../../utils/audio/quality-badge'
 import { openAudioSpecsSheet } from '../../../stores/audio-specs'
 import { parseBitrateFromTranscodingUrl } from '../../../utils/audio/transcoding'
-import { BaseItemDto, MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
 import { BUTTON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { useIsDownloaded } from '../../../hooks/downloads'
+import { usePressable } from '../../../theme/pressable'
+import { sizableTextMetrics } from '../../../theme/tokens'
+import { View } from 'unistyles'
+import { shared, themed } from '../../../theme/styles'
 
 interface QualityBadgeProps {
 	item: BaseItemDto
@@ -24,32 +29,40 @@ export default function QualityBadge({
 
 	const isDownloaded = useIsDownloaded(item.Id)
 
-	return bitrate && container ? (
-		<Square
-			justifyContent='center'
-			backgroundColor='primary'
-			paddingHorizontal='2'
-			borderRadius='2'
-			{...BUTTON_PRESS_STYLES}
-			onPress={() => {
-				openAudioSpecsSheet({
-					item,
-					streamingMediaSourceInfo: !isDownloaded ? mediaSourceInfo : undefined,
-					downloadedMediaSourceInfo: isDownloaded ? mediaSourceInfo : undefined,
-				})
-			}}
-		>
-			<SizableText
-				fontSize='2'
-				fontWeight='6'
-				color={'background'}
-				textAlign='center'
-				fontVariant={['tabular-nums']}
-			>
-				{`${Math.floor(bitrate / 1000)}kbps ${formatContainerName(bitrate, container)}`}
-			</SizableText>
-		</Square>
-	) : (
-		<></>
+	const pressable = usePressable({
+		scale: BUTTON_PRESS_STYLES.press,
+		onPress: () => {
+			openAudioSpecsSheet({
+				item,
+				streamingMediaSourceInfo: !isDownloaded ? mediaSourceInfo : undefined,
+				downloadedMediaSourceInfo: isDownloaded ? mediaSourceInfo : undefined,
+			})
+		},
+	})
+
+	if (!bitrate || !container) return <></>
+
+	const layout = { justifyContent: 'center', paddingHorizontal: 7 } as const
+	const style = shared.pill
+
+	const label = (
+		<JText
+			fontSize='2'
+			fontWeight='6'
+			color='background'
+			textAlign='center'
+			fontVariant={['tabular-nums']}
+			{...sizableTextMetrics('2')}>
+			{`${Math.floor(bitrate / 1000)}kbps ${formatContainerName(bitrate, container)}`}
+		</JText>
+	)
+
+	return (
+		<View
+			gestureRecognizers={pressable}
+			layout={layout}
+			style={[themed.background('primary'), style]}>
+			{label}
+		</View>
 	)
 }

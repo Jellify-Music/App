@@ -1,26 +1,50 @@
-import { Spinner, XStack } from 'tamagui'
-import Icon from '../Global/components/icon'
-import { StackActions, useNavigation } from '@react-navigation/native'
-import { BaseStackParamList } from '../../screens/types'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
-import navigationRef from '../../screens/navigation'
+import { StackActions } from '@react-navigation/core'
+import { useNavigation } from 'nitro-ui-navigation'
+import { View, type ViewSpec } from 'nitro-ui-renderer'
 import { useLayoutEffect } from 'react'
-import Animated, { Easing, FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated'
-import { ListRenderItemInfo, RefreshControl } from 'react-native'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import Icon from '../Global/components/icon'
+import Spinner from '../Global/components/spinner'
 import { useAreAllDownloaded } from '../../hooks/downloads'
-import useDownloadTracks, { useDeleteDownloads } from '../../hooks/downloads/mutations'
-import { ICON_PRESS_STYLES } from '../../configs/styling/elements'
-import { DraxList, DraxProvider } from 'react-native-drax'
-import { usePlaylistContext } from '../../providers/Playlist'
+import { PlaylistContext, usePlaylistContext } from '../../providers/Playlist'
 import PlaylistTrack from './components/track'
-import { LegendList } from '@legendapp/list/react-native'
+import ReorderableList from '../Global/components/Lists/reorderable-list'
+import type { RecycledListRenderItemInfo } from '../Global/components/Lists/recycled-list'
 import { itemDraxViewProps } from '../../configs/styling/drax'
 import PlaylistTracklistHeader from './components/header'
 import { ITEM_ROW_HEIGHT } from '../../configs/styling/dimensions'
 import { ItemKeyExtractor } from '../../utils/parsing/key-extractor'
+import { fadeIn } from '../Global/utils/Animated'
+import navigationRef from '../../screens/navigation'
+import type { PlaylistProps } from '../../screens/types'
 
-export default function Playlist(): React.JSX.Element {
+const enterFadeIn = (view: ViewSpec | null) => {
+	if (view) fadeIn(view)
+}
+
+/**
+ * The header-right controls of the Playlist screen: download or remove downloads, and edit.
+ */
+function PlaylistEditActions(): React.JSX.Element {
+	const { playlist, onCancelEditing } = usePlaylistContext()
+
+	const onDelete = () =>
+		navigationRef.dispatch(
+			StackActions.push('DeletePlaylist', {
+				playlist,
+				onDelete: navigationRef.goBack,
+			}),
+		)
+
+	return (
+		<View ref={enterFadeIn} layout={{ flexDirection: 'row', gap: 7 }}>
+			<Icon color='warning' name='delete-sweep-outline' onPress={onDelete} />
+			<Icon color='neutral' name='close-circle-outline' onPress={onCancelEditing} />
+		</View>
+	)
+}
+
+export function PlaylistHeaderRight(): React.JSX.Element {
 	const {
 		playlist,
 		playlistTracks,
@@ -30,155 +54,98 @@ export default function Playlist(): React.JSX.Element {
 		canEdit,
 		newName,
 		updatePlaylist,
-		refetch,
 		isUpdatingPlaylist,
-		onCancelEditing,
-		onReorder,
-		isPending,
 	} = usePlaylistContext()
-
-	const navigation = useNavigation<NativeStackNavigationProp<BaseStackParamList>>()
-
-	const downloadTracks = useDownloadTracks()
 
 	const isDownloaded = useAreAllDownloaded(playlistTrackIds.current)
 
-	const { mutate: deleteDownloads } = useDeleteDownloads()
+	// TODO(#68): useDeleteDownloads().mutate(playlistTrackIds.current), useDownloadTracks().mutate(playlistTracks) and its pending Spinner
+	const handleDeleteDownload = () => {}
+	const handleDownload = () => {}
 
-	const handleDeleteDownload = () => deleteDownloads(playlistTrackIds.current)
-
-	const handleDownload = () => downloadTracks.mutate(playlistTracks ?? [])
-
-	const editModeActions = (
-		<Animated.View
-			entering={FadeIn.easing(Easing.in(Easing.ease))}
-			exiting={FadeOut.easing(Easing.out(Easing.ease))}
-			layout={LinearTransition.springify()}
-		>
-			<XStack gap='2'>
-				<Icon
-					color={'warning'}
-					name='delete-sweep-outline' // otherwise use "delete-circle"
-					onPress={() => {
-						navigationRef.dispatch(
-							StackActions.push('DeletePlaylist', {
-								playlist,
-								onDelete: navigation.goBack,
-							}),
-						)
-					}}
-				/>
-
-				<Icon color='neutral' name='close-circle-outline' onPress={onCancelEditing} />
-			</XStack>
-		</Animated.View>
-	)
+	const handleEdit = () =>
+		!editing
+			? setEditing(true)
+			: updatePlaylist({ playlist, tracks: playlistTracks ?? [], newName })
 
 	const downloadActions = (
-		<XStack gap='2'>
+		<View layout={{ flexDirection: 'row', gap: 7 }}>
 			{playlistTracks &&
 				(isDownloaded ? (
-					<Animated.View
-						entering={FadeIn.easing(Easing.in(Easing.ease))}
-						exiting={FadeOut.easing(Easing.out(Easing.ease))}
-						layout={LinearTransition.springify()}
-					>
-						<Icon
-							color='warning'
-							name='broom'
-							onPress={handleDeleteDownload}
-							{...ICON_PRESS_STYLES}
-						/>
-					</Animated.View>
-				) : downloadTracks.isPending ? (
-					<Spinner justifyContent='center' color='success' />
+					<View key='broom' ref={enterFadeIn}>
+						<Icon color='warning' name='broom' onPress={handleDeleteDownload} />
+					</View>
 				) : (
-					<Animated.View
-						entering={FadeIn.easing(Easing.in(Easing.ease))}
-						exiting={FadeOut.easing(Easing.out(Easing.ease))}
-						layout={LinearTransition.springify()}
-					>
+					<View key='download' ref={enterFadeIn}>
 						<Icon
 							color='success'
 							name='download-circle-outline'
 							onPress={handleDownload}
-							{...ICON_PRESS_STYLES}
 						/>
-					</Animated.View>
+					</View>
 				))}
-		</XStack>
+		</View>
 	)
+
+	return (
+		<View layout={{ flexDirection: 'row', gap: 7 }}>
+			{playlistTracks && !editing && downloadActions}
+			{canEdit && (
+				<View layout={{ flexDirection: 'row', gap: 7 }}>
+					{editing ? (
+						<PlaylistEditActions />
+					) : isUpdatingPlaylist ? (
+						<Spinner color='primary' />
+					) : null}
+					<View ref={enterFadeIn}>
+						<Icon
+							name={editing ? 'floppy' : 'pencil'}
+							color={editing ? 'success' : 'color'}
+							onPress={handleEdit}
+						/>
+					</View>
+				</View>
+			)}
+		</View>
+	)
+}
+
+export default function Playlist(): React.JSX.Element {
+	const playlistContext = usePlaylistContext()
+	const { playlistTracks, onReorder, refetch, isPending } = playlistContext
+
+	const navigation = useNavigation<PlaylistProps>()
 
 	useLayoutEffect(() => {
 		navigation.setOptions({
 			headerRight: () => (
-				<XStack gap='2'>
-					{playlistTracks && !editing && downloadActions}
-					{canEdit && (
-						<XStack gap='2'>
-							{editing ? (
-								editModeActions
-							) : isUpdatingPlaylist ? (
-								<Spinner color='primary' />
-							) : null}
-							<Animated.View
-								entering={FadeIn.easing(Easing.in(Easing.ease))}
-								exiting={FadeOut.easing(Easing.out(Easing.ease))}
-								layout={LinearTransition.springify()}
-							>
-								<Icon
-									name={editing ? 'floppy' : 'pencil'}
-									color={editing ? 'success' : 'color'}
-									onPress={() =>
-										!editing
-											? setEditing(true)
-											: updatePlaylist({
-													playlist,
-													tracks: playlistTracks ?? [],
-													newName,
-												})
-									}
-								/>
-							</Animated.View>
-						</XStack>
-					)}
-				</XStack>
+				<PlaylistContext value={playlistContext}>
+					<PlaylistHeaderRight />
+				</PlaylistContext>
 			),
 		})
-	}, [
-		editing,
-		navigation,
-		canEdit,
-		playlist,
-		onCancelEditing,
-		updatePlaylist,
-		playlistTracks,
-		newName,
-		setEditing,
-	])
+	}, [navigation, playlistContext])
 
-	const renderItem = (info: ListRenderItemInfo<BaseItemDto>) => <PlaylistTrack {...info} />
+	const renderItem = (info: RecycledListRenderItemInfo<BaseItemDto>) => (
+		<PlaylistTrack {...info} />
+	)
 
 	const onRefresh = async () => {
 		await refetch()
 	}
 
 	return (
-		<DraxProvider>
-			<DraxList<BaseItemDto>
-				component={LegendList}
-				animationConfig={'spring'}
-				contentInsetAdjustmentBehavior='automatic'
+		<View layout={{ flex: 1 }}>
+			<ReorderableList<BaseItemDto>
 				ListHeaderComponent={<PlaylistTracklistHeader />}
 				data={playlistTracks}
-				lockToMainAxis
 				itemDraxViewProps={itemDraxViewProps}
 				keyExtractor={ItemKeyExtractor}
 				renderItem={renderItem}
 				onReorder={onReorder}
 				estimatedItemSize={ITEM_ROW_HEIGHT}
-				refreshControl={<RefreshControl refreshing={isPending} onRefresh={onRefresh} />}
+				refreshControl={{ refreshing: isPending, onRefresh, pullBelowContent: false }}
 			/>
-		</DraxProvider>
+		</View>
 	)
 }

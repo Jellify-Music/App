@@ -1,17 +1,35 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import React from 'react'
+import { useEffect, useRef } from 'react'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import { View, type ViewSpec } from 'nitro-ui-renderer'
+import type { SpringPreset } from '../utils/sheet'
 import type { EventHandler } from '../../../types/Events'
 import { useToggleFavorite } from '../../../api/mutations/favorite/toggle'
 import Icon from './icon'
-import { AnimatePresence, getTokenValue, Spinner } from 'tamagui'
+import Spinner from './spinner'
 
 interface FavoriteButtonProps {
 	item: BaseItemDto
 	onToggle?: EventHandler
 }
 
+/** `bouncy` {duration: 400, bounce: 0.5} from `@tamagui/animation-helpers@3.3.3`; the duration puts the undamped period at 0.4 s with NitroUI's omega = 4.6 / (dampingRatio * duration). */
+const BOUNCY: SpringPreset = { duration: 0.586, dampingRatio: 0.5 }
+
 export default function FavoriteButton({ item, onToggle }: FavoriteButtonProps): React.JSX.Element {
 	const { isFavorite, isPending, toggleFavorite } = useToggleFavorite(item)
+	const mounted = useRef(false)
+
+	useEffect(() => {
+		mounted.current = true
+	}, [])
+
+	const enter = (view: ViewSpec | null) => {
+		if (!view || !mounted.current) return
+		view.setScale(0, 0, 1)
+		view.animateSpring(BOUNCY.duration, BOUNCY.dampingRatio, () =>
+			view.setScale(1, 1, 1),
+		).startAnimation()
+	}
 
 	const onPress = () => {
 		toggleFavorite({
@@ -23,23 +41,18 @@ export default function FavoriteButton({ item, onToggle }: FavoriteButtonProps):
 	const iconName = isFavorite ? 'heart' : 'heart-outline'
 
 	return isPending ? (
-		<Spinner
-			key='favorite-spinner'
-			color='primary'
-			width={34 + getTokenValue('0-5')}
-			height='1'
-		/>
+		<View
+			layout={{
+				width: 34 + 1,
+				height: 20,
+				alignItems: 'center',
+				justifyContent: 'center',
+			}}>
+			<Spinner color='primary' />
+		</View>
 	) : (
-		<AnimatePresence initial={false} mode='wait'>
-			<Icon
-				key={iconName}
-				size='8'
-				name={iconName}
-				color={'primary'}
-				onPress={onPress}
-				transition='bouncy'
-				scale='1 enter:0'
-			/>
-		</AnimatePresence>
+		<View key={iconName} ref={enter}>
+			<Icon size='8' name={iconName} color='primary' onPress={onPress} />
+		</View>
 	)
 }

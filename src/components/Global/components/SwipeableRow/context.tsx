@@ -1,20 +1,14 @@
 import React, { createContext, useContext } from 'react'
-import { SharedValue } from 'react-native-reanimated'
+import { AnimatedValue } from '../../utils/Animated'
 
 type SwipeableRowContextValue = {
-	tx: SharedValue<number>
-	menuOpenSV: SharedValue<boolean>
+	tx: AnimatedValue
 	leftWidth: number
 	rightWidth: number
 }
 
-// Provide benign defaults so consuming hooks don't crash outside provider
-const defaultShared: SharedValue<number> = { value: 0 } as SharedValue<number>
-const defaultBool: SharedValue<boolean> = { value: false } as SharedValue<boolean>
-
 const SwipeableRowContext = createContext<SwipeableRowContextValue>({
-	tx: defaultShared,
-	menuOpenSV: defaultBool,
+	tx: new AnimatedValue(0),
 	leftWidth: 0,
 	rightWidth: 0,
 })

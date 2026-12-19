@@ -1,6 +1,6 @@
 import { Jellyfin } from '@jellyfin/sdk'
-import { getDeviceNameSync, getUniqueIdSync } from 'react-native-device-info'
-import { name, version } from '../../package.json'
+import { getDeviceNameSync, getUniqueIdSync } from 'app-deviceinfo'
+import pkg from '../../package.json'
 import { capitalize } from 'lodash'
 
 /**
@@ -8,8 +8,8 @@ import { capitalize } from 'lodash'
  */
 export const JellyfinInfo: Jellyfin = new Jellyfin({
 	clientInfo: {
-		name: capitalize(name),
-		version: version,
+		name: capitalize(pkg.name),
+		version: pkg.version,
 	},
 	deviceInfo: {
 		name: getDeviceNameSync(),

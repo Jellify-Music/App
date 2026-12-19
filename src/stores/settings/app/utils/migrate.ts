@@ -1,4 +1,4 @@
-import AppSettingsStore from '../types'
+import type AppSettingsStore from '../types'
 import type { ColorPreset } from '../../../../types/theme'
 
 export const migrate = (persistedState: unknown, version: number): AppSettingsStore => {

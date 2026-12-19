@@ -1,13 +1,12 @@
-import { AxiosResponse } from 'axios'
-import { AuthenticationResult } from '@jellyfin/sdk/lib/generated-client'
+import type { AxiosResponse } from 'axios'
+import type { AuthenticationResult } from '@jellyfin/sdk/lib/generated-client'
 import { useMutation } from '@tanstack/react-query'
-import { JellifyUser } from '../../../types/JellifyUser'
+import type { JellifyUser } from '../../../types/JellifyUser'
 import { isUndefined } from 'lodash'
 import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api'
-import { useNavigation } from '@react-navigation/native'
-import { RootStackParamList } from '../../../screens/types'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { getApi, getUser } from '../../../stores/auth/utils'
+import { useNavigation } from 'nitro-ui-navigation'
+import type { NativeStackNavigationProp, RootStackParamList } from '../../../screens/types'
+import { getApi } from '../../../stores/auth/utils'
 import { useJellifyUser } from '../../../stores/auth'
 import { handleError } from '../../../utils/errors'
 import { LoggingContext } from '../../../utils/logging'
@@ -24,25 +23,9 @@ export const useInitiateQuickConnect = () => {
 		onError: async (error: Error) => {
 			handleError(error, LoggingContext.Authentication, 'initiateQuickConnect')
 		},
-		onSuccess: async ({ data }, variables) => {
+		onSuccess: async ({ data }) => {
 			console.log(`Successfully initiated Quick Connect. Code is ${data.Code}`)
 			return data
-		},
-	})
-}
-
-export const useAuthorizeQuickConnect = () => {
-	const api = getApi()
-	const user = getUser()
-
-	return useMutation({
-		mutationFn: async (code: string) => {
-			if (user) {
-				return await getAuthenticationApi(api!).authorizeQuickConnect({
-					code,
-					userId: user.id,
-				})
-			}
 		},
 	})
 }
@@ -87,18 +70,6 @@ const useAuthenticateWithQuickConnect = () => {
 		},
 		retry: 0,
 		gcTime: 0,
-	})
-}
-
-const useQuickConnectStatus = () => {
-	const api = getApi()
-
-	return useMutation({
-		mutationFn: async (secret: string) => {
-			return await getAuthenticationApi(api!).getQuickConnectState({
-				secret,
-			})
-		},
 	})
 }
 

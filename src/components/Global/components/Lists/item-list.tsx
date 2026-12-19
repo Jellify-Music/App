@@ -1,19 +1,16 @@
-import {
+import type {
 	UseInfiniteQueryResult,
 	UseQueryResult,
 	InfiniteQueryObserverResult,
 } from '@tanstack/react-query'
+import { useNavigation } from '@react-navigation/core'
+import { type BaseItemDto, BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
 import List from './utils'
-import { BaseItemDto, BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
-import { RefreshControl } from 'react-native'
-import { LegendListRenderItemProps } from '@legendapp/list/react-native'
 import ItemRow from '../item-row'
-import { Queue } from '../../../../services/types/queue-item'
+import type { Queue } from '../../../../services/types/queue-item'
 import Track from '../Track'
-import { useNavigation } from '@react-navigation/native'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { BaseStackParamList } from '../../../../screens/types'
-import { EventHandler } from '../../../../types/Events'
+import type { StackNavigation } from '../../../../screens/types'
+import type { EventHandler } from '../../../../types/Events'
 
 interface InfiniteItemListProps {
 	infiniteQuery: UseInfiniteQueryResult<BaseItemDto[], Error>
@@ -49,9 +46,9 @@ function BaseItemList({ query, queue, onEndReached }: BaseItemListProps): React.
 	const tracks = query.data?.filter(({ Type }) => Type === BaseItemKind.Audio) ?? []
 	const trackIds = new Map<string, number>(tracks.map((track, index) => [track.Id!, index]))
 
-	const navigation = useNavigation<NativeStackNavigationProp<BaseStackParamList>>()
+	const navigation = useNavigation<StackNavigation>()
 
-	const renderItem = ({ item, index }: LegendListRenderItemProps<BaseItemDto>) => {
+	const renderItem = ({ item, index }: { item: BaseItemDto; index: number }) => {
 		const trackIndex = trackIds.get(item.Id!) ?? 0
 
 		return item.Type === BaseItemKind.Audio ? (
@@ -80,7 +77,7 @@ function BaseItemList({ query, queue, onEndReached }: BaseItemListProps): React.
 	return (
 		<List
 			data={query.data ?? []}
-			refreshControl={<RefreshControl refreshing={query.isPending} onRefresh={onRefresh} />}
+			refreshControl={{ refreshing: query.isPending, onRefresh }}
 			renderItem={renderItem}
 			onEndReached={onEndReached}
 		/>

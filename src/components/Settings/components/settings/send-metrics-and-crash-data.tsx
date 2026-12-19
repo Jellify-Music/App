@@ -1,11 +1,13 @@
+import { View } from 'nitro-ui-renderer'
+import { useNavigation } from 'nitro-ui-navigation'
+import { useTranslation } from 'react-i18next'
 import { SwitchWithLabel } from '../../../Global/utils/switch-with-label'
 import { useSendMetricsSetting } from '../../../../stores/settings/app'
-import { XStack, YStack, SizableText } from 'tamagui'
-import { useNavigation } from '@react-navigation/native'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { RootStackParamList } from '@/src/screens/types'
-import Icon from '../../../../components/Global/components/icon'
-import { useTranslation } from 'react-i18next'
+import type { NativeStackNavigationProp, RootStackParamList } from '../../../../screens/types'
+import Icon from '../../../Global/components/icon'
+import JText from '../../../Global/components/text'
+import { usePressable } from '../../../../theme/pressable'
+import { sizableTextMetrics } from '../../../../theme/tokens'
 import { IS_FOSS_BUILD } from '../../../../configs/config'
 
 export default function SendMetricsAndCrashDataSetting(): React.JSX.Element | null {
@@ -25,20 +27,28 @@ function SendMetricsAndCrashDataToggle(): React.JSX.Element {
 		navigation.navigate('PrivacyPolicy')
 	}
 
+	const disclaimerPress = usePressable({ onPress: onDisclaimerPress })
+
 	return (
-		<XStack flexShrink={1} alignItems='center' justifyContent='space-between'>
-			<YStack flex={1} gap='1'>
-				<SizableText fontSize='3' fontWeight='6'>
+		<View
+			layout={{
+				flexShrink: 1,
+				flexDirection: 'row',
+				alignItems: 'center',
+				justifyContent: 'space-between',
+			}}>
+			<View layout={{ flex: 1, gap: 2 }}>
+				<JText fontSize='3' {...sizableTextMetrics('3')} fontWeight='6'>
 					{t('settings.analytics.title')}
-				</SizableText>
-				<XStack onPress={onDisclaimerPress}>
-					<Icon name='information-outline' size={'3'} color='primary' />
-					<SizableText fontSize='2' fontWeight='4' color='primary'>
+				</JText>
+				<View layout={{ flexDirection: 'row' }} gestureRecognizers={disclaimerPress}>
+					<Icon name='information-outline' size='3' color='primary' />
+					<JText fontSize='2' {...sizableTextMetrics('2')} fontWeight='4' color='primary'>
 						{t('settings.analytics.learnMore')}
-					</SizableText>
-				</XStack>
-			</YStack>
+					</JText>
+				</View>
+			</View>
 			<SwitchWithLabel checked={sendMetrics} onCheckedChange={setSendMetrics} size='2' />
-		</XStack>
+		</View>
 	)
 }

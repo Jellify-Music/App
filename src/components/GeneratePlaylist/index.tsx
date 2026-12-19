@@ -1,13 +1,15 @@
 import React, { useState } from 'react'
-import { Label, Spinner, XStack, SizableText, YStack } from 'tamagui'
+import { View } from 'nitro-ui-renderer'
 import { isEmpty } from 'lodash'
-import { useNavigation } from '@react-navigation/native'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { useNavigation } from '@react-navigation/core'
 import { useTranslation } from 'react-i18next'
 import Input from '../Global/utils/Input'
 import Button from '../Global/utils/button'
 import Icon from '../Global/components/icon'
-import LibraryStackParamList from '../../screens/Library/types'
+import JText from '../Global/components/text'
+import Spinner from '../Global/components/spinner'
+import type { NativeStackNavigationProp } from '../../screens/types'
+import type LibraryStackParamList from '../../screens/Library/types'
 import {
 	useGeneratePlaylistWithAudioMuseAI,
 	useSaveAudioMuseAIPlaylist,
@@ -46,105 +48,106 @@ export default function GeneratePlaylist(): React.JSX.Element {
 		})
 
 	return (
-		<YStack margin='4' gap='4'>
-			<YStack gap='2'>
-				<Label size='2' htmlFor='prompt' fontWeight='6' justifyContent='flex-end'>
+		<View layout={{ margin: 18, gap: 18 }}>
+			<View layout={{ gap: 7 }}>
+				<JText fontSize='2' fontWeight='6'>
 					{t('generatePlaylist.prompt')}
-				</Label>
+				</JText>
 				<Input
-					id='prompt'
 					placeholder={t('generatePlaylist.promptPlaceholder')}
 					value={prompt}
 					onChangeText={setPrompt}
 					returnKeyType='go'
 					onSubmitEditing={onGenerate}
 				/>
-			</YStack>
+			</View>
 
 			{hasGenerated &&
 				(tracks && tracks.length > 0 ? (
-					<YStack gap='2'>
-						<SizableText fontSize='2' fontWeight='6' color='borderColor'>
+					<View layout={{ gap: 7 }}>
+						<JText fontSize='2' fontWeight='6' color='borderColor'>
 							{t('generatePlaylist.tracksGenerated', { count: tracks.length })}
-						</SizableText>
+						</JText>
 
-						<Label size='2' htmlFor='name' fontWeight='6' justifyContent='flex-end'>
+						<JText fontSize='2' fontWeight='6'>
 							{t('playlist.name')}
-						</Label>
-						<Input id='name' value={name} onChangeText={setName} />
-					</YStack>
+						</JText>
+						<Input value={name} onChangeText={setName} />
+					</View>
 				) : (
-					<SizableText fontSize='2' color='borderColor'>
+					<JText fontSize='2' color='borderColor'>
 						{t('generatePlaylist.noTracks')}
-					</SizableText>
+					</JText>
 				))}
 
-			<XStack justifyContent='space-evenly' gap='2'>
+			<View
+				layout={{
+					flexDirection: 'row',
+					justifyContent: 'space-evenly',
+					gap: 7,
+				}}>
 				<Button
 					danger
-					borderWidth={'1'}
-					borderColor={'borderColor'}
+					borderColor='borderColor'
+					borderWidth={2}
 					onPress={libraryStackNavigation.goBack}
-					flex={1}
-					icon={<Icon name='chevron-left' size='6' color={'borderColor'} />}
-				>
-					<SizableText fontSize='2' fontWeight='6' color={'borderColor'}>
+					layout={{ flex: 1 }}
+					icon={<Icon name='chevron-left' size='6' color='borderColor' />}>
+					<JText fontSize='2' fontWeight='6' color='borderColor'>
 						{t('common.cancel')}
-					</SizableText>
+					</JText>
 				</Button>
 
 				<Button
 					onPress={onGenerate}
-					flex={1}
-					borderWidth={'1'}
-					borderColor={'primary'}
+					layout={{ flex: 1 }}
+					borderColor='primary'
+					borderWidth={2}
 					icon={
 						!generatePlaylist.isPending ? (
 							<Icon
 								name={hasGenerated ? 'refresh' : 'creation'}
 								size='6'
-								color={'primary'}
+								color='primary'
 							/>
 						) : undefined
 					}
-					disabled={isEmpty(prompt.trim()) || generatePlaylist.isPending}
-				>
+					disabled={isEmpty(prompt.trim()) || generatePlaylist.isPending}>
 					{generatePlaylist.isPending ? (
 						<Spinner color='primary' />
 					) : (
-						<SizableText fontSize='2' fontWeight='6' color={'primary'}>
+						<JText fontSize='2' fontWeight='6' color='primary'>
 							{hasGenerated ? t('common.retry') : t('generatePlaylist.generate')}
-						</SizableText>
+						</JText>
 					)}
 				</Button>
 
 				{tracks && tracks.length > 0 && (
 					<Button
 						onPress={onSave}
-						flex={1}
-						borderWidth={'1'}
-						borderColor={'primary'}
+						layout={{ flex: 1 }}
+						borderColor='primary'
+						borderWidth={2}
 						icon={
 							!savePlaylist.isPending ? (
-								<Icon name='content-save' size='6' color={'primary'} />
+								<Icon name='content-save' size='6' color='primary' />
 							) : undefined
 						}
 						disabled={
 							isEmpty(name.trim()) ||
 							savePlaylist.isPending ||
 							generatePlaylist.isPending
-						}
-					>
+						}>
 						{savePlaylist.isPending ? (
 							<Spinner color='primary' />
 						) : (
-							<SizableText fontSize='2' fontWeight='6' color={'primary'}>
+							<JText fontSize='2' fontWeight='6' color='primary'>
 								{t('common.save')}
-							</SizableText>
+							</JText>
 						)}
 					</Button>
 				)}
-			</XStack>
-		</YStack>
+			</View>
+		</View>
 	)
 }

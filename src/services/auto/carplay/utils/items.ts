@@ -1,5 +1,5 @@
 import { getApi, getUser } from '../../../../stores/auth/utils'
-import { LibraryApiGetItemsRequest } from '@jellyfin/sdk/lib/generated-client'
+import { type LibraryApiGetItemsRequest } from '@jellyfin/sdk/lib/generated-client'
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api'
 
 export async function getItems(params: LibraryApiGetItemsRequest) {

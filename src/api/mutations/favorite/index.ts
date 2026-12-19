@@ -1,13 +1,13 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { getUserDataApi } from '@jellyfin/sdk/lib/utils/api'
-import { useMutation } from '@tanstack/react-query'
+import { mutationOptions, useMutation } from '@tanstack/react-query'
 import { isUndefined } from 'lodash'
 import { getApi } from '../../../stores/auth/utils'
 import { LoggingContext } from '../../../utils/logging'
 import { applyHapticFeedback } from '../../../utils/haptics'
 import { handleError } from '../../../utils/errors'
 import { ApiNotAvailableError } from '../../../types/errors'
-import { EventHandler } from '../../../types/Events'
+import type { EventHandler } from '../../../types/Events'
 import { onFavoriteChanged } from './utils/on-change'
 
 export const FAVORITE_MUTATION_KEY = ['favorite']
@@ -46,31 +46,31 @@ export async function setFavorite(item: BaseItemDto, isFavorite: boolean): Promi
  *
  * @returns A mutation object for adding a favorite item
  */
-export const useAddFavorite = () => {
-	return useMutation({
-		mutationKey: FAVORITE_MUTATION_KEY,
-		mutationFn: async ({ item }: SetFavoriteMutation) => {
-			const api = getApi()
+export const addFavoriteOptions = mutationOptions({
+	mutationKey: FAVORITE_MUTATION_KEY,
+	mutationFn: async ({ item }: SetFavoriteMutation) => {
+		const api = getApi()
 
-			if (isUndefined(api)) Promise.reject('API instance not defined')
-			else if (isUndefined(item.Id)) Promise.reject('Item ID is undefined')
-			else
-				return await getUserDataApi(api).markFavoriteItem({
-					itemId: item.Id,
-				})
-		},
-		onSuccess: (data, { item, onToggle }) => {
-			applyHapticFeedback('success')
+		if (isUndefined(api)) Promise.reject('API instance not defined')
+		else if (isUndefined(item.Id)) Promise.reject('Item ID is undefined')
+		else
+			return await getUserDataApi(api).markFavoriteItem({
+				itemId: item.Id,
+			})
+	},
+	onSuccess: (data, { item, onToggle }) => {
+		applyHapticFeedback('success')
 
-			if (onToggle) onToggle()
+		if (onToggle) onToggle()
 
-			onFavoriteChanged(item, data?.data)
-		},
-		onError: (error) => {
-			handleError(error, LoggingContext.Favorites, 'addFavorite')
-		},
-	})
-}
+		onFavoriteChanged(item, data?.data)
+	},
+	onError: (error) => {
+		handleError(error, LoggingContext.Favorites, 'addFavorite')
+	},
+})
+
+export const useAddFavorite = () => useMutation(addFavoriteOptions)
 
 /**
  * Removes a favorite item from the user's favorites
@@ -79,28 +79,28 @@ export const useAddFavorite = () => {
  *
  * @returns A mutation object for removing a favorite item
  */
-export const useRemoveFavorite = () => {
-	return useMutation({
-		mutationKey: FAVORITE_MUTATION_KEY,
-		mutationFn: async ({ item }: SetFavoriteMutation) => {
-			const api = getApi()
+export const removeFavoriteOptions = mutationOptions({
+	mutationKey: FAVORITE_MUTATION_KEY,
+	mutationFn: async ({ item }: SetFavoriteMutation) => {
+		const api = getApi()
 
-			if (isUndefined(api)) Promise.reject('API instance not defined')
-			else if (isUndefined(item.Id)) Promise.reject('Item ID is undefined')
-			else
-				return await getUserDataApi(api).unmarkFavoriteItem({
-					itemId: item.Id,
-				})
-		},
-		onSuccess: (data, { item, onToggle }) => {
-			applyHapticFeedback('success')
+		if (isUndefined(api)) Promise.reject('API instance not defined')
+		else if (isUndefined(item.Id)) Promise.reject('Item ID is undefined')
+		else
+			return await getUserDataApi(api).unmarkFavoriteItem({
+				itemId: item.Id,
+			})
+	},
+	onSuccess: (data, { item, onToggle }) => {
+		applyHapticFeedback('success')
 
-			if (onToggle) onToggle()
+		if (onToggle) onToggle()
 
-			onFavoriteChanged(item, data?.data)
-		},
-		onError: (error) => {
-			handleError(error, LoggingContext.Favorites, 'removeFavorite')
-		},
-	})
-}
+		onFavoriteChanged(item, data?.data)
+	},
+	onError: (error) => {
+		handleError(error, LoggingContext.Favorites, 'removeFavorite')
+	},
+})
+
+export const useRemoveFavorite = () => useMutation(removeFavoriteOptions)

@@ -1,10 +1,10 @@
 import queryForMediaInfo from '../../api/queries/media/queries'
-import { PlaybackInfoResponse } from '@jellyfin/sdk/lib/generated-client/models/playback-info-response'
-import { TrackItem } from 'react-native-nitro-player'
+import type { PlaybackInfoResponse } from '@jellyfin/sdk/lib/generated-client/models/playback-info-response'
+import type { TrackItem } from 'nitro-ui-player'
 import buildAudioApiUrl, { buildTranscodedAudioApiUrl } from '../mapping/item-to-audio-api-url'
 import getTrackDto from '../mapping/track-extra-payload'
 import { convertRunTimeTicksToSeconds } from '../mapping/ticks-to-seconds'
-import { SourceType } from '@/src/types/JellifyTrack'
+import type { SourceType } from '../../types/JellifyTrack'
 
 export default async function resolveTrackUrls(
 	trackItems: TrackItem[],

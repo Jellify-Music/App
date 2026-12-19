@@ -1,14 +1,14 @@
 import React from 'react'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { SettingsStackParamList } from './types'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import { useNavigation } from 'nitro-ui-navigation'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import { useTranslation } from 'react-i18next'
+import type { NativeStackNavigationProp } from '../types'
+import type { SettingsStackParamList } from './types'
 import { QueryKeys } from '../../enums/query-keys'
 import { queryClient } from '../../api/client'
-import Toast from 'react-native-toast-message'
+import { toast } from 'nitro-ui-toasts'
 import LibrarySelector from '../../components/LibrarySelector'
 import { useJellifyLibrary } from '../../stores/auth'
-import { useNavigation } from '@react-navigation/native'
-import { useTranslation } from 'react-i18next'
 
 export default function LibrarySelectionScreen(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -53,12 +53,12 @@ export default function LibrarySelectionScreen(): React.JSX.Element {
 		queryClient.invalidateQueries({ queryKey: [QueryKeys.RecentlyAdded] })
 		queryClient.invalidateQueries({ queryKey: [QueryKeys.RefreshHome] })
 
-		Toast.show({
-			text1: t('settings.library.changed'),
-			text2: selectedLibrary
+		toast.show({
+			title: t('settings.library.changed'),
+			message: selectedLibrary
 				? t('settings.library.nowUsing', { name: selectedLibrary.Name })
 				: t('settings.library.nowUsingAll'),
-			type: 'success',
+			preset: 'success',
 		})
 
 		navigation.goBack()

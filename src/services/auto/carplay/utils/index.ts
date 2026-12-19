@@ -1,7 +1,7 @@
 import i18n from '../../../../i18n'
-import { CarPlayListItem, CarPlayListSection } from 'react-native-nitro-player'
+import { type CarPlayListItem, type CarPlayListSection } from 'nitro-ui-player'
 import { PAGE_SIZE, titles } from '../constants'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import { type BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import toTracks, { playableTracks } from './track'
 import { opens } from './events'
 

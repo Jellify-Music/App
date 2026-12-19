@@ -1,5 +1,5 @@
 import { usePlayerQueueStore } from '../../stores/player/queue'
-import { RepeatMode, TrackPlayer } from 'react-native-nitro-player'
+import { type RepeatMode, TrackPlayer } from 'nitro-ui-player'
 import { applyHapticFeedback } from '../../utils/haptics'
 
 export const toggleRepeatMode = () => {

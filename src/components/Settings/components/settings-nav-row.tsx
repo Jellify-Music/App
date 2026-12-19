@@ -1,17 +1,20 @@
 import React from 'react'
-import { XStack, SizableText, Card, ThemeTokens } from 'tamagui'
-import { useNavigation } from '@react-navigation/native'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-
-import Icon from '../../Global/components/icon'
-import { SettingsStackParamList } from '../../../screens/Settings/types'
-import { MaterialDesignIconsIconName } from '@react-native-vector-icons/material-design-icons'
+import { useNavigation } from 'nitro-ui-navigation'
+import Icon, { type MaterialDesignIconsIconName } from '../../Global/components/icon'
+import JText from '../../Global/components/text'
+import type { SettingsStackParamList } from '../../../screens/Settings/types'
+import type { NativeStackNavigationProp } from '../../../screens/types'
+import type { ThemeKey } from '../../../theme/resolve'
+import { usePressable } from '../../../theme/pressable'
+import { sizableTextMetrics } from '../../../theme/tokens'
+import { View } from 'unistyles'
+import { shared, themed } from '../../../theme/styles'
 
 interface SettingsNavRowProps {
 	title: string
 	icon: MaterialDesignIconsIconName
 	route: keyof SettingsStackParamList
-	iconColor?: ThemeTokens
+	iconColor?: ThemeKey
 	description?: string
 	testID?: string
 }
@@ -26,38 +29,45 @@ export default function SettingsNavRow({
 }: SettingsNavRowProps): React.JSX.Element {
 	const navigation = useNavigation<NativeStackNavigationProp<SettingsStackParamList>>()
 
+	const press = usePressable({ onPress: () => navigation.navigate(route), opacity: 0.7 })
+
 	return (
-		<Card
+		<View
 			testID={testID}
-			borderWidth={'1'}
-			borderColor='borderColor'
-			backgroundColor='background'
-			marginHorizontal='3'
-			marginVertical='1-5'
-			padding='0'
-			opacity='1 press:0.7'
-			borderRadius='4'
-			onPress={() => navigation.navigate(route)}
-		>
-			<XStack
-				paddingHorizontal='3'
-				paddingVertical='3'
-				alignItems='center'
-				justifyContent='space-between'
-			>
-				<XStack alignItems='center' gap='3' flex={1}>
+			layout={{
+				marginHorizontal: 13,
+				marginVertical: 4,
+				borderWidth: 2,
+			}}
+			style={[themed.background('background'), themed.border('borderColor'), shared.pill]}
+			gestureRecognizers={press}>
+			<View
+				layout={{
+					flexDirection: 'row',
+					alignItems: 'center',
+					justifyContent: 'space-between',
+					paddingHorizontal: 13,
+					paddingVertical: 13,
+				}}>
+				<View
+					layout={{
+						flex: 1,
+						flexDirection: 'row',
+						alignItems: 'center',
+						gap: 13,
+					}}>
 					<Icon name={icon} color={iconColor} />
-					<SizableText fontSize='3' fontWeight='6'>
+					<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
 						{title}
-					</SizableText>
+					</JText>
 					{description && (
-						<SizableText fontSize='2' color='borderColor'>
+						<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
 							{description}
-						</SizableText>
+						</JText>
 					)}
-				</XStack>
+				</View>
 				<Icon name='chevron-right' color='borderColor' size='7' />
-			</XStack>
-		</Card>
+			</View>
+		</View>
 	)
 }

@@ -1,9 +1,9 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { getInstantMixApi } from '@jellyfin/sdk/lib/utils/api'
 import { isUndefined } from 'lodash'
 import { ApiLimits } from '../../../../configs/querying/index.config'
-import { Api } from '@jellyfin/sdk'
-import { JellifyUser } from '../../../../types/JellifyUser'
+import type { Api } from '@jellyfin/sdk'
+import type { JellifyUser } from '../../../../types/JellifyUser'
 /**
  * Fetches an instant mix for a given item
  * @param api The Jellyfin {@link Api} instance

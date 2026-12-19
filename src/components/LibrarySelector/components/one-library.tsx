@@ -1,14 +1,13 @@
-import { AnimatePresence, SizableText } from 'tamagui'
 import { useTranslation } from 'react-i18next'
+import JText from '../../Global/components/text'
+import { sizableTextMetrics } from '../../../theme/tokens'
 
 export default function OneLibraryMessage(): React.JSX.Element {
 	const { t } = useTranslation()
 
 	return (
-		<AnimatePresence>
-			<SizableText fontSize='3' color='borderColor' textAlign='center' transition={'quick'}>
-				{t('librarySelector.oneLibrary')}
-			</SizableText>
-		</AnimatePresence>
+		<JText fontSize='3' color='borderColor' textAlign='center' {...sizableTextMetrics('3')}>
+			{t('librarySelector.oneLibrary')}
+		</JText>
 	)
 }

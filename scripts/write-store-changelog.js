@@ -18,11 +18,11 @@ if (!notes) {
 	process.exit(0)
 }
 
-const gradle = readFileSync(join(root, 'android/app/build.gradle'), 'utf8')
-const versionCode = gradle.match(/^\s*versionCode\s+(\d+)/m)?.[1]
+const properties = readFileSync(join(root, 'android/gradle.properties'), 'utf8')
+const versionCode = properties.match(/^versionCode=(\d+)$/m)?.[1]
 
 if (!versionCode) {
-	console.error('❌ Could not find versionCode in android/app/build.gradle')
+	console.error('❌ Could not find versionCode in android/gradle.properties')
 	process.exit(1)
 }
 

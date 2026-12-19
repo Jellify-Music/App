@@ -1,4 +1,4 @@
-import { CarPlayListTemplate } from 'react-native-nitro-player'
+import { type CarPlayListTemplate } from 'nitro-ui-player'
 import i18n from '../../../i18n'
 import { ItemFields } from '@jellyfin/sdk/lib/generated-client'
 

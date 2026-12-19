@@ -1,7 +1,7 @@
-import { AddToQueueMutation, QueueMutation } from '../interfaces'
+import type { AddToQueueMutation, QueueMutation } from '../interfaces'
 import { usePlayerQueueStore } from '../../stores/player/queue'
-import { PlayerQueue, TrackPlayer } from 'react-native-nitro-player'
-import Toast from 'react-native-toast-message'
+import { PlayerQueue, TrackPlayer } from 'nitro-ui-player'
+import { toast } from 'nitro-ui-toasts'
 import { QueuingType } from '../../enums/queuing-type'
 import { applyHapticFeedback } from '../../utils/haptics'
 import playNextInQueue from './play-next'
@@ -49,12 +49,12 @@ export const addToQueue = async (variables: AddToQueueMutation) => {
 		}
 
 		applyHapticFeedback('success')
-		Toast.show({
-			text1:
+		toast.show({
+			title:
 				variables.queuingType === QueuingType.PlayNext
 					? i18n.t('queue.playingNext')
 					: i18n.t('queue.playingLater'),
-			type: 'success',
+			preset: 'success',
 		})
 	} catch (error) {
 		handleError(

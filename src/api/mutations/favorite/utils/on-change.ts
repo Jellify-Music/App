@@ -2,10 +2,15 @@ import { queryClient } from '../../../client'
 import { MusicLibraryQueryKey } from '../../../queries/libraries/keys'
 import { TrackQueryKeys } from '../../../queries/track/keys'
 import { setQueryUserDataForItem } from '../../../queries/user-data/cache'
+import { holdFavoriteIfPlaying } from './now-playing-guard'
 import { QueryKeys } from '../../../../enums/query-keys'
 import { setFavoriteButtonState } from '../../../../services/player/utils/favorite-button-state'
 import { getLibrary } from '../../../../stores/auth/utils'
-import { BaseItemDto, UserItemDataDto, BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
+import {
+	type BaseItemDto,
+	type UserItemDataDto,
+	BaseItemKind,
+} from '@jellyfin/sdk/lib/generated-client'
 
 /**
  * Updates the cache and the media controls' favorite button after an item's favorite status changes
@@ -19,8 +24,10 @@ export function onFavoriteChanged(item: BaseItemDto, userData: UserItemDataDto |
 	// Optimized: Only invalidate the relevant query based on item type and filter state
 	invalidateRelevantQueries(item)
 
-	if (item.Type === BaseItemKind.Audio && item.Id && userData)
+	if (item.Type === BaseItemKind.Audio && item.Id && userData) {
 		setFavoriteButtonState(item.Id, userData.IsFavorite ?? false)
+		holdFavoriteIfPlaying(item.Id, userData.IsFavorite ?? false)
+	}
 }
 
 /**

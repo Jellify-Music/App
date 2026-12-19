@@ -1,13 +1,12 @@
+import { Platform } from 'nitro-ui-core'
+import { AudioRoutePicker } from 'nitro-ui-player'
 import Icon from '../../components/Global/components/icon'
-import { NativeStackHeaderItemProps } from '@react-navigation/native-stack'
-import { Platform } from 'react-native'
-import { AudioRoutePicker } from 'react-native-nitro-player'
 
 function onHeaderRightPress() {
 	AudioRoutePicker?.showRoutePicker()
 }
 
-export default function CastDialogHeaderRight(props: NativeStackHeaderItemProps) {
+export default function CastDialogHeaderRight() {
 	return Platform.OS === 'ios' ? (
 		<Icon name='cast-audio-variant' onPress={onHeaderRightPress} />
 	) : null

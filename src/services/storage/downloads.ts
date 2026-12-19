@@ -1,4 +1,4 @@
-import { DownloadedTrack, DownloadManager } from 'react-native-nitro-player'
+import { type DownloadedTrack, DownloadManager } from 'nitro-ui-player'
 import { queryClient } from '../../api/client'
 import ALL_DOWNLOADS_KEY from '../../hooks/downloads/keys'
 import { MAX_CONCURRENT_DOWNLOADS } from '../../configs/networking/download.config'
@@ -12,7 +12,7 @@ export function configureDownloadManager() {
 		backgroundDownloadsEnabled: true,
 		downloadArtwork: true,
 		wifiOnlyDownloads: false,
-		storageLocation: 'private', // 'private' or 'public'
+		storageLocation: 'private',
 	})
 
 	DownloadManager.onDownloadComplete((download) => {

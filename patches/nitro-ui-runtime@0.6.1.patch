@@ -1,0 +1,370 @@
+diff --git a/Sources/NitroUIRuntime/NitroUIAppDelegate.swift b/Sources/NitroUIRuntime/NitroUIAppDelegate.swift
+index 93dd01444ef176ffbdeccef984cd0594f00c96e4..5b740a63b15f805579ef393459ff3b7f65721e5c 100644
+--- a/Sources/NitroUIRuntime/NitroUIAppDelegate.swift
++++ b/Sources/NitroUIRuntime/NitroUIAppDelegate.swift
+@@ -56,13 +56,17 @@ open class NitroUIAppDelegate: UIResponder, UIApplicationDelegate, @MainActor Ru
+     }
+   }
+ 
+-  private func runJavaScript() {
++  open var bundledJavaScriptURL: URL {
+     #if DEBUG
+     let file = "main.js"
+     #else
+     let file = "main.hbc"
+     #endif
+-    let url = Bundle.main.bundleURL.appendingPathComponent(file)
++    return Bundle.main.bundleURL.appendingPathComponent(file)
++  }
++
++  private func runJavaScript() {
++    let url = bundledJavaScriptURL
+     do {
+       _ = try runtime.runJavaScript(fromFileURL: url, sourceURL: url)
+     } catch {
+diff --git a/android/src/main/java/com/margelo/nitroui/runtime/HeadlessRuntime.kt b/android/src/main/java/com/margelo/nitroui/runtime/HeadlessRuntime.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..ce0f83486c762a941f7a2a5913af69b4aa84e7cb
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitroui/runtime/HeadlessRuntime.kt
+@@ -0,0 +1,44 @@
++package com.margelo.nitroui.runtime
++
++import android.content.Context
++import android.os.Handler
++import android.os.Looper
++import android.util.Log
++import com.margelo.nitro.renderer.AndroidHost
++
++/** Runs the app's JavaScript for a process a service started; the next NitroActivity shows its window in it. */
++object HeadlessRuntime {
++  private const val TAG = "NitroUI"
++  private const val BUNDLE_ASSET = "main.js"
++  private val main = Handler(Looper.getMainLooper())
++  private var runtime: JSRuntime? = null
++
++  /** Does nothing while a runtime is running, or in Debug builds, whose Activity loads JavaScript from the dev server. */
++  fun start(context: Context) {
++    val application = context.applicationContext
++    if (Looper.myLooper() !== Looper.getMainLooper()) {
++      main.post { start(application) }
++      return
++    }
++    if (BuildConfig.DEBUG || runtime != null || NitroSession.running != null) return
++    AndroidHost.attachApplication(application)
++    val created = JSRuntime(application)
++    runtime = created
++    try {
++      evaluateBundle(application, created, BUNDLE_ASSET, (application as? NitroApplication)?.bundleFile)
++      Log.i(TAG, "Started JavaScript without an Activity")
++    } catch (error: Exception) {
++      Log.e(TAG, "Could not start JavaScript without an Activity", error)
++      runtime = null
++      created.close()
++    }
++  }
++
++  /** Hands the runtime to the Activity that shows its window. */
++  internal fun take(): JSRuntime? {
++    val taken = runtime ?: return null
++    runtime = null
++    Log.i(TAG, "Showing the window in the runtime a service started")
++    return taken
++  }
++}
+diff --git a/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt b/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
+index 5b7e2863442f3a98ee8f54990564179a35760a1a..7af52cb1020e1c5ddb9f5e838262ead92b3a5194 100644
+--- a/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
++++ b/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
+@@ -2,6 +2,7 @@ package com.margelo.nitroui.runtime
+ 
+ import android.content.Context
+ import android.content.res.AssetManager
++import android.os.Handler
+ import android.os.Looper
+ import com.facebook.jni.HybridData
+ import com.facebook.soloader.nativeloader.NativeLoader
+@@ -87,11 +88,29 @@ internal object RuntimeLibrary {
+ 
+   fun load() = library.value
+ 
++  private val main = Handler(Looper.getMainLooper())
++  private val waiting = ArrayList<() -> Unit>()
++  private var preloading = false
++
+   /** Starts loading the library in the background, so creating the first runtime does not wait for it. */
+   fun preload() {
+     if (library.isInitialized()) return
+     // NativeLoader initialization is not thread-safe, so only the library load leaves this thread.
+     NativeLoader.initIfUninitialized(SystemDelegate())
+-    thread(name = "NitroUILibrary") { runCatching { library.value } }
++    preloading = true
++    thread(name = "NitroUILibrary") {
++      runCatching { library.value }
++      main.post {
++        preloading = false
++        val actions = ArrayList(waiting)
++        waiting.clear()
++        for (action in actions) action()
++      }
++    }
++  }
++
++  /** Runs [action] on the main thread once the background load has finished, so the main thread never waits for the library. */
++  fun whenLoaded(action: () -> Unit) {
++    if (preloading) waiting.add(action) else action()
+   }
+ }
+diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
+index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..b905d2a08a72e1b2b3f169487ba8fb2803d3a394 100644
+--- a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
++++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
+@@ -3,10 +3,17 @@ package com.margelo.nitroui.runtime
+ import android.content.ComponentCallbacks2
+ import android.os.Build
+ import android.os.Bundle
++import android.os.Handler
++import android.os.Looper
++import android.view.FrameMetrics
+ import android.view.View
++import android.view.ViewTreeObserver
++import android.view.Window
++import android.view.WindowManager
+ import androidx.activity.enableEdgeToEdge
+ import androidx.appcompat.app.AppCompatActivity
+ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
++import androidx.core.splashscreen.SplashScreenViewProvider
+ import androidx.core.view.doOnLayout
+ import androidx.fragment.app.FragmentContainerView
+ import androidx.lifecycle.Lifecycle
+@@ -14,11 +21,19 @@ import androidx.lifecycle.LifecycleEventObserver
+ import androidx.lifecycle.ViewModelProvider
+ import com.margelo.nitro.renderer.AndroidHost
+ import com.margelo.nitro.renderer.HybridApplication
++import java.io.File
++
++private const val SPLASH_TIMEOUT_MS = 4000L
++private const val HANDOVER_WAIT_MS = 300L
+ 
+ /** Hosts a JS application whose runtime survives Activity recreation. */
+ open class NitroActivity : AppCompatActivity() {
+   internal lateinit var session: NitroSession
+   protected open val bundleAsset = "main.js"
++  protected open val bundleFile: File? get() = (application as? NitroApplication)?.bundleFile
++  private var contentReady = false
++  private var exitingSplash: SplashScreenViewProvider? = null
++  private var onHandover: (() -> Unit)? = null
+   private val reloadOnStart = LifecycleEventObserver { _, event ->
+     if (event == Lifecycle.Event.ON_START) reload()
+   }
+@@ -29,33 +44,143 @@ open class NitroActivity : AppCompatActivity() {
+     // After process death there is no runtime, so JS reconstructs the application.
+     super.onCreate(null)
+     enableEdgeToEdge()
++    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
++      window.attributes.layoutInDisplayCutoutMode =
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
++        else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
++    }
++    session = ViewModelProvider(this)[NitroSession::class.java]
++    val deferred = !BuildConfig.DEBUG && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && session.window == null
+     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+-      splashScreen.setOnExitAnimationListener { splashView -> splashView.remove() }
++      splashScreen.setOnExitAnimationListener { splashView ->
++        if (deferred && !contentReady) {
++          exitingSplash = splashView
++          onHandover?.invoke()
++        } else splashView.remove()
++      }
+     }
+     for (initializer in activityInitializers) initializer.onCreate(this)
+     // Library loads are serialized, so this starts after the initializers have loaded theirs.
+     RuntimeLibrary.preload()
+-    session = ViewModelProvider(this)[NitroSession::class.java]
+     // With no bundle on the way, a Debug build shows the dev launcher or an error, and the splash screen would cover it.
+     splashScreen.setKeepOnScreenCondition {
+       val window = session.window
+-      if (window == null) BuildConfig.DEBUG == false || DevServerStart.isLoading
++      if (window == null) (BuildConfig.DEBUG == false && !deferred) || DevServerStart.isLoading
+       else window.shouldKeepSplashScreen()
+     }
+     val container = FragmentContainerView(this)
+     container.id = View.generateViewId()
++    if (session.window == null && !deferred) showContentAfterFirstFrame(container)
+     setContentView(container)
+     container.doOnLayout {
+       AndroidHost.attach(this, ::reload)
+       val window = session.window
+-      if (window == null) start()
+-      else {
++      if (window == null && deferred) startAfterFirstFrame()
++      else if (window == null) {
++        val headless = HeadlessRuntime.take()
++        if (headless != null) show(headless) else start()
++      } else {
+         window.makeKeyAndVisible()
+         session.runtime?.setActive(true)
+       }
+     }
+   }
+ 
++  // The first frame is drawn before JavaScript starts, so Displayed does not include the runtime, the bundle and the first layout.
++  private fun startAfterFirstFrame() {
++    val decor = window.decorView
++    var started = false
++    decor.viewTreeObserver.addOnDrawListener(
++      object : ViewTreeObserver.OnDrawListener {
++        override fun onDraw() {
++          if (started) return
++          started = true
++          decor.post {
++            decor.viewTreeObserver.removeOnDrawListener(this)
++            RuntimeLibrary.whenLoaded { afterSplashHandover(::startRuntime) }
++          }
++        }
++      }
++    )
++  }
++
++  // The system drops the splash 2 s after the first draw unless the main thread has taken the view over by then, and the runtime start blocks the main thread.
++  private fun afterSplashHandover(action: () -> Unit) {
++    if (exitingSplash != null) return action()
++    var done = false
++    val run = {
++      if (!done) {
++        done = true
++        onHandover = null
++        action()
++      }
++    }
++    onHandover = run
++    window.decorView.postDelayed(run, HANDOVER_WAIT_MS)
++  }
++
++  private fun startRuntime() {
++    if (isDestroyed) return
++    val headless = HeadlessRuntime.take()
++    if (headless != null) show(headless) else start()
++    removeSplashWhenSettled()
++  }
++
++  // The splash view stays until the frame that draws the tree has been rendered and presented, so a slow first render never shows a
++  // blank window; a bounded wait keeps it from staying if that frame never comes.
++  private fun removeSplashWhenSettled() {
++    val content = findViewById<View>(android.R.id.content)
++    content.postDelayed(::releaseSplash, SPLASH_TIMEOUT_MS)
++    content.viewTreeObserver.addOnPreDrawListener(
++      object : ViewTreeObserver.OnPreDrawListener {
++        override fun onPreDraw(): Boolean {
++          val window = session.window
++          if (window == null || window.shouldKeepSplashScreen(waitForLists = false)) return false
++          content.viewTreeObserver.removeOnPreDrawListener(this)
++          releaseSplashAfterFrame()
++          return true
++        }
++      }
++    )
++  }
++
++  private fun releaseSplashAfterFrame() {
++    var released = false
++    window.addOnFrameMetricsAvailableListener(
++      object : Window.OnFrameMetricsAvailableListener {
++        override fun onFrameMetricsAvailable(w: Window, metrics: FrameMetrics, dropCount: Int) {
++          if (released) return
++          released = true
++          w.removeOnFrameMetricsAvailableListener(this)
++          releaseSplash()
++        }
++      },
++      Handler(Looper.getMainLooper()),
++    )
++  }
++
++  private fun releaseSplash() {
++    contentReady = true
++    exitingSplash?.remove()
++    exitingSplash = null
++  }
++
++  // A first frame without content gives the system a buffer to remove the splash onto; a frame with the whole tree can take seconds.
++  private fun showContentAfterFirstFrame(container: View) {
++    container.visibility = View.INVISIBLE
++    val decor = window.decorView
++    decor.viewTreeObserver.addOnDrawListener(
++      object : ViewTreeObserver.OnDrawListener {
++        override fun onDraw() {
++          decor.post {
++            decor.viewTreeObserver.removeOnDrawListener(this)
++            container.visibility = View.VISIBLE
++          }
++        }
++      }
++    )
++  }
++
+   private fun start() {
+     if (BuildConfig.DEBUG) DevServerStart.start(this) else startBundled()
+   }
+@@ -64,7 +189,12 @@ open class NitroActivity : AppCompatActivity() {
+     session.close()
+     val runtime = JSRuntime(this)
+     session.runtime = runtime
+-    runtime.evaluateAsset(applicationContext.assets, bundleAsset)
++    evaluateBundle(this, runtime, bundleAsset, bundleFile)
++    show(runtime)
++  }
++
++  private fun show(runtime: JSRuntime) {
++    session.runtime = runtime
+     val window = HybridApplication.createWindow()
+     session.window = window
+     window.makeKeyAndVisible()
+diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroApplication.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroApplication.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..60089f81b5a9d56d1c361f5aba5f1877b32f3074
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroApplication.kt
+@@ -0,0 +1,15 @@
++package com.margelo.nitroui.runtime
++
++import android.content.Context
++import java.io.File
++
++/** An Application that chooses the JavaScript its runtime runs, whether a NitroActivity or a service starts it. */
++interface NitroApplication {
++  /** A file to run instead of the bundled asset, such as a downloaded update. */
++  val bundleFile: File?
++}
++
++internal fun evaluateBundle(context: Context, runtime: JSRuntime, asset: String, file: File?) {
++  if (file != null) runtime.evaluateFile(file.absolutePath)
++  else runtime.evaluateAsset(context.applicationContext.assets, asset)
++}
+diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
+index 4fd4b524135d2d37a247d21af8262fd6403d8e4e..f9c563c9f0bfa143698fc2bc8a55c55ae00ac528 100644
+--- a/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
++++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
+@@ -6,6 +6,11 @@ import com.margelo.nitro.renderer.HybridWindow
+ 
+ internal class NitroSession : ViewModel() {
+   var runtime: JSRuntime? = null
++    set(value) {
++      field = value
++      if (value != null) running = this
++      else if (running === this) running = null
++    }
+   var window: HybridWindow? = null
+ 
+   fun close() {
+@@ -17,4 +22,10 @@ internal class NitroSession : ViewModel() {
+   }
+ 
+   override fun onCleared() = close()
++
++  companion object {
++    /** The session whose runtime is running. */
++    var running: NitroSession? = null
++      private set
++  }
+ }

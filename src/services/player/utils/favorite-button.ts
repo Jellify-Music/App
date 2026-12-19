@@ -1,4 +1,4 @@
-import { NotificationButtonEvent, NotificationButtons, TrackItem } from 'react-native-nitro-player'
+import type { NotificationButtonEvent, NotificationButtons, TrackItem } from 'nitro-ui-player'
 import { queryClient } from '../../../api/client'
 import { QueryAges } from '../../../constants/durations'
 import { setFavorite } from '../../../api/mutations/favorite'

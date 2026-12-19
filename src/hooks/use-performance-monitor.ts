@@ -7,7 +7,6 @@ interface PerformanceMetrics {
 	totalRenderTime: number
 }
 
-// No-op metrics for production builds
 const EMPTY_METRICS: PerformanceMetrics = {
 	renderCount: 0,
 	lastRenderTime: 0,
@@ -25,14 +24,13 @@ export function usePerformanceMonitor(
 	componentName: string,
 	threshold: number = 10,
 ): PerformanceMetrics {
-	// Skip all performance monitoring in production for zero overhead
+	'use no memo'
 	const renderCount = useRef(0)
 	const renderTimes = useRef<number[]>([])
 	const lastRenderStart = useRef(Date.now())
-	const hasWarned = useRef(false) // Prevent repeated warnings
+	const hasWarned = useRef(false)
 
 	useEffect(() => {
-		// Don't run in production
 		if (!__DEV__) return
 
 		const renderEnd = Date.now()
@@ -41,12 +39,10 @@ export function usePerformanceMonitor(
 		renderCount.current += 1
 		renderTimes.current.push(renderTime)
 
-		// Keep only last 20 render times for average calculation
 		if (renderTimes.current.length > 20) {
 			renderTimes.current.shift()
 		}
 
-		// Warn about excessive re-renders (only once)
 		if (renderCount.current > threshold && !hasWarned.current) {
 			console.warn(
 				`⚠️ Performance Warning: ${componentName} has rendered ${renderCount.current} times. Consider optimization.`,
@@ -54,9 +50,7 @@ export function usePerformanceMonitor(
 			hasWarned.current = true
 		}
 
-		// Log slow renders (but throttle to avoid spam)
 		if (renderTime > 16 && renderCount.current % 5 === 0) {
-			// Only log every 5th slow render
 			console.warn(
 				`🐌 Slow Render: ${componentName} took ${renderTime}ms to render (render #${renderCount.current})`,
 			)

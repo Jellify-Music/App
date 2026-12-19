@@ -3,743 +3,394 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 110;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		00E356F31AD99517003FC87E /* JellifyTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 00E356F21AD99517003FC87E /* JellifyTests.m */; };
-		01C6DE367C98997686D89A3C /* libPods-Jellify.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 0F4260714751F88E499E3D6A /* libPods-Jellify.a */; };
-		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
-		217EBE16A3E8C5FBF476C905 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F757EB73303E0AC21EF34F64 /* PrivacyInfo.xcprivacy */; };
-		58CF5C84B0FCC5F0802FDF6D /* JellifyStickers.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 476E0A1068C8C1A80E963B38 /* JellifyStickers.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
-		A9BF370EB50BE9A08FAA19E4 /* Stickers.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B301C4EEB8109D8C24E55044 /* Stickers.xcassets */; };
-		CF46C0532FD849AF00F42BC4 /* teal-icon-composer.icon in Resources */ = {isa = PBXBuildFile; fileRef = CF46C0522FD849AF00F42BC4 /* teal-icon-composer.icon */; };
-		CF46C0632FD867D200F42BC4 /* trans-icon-composer.icon in Resources */ = {isa = PBXBuildFile; fileRef = CF46C0622FD867D200F42BC4 /* trans-icon-composer.icon */; };
-		CF46C0652FD867E100F42BC4 /* gay-icon-composer.icon in Resources */ = {isa = PBXBuildFile; fileRef = CF46C0642FD867E100F42BC4 /* gay-icon-composer.icon */; };
-		CF605E6B2DF95BAB00858968 /* Figtree-LightItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = CF605E652DF95BAB00858968 /* Figtree-LightItalic.otf */; };
-		CF605E6C2DF95BAB00858968 /* Figtree-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = CF605E662DF95BAB00858968 /* Figtree-Medium.otf */; };
-		CF605E6D2DF95BAB00858968 /* Figtree-BoldItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = CF605E602DF95BAB00858968 /* Figtree-BoldItalic.otf */; };
-		CF605E6E2DF95BAB00858968 /* Figtree-Italic.otf in Resources */ = {isa = PBXBuildFile; fileRef = CF605E632DF95BAB00858968 /* Figtree-Italic.otf */; };
-		CF605E6F2DF95BAB00858968 /* Figtree-ExtraBoldItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = CF605E622DF95BAB00858968 /* Figtree-ExtraBoldItalic.otf */; };
-		CF605E702DF95BAB00858968 /* Figtree-Black.otf in Resources */ = {isa = PBXBuildFile; fileRef = CF605E5D2DF95BAB00858968 /* Figtree-Black.otf */; };
-		CF605E712DF95BAB00858968 /* Figtree-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = CF605E5F2DF95BAB00858968 /* Figtree-Bold.otf */; };
-		CF605E722DF95BAB00858968 /* Figtree-BlackItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = CF605E5E2DF95BAB00858968 /* Figtree-BlackItalic.otf */; };
-		CF605E732DF95BAB00858968 /* Figtree-ExtraBold.otf in Resources */ = {isa = PBXBuildFile; fileRef = CF605E612DF95BAB00858968 /* Figtree-ExtraBold.otf */; };
-		CF605E742DF95BAB00858968 /* Figtree-Light.otf in Resources */ = {isa = PBXBuildFile; fileRef = CF605E642DF95BAB00858968 /* Figtree-Light.otf */; };
-		CF605E752DF95BAB00858968 /* Figtree-MediumItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = CF605E672DF95BAB00858968 /* Figtree-MediumItalic.otf */; };
-		CF605E762DF95BAB00858968 /* Figtree-SemiBold.otf in Resources */ = {isa = PBXBuildFile; fileRef = CF605E692DF95BAB00858968 /* Figtree-SemiBold.otf */; };
-		CF605E772DF95BAB00858968 /* Figtree-SemiBoldItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = CF605E6A2DF95BAB00858968 /* Figtree-SemiBoldItalic.otf */; };
-		CF605E782DF95BAB00858968 /* Figtree-Regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = CF605E682DF95BAB00858968 /* Figtree-Regular.otf */; };
-		CF98CA482D3E99E0003D88B7 /* PhoneScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF98CA462D3E99DF003D88B7 /* PhoneScene.swift */; };
-		CF98CA492D3E99E0003D88B7 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF98CA442D3E99DF003D88B7 /* AppDelegate.swift */; };
+		B85AAA02305B23CA002C8DF6 /* NitroUIApp in Frameworks */ = {isa = PBXBuildFile; productRef = B85AAA01305B23CA002C8DF6 /* NitroUIApp */; };
+		B8A55E013070000000000001 /* NitroUIImages.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B8A55E023070000000000001 /* NitroUIImages.xcassets */; };
+		B8A55E013070000000000002 /* NitroUIFramework.c in Sources */ = {isa = PBXBuildFile; fileRef = B8A55E023070000000000002 /* NitroUIFramework.c */; settings = {COMPILER_FLAGS = "-w -fno-modules -DSTATIC_HERMES -DNDEBUG -fno-strict-aliasing -fno-strict-overflow -I\"$(NITRO_PROJECT_ROOT)/.nitro/native/nitro-hermes/Generated/include\" -I\"$(NITRO_PROJECT_ROOT)/.nitro/native/nitro-hermes/hermes/include\" -I\"$(NITRO_PROJECT_ROOT)/.nitro/native/nitro-ui-runtime/Sources/NitroUIRuntimeCxx/include\""; }; };
+		B8A55E0330700000000000A2 /* teal-icon-composer.icon in Resources */ = {isa = PBXBuildFile; fileRef = B8A55E0330700000000000A1 /* teal-icon-composer.icon */; };
+		B8A55E0330700000000000B2 /* trans-icon-composer.icon in Resources */ = {isa = PBXBuildFile; fileRef = B8A55E0330700000000000B1 /* trans-icon-composer.icon */; };
+		B8A55E0330700000000000C2 /* gay-icon-composer.icon in Resources */ = {isa = PBXBuildFile; fileRef = B8A55E0330700000000000C1 /* gay-icon-composer.icon */; };
+		B8A55E0330700000000000D5 /* Stickers.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B8A55E0330700000000000D4 /* Stickers.xcassets */; };
+		B8A55E0330700000000000E4 /* JellifyStickers.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B8A55E0330700000000000D2 /* JellifyStickers.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		00E356F41AD99517003FC87E /* PBXContainerItemProxy */ = {
+		B8A55E0330700000000000E1 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
+			containerPortal = B85AA9E0305B1D50002C8DF6 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = 13B07F861A680F5B00A75B9A;
-			remoteInfo = Jellify;
-		};
-		DE741FE357990E3F981D8F7A /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 7BEF66CBAB6F46CE5A363878;
+			remoteGlobalIDString = B8A55E0330700000000000D1;
 			remoteInfo = JellifyStickers;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		0DCD7F5C7A0770603ABD54B2 /* Embed Foundation Extensions */ = {
+		B8A55E0330700000000000E3 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
 			dstPath = "";
-			dstSubfolderSpec = 13;
+			dstSubfolder = PlugIns;
 			files = (
-				58CF5C84B0FCC5F0802FDF6D /* JellifyStickers.appex in Embed Foundation Extensions */,
+				B8A55E0330700000000000E4 /* JellifyStickers.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		00E356EE1AD99517003FC87E /* JellifyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JellifyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		00E356F11AD99517003FC87E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		00E356F21AD99517003FC87E /* JellifyTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = JellifyTests.m; sourceTree = "<group>"; };
-		0C3B82772445E273BFA924F7 /* Pods-Jellify.devrelease.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Jellify.devrelease.xcconfig"; path = "Target Support Files/Pods-Jellify/Pods-Jellify.devrelease.xcconfig"; sourceTree = "<group>"; };
-		0F4260714751F88E499E3D6A /* libPods-Jellify.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Jellify.a"; sourceTree = BUILT_PRODUCTS_DIR; };
-		13B07F961A680F5B00A75B9A /* Jellify.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Jellify.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = Jellify/Images.xcassets; sourceTree = "<group>"; };
-		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = Jellify/Info.plist; sourceTree = "<group>"; };
-		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = Jellify/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		1B11DD756F3A49939D34FD1B /* Figtree-Black.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Figtree-Black.otf"; path = "../assets/fonts/Figtree-Black.otf"; sourceTree = "<group>"; };
-		2F5D67B394724F1B97DE0CA1 /* Figtree-BlackItalic.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Figtree-BlackItalic.otf"; path = "../assets/fonts/Figtree-BlackItalic.otf"; sourceTree = "<group>"; };
-		476E0A1068C8C1A80E963B38 /* JellifyStickers.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = JellifyStickers.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		49B52B8BEDDF4BEDBD4265DD /* Figtree-Medium.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Figtree-Medium.otf"; path = "../assets/fonts/Figtree-Medium.otf"; sourceTree = "<group>"; };
-		530483661D3447FBBB171F49 /* Figtree-MediumItalic.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Figtree-MediumItalic.otf"; path = "../assets/fonts/Figtree-MediumItalic.otf"; sourceTree = "<group>"; };
-		5DE4B5F2208F4966A8FB3045 /* Figtree-BoldItalic.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Figtree-BoldItalic.otf"; path = "../assets/fonts/Figtree-BoldItalic.otf"; sourceTree = "<group>"; };
-		6D530F1FFB1A4A1AB8DBCBB5 /* Figtree-Light.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Figtree-Light.otf"; path = "../assets/fonts/Figtree-Light.otf"; sourceTree = "<group>"; };
-		6E2CE299F7FF385080C2E97C /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		700121E1AAA5485EA4215C17 /* Figtree-Bold.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Figtree-Bold.otf"; path = "../assets/fonts/Figtree-Bold.otf"; sourceTree = "<group>"; };
-		73F5649796BB4A29AF608270 /* Figtree-Italic.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Figtree-Italic.otf"; path = "../assets/fonts/Figtree-Italic.otf"; sourceTree = "<group>"; };
-		7D2BAACBD08E405DA9C124A7 /* Figtree-ExtraBoldItalic.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Figtree-ExtraBoldItalic.otf"; path = "../assets/fonts/Figtree-ExtraBoldItalic.otf"; sourceTree = "<group>"; };
-		809C125985044862A11BF363 /* Figtree-ExtraBold.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Figtree-ExtraBold.otf"; path = "../assets/fonts/Figtree-ExtraBold.otf"; sourceTree = "<group>"; };
-		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = Jellify/LaunchScreen.storyboard; sourceTree = "<group>"; };
-		8798FC37A1454014A7B318F9 /* Figtree-SemiBold.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Figtree-SemiBold.otf"; path = "../assets/fonts/Figtree-SemiBold.otf"; sourceTree = "<group>"; };
-		8B91428F7F524687A96EE362 /* Figtree-LightItalic.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Figtree-LightItalic.otf"; path = "../assets/fonts/Figtree-LightItalic.otf"; sourceTree = "<group>"; };
-		B301C4EEB8109D8C24E55044 /* Stickers.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Stickers.xcassets; sourceTree = "<group>"; };
-		B500E8EB5FF2F421C209C097 /* Pods-Jellify.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Jellify.release.xcconfig"; path = "Target Support Files/Pods-Jellify/Pods-Jellify.release.xcconfig"; sourceTree = "<group>"; };
-		CF46C0522FD849AF00F42BC4 /* teal-icon-composer.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "teal-icon-composer.icon"; sourceTree = "<group>"; };
-		CF46C0622FD867D200F42BC4 /* trans-icon-composer.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "trans-icon-composer.icon"; sourceTree = "<group>"; };
-		CF46C0642FD867E100F42BC4 /* gay-icon-composer.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "gay-icon-composer.icon"; sourceTree = "<group>"; };
-		CF605E5D2DF95BAB00858968 /* Figtree-Black.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Figtree-Black.otf"; sourceTree = "<group>"; };
-		CF605E5E2DF95BAB00858968 /* Figtree-BlackItalic.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Figtree-BlackItalic.otf"; sourceTree = "<group>"; };
-		CF605E5F2DF95BAB00858968 /* Figtree-Bold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Figtree-Bold.otf"; sourceTree = "<group>"; };
-		CF605E602DF95BAB00858968 /* Figtree-BoldItalic.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Figtree-BoldItalic.otf"; sourceTree = "<group>"; };
-		CF605E612DF95BAB00858968 /* Figtree-ExtraBold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Figtree-ExtraBold.otf"; sourceTree = "<group>"; };
-		CF605E622DF95BAB00858968 /* Figtree-ExtraBoldItalic.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Figtree-ExtraBoldItalic.otf"; sourceTree = "<group>"; };
-		CF605E632DF95BAB00858968 /* Figtree-Italic.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Figtree-Italic.otf"; sourceTree = "<group>"; };
-		CF605E642DF95BAB00858968 /* Figtree-Light.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Figtree-Light.otf"; sourceTree = "<group>"; };
-		CF605E652DF95BAB00858968 /* Figtree-LightItalic.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Figtree-LightItalic.otf"; sourceTree = "<group>"; };
-		CF605E662DF95BAB00858968 /* Figtree-Medium.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Figtree-Medium.otf"; sourceTree = "<group>"; };
-		CF605E672DF95BAB00858968 /* Figtree-MediumItalic.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Figtree-MediumItalic.otf"; sourceTree = "<group>"; };
-		CF605E682DF95BAB00858968 /* Figtree-Regular.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Figtree-Regular.otf"; sourceTree = "<group>"; };
-		CF605E692DF95BAB00858968 /* Figtree-SemiBold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Figtree-SemiBold.otf"; sourceTree = "<group>"; };
-		CF605E6A2DF95BAB00858968 /* Figtree-SemiBoldItalic.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Figtree-SemiBoldItalic.otf"; sourceTree = "<group>"; };
-		CF6588752D25C12400AECE18 /* Jellify.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = Jellify.entitlements; path = Jellify/Jellify.entitlements; sourceTree = "<group>"; };
-		CF7179092CBC486C0021BCA3 /* Jellify-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Jellify-Bridging-Header.h"; sourceTree = "<group>"; };
-		CF98CA442D3E99DF003D88B7 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		CF98CA462D3E99DF003D88B7 /* PhoneScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneScene.swift; sourceTree = "<group>"; };
-		DEF20584B68B4278A94DE482 /* Figtree-Regular.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Figtree-Regular.otf"; path = "../assets/fonts/Figtree-Regular.otf"; sourceTree = "<group>"; };
-		E431B2EF5BD1E467BD2406A3 /* Pods-Jellify.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Jellify.debug.xcconfig"; path = "Target Support Files/Pods-Jellify/Pods-Jellify.debug.xcconfig"; sourceTree = "<group>"; };
-		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
-		F757EB73303E0AC21EF34F64 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = Jellify/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		FEB4464569A04518A333830C /* Figtree-SemiBoldItalic.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Figtree-SemiBoldItalic.otf"; path = "../assets/fonts/Figtree-SemiBoldItalic.otf"; sourceTree = "<group>"; };
+		AABBCCDD0000000000000001 /* ../.nitro/NitroUI.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = ../.nitro/NitroUI.xcconfig; sourceTree = "<group>"; };
+		B85AA9E8305B1D50002C8DF6 /* Jellify.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Jellify.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B8A55E023070000000000001 /* NitroUIImages.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = NitroUIImages.xcassets; sourceTree = DERIVED_FILE_DIR; };
+		B8A55E023070000000000002 /* NitroUIFramework.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NitroUIFramework.c; sourceTree = DERIVED_FILE_DIR; };
+		B8A55E0330700000000000A1 /* teal-icon-composer.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "teal-icon-composer.icon"; sourceTree = "<group>"; };
+		B8A55E0330700000000000B1 /* trans-icon-composer.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "trans-icon-composer.icon"; sourceTree = "<group>"; };
+		B8A55E0330700000000000C1 /* gay-icon-composer.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "gay-icon-composer.icon"; sourceTree = "<group>"; };
+		B8A55E0330700000000000D2 /* JellifyStickers.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = JellifyStickers.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B8A55E0330700000000000D4 /* Stickers.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Stickers.xcassets; sourceTree = "<group>"; };
+		B8A55E0330700000000000D6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B85AA9FA305B1D52002C8DF6 /* Exceptions for "Jellify" folder in "Jellify" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B85AA9E7305B1D50002C8DF6 /* Jellify */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		CFE47DDB2EA56B0200EB6067 /* icons */ = {
+		B85AA9EA305B1D50002C8DF6 /* Jellify */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
+				B85AA9FA305B1D52002C8DF6 /* Exceptions for "Jellify" folder in "Jellify" target */,
 			);
-			path = icons;
+			path = Jellify;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		00E356EB1AD99517003FC87E /* Frameworks */ = {
+		B85AA9E5305B1D50002C8DF6 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
+				B85AAA02305B23CA002C8DF6 /* NitroUIApp in Frameworks */,
 			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		13B07F8C1A680F5B00A75B9A /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				01C6DE367C98997686D89A3C /* libPods-Jellify.a in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		00E356EF1AD99517003FC87E /* JellifyTests */ = {
+		B85AA9DF305B1D50002C8DF6 = {
 			isa = PBXGroup;
 			children = (
-				00E356F21AD99517003FC87E /* JellifyTests.m */,
-				00E356F01AD99517003FC87E /* Supporting Files */,
+				B8A55E023070000000000002 /* NitroUIFramework.c */,
+				B8A55E023070000000000001 /* NitroUIImages.xcassets */,
+				B85AA9EA305B1D50002C8DF6 /* Jellify */,
+				B8A55E0330700000000000D7 /* JellifyStickers */,
+				B8A55E0330700000000000C1 /* gay-icon-composer.icon */,
+				B8A55E0330700000000000B1 /* trans-icon-composer.icon */,
+				B8A55E0330700000000000A1 /* teal-icon-composer.icon */,
+				B85AA9E9305B1D50002C8DF6 /* Products */,
+				CFCA1BF530C5C3AB00243E4C /* Recovered References */,
 			);
-			path = JellifyTests;
 			sourceTree = "<group>";
 		};
-		00E356F01AD99517003FC87E /* Supporting Files */ = {
+		B85AA9E9305B1D50002C8DF6 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				00E356F11AD99517003FC87E /* Info.plist */,
-			);
-			name = "Supporting Files";
-			sourceTree = "<group>";
-		};
-		13B07FAE1A68108700A75B9A /* Jellify */ = {
-			isa = PBXGroup;
-			children = (
-				CF98CA442D3E99DF003D88B7 /* AppDelegate.swift */,
-				CF98CA462D3E99DF003D88B7 /* PhoneScene.swift */,
-				CF6588752D25C12400AECE18 /* Jellify.entitlements */,
-				13B07FB51A68108700A75B9A /* Images.xcassets */,
-				13B07FB61A68108700A75B9A /* Info.plist */,
-				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
-				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
-				F757EB73303E0AC21EF34F64 /* PrivacyInfo.xcprivacy */,
-				CF7179092CBC486C0021BCA3 /* Jellify-Bridging-Header.h */,
-				CF46C0642FD867E100F42BC4 /* gay-icon-composer.icon */,
-				CF46C0622FD867D200F42BC4 /* trans-icon-composer.icon */,
-				CF46C0522FD849AF00F42BC4 /* teal-icon-composer.icon */,
-			);
-			name = Jellify;
-			sourceTree = "<group>";
-		};
-		2A501C162584451593F3C639 /* Resources */ = {
-			isa = PBXGroup;
-			children = (
-				1B11DD756F3A49939D34FD1B /* Figtree-Black.otf */,
-				2F5D67B394724F1B97DE0CA1 /* Figtree-BlackItalic.otf */,
-				700121E1AAA5485EA4215C17 /* Figtree-Bold.otf */,
-				5DE4B5F2208F4966A8FB3045 /* Figtree-BoldItalic.otf */,
-				809C125985044862A11BF363 /* Figtree-ExtraBold.otf */,
-				7D2BAACBD08E405DA9C124A7 /* Figtree-ExtraBoldItalic.otf */,
-				73F5649796BB4A29AF608270 /* Figtree-Italic.otf */,
-				6D530F1FFB1A4A1AB8DBCBB5 /* Figtree-Light.otf */,
-				8B91428F7F524687A96EE362 /* Figtree-LightItalic.otf */,
-				49B52B8BEDDF4BEDBD4265DD /* Figtree-Medium.otf */,
-				530483661D3447FBBB171F49 /* Figtree-MediumItalic.otf */,
-				DEF20584B68B4278A94DE482 /* Figtree-Regular.otf */,
-				8798FC37A1454014A7B318F9 /* Figtree-SemiBold.otf */,
-				FEB4464569A04518A333830C /* Figtree-SemiBoldItalic.otf */,
-			);
-			name = Resources;
-			sourceTree = "<group>";
-		};
-		2D16E6871FA4F8E400B85C8A /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
-				0F4260714751F88E499E3D6A /* libPods-Jellify.a */,
-			);
-			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		6DC9181C1E521CC94ABF6256 /* JellifyStickers */ = {
-			isa = PBXGroup;
-			children = (
-				B301C4EEB8109D8C24E55044 /* Stickers.xcassets */,
-				6E2CE299F7FF385080C2E97C /* Info.plist */,
-			);
-			path = JellifyStickers;
-			sourceTree = "<group>";
-		};
-		832341AE1AAA6A7D00B99B32 /* Libraries */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			name = Libraries;
-			sourceTree = "<group>";
-		};
-		83CBB9F61A601CBA00E9B192 = {
-			isa = PBXGroup;
-			children = (
-				CF68914C2D45316A00F1279C /* assets */,
-				13B07FAE1A68108700A75B9A /* Jellify */,
-				832341AE1AAA6A7D00B99B32 /* Libraries */,
-				00E356EF1AD99517003FC87E /* JellifyTests */,
-				83CBBA001A601CBA00E9B192 /* Products */,
-				2D16E6871FA4F8E400B85C8A /* Frameworks */,
-				BBD78D7AC51CEA395F1C20DB /* Pods */,
-				2A501C162584451593F3C639 /* Resources */,
-				6DC9181C1E521CC94ABF6256 /* JellifyStickers */,
-			);
-			indentWidth = 2;
-			sourceTree = "<group>";
-			tabWidth = 2;
-			usesTabs = 0;
-		};
-		83CBBA001A601CBA00E9B192 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				13B07F961A680F5B00A75B9A /* Jellify.app */,
-				00E356EE1AD99517003FC87E /* JellifyTests.xctest */,
-				476E0A1068C8C1A80E963B38 /* JellifyStickers.appex */,
+				B85AA9E8305B1D50002C8DF6 /* Jellify.app */,
+				B8A55E0330700000000000D2 /* JellifyStickers.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		BBD78D7AC51CEA395F1C20DB /* Pods */ = {
+		B8A55E0330700000000000D7 /* JellifyStickers */ = {
 			isa = PBXGroup;
 			children = (
-				E431B2EF5BD1E467BD2406A3 /* Pods-Jellify.debug.xcconfig */,
-				B500E8EB5FF2F421C209C097 /* Pods-Jellify.release.xcconfig */,
-				0C3B82772445E273BFA924F7 /* Pods-Jellify.devrelease.xcconfig */,
+				B8A55E0330700000000000D4 /* Stickers.xcassets */,
+				B8A55E0330700000000000D6 /* Info.plist */,
 			);
-			path = Pods;
+			path = JellifyStickers;
 			sourceTree = "<group>";
 		};
-		CF6891412D45316A00F1279C /* fonts */ = {
+		CFCA1BF530C5C3AB00243E4C /* Recovered References */ = {
 			isa = PBXGroup;
 			children = (
-				CF605E5D2DF95BAB00858968 /* Figtree-Black.otf */,
-				CF605E5E2DF95BAB00858968 /* Figtree-BlackItalic.otf */,
-				CF605E5F2DF95BAB00858968 /* Figtree-Bold.otf */,
-				CF605E602DF95BAB00858968 /* Figtree-BoldItalic.otf */,
-				CF605E612DF95BAB00858968 /* Figtree-ExtraBold.otf */,
-				CF605E622DF95BAB00858968 /* Figtree-ExtraBoldItalic.otf */,
-				CF605E632DF95BAB00858968 /* Figtree-Italic.otf */,
-				CF605E642DF95BAB00858968 /* Figtree-Light.otf */,
-				CF605E652DF95BAB00858968 /* Figtree-LightItalic.otf */,
-				CF605E662DF95BAB00858968 /* Figtree-Medium.otf */,
-				CF605E672DF95BAB00858968 /* Figtree-MediumItalic.otf */,
-				CF605E682DF95BAB00858968 /* Figtree-Regular.otf */,
-				CF605E692DF95BAB00858968 /* Figtree-SemiBold.otf */,
-				CF605E6A2DF95BAB00858968 /* Figtree-SemiBoldItalic.otf */,
+				AABBCCDD0000000000000001 /* ../.nitro/NitroUI.xcconfig */,
 			);
-			path = fonts;
+			name = "Recovered References";
 			sourceTree = "<group>";
-		};
-		CF68914C2D45316A00F1279C /* assets */ = {
-			isa = PBXGroup;
-			children = (
-				CFE47DDB2EA56B0200EB6067 /* icons */,
-				CF6891412D45316A00F1279C /* fonts */,
-			);
-			name = assets;
-			path = ../assets;
-			sourceTree = SOURCE_ROOT;
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		00E356ED1AD99517003FC87E /* JellifyTests */ = {
+		B85AA9E7305B1D50002C8DF6 /* Jellify */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 00E357021AD99517003FC87E /* Build configuration list for PBXNativeTarget "JellifyTests" */;
+			buildConfigurationList = B85AA9FB305B1D52002C8DF6 /* Build configuration list for PBXNativeTarget "Jellify" */;
 			buildPhases = (
-				00E356EA1AD99517003FC87E /* Sources */,
-				00E356EB1AD99517003FC87E /* Frameworks */,
-				00E356EC1AD99517003FC87E /* Resources */,
+				B8F1E2D3307A1B2C00C4D5E7 /* Generate Build Config */,
+				B8F1E2D3307A1B2C00C4D5E6 /* Bundle JavaScript */,
+				B85AA9E4305B1D50002C8DF6 /* Sources */,
+				B85AA9E5305B1D50002C8DF6 /* Frameworks */,
+				B85AA9E6305B1D50002C8DF6 /* Resources */,
+				B8A55E0330700000000000E3 /* Embed Foundation Extensions */,
+				B8F1E2D3307A1B2C00C4D5E8 /* Apply Build Version */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				00E356F51AD99517003FC87E /* PBXTargetDependency */,
-			);
-			name = JellifyTests;
-			productName = JellifyTests;
-			productReference = 00E356EE1AD99517003FC87E /* JellifyTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
-		};
-		13B07F861A680F5B00A75B9A /* Jellify */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "Jellify" */;
-			buildPhases = (
-				D3A4C7749CE5698CFA2694BE /* [CP] Check Pods Manifest.lock */,
-				13B07F871A680F5B00A75B9A /* Sources */,
-				13B07F8C1A680F5B00A75B9A /* Frameworks */,
-				13B07F8E1A680F5B00A75B9A /* Resources */,
-				0DCD7F5C7A0770603ABD54B2 /* Embed Foundation Extensions */,
-				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
-				DA73B104C6D3216B8DA2CD31 /* [CP] Embed Pods Frameworks */,
-				5D6FE189CFE25851EB1634E3 /* [CP] Copy Pods Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				8BC791603725D13B008B1A1E /* PBXTargetDependency */,
+				B8A55E0330700000000000E2 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				CFE47DDB2EA56B0200EB6067 /* icons */,
+				B85AA9EA305B1D50002C8DF6 /* Jellify */,
 			);
 			name = Jellify;
+			packageProductDependencies = (
+				B85AAA01305B23CA002C8DF6 /* NitroUIApp */,
+			);
 			productName = Jellify;
-			productReference = 13B07F961A680F5B00A75B9A /* Jellify.app */;
+			productReference = B85AA9E8305B1D50002C8DF6 /* Jellify.app */;
 			productType = "com.apple.product-type.application";
 		};
-		7BEF66CBAB6F46CE5A363878 /* JellifyStickers */ = {
+		B8A55E0330700000000000D1 /* JellifyStickers */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 17291D459C7D757538EE55F2 /* Build configuration list for PBXNativeTarget "JellifyStickers" */;
+			buildConfigurationList = B8A55E0330700000000000D8 /* Build configuration list for PBXNativeTarget "JellifyStickers" */;
 			buildPhases = (
-				F617CEFA67E2FDF863DDFC7C /* Resources */,
+				B8A55E0330700000000000D3 /* Resources */,
 			);
 			buildRules = (
-			);
-			dependencies = (
 			);
 			name = JellifyStickers;
 			productName = JellifyStickers;
-			productReference = 476E0A1068C8C1A80E963B38 /* JellifyStickers.appex */;
+			productReference = B8A55E0330700000000000D2 /* JellifyStickers.appex */;
 			productType = "com.apple.product-type.app-extension.messages-sticker-pack";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		83CBB9F71A601CBA00E9B192 /* Project object */ = {
+		B85AA9E0305B1D50002C8DF6 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
-				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 2610;
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
 				TargetAttributes = {
-					00E356ED1AD99517003FC87E = {
-						CreatedOnToolsVersion = 6.2;
-						TestTargetID = 13B07F861A680F5B00A75B9A;
-					};
-					13B07F861A680F5B00A75B9A = {
-						LastSwiftMigration = 1600;
-					};
-					7BEF66CBAB6F46CE5A363878 = {
+					B85AA9E7305B1D50002C8DF6 = {
 						CreatedOnToolsVersion = 27.0;
 					};
 				};
 			};
-			buildConfigurationList = 83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "Jellify" */;
+			buildConfigurationList = B85AA9E3305B1D50002C8DF6 /* Build configuration list for PBXProject "Jellify" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
 				Base,
 			);
-			mainGroup = 83CBB9F61A601CBA00E9B192;
+			mainGroup = B85AA9DF305B1D50002C8DF6;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				B85AAA00305B23CA002C8DF6 /* XCLocalSwiftPackageReference "../.nitro/app" */,
+			);
 			preferredProjectObjectVersion = 77;
-			productRefGroup = 83CBBA001A601CBA00E9B192 /* Products */;
+			productRefGroup = B85AA9E9305B1D50002C8DF6 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				13B07F861A680F5B00A75B9A /* Jellify */,
-				00E356ED1AD99517003FC87E /* JellifyTests */,
-				7BEF66CBAB6F46CE5A363878 /* JellifyStickers */,
+				B85AA9E7305B1D50002C8DF6 /* Jellify */,
+				B8A55E0330700000000000D1 /* JellifyStickers */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		00E356EC1AD99517003FC87E /* Resources */ = {
+		B85AA9E6305B1D50002C8DF6 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
+				B8A55E013070000000000001 /* NitroUIImages.xcassets in Resources */,
+				B8A55E0330700000000000B2 /* trans-icon-composer.icon in Resources */,
+				B8A55E0330700000000000C2 /* gay-icon-composer.icon in Resources */,
+				B8A55E0330700000000000A2 /* teal-icon-composer.icon in Resources */,
 			);
-			runOnlyForDeploymentPostprocessing = 0;
 		};
-		13B07F8E1A680F5B00A75B9A /* Resources */ = {
+		B8A55E0330700000000000D3 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
-				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
-				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
-				CF605E6B2DF95BAB00858968 /* Figtree-LightItalic.otf in Resources */,
-				CF46C0632FD867D200F42BC4 /* trans-icon-composer.icon in Resources */,
-				CF605E6C2DF95BAB00858968 /* Figtree-Medium.otf in Resources */,
-				CF605E6D2DF95BAB00858968 /* Figtree-BoldItalic.otf in Resources */,
-				CF605E6E2DF95BAB00858968 /* Figtree-Italic.otf in Resources */,
-				CF605E6F2DF95BAB00858968 /* Figtree-ExtraBoldItalic.otf in Resources */,
-				CF46C0652FD867E100F42BC4 /* gay-icon-composer.icon in Resources */,
-				CF46C0532FD849AF00F42BC4 /* teal-icon-composer.icon in Resources */,
-				CF605E702DF95BAB00858968 /* Figtree-Black.otf in Resources */,
-				CF605E712DF95BAB00858968 /* Figtree-Bold.otf in Resources */,
-				CF605E722DF95BAB00858968 /* Figtree-BlackItalic.otf in Resources */,
-				CF605E732DF95BAB00858968 /* Figtree-ExtraBold.otf in Resources */,
-				CF605E742DF95BAB00858968 /* Figtree-Light.otf in Resources */,
-				CF605E752DF95BAB00858968 /* Figtree-MediumItalic.otf in Resources */,
-				CF605E762DF95BAB00858968 /* Figtree-SemiBold.otf in Resources */,
-				CF605E772DF95BAB00858968 /* Figtree-SemiBoldItalic.otf in Resources */,
-				CF605E782DF95BAB00858968 /* Figtree-Regular.otf in Resources */,
-				217EBE16A3E8C5FBF476C905 /* PrivacyInfo.xcprivacy in Resources */,
+				B8A55E0330700000000000D5 /* Stickers.xcassets in Resources */,
 			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		F617CEFA67E2FDF863DDFC7C /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				A9BF370EB50BE9A08FAA19E4 /* Stickers.xcassets in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */ = {
+		B8F1E2D3307A1B2C00C4D5E6 /* Bundle JavaScript */ = {
 			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"$(SRCROOT)/.xcode.env.local",
-				"$(SRCROOT)/.xcode.env",
-			);
-			name = "Bundle React Native code and images";
+			alwaysOutOfDate = 1;
+			name = "Bundle JavaScript";
 			outputPaths = (
+				"$(DERIVED_FILE_DIR)/NitroUIFramework.c",
+				"$(DERIVED_FILE_DIR)/NitroUIImages.xcassets",
 			);
-			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\n\nWITH_ENVIRONMENT=\"$REACT_NATIVE_PATH/scripts/xcode/with-environment.sh\"\nREACT_NATIVE_XCODE=\"$REACT_NATIVE_PATH/scripts/react-native-xcode.sh\"\n\n# Upload JS source maps to GlitchTip on release builds. Only CI has the token.\nif [ -n \"$SENTRY_AUTH_TOKEN\" ]; then\n  SENTRY_XCODE=\"../node_modules/@sentry/react-native/scripts/sentry-xcode.sh\"\n  BUNDLE_REACT_NATIVE=\"/bin/sh $SENTRY_XCODE $REACT_NATIVE_XCODE\"\n  /bin/sh -c \"$WITH_ENVIRONMENT \\\"$BUNDLE_REACT_NATIVE\\\"\"\nelse\n  /bin/sh -c \"$WITH_ENVIRONMENT $REACT_NATIVE_XCODE\"\nfi\n";
+			shellScript = (
+				"\"$NITRO_BUN_BINARY\" \"$NITRO_CLI_PATH\" bundle --root \"$NITRO_PROJECT_ROOT\" --xcode",
+				"",
+			);
 		};
-		5D6FE189CFE25851EB1634E3 /* [CP] Copy Pods Resources */ = {
+		B8F1E2D3307A1B2C00C4D5E7 /* Generate Build Config */ = {
 			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Jellify/Pods-Jellify-resources-${CONFIGURATION}-input-files.xcfilelist",
-			);
-			name = "[CP] Copy Pods Resources";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Jellify/Pods-Jellify-resources-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
+			alwaysOutOfDate = 1;
+			name = "Generate Build Config";
 			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Jellify/Pods-Jellify-resources.sh\"\n";
-			showEnvVarsInLog = 0;
+			shellScript = (
+				"\"$NITRO_BUN_BINARY\" \"$NITRO_PROJECT_ROOT/scripts/generate-config.ts\"",
+				"",
+			);
 		};
-		D3A4C7749CE5698CFA2694BE /* [CP] Check Pods Manifest.lock */ = {
+		B8F1E2D3307A1B2C00C4D5E8 /* Apply Build Version */ = {
 			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-Jellify-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
+			alwaysOutOfDate = 1;
+			name = "Apply Build Version";
 			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		DA73B104C6D3216B8DA2CD31 /* [CP] Embed Pods Frameworks */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
+			shellScript = (
+				"\"$NITRO_BUN_BINARY\" \"$NITRO_PROJECT_ROOT/scripts/generate-config.ts\" --ios-plist \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"",
+				"",
 			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Jellify/Pods-Jellify-frameworks-${CONFIGURATION}-input-files.xcfilelist",
-			);
-			name = "[CP] Embed Pods Frameworks";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Jellify/Pods-Jellify-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Jellify/Pods-Jellify-frameworks.sh\"\n";
-			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		00E356EA1AD99517003FC87E /* Sources */ = {
+		B85AA9E4305B1D50002C8DF6 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
-				00E356F31AD99517003FC87E /* JellifyTests.m in Sources */,
+				B8A55E013070000000000002 /* NitroUIFramework.c in Sources */,
 			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		13B07F871A680F5B00A75B9A /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				CF98CA482D3E99E0003D88B7 /* PhoneScene.swift in Sources */,
-				CF98CA492D3E99E0003D88B7 /* AppDelegate.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		00E356F51AD99517003FC87E /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 13B07F861A680F5B00A75B9A /* Jellify */;
-			targetProxy = 00E356F41AD99517003FC87E /* PBXContainerItemProxy */;
-		};
-		8BC791603725D13B008B1A1E /* PBXTargetDependency */ = {
+		B8A55E0330700000000000E2 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = JellifyStickers;
-			target = 7BEF66CBAB6F46CE5A363878 /* JellifyStickers */;
-			targetProxy = DE741FE357990E3F981D8F7A /* PBXContainerItemProxy */;
+			target = B8A55E0330700000000000D1 /* JellifyStickers */;
+			targetProxy = B8A55E0330700000000000E1 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		00E356F61AD99517003FC87E /* Debug */ = {
+		B85AA9FC305B1D52002C8DF6 /* Debug configuration for PBXNativeTarget "Jellify" */ = {
 			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				GCC_PREPROCESSOR_DEFINITIONS = (
-					"DEBUG=1",
-					"$(inherited)",
-				);
-				INFOPLIST_FILE = JellifyTests/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				OTHER_LDFLAGS = (
-					"-ObjC",
-					"-lc++",
-					"$(inherited)",
-				);
-				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
-				PRODUCT_BUNDLE_IDENTIFIER = "org.reactjs.native.example.$(PRODUCT_NAME:rfc1034identifier)";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Jellify.app/Jellify";
-			};
-			name = Debug;
-		};
-		00E356F71AD99517003FC87E /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				COPY_PHASE_STRIP = NO;
-				INFOPLIST_FILE = JellifyTests/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				OTHER_LDFLAGS = (
-					"-ObjC",
-					"-lc++",
-					"$(inherited)",
-				);
-				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
-				PRODUCT_BUNDLE_IDENTIFIER = "org.reactjs.native.example.$(PRODUCT_NAME:rfc1034identifier)";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Jellify.app/Jellify";
-			};
-			name = Release;
-		};
-		0F719B16CD76C9521004D257 /* DevRelease */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "iMessage App Icon";
-				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
-				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 320;
-				DEVELOPMENT_TEAM = WAH9CZ8BPG;
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = WAH9CZ8BPG;
-				INFOPLIST_FILE = JellifyStickers/Info.plist;
-				MARKETING_VERSION = 1.4.2;
-				PRODUCT_BUNDLE_IDENTIFIER = com.cosmonautical.jellify.stickers;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "match Development com.cosmonautical.jellify.stickers";
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = DevRelease;
-		};
-		13B07F941A680F5B00A75B9A /* Debug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = E431B2EF5BD1E467BD2406A3 /* Pods-Jellify.debug.xcconfig */;
+			baseConfigurationReference = AABBCCDD0000000000000001 /* ../.nitro/NitroUI.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "trans-icon-composer gay-icon-composer";
 				ASSETCATALOG_COMPILER_APPICON_NAME = "teal-icon-composer";
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
-				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Jellify/Jellify.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 323;
+				CURRENT_PROJECT_VERSION = 331;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = WAH9CZ8BPG;
-				ENABLE_BITCODE = NO;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Jellify/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Jellify;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Jellify uses the local network to connect to Jellyfin and stream music";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
+				INFOPLIST_KEY_UIRequiredDeviceCapabilities = arm64;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4.2;
-				NEW_SETTING = "";
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-					"-lc++",
-				);
-				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
+				MARKETING_VERSION = 2.0.0;
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -clang-header-expose-decls=has-expose-attr-or-stdlib";
 				PRODUCT_BUNDLE_IDENTIFIER = com.cosmonautical.jellify;
-				PRODUCT_NAME = Jellify;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "match Development com.cosmonautical.jellify";
-				SWIFT_OBJC_BRIDGING_HEADER = "Jellify-Bridging-Header.h";
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 5.0;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Debug;
 		};
-		13B07F951A680F5B00A75B9A /* Release */ = {
+		B85AA9FD305B1D52002C8DF6 /* Release configuration for PBXNativeTarget "Jellify" */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = B500E8EB5FF2F421C209C097 /* Pods-Jellify.release.xcconfig */;
+			baseConfigurationReference = AABBCCDD0000000000000001 /* ../.nitro/NitroUI.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "trans-icon-composer gay-icon-composer";
 				ASSETCATALOG_COMPILER_APPICON_NAME = "teal-icon-composer";
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
-				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Jellify/Jellify.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 323;
+				CURRENT_PROJECT_VERSION = 331;
 				DEVELOPMENT_TEAM = WAH9CZ8BPG;
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = WAH9CZ8BPG;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Jellify/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Jellify;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Jellify uses the local network to connect to Jellyfin and stream music";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
+				INFOPLIST_KEY_UIRequiredDeviceCapabilities = arm64;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4.2;
-				NEW_SETTING = "";
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-					"-lc++",
-				);
-				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
+				MARKETING_VERSION = 2.0.0;
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -clang-header-expose-decls=has-expose-attr-or-stdlib";
 				PRODUCT_BUNDLE_IDENTIFIER = com.cosmonautical.jellify;
-				PRODUCT_NAME = Jellify;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "match AppStore com.cosmonautical.jellify";
-				SWIFT_OBJC_BRIDGING_HEADER = "Jellify-Bridging-Header.h";
-				SWIFT_VERSION = 5.0;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
 		};
-		47C4374A2EBD5610003A655B /* DevRelease */ = {
+		B85AA9FE305B1D52002C8DF6 /* Debug configuration for PBXProject "Jellify" */ = {
 			isa = XCBuildConfiguration;
-			buildSettings = {
-				PRODUCT_NAME = JellifyTests;
-			};
-			name = DevRelease;
-		};
-		83CBBA201A601CBA00E9B192 /* Debug */ = {
-			isa = XCBuildConfiguration;
+			baseConfigurationReference = AABBCCDD0000000000000001 /* ../.nitro/NitroUI.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CC = "";
-				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
-				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
-				CLANG_CXX_LIBRARY = "libc++";
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
 				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
 				CLANG_WARN_BOOL_CONVERSION = YES;
 				CLANG_WARN_COMMA = YES;
 				CLANG_WARN_CONSTANT_CONVERSION = YES;
 				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
 				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
 				CLANG_WARN_EMPTY_BODY = YES;
 				CLANG_WARN_ENUM_CONVERSION = YES;
 				CLANG_WARN_INFINITE_RECURSION = YES;
@@ -752,16 +403,15 @@
 				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
 				CLANG_WARN_STRICT_PROTOTYPES = YES;
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				COPY_PHASE_STRIP = NO;
-				CXX = "";
+				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = "";
-				GCC_C_LANGUAGE_STANDARD = gnu99;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -769,82 +419,42 @@
 					"DEBUG=1",
 					"$(inherited)",
 				);
-				GCC_SYMBOLS_PRIVATE_EXTERN = NO;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
 				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
 				GCC_WARN_UNDECLARED_SELECTOR = YES;
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				HEADER_SEARCH_PATHS = (
-					"$(inherited)",
-					"${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon/ReactCommon.framework/Headers",
-					"${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon/ReactCommon.framework/Headers/react/nativemodule/core",
-					"${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon-Samples/ReactCommon_Samples.framework/Headers",
-					"${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon-Samples/ReactCommon_Samples.framework/Headers/platform/ios",
-					"${PODS_CONFIGURATION_BUILD_DIR}/React-Fabric/React_Fabric.framework/Headers/react/renderer/components/view/platform/cxx",
-					"${PODS_CONFIGURATION_BUILD_DIR}/React-NativeModulesApple/React_NativeModulesApple.framework/Headers",
-					"${PODS_CONFIGURATION_BUILD_DIR}/React-graphics/React_graphics.framework/Headers",
-					"${PODS_CONFIGURATION_BUILD_DIR}/React-graphics/React_graphics.framework/Headers/react/renderer/graphics/platform/ios",
-				);
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
-				LD = "";
-				LDPLUSPLUS = "";
-				LD_RUNPATH_SEARCH_PATHS = (
-					/usr/lib/swift,
-					"$(inherited)",
-				);
-				LIBRARY_SEARCH_PATHS = (
-					"\"$(SDKROOT)/usr/lib/swift\"",
-					"\"$(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)\"",
-					"\"$(inherited)\"",
-				);
-				MTL_ENABLE_DEBUG_INFO = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				OTHER_CFLAGS = (
-					"$(inherited)",
-					"-DRCT_REMOVE_LEGACY_ARCH=1",
-				);
-				OTHER_CPLUSPLUSFLAGS = (
-					"$(OTHER_CFLAGS)",
-					"-DFOLLY_NO_CONFIG",
-					"-DFOLLY_MOBILE=1",
-					"-DFOLLY_USE_LIBCPP=1",
-					"-DFOLLY_CFG_NO_COROUTINES=1",
-					"-DFOLLY_HAVE_CLOCK_GETTIME=1",
-					"-DRCT_REMOVE_LEGACY_ARCH=1",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					" ",
-				);
-				PODFILE_DIR = "$(SRCROOT)";
-				REACT_NATIVE_PATH = "${PODS_ROOT}/../../node_modules/react-native";
 				SDKROOT = iphoneos;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
-				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
-				SWIFT_VERSION = 5.0;
-				USE_HERMES = true;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
 		};
-		83CBBA211A601CBA00E9B192 /* Release */ = {
+		B85AA9FF305B1D52002C8DF6 /* Release configuration for PBXProject "Jellify" */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = AABBCCDD0000000000000001 /* ../.nitro/NitroUI.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CC = "";
-				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
-				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
-				CLANG_CXX_LIBRARY = "libc++";
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
 				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
 				CLANG_WARN_BOOL_CONVERSION = YES;
 				CLANG_WARN_COMMA = YES;
 				CLANG_WARN_CONSTANT_CONVERSION = YES;
 				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
 				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
 				CLANG_WARN_EMPTY_BODY = YES;
 				CLANG_WARN_ENUM_CONVERSION = YES;
 				CLANG_WARN_INFINITE_RECURSION = YES;
@@ -857,16 +467,15 @@
 				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
 				CLANG_WARN_STRICT_PROTOTYPES = YES;
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
-				COPY_PHASE_STRIP = YES;
-				CXX = "";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = "";
-				GCC_C_LANGUAGE_STANDARD = gnu99;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
 				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
@@ -874,211 +483,49 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				HEADER_SEARCH_PATHS = (
-					"$(inherited)",
-					"${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon/ReactCommon.framework/Headers",
-					"${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon/ReactCommon.framework/Headers/react/nativemodule/core",
-					"${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon-Samples/ReactCommon_Samples.framework/Headers",
-					"${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon-Samples/ReactCommon_Samples.framework/Headers/platform/ios",
-					"${PODS_CONFIGURATION_BUILD_DIR}/React-Fabric/React_Fabric.framework/Headers/react/renderer/components/view/platform/cxx",
-					"${PODS_CONFIGURATION_BUILD_DIR}/React-NativeModulesApple/React_NativeModulesApple.framework/Headers",
-					"${PODS_CONFIGURATION_BUILD_DIR}/React-graphics/React_graphics.framework/Headers",
-					"${PODS_CONFIGURATION_BUILD_DIR}/React-graphics/React_graphics.framework/Headers/react/renderer/graphics/platform/ios",
-				);
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
-				LD = "";
-				LDPLUSPLUS = "";
-				LD_RUNPATH_SEARCH_PATHS = (
-					/usr/lib/swift,
-					"$(inherited)",
-				);
-				LIBRARY_SEARCH_PATHS = (
-					"\"$(SDKROOT)/usr/lib/swift\"",
-					"\"$(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)\"",
-					"\"$(inherited)\"",
-				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
-				OTHER_CFLAGS = (
-					"$(inherited)",
-					"-DRCT_REMOVE_LEGACY_ARCH=1",
-				);
-				OTHER_CPLUSPLUSFLAGS = (
-					"$(OTHER_CFLAGS)",
-					"-DFOLLY_NO_CONFIG",
-					"-DFOLLY_MOBILE=1",
-					"-DFOLLY_USE_LIBCPP=1",
-					"-DFOLLY_CFG_NO_COROUTINES=1",
-					"-DFOLLY_HAVE_CLOCK_GETTIME=1",
-					"-DRCT_REMOVE_LEGACY_ARCH=1",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					" ",
-				);
-				PODFILE_DIR = "$(SRCROOT)";
-				REACT_NATIVE_PATH = "${PODS_ROOT}/../../node_modules/react-native";
+				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
-				SWIFT_VERSION = 5.0;
-				USE_HERMES = true;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
-		CFDEVREL001 /* DevRelease */ = {
+		B8A55E0330700000000000D9 /* Debug configuration for PBXNativeTarget "JellifyStickers" */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 0C3B82772445E273BFA924F7 /* Pods-Jellify.devrelease.xcconfig */;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "trans-icon-composer gay-icon-composer";
-				ASSETCATALOG_COMPILER_APPICON_NAME = "teal-icon-composer";
-				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
-				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = Jellify/Jellify.entitlements;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "iMessage App Icon";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 323;
-				DEVELOPMENT_TEAM = WAH9CZ8BPG;
+				CURRENT_PROJECT_VERSION = 331;
+				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = WAH9CZ8BPG;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				ENVFILE = .env.devrelease;
-				INFOPLIST_FILE = Jellify/Info.plist;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.4.2;
-				NEW_SETTING = "";
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-					"-lc++",
-				);
-				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE -D DEV_RELEASE";
-				PRODUCT_BUNDLE_IDENTIFIER = com.cosmonautical.jellify;
-				PRODUCT_NAME = Jellify;
+				INFOPLIST_FILE = JellifyStickers/Info.plist;
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cosmonautical.jellify.stickers;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "match Development com.cosmonautical.jellify";
-				SWIFT_OBJC_BRIDGING_HEADER = "Jellify-Bridging-Header.h";
-				SWIFT_VERSION = 5.0;
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "match Development com.cosmonautical.jellify.stickers";
+				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				VERSIONING_SYSTEM = "apple-generic";
 			};
-			name = DevRelease;
+			name = Debug;
 		};
-		CFDEVRELPROJ001 /* DevRelease */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				CC = "";
-				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
-				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
-				CLANG_CXX_LIBRARY = "libc++";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
-				COPY_PHASE_STRIP = YES;
-				CXX = "";
-				ENABLE_NS_ASSERTIONS = NO;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = "";
-				GCC_C_LANGUAGE_STANDARD = gnu99;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
-				HEADER_SEARCH_PATHS = (
-					"$(inherited)",
-					"${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon/ReactCommon.framework/Headers",
-					"${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon/ReactCommon.framework/Headers/react/nativemodule/core",
-					"${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon-Samples/ReactCommon_Samples.framework/Headers",
-					"${PODS_CONFIGURATION_BUILD_DIR}/ReactCommon-Samples/ReactCommon_Samples.framework/Headers/platform/ios",
-					"${PODS_CONFIGURATION_BUILD_DIR}/React-Fabric/React_Fabric.framework/Headers/react/renderer/components/view/platform/cxx",
-					"${PODS_CONFIGURATION_BUILD_DIR}/React-NativeModulesApple/React_NativeModulesApple.framework/Headers",
-					"${PODS_CONFIGURATION_BUILD_DIR}/React-graphics/React_graphics.framework/Headers",
-					"${PODS_CONFIGURATION_BUILD_DIR}/React-graphics/React_graphics.framework/Headers/react/renderer/graphics/platform/ios",
-				);
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
-				LD = "";
-				LDPLUSPLUS = "";
-				LD_RUNPATH_SEARCH_PATHS = (
-					/usr/lib/swift,
-					"$(inherited)",
-				);
-				LIBRARY_SEARCH_PATHS = (
-					"\"$(SDKROOT)/usr/lib/swift\"",
-					"\"$(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)\"",
-					"\"$(inherited)\"",
-				);
-				MTL_ENABLE_DEBUG_INFO = NO;
-				OTHER_CFLAGS = (
-					"$(inherited)",
-					"-DRCT_REMOVE_LEGACY_ARCH=1",
-				);
-				OTHER_CPLUSPLUSFLAGS = (
-					"$(OTHER_CFLAGS)",
-					"-DFOLLY_NO_CONFIG",
-					"-DFOLLY_MOBILE=1",
-					"-DFOLLY_USE_LIBCPP=1",
-					"-DFOLLY_CFG_NO_COROUTINES=1",
-					"-DFOLLY_HAVE_CLOCK_GETTIME=1",
-					"-DRCT_REMOVE_LEGACY_ARCH=1",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					" ",
-				);
-				PODFILE_DIR = "$(SRCROOT)";
-				REACT_NATIVE_PATH = "${PODS_ROOT}/../../node_modules/react-native";
-				SDKROOT = iphoneos;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
-				SWIFT_VERSION = 5.0;
-				USE_HERMES = true;
-				VALIDATE_PRODUCT = YES;
-			};
-			name = DevRelease;
-		};
-		D6BB81EF248121CB1EA5C772 /* Release */ = {
+		B8A55E0330700000000000DA /* Release configuration for PBXNativeTarget "JellifyStickers" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "iMessage App Icon";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 320;
+				CURRENT_PROJECT_VERSION = 331;
 				DEVELOPMENT_TEAM = WAH9CZ8BPG;
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = WAH9CZ8BPG;
 				INFOPLIST_FILE = JellifyStickers/Info.plist;
-				MARKETING_VERSION = 1.4.2;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cosmonautical.jellify.stickers;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1088,71 +535,49 @@
 			};
 			name = Release;
 		};
-		E4C239BC4636F583779C0D43 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "iMessage App Icon";
-				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
-				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 320;
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = WAH9CZ8BPG;
-				INFOPLIST_FILE = JellifyStickers/Info.plist;
-				MARKETING_VERSION = 1.4.2;
-				PRODUCT_BUNDLE_IDENTIFIER = com.cosmonautical.jellify.stickers;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "match Development com.cosmonautical.jellify.stickers";
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		00E357021AD99517003FC87E /* Build configuration list for PBXNativeTarget "JellifyTests" */ = {
+		B85AA9E3305B1D50002C8DF6 /* Build configuration list for PBXProject "Jellify" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				00E356F61AD99517003FC87E /* Debug */,
-				00E356F71AD99517003FC87E /* Release */,
-				47C4374A2EBD5610003A655B /* DevRelease */,
+				B85AA9FE305B1D52002C8DF6 /* Debug configuration for PBXProject "Jellify" */,
+				B85AA9FF305B1D52002C8DF6 /* Release configuration for PBXProject "Jellify" */,
 			);
-			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "Jellify" */ = {
+		B85AA9FB305B1D52002C8DF6 /* Build configuration list for PBXNativeTarget "Jellify" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				13B07F941A680F5B00A75B9A /* Debug */,
-				13B07F951A680F5B00A75B9A /* Release */,
-				CFDEVREL001 /* DevRelease */,
+				B85AA9FC305B1D52002C8DF6 /* Debug configuration for PBXNativeTarget "Jellify" */,
+				B85AA9FD305B1D52002C8DF6 /* Release configuration for PBXNativeTarget "Jellify" */,
 			);
-			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		17291D459C7D757538EE55F2 /* Build configuration list for PBXNativeTarget "JellifyStickers" */ = {
+		B8A55E0330700000000000D8 /* Build configuration list for PBXNativeTarget "JellifyStickers" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				E4C239BC4636F583779C0D43 /* Debug */,
-				D6BB81EF248121CB1EA5C772 /* Release */,
-				0F719B16CD76C9521004D257 /* DevRelease */,
+				B8A55E0330700000000000D9 /* Debug configuration for PBXNativeTarget "JellifyStickers" */,
+				B8A55E0330700000000000DA /* Release configuration for PBXNativeTarget "JellifyStickers" */,
 			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "Jellify" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				83CBBA201A601CBA00E9B192 /* Debug */,
-				83CBBA211A601CBA00E9B192 /* Release */,
-				CFDEVRELPROJ001 /* DevRelease */,
-			);
-			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		B85AAA00305B23CA002C8DF6 /* XCLocalSwiftPackageReference "../.nitro/app" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../.nitro/app;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B85AAA01305B23CA002C8DF6 /* NitroUIApp */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NitroUIApp;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = 83CBB9F71A601CBA00E9B192 /* Project object */;
+	rootObject = B85AA9E0305B1D50002C8DF6 /* Project object */;
+	validationLevel = 1;
 }

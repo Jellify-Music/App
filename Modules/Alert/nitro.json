@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "alert"],
+	"apple": {
+		"moduleName": "Alert"
+	},
+	"android": {
+		"namespace": ["app", "alert"],
+		"cxxLibName": "Alert"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

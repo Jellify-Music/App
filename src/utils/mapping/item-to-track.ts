@@ -1,9 +1,13 @@
-import { BaseItemDto, BaseItemKind, ImageType } from '@jellyfin/sdk/lib/generated-client/models'
-import { TrackExtraPayload } from '../../types/JellifyTrack'
-import { Api } from '@jellyfin/sdk/lib/api'
+import {
+	type BaseItemDto,
+	BaseItemKind,
+	ImageType,
+} from '@jellyfin/sdk/lib/generated-client/models'
+import type { TrackExtraPayload } from '../../types/JellifyTrack'
+import type { Api } from '@jellyfin/sdk/lib/api'
 import { convertRunTimeTicksToSeconds } from './ticks-to-seconds'
 import { getApi } from '../../stores/auth/utils'
-import { DownloadedTrack, TrackItem } from 'react-native-nitro-player'
+import type { DownloadedTrack, TrackItem } from 'nitro-ui-player'
 import { formatArtistItemsNames } from '../formatting/artist-names'
 import { getBlurhashFromDto } from '../parsing/blurhash'
 import { slimifyDto } from './slimify-dto'
@@ -63,7 +67,6 @@ export function mapDtoToTrack(
 	}
 
 	return {
-		...(headers ? { headers } : {}),
 		id: item.Id ?? '',
 		url,
 		artwork: downloadedTrack?.localArtworkPath
@@ -88,6 +91,8 @@ export function mapDtoToTrack(
 			mediaSourceInfo: JSON.stringify(mediaSourceInfo), // This will be populated later in the playback flow when we have the MediaSourceInfo available
 			sessionId: '',
 			blurhash: getBlurhashFromDto(item),
+			// Differs from upstream: nitro-ui-player reads extraPayload.headers
+			...(headers ? { headers } : {}),
 		} as TrackExtraPayload,
 	} as TrackItem
 }

@@ -1,8 +1,11 @@
+import { View } from 'nitro-ui-renderer'
+import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { getItemName } from '../../../utils/formatting/item-names'
-import { BaseItemDto, BaseItemKind } from '@jellyfin/sdk/lib/generated-client'
-import { XStack, YStack, SizableText } from 'tamagui'
+import { supportedShadow } from '../../../utils/shadows'
+import { useTheme } from '../../../theme/ThemeProvider'
 import { Ticker } from '../utils/Animated/text'
 import ItemImage from './image'
+import JText from './text'
 
 interface ModalHeaderProps {
 	item: BaseItemDto
@@ -11,33 +14,45 @@ interface ModalHeaderProps {
 export default function ModalHeader({ item }: ModalHeaderProps) {
 	const isArtist = !item.Type || item.Type === BaseItemKind.MusicArtist
 
+	const { shadowColorSoft } = useTheme()
+
 	return (
-		<XStack collapsable={false} gap='2' padding='3' boxShadow={'0 6px 6px 0 black25'}>
+		<View
+			layout={{
+				flexDirection: 'row',
+				gap: 7,
+				padding: 13,
+			}}
+			style={{
+				boxShadow: supportedShadow([
+					{ offsetX: 0, offsetY: 6, blurRadius: 6, color: shadowColorSoft },
+				]),
+			}}>
 			<ItemImage
 				circular={isArtist}
 				item={item}
-				width={'6'}
-				height={'6'}
+				width='6'
+				height='6'
 				imageOptions={{ maxWidth: 250, maxHeight: 250, quality: 90 }}
 				elevate
 			/>
 
-			<YStack justifyContent='space-evenly' flex={1}>
+			<View layout={{ justifyContent: 'space-evenly', flex: 1 }}>
 				<Ticker>
-					<SizableText fontWeight='6' fontSize='4'>
+					<JText fontWeight='6' fontSize='4'>
 						{getItemName(item)}
-					</SizableText>
+					</JText>
 				</Ticker>
 
 				{item?.ArtistItems && (
 					<Ticker>
-						<SizableText fontWeight='6' fontSize={'3'}>
+						<JText fontWeight='6' fontSize='3'>
 							{getArtistNames(item)}
-						</SizableText>
+						</JText>
 					</Ticker>
 				)}
-			</YStack>
-		</XStack>
+			</View>
+		</View>
 	)
 }
 

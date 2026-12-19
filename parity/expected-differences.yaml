@@ -1,0 +1,67 @@
+# Differences between upstream and the rewrite that are accepted. The report marks matching
+# entries as accepted instead of listing them as differences. Every entry needs a reason and
+# a link to the issue that tracks it.
+#
+# Not a screenshot or request difference: the rewrite's iOS run has one extra step before the settings flow's return-to-hub
+# tap on settings-tab-button after Storage (a tap on the collapsed pill that expands the collapsed native tab bar), see parity/lib/overrides.ts and the README.
+screenshots:
+#   - path: settings/settings_hub   # screenshot path after `screenshots/`, globs allowed
+#     platform: ios                 # optional: android or ios
+#     reason: Why the difference is accepted
+#     issue: https://github.com/Jellify-Music/Re-Jellify/issues/<n>
+# requests:
+#   - flow: home                    # optional: Maestro flow area
+#     request: GET /Items?*         # normalised request (see request-normalization.json), globs allowed
+#     reason: Why the difference is accepted
+#     issue: https://github.com/Jellify-Music/Re-Jellify/issues/<n>
+screenshots:
+    - path: home/*
+      platform: ios
+      reason: Album and playlist card indicators are purple-tinted Liquid Glass on iOS 26+ (approved parity deviation); identical to upstream on iOS < 26 and Android
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/694
+    - path: discover/*
+      platform: ios
+      reason: Album and playlist card indicators are purple-tinted Liquid Glass on iOS 26+ (approved parity deviation); identical to upstream on iOS < 26 and Android
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/694
+    - path: search/*
+      platform: ios
+      reason: Album and playlist card indicators are purple-tinted Liquid Glass on iOS 26+ (approved parity deviation); identical to upstream on iOS < 26 and Android
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/694
+    - path: album/*
+      platform: ios
+      reason: Album and playlist card indicators are purple-tinted Liquid Glass on iOS 26+ (approved parity deviation); identical to upstream on iOS < 26 and Android
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/694
+    - path: search/*
+      platform: ios
+      reason: The search field is UIKit's search tab field in the tab bar on iOS 26+ (parity deviation)
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/701
+    - path: search/*
+      reason: The search input placeholder is "Search" and the empty suggestions text is "No items" instead of a random line from upstream's SEARCH_PLACEHOLDERS (parity deviation)
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/701
+    - path: quick_actions/*
+      platform: ios
+      reason: Track row swipe action backgrounds and quick action buttons are action-tinted Liquid Glass on iOS 26+ (parity deviation approved by the maintainer); identical to upstream on iOS < 26 and Android
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/714
+    - path: settings/*
+      platform: ios
+      reason: Allo is the default typeface instead of Figtree, the Appearance screen has a Font section, and the tab bar is the native one (Material on Android, Liquid Glass on iOS 26+) (parity deviations)
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/691
+    - path: settings/*appearance*
+      platform: android
+      reason: The Appearance screen has a Font section above Color Scheme (approved parity deviation); the rewrite run selects Figtree there
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/691
+    - path: settings/persistence_check
+      platform: android
+      reason: Shows the Appearance screen again after leaving it, with the Font section (approved parity deviation)
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/691
+    - path: setup/*
+      reason: Allo is the default typeface instead of Figtree (parity deviation)
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/691
+    - path: player/*
+      reason: The now-playing artist line is bold and primary-coloured instead of regular weight in the default text colour, in the player and the miniplayer, with every font setting (approved in the typography issue, commit 32140a95)
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/691
+    - path: album/album_screen
+      platform: android
+      reason: The rewrite run has no capture because of a Maestro condition in upstream's flow, not a behaviour difference; the album subflow runs only when miniplayer-test-id is not visible, and the rewrite starts playback right after the tap so its miniplayer is already visible, while upstream's appears later
+      issue: https://github.com/Jellify-Music/Re-Jellify/issues/147
+requests: []

@@ -1,27 +1,38 @@
-import React from 'react'
-import {
-	FontSizeTokens,
-	getFontSize,
-	SizeTokens,
-	ThemeTokens,
-	useTheme,
-	YStack,
-	YStackProps,
-} from 'tamagui'
-import MaterialDesignIcon, {
-	MaterialDesignIconsIconName,
-} from '@react-native-vector-icons/material-design-icons'
-import { StyleSheet } from 'react-native'
+import { getDisplayScale } from 'dorisha'
+import { Platform } from 'nitro-ui-core'
+import { View, type ViewProps, type ViewRef } from 'nitro-ui-renderer'
+import { Text } from 'unistyles'
+import { resolveGlyph, type MaterialDesignIconsIconName } from '../../../theme/icon-glyph'
+import mdiFont from '@nitro-ui-vector-icons/material-design-icons/fonts/MaterialDesignIcons.ttf'
+import { usePressable } from '../../../theme/pressable'
+import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
+import type { ThemeKey } from '../../../theme/resolve'
+import { getFontSize } from '../../../theme/helpers'
+import type { FontSizeToken } from '../../../theme/tokens'
+import { iconLineBox, type IconLineBox } from '../../../theme/icon-line-box'
+import { themed } from '../../../theme/styles'
+import { themeKeyOf } from './text'
 
-interface IconProps extends YStackProps {
+export type { MaterialDesignIconsIconName }
+
+export const ICON_HIT_SLOP = 10
+const displayScale = getDisplayScale()
+const platform = Platform.OS === 'ios' ? 'ios' : 'android'
+
+interface IconProps {
 	name: MaterialDesignIconsIconName
-	margin?: SizeTokens | undefined
-	size?: FontSizeTokens
+	margin?: number | undefined
+	size?: FontSizeToken | number
 	disabled?: boolean
-	color?: ThemeTokens | undefined
+	color?: ThemeKey | `$${ThemeKey}` | undefined
 	flex?: number | undefined
+	onPress?: (() => void) | undefined
+	onPressIn?: (() => void) | undefined
 	testID?: string | undefined
+	accessibilityLabel?: string | undefined
 	textOutline?: 'none' | 'strong'
+	layout?: ViewProps['layout']
+	ref?: React.Ref<ViewRef> | undefined
 }
 
 export default function Icon({
@@ -33,57 +44,127 @@ export default function Icon({
 	disabled,
 	color,
 	flex,
+	layout,
 	testID,
-	textOutline,
-	...props
-}: IconProps): React.JSX.Element {
-	const theme = useTheme()
+	accessibilityLabel,
+	ref,
+}: IconProps) {
+	const pressable = usePressable({
+		onPress,
+		onPressIn,
+		disabled,
+		opacity: onPress || onPressIn ? ICON_PRESS_STYLES.press : undefined,
+	})
 
-	const animation = onPress || onPressIn ? 'quick' : props.transition
+	const colorKey = disabled ? 'neutral' : (themeKeyOf(color) ?? 'color')
+	const marginValue = margin ?? 0
+	const slop = pressable ? ICON_HIT_SLOP : 0
+	const fontSize = getFontSize(size)
 
-	const pressOpacity = onPress || onPressIn ? '1 press: 0.6 hover: 0.8' : undefined
-
-	// Tamagui theme keys are unprefixed (e.g. "primary" not "primary"); resolve for token strings
-	const themeColorKey =
-		color && typeof color === 'string' && color.startsWith('$') ? color.slice(1) : color
-	const resolvedColor =
-		color && !disabled
-			? (theme[themeColorKey as keyof typeof theme]?.val ?? theme.color.val)
-			: disabled
-				? theme.neutral.val
-				: theme.color.val
+	if (flex === undefined && layout === undefined) {
+		const box = iconLineBox(fontSize, platform, displayScale)
+		return (
+			<View
+				ref={ref}
+				layout={{
+					width: box.width === undefined ? undefined : box.width + 2 * slop,
+					height: box.height + 2 * slop,
+					alignItems: platform === 'ios' ? 'flex-start' : 'center',
+					padding: slop,
+					margin: marginValue - slop,
+				}}
+				accessibilityLabel={accessibilityLabel}
+				gestureRecognizers={pressable}>
+				<IconGlyphText
+					name={name}
+					size={fontSize}
+					color={colorKey}
+					testID={testID}
+					box={box}
+				/>
+			</View>
+		)
+	}
 
 	return (
-		<YStack
-			transition={animation}
-			opacity={pressOpacity}
-			alignContent='center'
-			justifyContent='center'
-			onPress={onPress}
-			onPressIn={onPressIn}
-			hitSlop={10}
-			flex={flex}
-			shadowColor={textOutline === 'strong' ? 'rgba(0, 0, 0, 0.9)' : 'transparent'}
-			shadowOffset={
-				textOutline === 'strong' ? { width: 0.5, height: 0.5 } : { width: 0, height: 0 }
-			}
-			shadowRadius={textOutline === 'strong' ? 1 : 0}
-			margin={margin}
-			{...props}
-		>
-			<MaterialDesignIcon
-				color={resolvedColor}
-				name={name}
-				size={getFontSize(size)}
-				testID={testID ?? undefined}
-				style={styles.center}
-			/>
-		</YStack>
+		<View
+			ref={ref}
+			layout={{
+				flex,
+				alignItems: 'center',
+				justifyContent: 'center',
+				padding: slop,
+				margin: marginValue - slop,
+				...layout,
+			}}
+			accessibilityLabel={accessibilityLabel}
+			gestureRecognizers={pressable}>
+			<IconGlyph name={name} size={fontSize} color={colorKey} testID={testID} />
+		</View>
 	)
 }
 
-const styles = StyleSheet.create({
-	center: {
-		margin: 'auto',
-	},
-})
+export function iconGlyphSize(size: number): { width: number; height: number } {
+	const box = iconLineBox(size, platform, displayScale)
+	return {
+		width: box.width ?? Math.ceil(Math.fround(size) * Math.fround(displayScale)) / displayScale,
+		height: box.height,
+	}
+}
+
+export function IconGlyph({
+	name,
+	size,
+	color = 'color',
+	testID,
+}: {
+	name: MaterialDesignIconsIconName
+	size: number
+	color?: ThemeKey
+	testID?: string | undefined
+}) {
+	const box = iconLineBox(size, platform, displayScale)
+
+	return (
+		<View
+			layout={{
+				width: box.width,
+				height: box.height,
+				alignItems: platform === 'ios' ? 'flex-start' : 'center',
+			}}>
+			<IconGlyphText name={name} size={size} color={color} testID={testID} box={box} />
+		</View>
+	)
+}
+
+function IconGlyphText({
+	name,
+	size,
+	color,
+	testID,
+	box,
+}: {
+	name: MaterialDesignIconsIconName
+	size: number
+	color: ThemeKey
+	testID?: string | undefined
+	box: IconLineBox
+}) {
+	return (
+		<Text
+			style={themed.text(color)}
+			testID={testID}
+			font={mdiFont}
+			allowFontScaling={false}
+			ellipsizeMode='clip'
+			fontSize={size}
+			layout={
+				platform === 'ios'
+					? { paddingTop: box.baselineShift, width: box.width, height: box.height }
+					: { marginTop: box.baselineShift }
+			}
+			textAlign={platform === 'ios' ? 'start' : 'center'}>
+			{resolveGlyph(name)}
+		</Text>
+	)
+}

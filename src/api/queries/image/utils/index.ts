@@ -1,12 +1,12 @@
 import { getApi } from '../../../../stores/auth/utils'
 import {
-	BaseItemDto,
+	type BaseItemDto,
 	BaseItemKind,
 	ImageFormat,
 	ImageType,
 } from '@jellyfin/sdk/lib/generated-client/models'
 import { getImageApi } from '@jellyfin/sdk/lib/utils/api'
-import { ImageUrlsApi } from '@jellyfin/sdk/lib/utils/api/image-urls-api'
+import type { ImageUrlsApi } from '@jellyfin/sdk/lib/utils/api/image-urls-api'
 
 // Default image size for list thumbnails (optimized for common row heights)
 const DEFAULT_THUMBNAIL_SIZE = 200

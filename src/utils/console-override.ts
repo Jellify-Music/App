@@ -4,7 +4,7 @@
  * This utility disables ALL console methods in production builds by replacing them with no-op functions.
  * In development, console methods work normally.
  *
- * Usage: Import this file early in your app's entry point (index.js)
+ * Usage: Import this file early in your app's entry point (src/index.tsx)
  *
  * Benefits:
  * - No need to modify existing console.log statements throughout the codebase
@@ -15,7 +15,6 @@
 
 import { IS_MAESTRO_BUILD } from '../configs/config'
 
-// No-op function for production console methods
 const noop = () => {}
 
 /**
@@ -25,7 +24,6 @@ const noop = () => {}
  */
 export const initializeConsoleOverride = () => {
 	if (!__DEV__) {
-		// Production: Replace all console methods with no-op functions
 		console.log = noop
 		// Maestro builds keep warnings and errors so JS failures reach logcat in CI
 		if (!IS_MAESTRO_BUILD) {
@@ -40,8 +38,6 @@ export const initializeConsoleOverride = () => {
 		console.groupCollapsed = noop
 		console.groupEnd = noop
 	}
-	// In development (__DEV__ = true), console methods remain unchanged
 }
 
-// Auto-initialize when this module is imported
 initializeConsoleOverride()

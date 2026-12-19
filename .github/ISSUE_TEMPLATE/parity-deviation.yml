@@ -1,0 +1,17 @@
+name: Parity deviation
+description: Propose behaving differently from Jellify on purpose
+labels: ['parity-deviation']
+body:
+    - type: textarea
+      id: behaviour
+      attributes:
+          label: Upstream behaviour
+          description: What Jellify does, with the upstream file and line.
+      validations:
+          required: true
+    - type: textarea
+      id: proposal
+      attributes:
+          label: Proposed behaviour and why
+      validations:
+          required: true

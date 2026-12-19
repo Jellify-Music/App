@@ -1,9 +1,9 @@
-import { JellifyUser } from '@/src/types/JellifyUser'
+import type { JellifyUser } from '../../../types/JellifyUser'
 import { SuggestionQueryKeys } from './keys'
 import { fetchAlbumSuggestions, fetchArtistSuggestions } from './utils/suggestions'
-import { JellifyLibrary } from '@/src/types/JellifyLibrary'
-import { UndefinedInitialDataInfiniteOptions } from '@tanstack/react-query'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
+import type { JellifyLibrary } from '../../../types/JellifyLibrary'
+import type { UndefinedInitialDataInfiniteOptions } from '@tanstack/react-query'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
 import { queryClient } from '../../client'
 import { MusicLibraryQueryKey } from '../libraries/keys'
 

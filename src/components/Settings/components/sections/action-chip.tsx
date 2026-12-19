@@ -1,9 +1,9 @@
 import React from 'react'
 import type { EventHandler } from '../../../../types/Events'
-import { SizableText } from 'tamagui'
 import Button from '../../../Global/utils/button'
-import Icon from '../../../Global/components/icon'
-import { MaterialDesignIconsIconName } from '@react-native-vector-icons/material-design-icons'
+import Icon, { type MaterialDesignIconsIconName } from '../../../Global/components/icon'
+import JText from '../../../Global/components/text'
+import { bodyLineHeights, sizableTextMetrics } from '../../../../theme/tokens'
 
 interface ActionChipProps {
 	active: boolean
@@ -23,18 +23,19 @@ export default function ActionChip({
 	return (
 		<Button
 			testID={testID}
-			backgroundColor={{ default: active ? 'success' : 'transparent', press: 'neutral' }}
+			backgroundColor={active ? 'success' : 'transparent'}
 			onPress={onPress}
 			borderColor={active ? 'success' : 'borderColor'}
-			borderWidth={1}
-			padding='2'
+			padding={7}
 			size='xs'
-			borderRadius={Infinity}
-			icon={<Icon name={icon} color={active ? 'background' : 'color'} size='7' />}
-		>
-			<SizableText fontWeight={'6'} color={`${active ? 'background' : 'color'}`} size='2'>
+			icon={<Icon name={icon} color={active ? 'background' : 'color'} size='7' />}>
+			<JText
+				fontWeight='6'
+				color={active ? 'background' : 'color'}
+				fontSize='2'
+				{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 				{label}
-			</SizableText>
+			</JText>
 		</Button>
 	)
 }

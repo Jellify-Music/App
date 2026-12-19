@@ -1,17 +1,17 @@
-import { applyHapticFeedback } from '../../utils/haptics'
+import { Alert } from 'app-alert'
+import { githubOTA, OTAUpdateManager } from 'app-ota'
+import { Platform } from 'nitro-ui-core'
 import OTA_GITHUB_URL from '../../configs/ota.config'
-import { Platform, Alert } from 'react-native'
-
-import { githubOTA, OTAUpdateManager } from 'react-native-nitro-ota'
 import i18n from '../../i18n'
 import navigationRef from '../../screens/navigation'
+import { applyHapticFeedback } from '../../utils/haptics'
 
 export const downloadPRUpdate = (prNumber: number) => {
 	const gitBranch = `PULL_REQUEST_${prNumber}_${Platform.OS}`
 	const { downloadUrl, versionUrl } = githubOTA({
 		githubUrl: OTA_GITHUB_URL,
-		otaVersionPath: 'ota.version.json', // JSON manifest, lists differential patches
-		ref: gitBranch, // optional, defaults to 'main'
+		otaVersionPath: 'ota.version.json',
+		ref: gitBranch,
 	})
 	const otaManager = new OTAUpdateManager(downloadUrl, versionUrl)
 
@@ -21,7 +21,7 @@ export const downloadPRUpdate = (prNumber: number) => {
 			applyHapticFeedback('success')
 			navigationRef.navigate('Ota', { pullRequest: true })
 		})
-		.catch((error) => {
+		.catch(() => {
 			applyHapticFeedback('fatal')
 			Alert.alert(i18n.t('ota.prNotAvailable'))
 		})

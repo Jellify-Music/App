@@ -1,50 +1,49 @@
 import React from 'react'
-import { getToken, ScrollView, useTheme, YStack } from 'tamagui'
+import { View } from 'nitro-ui-renderer'
+import { useIsRestoring } from '@tanstack/react-query'
 import RecentlyAdded from './components/just-added'
 import PublicPlaylists from './components/public-playlists'
 import SuggestedArtists from './components/suggested-artists'
-import useDiscoverQueries from '../../api/mutations/discover'
-import { useIsRestoring } from '@tanstack/react-query'
-import { useRecentlyAddedAlbums } from '../../api/queries/album'
-import { RefreshControl } from 'react-native'
 import SuggestedAlbums from './components/suggested-albums'
+import useDiscoverQueries from '../../api/mutations/discover'
+import { useRecentlyAddedAlbums } from '../../api/queries/album'
+import RecycledList from '../Global/components/Lists/recycled-list'
+import { useTheme } from '../../theme'
+
+const CONTENT = ['discover-content']
 
 export default function Index(): React.JSX.Element {
+	const theme = useTheme()
+
 	const { mutateAsync: refreshAsync, isPending: refreshing } = useDiscoverQueries()
 
 	const isRestoring = useIsRestoring()
 
 	const { isPending: loadingInitialData } = useRecentlyAddedAlbums()
 
-	const theme = useTheme()
-
 	const onRefresh = async () => {
 		await refreshAsync()
 	}
 
 	return (
-		<ScrollView
-			contentContainerStyle={{
-				paddingVertical: getToken('4'),
+		<RecycledList<string>
+			data={CONTENT}
+			keyExtractor={(key) => key}
+			renderItem={() => <DiscoverContent />}
+			contentPadding={{ top: 9, bottom: 9 }}
+			showsVerticalScrollIndicator
+			refreshControl={{
+				refreshing: refreshing || isRestoring || loadingInitialData,
+				onRefresh,
+				tintColor: theme.primary,
 			}}
-			contentInsetAdjustmentBehavior='automatic'
-			removeClippedSubviews
-			refreshControl={
-				<RefreshControl
-					onRefresh={onRefresh}
-					refreshing={refreshing || isRestoring || loadingInitialData}
-					tintColor={theme.primary.val}
-				/>
-			}
-		>
-			<DiscoverContent />
-		</ScrollView>
+		/>
 	)
 }
 
-function DiscoverContent() {
+function DiscoverContent(): React.JSX.Element {
 	return (
-		<YStack gap='2'>
+		<View layout={{ gap: 7 }}>
 			<RecentlyAdded />
 
 			<PublicPlaylists />
@@ -52,6 +51,6 @@ function DiscoverContent() {
 			<SuggestedArtists />
 
 			<SuggestedAlbums />
-		</YStack>
+		</View>
 	)
 }

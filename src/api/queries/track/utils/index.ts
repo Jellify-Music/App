@@ -1,7 +1,7 @@
-import { JellifyLibrary } from '../../../../types/JellifyLibrary'
+import type { JellifyLibrary } from '../../../../types/JellifyLibrary'
 import { Api } from '@jellyfin/sdk'
 import {
-	BaseItemDto,
+	type BaseItemDto,
 	BaseItemKind,
 	ItemFields,
 	ItemFilter,
@@ -10,7 +10,7 @@ import {
 } from '@jellyfin/sdk/lib/generated-client/models'
 import { isUndefined } from 'lodash'
 import { ApiLimits } from '../../../../configs/querying/index.config'
-import { JellifyUser } from '../../../../types/JellifyUser'
+import type { JellifyUser } from '../../../../types/JellifyUser'
 import buildYearsParam from '../../../../utils/mapping/build-years-param'
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api'
 

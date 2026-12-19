@@ -1,10 +1,16 @@
-import { StyleSheet } from 'react-native'
+import { useEffect } from 'react'
+import { type ViewSpec } from 'nitro-ui-renderer'
 import { applyHapticFeedback } from '../../../utils/haptics'
-import { SizeTokens, XStack, Switch, styled, Label } from 'tamagui'
+import { usePressable } from '../../../theme/pressable'
+import { type FontSizeToken } from '../../../theme/tokens'
+import { applyTranslateX, useAnimatedValue } from './Animated'
+import JText from '../components/text'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 interface SwitchWithLabelProps {
 	onCheckedChange: (value: boolean) => void
-	size: SizeTokens
+	size: FontSizeToken
 	checked: boolean
 	/**
 	 * Optional. When omitted (or empty), the separator and label are hidden so
@@ -17,9 +23,6 @@ interface SwitchWithLabelProps {
 	testID?: string
 }
 
-// Switch no longer has a `size` variant in Tamagui v3 (Frame/Thumb are bare
-// styled(View) with no size-based width/height), so the track and thumb
-// render at 0x0 unless we size them explicitly ourselves.
 const SWITCH_TRACK_HEIGHT_PX: Record<string, number> = {
 	'1': 20,
 	'2': 24,
@@ -34,62 +37,49 @@ const SWITCH_TRACK_HEIGHT_PX: Record<string, number> = {
 }
 const DEFAULT_TRACK_HEIGHT_PX = 24
 const THUMB_INSET_PX = 2
-
-// Use theme tokens so thumb colors follow the active color preset
-const JellifySliderThumb = styled(Switch.Thumb, {
-	borderColor: 'color',
-	backgroundColor: 'color',
-})
+const TRACK_ASPECT = 1.8
+const QUICK_SPRING = { damping: 20, mass: 1.2, stiffness: 250 }
 
 export function SwitchWithLabel(props: SwitchWithLabelProps) {
-	const { label } = props
-	const id = `switch-${props.size.toString()}-${props.checked ?? ''}}`
+	const { label, checked } = props
 
 	const trackHeight = SWITCH_TRACK_HEIGHT_PX[props.size.toString()] ?? DEFAULT_TRACK_HEIGHT_PX
-	const trackWidth = trackHeight * 1.8
+	const trackWidth = trackHeight * TRACK_ASPECT
 	const thumbSize = trackHeight - THUMB_INSET_PX * 2
+	const travel = trackWidth - thumbSize - THUMB_INSET_PX * 2
 
-	const handleCheckedChange = (checked: boolean) => {
+	const thumbX = useAnimatedValue(checked ? travel : 0)
+	const bindThumb = (view: ViewSpec | null) =>
+		view ? thumbX.bind(view, applyTranslateX) : undefined
+
+	useEffect(() => {
+		thumbX.spring(checked ? travel : 0, QUICK_SPRING)
+	}, [checked, travel, thumbX])
+
+	const handleCheckedChange = (value: boolean) => {
 		applyHapticFeedback('info')
-		props.onCheckedChange(checked)
+		props.onCheckedChange(value)
 	}
 
+	const pressable = usePressable({ onPress: () => handleCheckedChange(!checked) })
+
 	return (
-		<XStack alignItems='center' gap='3'>
-			<Switch
-				id={id}
-				testID={props.testID}
-				width={trackWidth}
-				height={trackHeight}
-				borderRadius={trackHeight / 2}
-				padding={THUMB_INSET_PX}
-				checked={props.checked}
-				onCheckedChange={handleCheckedChange}
-				activeStyle={styles.active}
-				style={styles.background}
-				backgroundColor={'borderColor'}
-			>
-				<JellifySliderThumb
-					width={thumbSize}
-					height={thumbSize}
-					borderRadius={thumbSize / 2}
-					transition='quick'
+		<View layout={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
+			<View
+				layout={{ width: trackWidth, height: trackHeight, padding: THUMB_INSET_PX }}
+				style={[
+					themed.background(checked ? 'success' : 'borderColor'),
+					{ cornerRadius: trackHeight / 2 },
+				]}
+				gestureRecognizers={pressable}
+				testID={props.testID}>
+				<View
+					ref={bindThumb}
+					layout={{ width: thumbSize, height: thumbSize }}
+					style={[themed.background('color'), { cornerRadius: thumbSize / 2 }]}
 				/>
-			</Switch>
-			{label && (
-				<Label fontSize={props.size} htmlFor={id}>
-					{label}
-				</Label>
-			)}
-		</XStack>
+			</View>
+			{label ? <JText fontSize={props.size}>{label}</JText> : null}
+		</View>
 	)
 }
-
-const styles = StyleSheet.create({
-	active: {
-		backgroundColor: 'success',
-	},
-	background: {
-		borderColor: 'borderColor',
-	},
-})

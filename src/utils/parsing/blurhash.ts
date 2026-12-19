@@ -1,5 +1,5 @@
-import { BaseItemDto, ImageType } from '@jellyfin/sdk/lib/generated-client/models'
-import { BaseItemDtoSlimified } from '../../types/JellifyTrack'
+import { type BaseItemDto, ImageType } from '@jellyfin/sdk/lib/generated-client/models'
+import type { BaseItemDtoSlimified } from '../../types/JellifyTrack'
 
 /**
  *

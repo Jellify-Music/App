@@ -1,16 +1,23 @@
 import React, { useState } from 'react'
-import { YStack, XStack, SizableText, Card, Separator, ThemeTokens } from 'tamagui'
-import Icon from '../../Global/components/icon'
-import { MaterialDesignIconsIconName } from '@react-native-vector-icons/material-design-icons'
+import Icon, { type MaterialDesignIconsIconName } from '../../Global/components/icon'
+import JText from '../../Global/components/text'
+import Separator, { separatorOverflow } from '../../Global/components/separator'
+import type { ThemeKey } from '../../../theme/resolve'
+import { usePressable } from '../../../theme/pressable'
+import { sizableTextMetrics } from '../../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../../theme/styles'
 
 interface SettingsSectionProps {
 	title: string
 	icon: MaterialDesignIconsIconName
-	iconColor?: ThemeTokens
+	iconColor?: ThemeKey
 	children: React.ReactNode
 	defaultExpanded?: boolean
 	collapsible?: boolean
 }
+
+const HIT_SLOP = 8
 
 export default function SettingsSection({
 	title,
@@ -28,32 +35,43 @@ export default function SettingsSection({
 		}
 	}
 
+	const press = usePressable({
+		onPress: collapsible ? toggleExpanded : undefined,
+		opacity: collapsible ? 0.7 : undefined,
+	})
+
 	const showContent = !collapsible || expanded
 
 	return (
-		<Card
-			borderWidth={'1'}
-			borderColor='borderColor'
-			backgroundColor='background'
-			margin='2'
-			padding='0'
-			borderRadius='4'
-		>
-			<XStack
-				paddingHorizontal='3'
-				paddingVertical='3'
-				alignItems='center'
-				justifyContent='space-between'
-				opacity={collapsible ? { press: 0.7 } : undefined}
-				onPress={collapsible ? toggleExpanded : undefined}
-				hitSlop={8}
-			>
-				<XStack alignItems='center' gap='3' flex={1}>
+		<View
+			layout={{ margin: 7, borderWidth: 2 }}
+			style={[
+				themed.background('background'),
+				themed.border('borderColor'),
+				{ cornerRadius: 9 },
+			]}>
+			<View
+				layout={{
+					flexDirection: 'row',
+					alignItems: 'center',
+					justifyContent: 'space-between',
+					margin: -HIT_SLOP,
+					paddingHorizontal: 13 + HIT_SLOP,
+					paddingVertical: 13 + HIT_SLOP,
+				}}
+				gestureRecognizers={press}>
+				<View
+					layout={{
+						flex: 1,
+						flexDirection: 'row',
+						alignItems: 'center',
+						gap: 13,
+					}}>
 					<Icon name={icon} color={iconColor} />
-					<SizableText fontSize='3' fontWeight='6'>
+					<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
 						{title}
-					</SizableText>
-				</XStack>
+					</JText>
+				</View>
 				{collapsible && (
 					<Icon
 						name={expanded ? 'chevron-up' : 'chevron-down'}
@@ -61,15 +79,19 @@ export default function SettingsSection({
 						size='7'
 					/>
 				)}
-			</XStack>
+			</View>
 			{showContent && (
 				<>
 					<Separator borderColor='borderColor' />
-					<YStack padding='3' gap='3'>
+					<View
+						layout={separatorOverflow({
+							padding: 13,
+							gap: 13,
+						})}>
 						{children}
-					</YStack>
+					</View>
 				</>
 			)}
-		</Card>
+		</View>
 	)
 }

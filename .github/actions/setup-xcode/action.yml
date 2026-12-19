@@ -1,15 +1,23 @@
-name: Setup xcode
-description: 'Set up your GitHub Actions workflow with a specific version of xcode'
+name: Setup Xcode
+description: 'Select an Xcode version on GitHub-hosted runners; the self-hosted Macs keep their own'
 inputs:
-  xcode-version:
-    description: 'The xcode version to use'
-    required: false
-    default: '26'
+    xcode-version:
+        description: 'The Xcode version to use'
+        required: false
+        default: '27'
 runs:
-  using: "composite"
-  steps:
-    - name: Setup xcode
-      uses: maxim-lobanov/setup-xcode@v1
-      with:
-        xcode-version: ${{ inputs.xcode-version }}
-  
+    using: composite
+    steps:
+        - name: Setup Xcode
+          if: runner.environment != 'self-hosted'
+          uses: maxim-lobanov/setup-xcode@v1
+          with:
+              xcode-version: ${{ inputs.xcode-version }}
+
+        - name: Show Xcode
+          shell: bash
+          run: |
+              if ! xcodebuild -version; then
+                echo "::error::Full Xcode is not installed or selected on $RUNNER_NAME."
+                exit 1
+              fi

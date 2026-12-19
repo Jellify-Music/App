@@ -1,8 +1,8 @@
 import { useStreamingDeviceProfileStore } from '../../../profile'
 import { getDeviceProfile } from '../../../../utils/audio/device-profiles'
 import type { PlayerSettingsStoreSet } from '../types'
-import { PlayerSettingsStore } from '../types'
-import { usePlayerQueueStore } from '../../../../stores/player/queue'
+import type { PlayerSettingsStore } from '../types'
+import { usePlayerQueueStore } from '../../../player/queue'
 import applyAudioNormalizationIfEnabled from '../../../../utils/audio/normalization'
 import { configureNitroPlayer } from '../../../../services/player'
 
@@ -28,7 +28,7 @@ export const setEnableAudioNormalization =
 	async (enabled) => {
 		set({ enableAudioNormalization: enabled })
 
-		const { currentIndex, queue } = usePlayerQueueStore()
+		const { currentIndex, queue } = usePlayerQueueStore.getState()
 
 		const currentTrack = currentIndex !== undefined && queue[currentIndex]
 		if (currentTrack) await applyAudioNormalizationIfEnabled(currentTrack)

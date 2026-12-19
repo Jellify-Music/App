@@ -1,5 +1,5 @@
 import Tracks from '../../components/Tracks/component'
-import { TracksProps } from '../types'
+import type { TracksProps } from '../types'
 
 export default function TracksScreen({ route }: TracksProps): React.JSX.Element {
 	return (

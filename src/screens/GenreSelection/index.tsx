@@ -1,36 +1,165 @@
 import React, { useState } from 'react'
-import { YStack, XStack, Button, Spinner, Paragraph, SizableText } from 'tamagui'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import { useNavigation } from '@react-navigation/core'
+import { Platform } from 'nitro-ui-core'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import { useTranslation } from 'react-i18next'
 import { useGenres } from '../../api/queries/genre'
-import ItemImage from '../../components/Global/components/image'
+import Button from '../../components/Global/utils/button'
 import Icon from '../../components/Global/components/icon'
+import ItemImage from '../../components/Global/components/image'
+import RecycledList from '../../components/Global/components/Lists/recycled-list'
+import Spinner from '../../components/Global/components/spinner'
+import JText from '../../components/Global/components/text'
+import { usePressable } from '../../theme/pressable'
+import {
+	bodyLineHeights,
+	fontSizeTokens,
+	sizableTextLineBox,
+	sizableTextMetrics,
+	textMeasurementRounding,
+} from '../../theme/tokens'
 import useLibraryStore from '../../stores/library'
 import { getItemName } from '../../utils/formatting/item-names'
-import LibraryStackParamList from '../Library/types'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { useNavigation } from '@react-navigation/native'
 import { applyHapticFeedback } from '../../utils/haptics'
-import { LegendListRenderItemProps } from '@legendapp/list/react-native'
-import List from '../../components/Global/components/Lists/utils'
-import { useTranslation } from 'react-i18next'
+import type LibraryStackParamList from '../Library/types'
+import type { NativeStackNavigationProp } from '../types'
+import { Text, View } from 'unistyles'
+import { themed } from '../../theme/styles'
+
+const BORDER_LAYOUT = { height: 1 } as const
+
+const readLibraryFilters = () => useLibraryStore.getState().filters
+
+const buttonLayout = (lineBox: number) =>
+	({
+		height: (Platform.OS === 'ios' ? textMeasurementRounding(lineBox) : lineBox) + 2 * 7 + 2,
+		paddingHorizontal: 13,
+	}) as const
+
+const HEADER_BUTTON_LAYOUT = buttonLayout(bodyLineHeights['3'])
+
+const APPLY_BUTTON_LAYOUT = buttonLayout(sizableTextLineBox)
+
+const BUTTON_LABEL_LAYOUT = {
+	paddingBottom:
+		Platform.OS === 'ios'
+			? textMeasurementRounding(bodyLineHeights['3']) - bodyLineHeights['3']
+			: 0,
+} as const
+
+function ButtonLabel({ children }: { children: string }) {
+	return (
+		<Text
+			style={themed.text('color')}
+			fontSize={fontSizeTokens['3']}
+			fontWeight='semibold'
+			lineHeight={bodyLineHeights['3']}
+			layout={BUTTON_LABEL_LAYOUT}>
+			{children}
+		</Text>
+	)
+}
+
+type GenreRowProps = {
+	genre: BaseItemDto
+	selected: boolean
+	onToggle: (genreId: string) => void
+}
+
+function GenreRow({ genre, selected, onToggle }: GenreRowProps) {
+	const press = usePressable({ onPress: () => onToggle(genre.Id!), opacity: 0.6 })
+
+	return (
+		<View
+			layout={{
+				flexDirection: 'row',
+				alignItems: 'center',
+				padding: 13,
+				gap: 13,
+			}}
+			gestureRecognizers={press}>
+			<ItemImage item={genre} width='11' height='3' />
+			<View layout={{ flex: 1 }}>
+				<JText fontWeight='6' {...sizableTextMetrics('3')}>
+					{getItemName(genre)}
+				</JText>
+				{genre.SongCount !== undefined && (
+					<JText color='borderColor' {...sizableTextMetrics('3')}>
+						{`${genre.SongCount} tracks`}
+					</JText>
+				)}
+			</View>
+			<Icon
+				name={selected ? 'check-circle-outline' : 'circle-outline'}
+				color={selected ? 'primary' : 'borderColor'}
+			/>
+		</View>
+	)
+}
+
+type SelectAllRowProps = {
+	count: number | undefined
+	allSelected: boolean
+	onPress: () => void
+}
+
+function SelectAllRow({ count, allSelected, onPress }: SelectAllRowProps) {
+	const { t } = useTranslation()
+	const press = usePressable({ onPress, opacity: 0.6 })
+
+	return (
+		<View
+			style={themed.background('background75')}
+			layout={{
+				flexDirection: 'row',
+				alignItems: 'center',
+				padding: 13,
+				gap: 13,
+			}}
+			gestureRecognizers={press}>
+			<View layout={{ flex: 1 }}>
+				<JText fontWeight='6' {...sizableTextMetrics('3')}>
+					{t('genres.selectAll')}
+				</JText>
+				{count !== undefined && (
+					<JText color='borderColor' {...sizableTextMetrics('3')}>
+						{`${count} genres`}
+					</JText>
+				)}
+			</View>
+			<Icon
+				name={allSelected ? 'check-circle-outline' : 'circle-outline'}
+				color={allSelected ? 'primary' : 'borderColor'}
+			/>
+		</View>
+	)
+}
+
+function LetterHeader({ letter }: { letter: string }) {
+	return (
+		<View
+			style={themed.background('background75')}
+			layout={{ paddingVertical: 7, paddingHorizontal: 18 }}>
+			<JText
+				fontSize='5'
+				fontWeight='6'
+				{...sizableTextMetrics('5', undefined, bodyLineHeights['5'])}>
+				{letter}
+			</JText>
+		</View>
+	)
+}
 
 export default function GenreSelectionScreen(): React.JSX.Element {
 	const { t } = useTranslation()
 
 	const libraryStackNavigation = useNavigation<NativeStackNavigationProp<LibraryStackParamList>>()
 
-	const genresInfiniteQuery = useGenres()
-	const {
-		data: genres,
-		hasNextPage,
-		fetchNextPage,
-		isPending,
-		isFetchingNextPage,
-	} = genresInfiniteQuery
+	const { data: genres, hasNextPage, fetchNextPage, isPending, isFetchingNextPage } = useGenres()
 	const [selectedGenreIds, setSelectedGenreIds] = useState<string[]>(
-		useLibraryStore.getState().filters.tracks.genreIds ?? [],
+		readLibraryFilters().tracks.genreIds ?? [],
 	)
-	// Group genres by first letter for A-Z navigation
+
 	const genresByLetter = (() => {
 		if (!genres) return new Map<string, BaseItemDto[]>()
 		const grouped = new Map<string, BaseItemDto[]>()
@@ -46,16 +175,15 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 		return grouped
 	})()
 
-	// Flatten grouped genres for display, maintaining letter sections
 	const flattenedGenres = (() => {
 		const result: (BaseItemDto | string)[] = []
 		const sortedLetters = Array.from(genresByLetter.keys()).sort((a, b) => {
-			if (a === '#') return -1 // "#" goes to the top
+			if (a === '#') return -1
 			if (b === '#') return 1
 			return a.localeCompare(b)
 		})
 		sortedLetters.forEach((letter) => {
-			result.push(letter) // Section header
+			result.push(letter)
 			const letterGenres = genresByLetter.get(letter)!
 			letterGenres.sort((a, b) => {
 				const aName = a.Name ?? a.SortName ?? ''
@@ -82,7 +210,6 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 		applyHapticFeedback('info')
 		useLibraryStore.getState().setTracksFilters({
 			genreIds: selectedGenreIds.length > 0 ? selectedGenreIds : undefined,
-			// Clear downloaded filter when genres are selected
 			isDownloaded: selectedGenreIds.length > 0 ? false : undefined,
 		})
 		libraryStackNavigation.goBack()
@@ -105,112 +232,73 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 		setSelectedGenreIds([...allLoadedGenreIds])
 	}
 
-	const renderListHeader = (
-		<XStack
-			alignItems='center'
-			padding='3'
-			gap='3'
-			opacity='1 press:0.6'
-			transition='quick'
-			backgroundColor='background75'
-			onPress={handleSelectAll}
-		>
-			<YStack flex={1}>
-				<SizableText fontWeight='6'>{t('genres.selectAll')}</SizableText>
-				{genres != null && (
-					<SizableText color='borderColor'>{`${allLoadedGenreIds.length} genres`}</SizableText>
-				)}
-			</YStack>
-			<Icon
-				name={allSelected ? 'check-circle-outline' : 'circle-outline'}
-				color={allSelected ? 'primary' : 'borderColor'}
-			/>
-		</XStack>
-	)
-
-	const renderItem = ({ item }: LegendListRenderItemProps<BaseItemDto | string>) => {
-		if (typeof item === 'string') {
-			// Section header
-			return (
-				<YStack paddingVertical='2' paddingHorizontal='4' backgroundColor='background75'>
-					<SizableText fontWeight='6' size='5'>
-						{item}
-					</SizableText>
-				</YStack>
-			)
-		}
-
-		const isSelected = selectedGenreIds.includes(item.Id!)
-		const genreName = getItemName(item)
-
-		return (
-			<XStack
-				alignItems='center'
-				padding='3'
-				gap='3'
-				opacity='1 press:0.6'
-				transition='quick'
-				onPress={() => toggleGenre(item.Id!)}
-			>
-				<ItemImage item={item} width='11' height='3' />
-				<YStack flex={1}>
-					<SizableText fontWeight='6'>{genreName}</SizableText>
-					{item.SongCount !== undefined && (
-						<SizableText color='borderColor'>{`${item.SongCount} tracks`}</SizableText>
-					)}
-				</YStack>
-				<Icon
-					name={isSelected ? 'check-circle-outline' : 'circle-outline'}
-					color={isSelected ? 'primary' : 'borderColor'}
-				/>
-			</XStack>
-		)
-	}
-
-	const keyExtractor = (item: BaseItemDto | string, index: number) => {
-		if (typeof item === 'string') {
-			return `header-${item}`
-		}
-		return item.Id ?? `genre-${index}`
-	}
-
 	if (isPending && !genres) {
 		return (
-			<YStack flex={1} alignItems='center' justifyContent='center'>
+			<View layout={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
 				<Spinner size='large' />
-			</YStack>
+			</View>
 		)
 	}
 
 	return (
-		<YStack flex={1} backgroundColor='background'>
-			<XStack
-				justifyContent='space-between'
-				alignItems='center'
-				padding='4'
-				borderBottomWidth={1}
-				borderBottomColor='borderColor'
-			>
-				<Button variant='outlined' size='sm' onPress={libraryStackNavigation.goBack}>
-					{t('common.cancel')}
-				</Button>
-				<SizableText fontWeight='6' size='6'>
-					{t('genres.title')}
-				</SizableText>
+		<View style={themed.screen}>
+			<View
+				layout={{
+					flexDirection: 'row',
+					justifyContent: 'space-between',
+					alignItems: 'center',
+					padding: 18,
+				}}>
 				<Button
 					variant='outlined'
 					size='sm'
+					layout={HEADER_BUTTON_LAYOUT}
+					onPress={libraryStackNavigation.goBack}>
+					<ButtonLabel>{t('common.cancel')}</ButtonLabel>
+				</Button>
+				<JText
+					fontSize='6'
+					fontWeight='6'
+					{...sizableTextMetrics('6', undefined, bodyLineHeights['6'])}>
+					{t('genres.title')}
+				</JText>
+				<Button
+					variant='outlined'
+					size='sm'
+					layout={HEADER_BUTTON_LAYOUT}
 					onPress={handleClear}
 					disabled={selectedGenreIds.length === 0}
-				>
-					{t('common.clear')}
+					style={selectedGenreIds.length === 0 && { opacity: 0.35 }}>
+					<ButtonLabel>{t('common.clear')}</ButtonLabel>
 				</Button>
-			</XStack>
+			</View>
+			<View style={themed.background('borderColor')} layout={BORDER_LAYOUT} />
 
-			<List
+			<RecycledList<BaseItemDto | string>
+				layout={{ flex: 1 }}
 				data={flattenedGenres}
-				renderItem={renderItem}
-				ListHeaderComponent={renderListHeader}
+				keyExtractor={(item, index) =>
+					typeof item === 'string' ? `header-${item}` : (item.Id ?? `genre-${index}`)
+				}
+				getItemType={(item) => (typeof item === 'string' ? 'letter' : 'genre')}
+				renderItem={({ item }) =>
+					typeof item === 'string' ? (
+						<LetterHeader letter={item} />
+					) : (
+						<GenreRow
+							genre={item}
+							selected={selectedGenreIds.includes(item.Id!)}
+							onToggle={toggleGenre}
+						/>
+					)
+				}
+				ListHeaderComponent={
+					<SelectAllRow
+						count={genres != null ? allLoadedGenreIds.length : undefined}
+						allSelected={allSelected}
+						onPress={handleSelectAll}
+					/>
+				}
 				estimatedItemSize={70}
 				onEndReached={() => {
 					if (hasNextPage && !isFetchingNextPage) {
@@ -218,32 +306,48 @@ export default function GenreSelectionScreen(): React.JSX.Element {
 					}
 				}}
 				ListEmptyComponent={
-					<YStack flex={1} justifyContent='center' alignItems='center' padding='4'>
-						<SizableText color='borderColor'>{t('genres.none')}</SizableText>
-					</YStack>
+					<View
+						layout={{
+							alignItems: 'center',
+							justifyContent: 'center',
+							padding: 18,
+						}}>
+						<JText color='borderColor' {...sizableTextMetrics('3')}>
+							{t('genres.none')}
+						</JText>
+					</View>
 				}
 			/>
 
 			{selectedGenreIds.length > 0 && (
-				<XStack
-					justifyContent='space-evenly'
-					alignItems='center'
-					padding='4'
-					borderTopWidth={1}
-					borderTopColor='borderColor'
-				>
-					<SizableText
-						size='3'
-						fontWeight='6'
-						color='primary'
-					>{`${selectedGenreIds.length} selected`}</SizableText>
-					<Button variant='outlined' borderColor='primary' size='sm' onPress={handleSave}>
-						<Paragraph fontWeight='6' color='primary'>
-							{t('common.apply')}
-						</Paragraph>
-					</Button>
-				</XStack>
+				<>
+					<View style={themed.background('borderColor')} layout={BORDER_LAYOUT} />
+					<View
+						layout={{
+							flexDirection: 'row',
+							justifyContent: 'space-evenly',
+							alignItems: 'center',
+							padding: 18,
+						}}>
+						<JText
+							fontWeight='6'
+							color='primary'
+							{...sizableTextMetrics('3', undefined, bodyLineHeights['3'])}>
+							{`${selectedGenreIds.length} selected`}
+						</JText>
+						<Button
+							variant='outlined'
+							size='sm'
+							layout={APPLY_BUTTON_LAYOUT}
+							borderColor='primary'
+							onPress={handleSave}>
+							<JText fontSize='3' color='primary' fontWeight='6'>
+								{t('common.apply')}
+							</JText>
+						</Button>
+					</View>
+				</>
 			)}
-		</YStack>
+		</View>
 	)
 }

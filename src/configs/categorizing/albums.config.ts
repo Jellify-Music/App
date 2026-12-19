@@ -1,4 +1,4 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { convertRunTimeTicksToSeconds } from '../../utils/mapping/ticks-to-seconds'
 import AlbumRuntimeMinutes from '../../enums/album-runtime-minutes'
 

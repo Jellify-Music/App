@@ -1,30 +1,79 @@
-import React, { useState } from 'react'
-import type { EventHandler } from '../../types/Events'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Pressable, Alert } from 'react-native'
-import { Card, RadioGroup, SizableText, Spinner, XStack, YStack, Image } from 'tamagui'
-
-import { useStorageContext, CleanupSuggestion } from '../../providers/Storage'
-import Icon from '../../components/Global/components/icon'
+import React, { type ReactNode } from 'react'
+import { type ViewProps } from 'nitro-ui-renderer'
+import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
+import { Alert } from 'app-alert'
+import { useTranslation } from 'react-i18next'
+import { useDownloadProgress, type DownloadedTrack, type DownloadProgress } from 'nitro-ui-player'
+import Icon, { iconGlyphSize } from '../../components/Global/components/icon'
+import RecycledList from '../../components/Global/components/Lists/recycled-list'
+import RadioGroup from '../../components/Global/components/radio-group'
+import Spinner from '../../components/Global/components/spinner'
+import JText from '../../components/Global/components/text'
 import Button from '../../components/Global/utils/button'
-import SettingsSection from '../../components/Settings/components/settings-section'
-import { SwitchWithLabel } from '../../components/Global/utils/switch-with-label'
+import { RemoteImage } from '../../components/Global/utils/remote-image'
 import { RadioGroupItemWithLabel } from '../../components/Global/utils/radio-group-item-with-label'
-import { formatBytes } from '../../utils/formatting/bytes'
-import { useDeletionToast } from '../../utils/toasts/deletion-toast'
-import { useAutoDownload, useDownloadQuality } from '../../stores/settings/usage'
-import {
-	DownloadedTrack,
-	DownloadProgress,
-} from 'react-native-nitro-player/lib/types/DownloadTypes'
+import { SwitchWithLabel } from '../../components/Global/utils/switch-with-label'
+import SettingsSection from '../../components/Settings/components/settings-section'
 import useDownloads from '../../hooks/downloads'
 import { useDeleteDownloads } from '../../hooks/downloads/mutations'
-import { useDownloadProgress } from 'react-native-nitro-player'
-import { LegendList, LegendListRenderItemProps } from '@legendapp/list/react-native'
-import { DownloadQuality } from '../../enums/audio-quality'
-import { useTranslation } from 'react-i18next'
+import { useStorageContext } from '../../providers/Storage'
+import { useAutoDownload, useDownloadQuality } from '../../stores/settings/usage'
+import { usePressable } from '../../theme/pressable'
+import { bodyLineHeights, fontSizeTokens, sizableTextMetrics } from '../../theme/tokens'
+import type { DownloadQuality } from '../../enums/audio-quality'
+import { formatBytes } from '../../utils/formatting/bytes'
+import { useDeletionToast } from '../../utils/toasts/deletion-toast'
+import type { EventHandler } from '../../types/Events'
+import { View } from 'unistyles'
+import { FULL_RADIUS, themed } from '../../theme/styles'
 
 const getDownloadSize = (download: DownloadedTrack) => download.fileSize ?? 0
+
+const toArtworkUrl = (path: string) => (path.includes('://') ? path : `file://${path}`)
+
+const BORDERED = { borderWidth: 1 } as const
+
+const CLEAR_ICON = iconGlyphSize(fontSizeTokens['8'])
+const CLEAR_BUTTON_CONTENT = 34 - 2 * (1 + 2)
+const CLEAR_ICON_OVERFLOW = (CLEAR_ICON.width - CLEAR_BUTTON_CONTENT) / 2
+
+function ClearDownloadIcon(): React.JSX.Element {
+	return (
+		<View
+			layout={{
+				width: CLEAR_BUTTON_CONTENT,
+				height: CLEAR_BUTTON_CONTENT,
+				marginLeft: -CLEAR_ICON_OVERFLOW,
+				marginRight: CLEAR_ICON_OVERFLOW,
+				alignItems: 'flex-start',
+				overflow: 'hidden',
+			}}>
+			<Icon name='broom' color='warning' layout={CLEAR_ICON} />
+		</View>
+	)
+}
+
+function Card({
+	children,
+	layout,
+	radius,
+}: {
+	children: ReactNode
+	layout: ViewProps['layout']
+	radius: number
+}): React.JSX.Element {
+	return (
+		<View
+			layout={{ ...BORDERED, ...layout }}
+			style={[
+				themed.background('background75'),
+				themed.border('borderColor'),
+				{ cornerRadius: radius },
+			]}>
+			{children}
+		</View>
+	)
+}
 
 export default function StorageManagementScreen(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -40,9 +89,7 @@ export default function StorageManagementScreen(): React.JSX.Element {
 	const [autoDownload, setAutoDownload] = useAutoDownload()
 	const [downloadQuality, setDownloadQuality] = useDownloadQuality()
 
-	const [applyingSuggestionId, setApplyingSuggestionId] = useState<string | null>(null)
-
-	const insets = useSafeAreaInsets()
+	const insets = useWindowSafeAreaInsets()
 
 	const showDeletionToast = useDeletionToast()
 
@@ -66,27 +113,15 @@ export default function StorageManagementScreen(): React.JSX.Element {
 						: total
 				}, 0)
 
-	const handleApplySuggestion = async (suggestion: CleanupSuggestion) => {
-		if (!suggestion.itemIds.length) return
-		setApplyingSuggestionId(suggestion.id)
-		try {
-			await deleteDownloads(suggestion.itemIds)
+	const handleDeleteSingle = (download: DownloadedTrack) =>
+		deleteDownloads([download.trackId]).then(() =>
 			showDeletionToast(
-				t('storage.removedDownloads', { count: suggestion.itemIds.length }),
-				0,
-			)
-		} finally {
-			setApplyingSuggestionId(null)
-		}
-	}
-
-	const handleDeleteSingle = async (download: DownloadedTrack) => {
-		await deleteDownloads([download.trackId])
-		showDeletionToast(
-			t('storage.removedTrack', { name: download.originalTrack.title ?? t('storage.track') }),
-			download.fileSize ?? 0,
+				t('storage.removedTrack', {
+					name: download.originalTrack.title ?? t('storage.track'),
+				}),
+				download.fileSize ?? 0,
+			),
 		)
-	}
 
 	const handleDeleteAll = () =>
 		Alert.alert(t('storage.clearAllTitle'), t('storage.clearAllMessage'), [
@@ -94,17 +129,18 @@ export default function StorageManagementScreen(): React.JSX.Element {
 			{
 				text: t('storage.clearAll'),
 				style: 'destructive',
-				onPress: async () => {
+				onPress: () => {
 					if (!downloads) return
 					const allIds = downloads.map((d) => d.trackId)
 					const totalBytes = downloads.reduce(
 						(total, download) => total + getDownloadSize(download),
 						0,
 					)
-					await deleteDownloads(allIds)
-					showDeletionToast(
-						t('storage.removedDownloads', { count: allIds.length }),
-						totalBytes,
+					void deleteDownloads(allIds).then(() =>
+						showDeletionToast(
+							t('storage.removedDownloads', { count: allIds.length }),
+							totalBytes,
+						),
 					)
 				},
 			},
@@ -119,87 +155,83 @@ export default function StorageManagementScreen(): React.JSX.Element {
 				{
 					text: t('common.clear'),
 					style: 'destructive',
-					onPress: async () => {
-						await deleteDownloads(selectedIds)
-						showDeletionToast(
-							t('storage.removedDownloads', { count: selectedIds.length }),
-							selectedBytes,
-						)
-						clearSelection()
+					onPress: () => {
+						void deleteDownloads(selectedIds).then(() => {
+							showDeletionToast(
+								t('storage.removedDownloads', { count: selectedIds.length }),
+								selectedBytes,
+							)
+							clearSelection()
+						})
 					},
 				},
 			],
 		)
 
-	const renderDownloadItem = ({ item }: LegendListRenderItemProps<DownloadedTrack>) => (
-		<DownloadRow
-			download={item}
-			isSelected={Boolean(selection[item.trackId])}
-			onToggle={() => toggleSelection(item.trackId)}
-			onDelete={() => {
-				void handleDeleteSingle(item)
-			}}
-		/>
+	const header = (
+		<View layout={{ gap: 18 }}>
+			<View
+				layout={{
+					flexDirection: 'row',
+					justifyContent: 'space-between',
+					alignItems: 'center',
+				}}>
+				{selectedIds.length > 0 && (
+					<Card
+						layout={{
+							paddingHorizontal: 13,
+							paddingVertical: 7,
+							borderWidth: 0,
+						}}
+						radius={FULL_RADIUS}>
+						<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2')}>
+							{t('storage.selectedCount', { count: selectedIds.length })}
+						</JText>
+					</Card>
+				)}
+			</View>
+			<StorageSummaryCard
+				summary={summary}
+				onRefresh={() => {
+					void refresh()
+				}}
+				activeDownloadsCount={progressList ? Object.keys(progressList).length : 0}
+				activeDownloads={progressList}
+				onDeleteAll={handleDeleteAll}
+			/>
+			<DownloadSettingsSection
+				autoDownload={autoDownload}
+				setAutoDownload={setAutoDownload}
+				downloadQuality={downloadQuality}
+				setDownloadQuality={setDownloadQuality}
+			/>
+			<DownloadsSectionHeading count={downloads?.length ?? 0} />
+			{selectedIds.length > 0 && (
+				<SelectionReviewBanner
+					selectedCount={selectedIds.length}
+					selectedBytes={selectedBytes}
+					onDelete={handleDeleteSelection}
+					onClear={clearSelection}
+				/>
+			)}
+		</View>
 	)
 
-	const topPadding = 16
-
 	return (
-		<YStack flex={1} backgroundColor='background' testID='settings-screen-storage'>
-			<LegendList
+		<View style={themed.screen} testID='settings-screen-storage'>
+			<RecycledList<DownloadedTrack>
+				layout={{ flex: 1 }}
 				data={sortedDownloads}
 				keyExtractor={(item, index) =>
-					item.trackId ?? item.originalTrack.url ?? item.originalTrack.title ?? index
+					item.trackId ?? item.originalTrack.url ?? item.originalTrack.title ?? `${index}`
 				}
-				contentContainerStyle={{
-					paddingBottom: insets.bottom + 48,
-					paddingHorizontal: 16,
-					paddingTop: topPadding,
+				contentPadding={{
+					top: 16,
+					left: 16,
+					right: 16,
+					bottom: insets.bottom + 48,
 				}}
-				ListHeaderComponent={
-					<YStack gap='4'>
-						<XStack justifyContent='space-between' alignItems='center'>
-							{selectedIds.length > 0 && (
-								<Card
-									paddingHorizontal='3'
-									paddingVertical='2'
-									borderRadius='4'
-									backgroundColor='background75'
-								>
-									<SizableText fontSize='2' fontWeight='6'>
-										{t('storage.selectedCount', { count: selectedIds.length })}
-									</SizableText>
-								</Card>
-							)}
-						</XStack>
-						<StorageSummaryCard
-							summary={summary}
-							onRefresh={() => {
-								void refresh()
-							}}
-							activeDownloadsCount={
-								progressList ? Object.keys(progressList).length : 0
-							}
-							activeDownloads={progressList}
-							onDeleteAll={handleDeleteAll}
-						/>
-						<DownloadSettingsSection
-							autoDownload={autoDownload}
-							setAutoDownload={setAutoDownload}
-							downloadQuality={downloadQuality}
-							setDownloadQuality={setDownloadQuality}
-						/>
-						<DownloadsSectionHeading count={downloads?.length ?? 0} />
-						{selectedIds.length > 0 && (
-							<SelectionReviewBanner
-								selectedCount={selectedIds.length}
-								selectedBytes={selectedBytes}
-								onDelete={handleDeleteSelection}
-								onClear={clearSelection}
-							/>
-						)}
-					</YStack>
-				}
+				ListHeaderComponent={header}
 				ListEmptyComponent={
 					<EmptyState
 						onRefresh={() => {
@@ -207,9 +239,18 @@ export default function StorageManagementScreen(): React.JSX.Element {
 						}}
 					/>
 				}
-				renderItem={renderDownloadItem}
+				renderItem={({ item }) => (
+					<DownloadRow
+						download={item}
+						isSelected={Boolean(selection[item.trackId])}
+						onToggle={() => toggleSelection(item.trackId)}
+						onDelete={() => {
+							void handleDeleteSingle(item)
+						}}
+					/>
+				)}
 			/>
-		</YStack>
+		</View>
 	)
 }
 
@@ -227,77 +268,86 @@ const StorageSummaryCard = ({
 	const { t } = useTranslation()
 
 	return (
-		<Card
-			backgroundColor='background75'
-			padding='4'
-			borderRadius='6'
-			borderWidth={'1'}
-			borderColor='borderColor'
-		>
-			<XStack justifyContent='space-between' alignItems='center' marginBottom='3'>
-				<SizableText size='2' fontWeight='6'>
+		<Card layout={{ padding: 18, borderWidth: 2 }} radius={16}>
+			<View
+				layout={{
+					flexDirection: 'row',
+					justifyContent: 'space-between',
+					alignItems: 'center',
+					marginBottom: 13,
+				}}>
+				<JText
+					fontSize='2'
+					fontWeight='6'
+					{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 					{t('storage.overview')}
-				</SizableText>
-				<XStack gap='2'>
+				</JText>
+				<View layout={{ flexDirection: 'row', gap: 7 }}>
 					<Icon
 						size='6'
 						name='refresh'
 						color='color'
 						onPress={onRefresh}
-						aria-label={t('storage.refreshOverview')}
+						accessibilityLabel={t('storage.refreshOverview')}
 					/>
 					<Button
 						backgroundColor='warning'
 						borderColor='warning'
-						borderWidth={1}
 						onPress={onDeleteAll}
-						icon={() => <Icon name='broom' color='background' size='7' />}
-					>
-						<SizableText fontSize='2' fontWeight='6' color='background'>
+						icon={<Icon name='broom' color='background' size='7' />}>
+						<JText
+							fontSize='2'
+							fontWeight='6'
+							color='background'
+							{...sizableTextMetrics('2')}>
 							{t('storage.clearAll')}
-						</SizableText>
+						</JText>
 					</Button>
-				</XStack>
-			</XStack>
+				</View>
+			</View>
 			{summary ? (
-				<YStack gap='4'>
-					<YStack gap='1'>
-						<SizableText size='2' fontWeight='8'>
+				<View layout={{ gap: 18 }}>
+					<View layout={{ gap: 2 }}>
+						<JText
+							fontSize='2'
+							fontWeight='8'
+							{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 							{formatBytes(summary.usedByDownloads)}
-						</SizableText>
-						<SizableText fontSize='2' color='borderColor'>
+						</JText>
+						<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
 							{t('storage.usage', { free: formatBytes(summary.freeSpace) })}
-						</SizableText>
-					</YStack>
-					<YStack gap='2'>
+						</JText>
+					</View>
+					<View layout={{ gap: 7 }}>
 						<ProgressBar progress={summary.usedPercentage} />
-						<SizableText fontSize='2' color='borderColor'>
+						<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
 							{t('storage.downloadCount', { count: summary.downloadCount })}
-						</SizableText>
-					</YStack>
+						</JText>
+					</View>
 					<StatGrid summary={summary} />
-				</YStack>
+				</View>
 			) : (
-				<YStack gap='2'>
+				<View layout={{ gap: 7, alignItems: 'flex-start' }}>
 					<Spinner />
-					<SizableText fontSize='2' color='borderColor'>
+					<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
 						{t('storage.calculating')}
-					</SizableText>
-				</YStack>
+					</JText>
+				</View>
 			)}
 		</Card>
 	)
 }
 
 const ProgressBar = ({ progress }: { progress: number }) => (
-	<YStack height={10} borderRadius={999} backgroundColor='background75'>
-		<YStack
-			height={10}
-			borderRadius={999}
-			backgroundColor='primary'
-			width={`${Math.min(1, Math.max(0, progress)) * 100}%`}
+	<View layout={{ height: 10 }} style={[themed.background('background75'), { cornerRadius: 50 }]}>
+		<View
+			layout={{
+				height: 10,
+				width: `${Math.min(1, Math.max(0, progress)) * 100}%`,
+			}}
+			style={[themed.background('primary'), { cornerRadius: 50 }]}
 		/>
-	</YStack>
+	</View>
 )
 
 const DownloadRow = ({
@@ -313,57 +363,60 @@ const DownloadRow = ({
 }) => {
 	const { t } = useTranslation()
 
+	const press = usePressable({ onPress: onToggle })
+
 	return (
-		<Pressable onPress={onToggle} accessibilityRole='button'>
-			<XStack padding='3' alignItems='center' gap='3' borderRadius='4'>
-				<Icon
-					name={isSelected ? 'check-circle-outline' : 'circle-outline'}
-					color={isSelected ? 'color' : 'borderColor'}
+		<View
+			layout={{
+				flexDirection: 'row',
+				alignItems: 'center',
+				padding: 13,
+				gap: 13,
+			}}
+			style={{ cornerRadius: 9 }}
+			gestureRecognizers={press}>
+			<Icon
+				name={isSelected ? 'check-circle-outline' : 'circle-outline'}
+				color={isSelected ? 'color' : 'borderColor'}
+			/>
+
+			{download.localArtworkPath ? (
+				<RemoteImage
+					url={toArtworkUrl(download.localArtworkPath)}
+					layout={{ width: 50, height: 50 }}
+					style={{ cornerRadius: 5 }}
 				/>
-
-				{download.localArtworkPath ? (
-					<Image
-						src={download.localArtworkPath}
-						width={50}
-						height={50}
-						borderRadius='2'
-					/>
-				) : (
-					<YStack
-						width={50}
-						height={50}
-						borderRadius='2'
-						backgroundColor='background75'
-						alignItems='center'
-						justifyContent='center'
-					>
-						<Icon name='music-note' color='color' />
-					</YStack>
-				)}
-
-				<YStack flex={1} gap='1'>
-					<SizableText size='4' fontWeight='6'>
-						{download.originalTrack.title ?? t('placeholders.unknownTrack')}
-					</SizableText>
-					<SizableText fontSize='2' color='borderColor'>
-						{download.originalTrack.album ?? t('placeholders.unknownAlbum')} ·{' '}
-						{formatBytes(getDownloadSize(download))}
-					</SizableText>
-				</YStack>
-				<Button
-					size='sm'
-					circular
-					backgroundColor='transparent'
-					hitSlop={10}
-					icon={() => <Icon name='broom' color='warning' />}
-					onPress={(event) => {
-						event.stopPropagation()
-						onDelete()
+			) : (
+				<View
+					layout={{
+						width: 50,
+						height: 50,
+						alignItems: 'center',
+						justifyContent: 'center',
 					}}
-					aria-label={t('storage.clearDownload')}
-				/>
-			</XStack>
-		</Pressable>
+					style={[themed.background('background75'), { cornerRadius: 5 }]}>
+					<Icon name='music-note' color='color' />
+				</View>
+			)}
+
+			<View layout={{ flex: 1, gap: 2 }}>
+				<JText fontSize='4' fontWeight='6' {...sizableTextMetrics('4')}>
+					{download.originalTrack.title ?? t('placeholders.unknownTrack')}
+				</JText>
+				<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
+					{`${download.originalTrack.album ?? t('placeholders.unknownAlbum')} · ${formatBytes(getDownloadSize(download))}`}
+				</JText>
+			</View>
+			<Button
+				size='sm'
+				circular
+				backgroundColor='transparent'
+				hitSlop={10}
+				icon={<ClearDownloadIcon />}
+				onPress={onDelete}
+				accessibilityLabel={t('storage.clearDownload')}
+			/>
+		</View>
 	)
 }
 
@@ -371,23 +424,29 @@ const EmptyState = ({ onRefresh }: { onRefresh: () => void }) => {
 	const { t } = useTranslation()
 
 	return (
-		<YStack padding='6' alignItems='center' gap='3'>
-			<SizableText size='6' fontWeight='6'>
+		<View
+			layout={{
+				padding: 32,
+				alignItems: 'center',
+				gap: 13,
+			}}>
+			<JText
+				fontSize='6'
+				fontWeight='6'
+				{...sizableTextMetrics('6', undefined, bodyLineHeights['6'])}>
 				{t('storage.empty')}
-			</SizableText>
-			<SizableText fontSize='2' color='borderColor' textAlign='center'>
+			</JText>
+			<JText fontSize='2' color='borderColor' textAlign='center' {...sizableTextMetrics('2')}>
 				{t('storage.emptyHint')}
-			</SizableText>
+			</JText>
 			<Button
 				borderColor='borderColor'
-				borderWidth={1}
 				backgroundColor='background'
 				onPress={onRefresh}
-				icon={<Icon name='refresh' color='borderColor' />}
-			>
+				icon={<Icon name='refresh' color='borderColor' />}>
 				{t('common.refresh')}
 			</Button>
-		</YStack>
+		</View>
 	)
 }
 
@@ -405,47 +464,46 @@ const SelectionReviewBanner = ({
 	const { t } = useTranslation()
 
 	return (
-		<Card
-			borderRadius='6'
-			borderWidth={1}
-			borderColor='borderColor'
-			backgroundColor='background75'
-			padding='3'
-		>
-			<YStack gap='3'>
-				<XStack justifyContent='space-between' alignItems='center'>
-					<YStack>
-						<SizableText size='2' fontWeight='6'>
+		<Card layout={{ padding: 13 }} radius={16}>
+			<View layout={{ gap: 13 }}>
+				<View
+					layout={{
+						flexDirection: 'row',
+						justifyContent: 'space-between',
+						alignItems: 'center',
+					}}>
+					<View>
+						<JText
+							fontSize='2'
+							fontWeight='6'
+							{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 							{t('storage.readyToCleanUp')}
-						</SizableText>
-						<SizableText fontSize='2' color='borderColor'>
+						</JText>
+						<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
 							{t('storage.selectionSummary', {
 								count: selectedCount,
 								size: formatBytes(selectedBytes),
 							})}
-						</SizableText>
-					</YStack>
+						</JText>
+					</View>
 					<Button
 						borderColor='borderColor'
-						borderWidth={1}
 						backgroundColor='background'
-						onPress={onClear}
-					>
+						onPress={onClear}>
 						{t('common.clear')}
 					</Button>
-				</XStack>
+				</View>
 				<Button
 					size='sm'
 					borderColor='warning'
-					borderWidth={1}
-					icon={() => <Icon size='7' name='broom' color='warning' />}
-					onPress={onDelete}
-				>
-					<SizableText fontSize='2' fontWeight='6' color='warning'>
+					color='warning'
+					icon={<Icon size='7' name='broom' color='warning' />}
+					onPress={onDelete}>
+					<JText fontSize='2' fontWeight='6' color='warning' {...sizableTextMetrics('2')}>
 						{t('storage.clearSize', { size: formatBytes(selectedBytes) })}
-					</SizableText>
+					</JText>
 				</Button>
-			</YStack>
+			</View>
 		</Card>
 	)
 }
@@ -454,14 +512,19 @@ const DownloadsSectionHeading = ({ count }: { count: number }) => {
 	const { t } = useTranslation()
 
 	return (
-		<XStack alignItems='center' justifyContent='space-between'>
-			<SizableText size='2' fontWeight='2'>
+		<View
+			layout={{
+				flexDirection: 'row',
+				alignItems: 'center',
+				justifyContent: 'space-between',
+			}}>
+			<JText fontSize='2' {...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 				{t('storage.offlineLibrary')}
-			</SizableText>
-			<SizableText fontSize='2' color='borderColor'>
+			</JText>
+			<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
 				{t('storage.cachedCount', { count })}
-			</SizableText>
-		</XStack>
+			</JText>
+		</View>
 	)
 }
 
@@ -473,30 +536,35 @@ const StatGrid = ({
 	const { t } = useTranslation()
 
 	return (
-		<XStack gap='3' flexWrap='wrap'>
+		<View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 13 }}>
 			<StatChip label={t('storage.audioFiles')} value={formatBytes(summary.audioBytes)} />
-		</XStack>
+		</View>
 	)
 }
 
 const StatChip = ({ label, value }: { label: string; value: string }) => (
-	<YStack
-		flexGrow={1}
-		flexBasis='30%'
-		minWidth={110}
-		borderWidth={1}
-		borderColor='borderColor'
-		borderRadius='4'
-		padding='3'
-		backgroundColor='background'
-	>
-		<SizableText size='2' fontWeight='8'>
+	<View
+		layout={{
+			flexGrow: 1,
+			minWidth: 110,
+			borderWidth: 1,
+			padding: 13,
+		}}
+		style={[
+			themed.background('background'),
+			themed.border('borderColor'),
+			{ cornerRadius: 9 },
+		]}>
+		<JText
+			fontSize='2'
+			fontWeight='8'
+			{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 			{value}
-		</SizableText>
-		<SizableText fontSize='2' color='borderColor'>
+		</JText>
+		<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
 			{label}
-		</SizableText>
-	</YStack>
+		</JText>
+	</View>
 )
 
 const DownloadSettingsSection = ({
@@ -517,59 +585,69 @@ const DownloadSettingsSection = ({
 			title={t('storage.downloadSettings')}
 			icon='cog'
 			iconColor='primary'
-			defaultExpanded
-		>
-			<XStack alignItems='center' justifyContent='space-between'>
-				<YStack flex={1}>
-					<SizableText fontSize='2' fontWeight={'6'}>
+			defaultExpanded>
+			<View
+				layout={{
+					flexDirection: 'row',
+					alignItems: 'center',
+					justifyContent: 'space-between',
+				}}>
+				<View layout={{ flex: 1 }}>
+					<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2')}>
 						{t('storage.autoDownload')}
-					</SizableText>
-					<SizableText fontSize='2' color='borderColor'>
+					</JText>
+					<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
 						{t('storage.autoDownloadDescription')}
-					</SizableText>
-				</YStack>
+					</JText>
+				</View>
 				<SwitchWithLabel
 					checked={autoDownload}
 					onCheckedChange={setAutoDownload}
 					size='2'
 				/>
-			</XStack>
+			</View>
 
-			<YStack>
-				<SizableText size='2' fontWeight={'6'}>
+			<View>
+				<JText
+					fontSize='2'
+					fontWeight='6'
+					{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 					{t('storage.downloadQuality')}
-				</SizableText>
-				<SizableText size='2' color='borderColor'>
+				</JText>
+				<JText
+					fontSize='2'
+					color='borderColor'
+					{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
 					{t('storage.downloadQualityDescription')}
-				</SizableText>
-				<RadioGroup
-					gap='3'
-					marginTop='2'
-					value={downloadQuality}
-					onValueChange={(value) => setDownloadQuality(value as DownloadQuality)}
-				>
-					<RadioGroupItemWithLabel
-						size='3'
-						value='original'
-						label={t('settings.quality.original')}
-					/>
-					<RadioGroupItemWithLabel
-						size='3'
-						value='high'
-						label={t('settings.quality.high')}
-					/>
-					<RadioGroupItemWithLabel
-						size='3'
-						value='medium'
-						label={t('settings.quality.medium')}
-					/>
-					<RadioGroupItemWithLabel
-						size='3'
-						value='low'
-						label={t('settings.quality.low')}
-					/>
-				</RadioGroup>
-			</YStack>
+				</JText>
+				<View layout={{ marginTop: 7 }}>
+					<RadioGroup
+						gap={13}
+						value={downloadQuality}
+						onValueChange={(value) => setDownloadQuality(value as DownloadQuality)}>
+						<RadioGroupItemWithLabel
+							size='3'
+							value='original'
+							label={t('settings.quality.original')}
+						/>
+						<RadioGroupItemWithLabel
+							size='3'
+							value='high'
+							label={t('settings.quality.high')}
+						/>
+						<RadioGroupItemWithLabel
+							size='3'
+							value='medium'
+							label={t('settings.quality.medium')}
+						/>
+						<RadioGroupItemWithLabel
+							size='3'
+							value='low'
+							label={t('settings.quality.low')}
+						/>
+					</RadioGroup>
+				</View>
+			</View>
 		</SettingsSection>
 	)
 }

@@ -1,5 +1,5 @@
-import { DeviceProfile } from '@jellyfin/sdk/lib/generated-client'
-import { StoreApi } from 'zustand'
+import type { DeviceProfile } from '@jellyfin/sdk/lib/generated-client'
+import type { StoreApi } from 'zustand'
 
 export type DeviceProfileStore = {
 	deviceProfile: DeviceProfile

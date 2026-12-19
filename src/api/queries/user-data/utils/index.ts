@@ -1,5 +1,5 @@
 import { getApi, getUser } from '../../../../stores/auth/utils'
-import { UserItemDataDto } from '@jellyfin/sdk/lib/generated-client/models/user-item-data-dto'
+import type { UserItemDataDto } from '@jellyfin/sdk/lib/generated-client/models/user-item-data-dto'
 import { getUserDataApi } from '@jellyfin/sdk/lib/utils/api/user-data-api'
 import { isUndefined } from 'lodash'
 

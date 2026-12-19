@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "deviceinfo"],
+	"apple": {
+		"moduleName": "DeviceInfo"
+	},
+	"android": {
+		"namespace": ["app", "deviceinfo"],
+		"cxxLibName": "DeviceInfo"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

@@ -1,4 +1,4 @@
-import { BaseItemDto, MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
+import type { BaseItemDto, MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client'
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 

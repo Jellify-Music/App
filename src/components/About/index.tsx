@@ -6,14 +6,81 @@ import { useInfoCaption } from '../../hooks/use-caption'
 import { downloadUpdate } from '../../services/ota'
 import { IS_FOSS_BUILD } from '../../configs/config'
 import React from 'react'
-import { version } from '../../../package.json'
-import { Linking } from 'react-native'
-import { getStoredOtaVersion } from 'react-native-nitro-ota'
-import { YStack, XStack, SizableText, Separator, Spacer, ScrollView, H4 } from 'tamagui'
+import pkg from '../../../package.json'
+import { Linking } from 'app-linking'
+import { getStoredOtaVersion } from 'app-ota'
+import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import SupporterList from './components/supporter-list'
-import Icon from '../Global/components/icon'
+import Icon, { type MaterialDesignIconsIconName } from '../Global/components/icon'
+import JText, { DecorativeTextContext } from '../Global/components/text'
 import JellifyLogo from '../Branding/logo'
+import Separator, { separatorOverflow } from '../Global/components/separator'
+import { usePressable } from '../../theme/pressable'
+import type { ThemeKey } from '../../theme/resolve'
+import { sizableTextMetrics } from '../../theme/tokens'
 import { useTranslation } from 'react-i18next'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
+
+const H4_FONT_SIZE = 24
+const H4_LINE_HEIGHT = 29
+
+const boxLayout = {
+	padding: 18,
+	borderWidth: 2,
+} as const
+
+const linkRowLayout = {
+	flexDirection: 'row',
+	gap: 18,
+	flexWrap: 'wrap',
+} as const
+
+function AboutLink({
+	icon,
+	color,
+	label,
+	onPress,
+	testID,
+}: {
+	icon: MaterialDesignIconsIconName
+	color: ThemeKey
+	label: string
+	onPress: () => void
+	testID?: string
+}): React.JSX.Element {
+	const press = usePressable({ onPress, opacity: ICON_PRESS_STYLES.press })
+
+	return (
+		<View
+			layout={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}
+			gestureRecognizers={press}
+			testID={testID}>
+			<Icon name={icon} size='7' color={color} />
+			{/* Android lays Text out 1px narrower than measured and wraps the last word: #277 */}
+			<View layout={{ marginRight: -1 }}>
+				<JText fontSize='2' fontWeight='4' {...sizableTextMetrics('2')}>
+					{label}
+				</JText>
+				<LabelWidth label={label} />
+			</View>
+		</View>
+	)
+}
+
+function LabelWidth({ label }: { label: string }): React.JSX.Element {
+	return (
+		<DecorativeTextContext.Provider value>
+			<JText
+				fontSize='2'
+				fontWeight='4'
+				layout={{ height: 0, paddingRight: 1 }}
+				style={{ opacity: 0 }}>
+				{label}
+			</JText>
+		</DecorativeTextContext.Provider>
+	)
+}
 
 export default function About(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -24,202 +91,170 @@ export default function About(): React.JSX.Element {
 	const otaVersion = getStoredOtaVersion()
 
 	return (
-		<ScrollView padding='2' showsVerticalScrollIndicator={false}>
-			<YStack testID='settings-screen-about'>
-				<YStack
-					padding='4'
-					gap='2'
-					borderRadius='2'
-					borderColor='borderColor'
-					borderWidth='1'
-				>
-					<YStack gap='2'>
-						<XStack gap='2' alignItems='center' testID='jellify-version-text'>
-							<JellifyLogo size='75' />
+		<ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+			<ScrollViewContent layout={{ padding: 7 }}>
+				<View testID='settings-screen-about'>
+					<View
+						layout={{ ...boxLayout, gap: 7 }}
+						style={[themed.border('borderColor'), { cornerRadius: 5 }]}>
+						<View layout={{ gap: 7 }}>
+							<View
+								layout={{
+									flexDirection: 'row',
+									gap: 7,
+									alignItems: 'center',
+								}}
+								testID='jellify-version-text'>
+								<JellifyLogo size={75} />
 
-							<YStack
-								gap='1'
-								flex={1}
-								alignContent={'space-evenly'}
-								justifyContent='center'
-							>
-								<H4 fontWeight='6'>Jellify</H4>
-								<SizableText fontSize='4' fontWeight='6'>
-									{version}
-								</SizableText>
-								{otaVersion && (
-									<SizableText fontSize='2' color='borderColor'>
-										{t('about.otaVersion', { version: otaVersion })}
-									</SizableText>
-								)}
-							</YStack>
-						</XStack>
-					</YStack>
-					{caption && (
-						<SizableText
-							fontSize='2'
-							fontWeight='4'
-							color='borderColor'
-							fontStyle='italic'
-						>
-							{caption}
-						</SizableText>
-					)}
-
-					<Separator borderColor='borderColor' />
-
-					<XStack gap='4' flexWrap='wrap'>
-						<XStack
-							alignItems='center'
-							gap='1'
-							{...ICON_PRESS_STYLES}
-							onPress={() => Linking.openURL(SOURCE_CODE_URL)}
-							testID='jellify-source-link'
-						>
-							<Icon name='code-tags' size='7' color='borderColor' />
-							<SizableText fontSize='2' fontWeight='4'>
-								{t('about.source')}
-							</SizableText>
-						</XStack>
-
-						<XStack
-							alignItems='center'
-							gap='1'
-							{...ICON_PRESS_STYLES}
-							onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
-							testID='jellify-privacy-link'
-						>
-							<Icon name='shield-account' size='7' color='borderColor' />
-							<SizableText fontSize='2' fontWeight='4'>
-								{t('about.privacyPolicy')}
-							</SizableText>
-						</XStack>
-
-						{!IS_FOSS_BUILD && (
-							<XStack
-								alignItems='center'
-								gap='1'
-								{...ICON_PRESS_STYLES}
-								onPress={() => downloadUpdate(true)}
-							>
-								<Icon name='cellphone-arrow-down' size='7' color='success' />
-								<SizableText fontSize='2' fontWeight='4'>
-									{t('about.update')}
-								</SizableText>
-							</XStack>
+								<View
+									layout={{
+										gap: 2,
+										flex: 1,
+										justifyContent: 'center',
+									}}>
+									<JText
+										fontSize={H4_FONT_SIZE}
+										fontWeight='6'
+										{...sizableTextMetrics('6', {}, H4_LINE_HEIGHT)}>
+										Jellify
+									</JText>
+									<JText fontSize='4' fontWeight='6' {...sizableTextMetrics('4')}>
+										{pkg.version}
+									</JText>
+									{otaVersion && (
+										<JText
+											fontSize='2'
+											color='borderColor'
+											{...sizableTextMetrics('2')}>
+											{t('about.otaVersion', { version: otaVersion })}
+										</JText>
+									)}
+								</View>
+							</View>
+						</View>
+						{caption && (
+							<JText
+								fontSize='2'
+								fontWeight='4'
+								color='borderColor'
+								italic
+								{...sizableTextMetrics('2')}>
+								{caption}
+							</JText>
 						)}
-					</XStack>
 
-					<YStack gap='2'>
-						<SizableText fontSize='2' fontWeight='6'>
-							{t('about.caughtABug')}
-						</SizableText>
-						<XStack gap='4' flexWrap='wrap'>
-							<XStack
-								alignItems='center'
-								gap='1'
-								{...ICON_PRESS_STYLES}
+						<Separator borderColor='borderColor' />
+
+						<View layout={linkRowLayout}>
+							<AboutLink
+								icon='code-tags'
+								color='borderColor'
+								label={t('about.source')}
+								onPress={() => Linking.openURL(SOURCE_CODE_URL)}
+								testID='jellify-source-link'
+							/>
+
+							<AboutLink
+								icon='shield-account'
+								color='borderColor'
+								label={t('about.privacyPolicy')}
+								onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
+								testID='jellify-privacy-link'
+							/>
+
+							{!IS_FOSS_BUILD && (
+								<AboutLink
+									icon='cellphone-arrow-down'
+									color='success'
+									label={t('about.update')}
+									onPress={() => downloadUpdate(true)}
+								/>
+							)}
+						</View>
+
+						<View layout={separatorOverflow({ gap: 7 })}>
+							<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2')}>
+								{t('about.caughtABug')}
+							</JText>
+							<View layout={linkRowLayout}>
+								<AboutLink
+									icon='github'
+									color='warning'
+									label={t('about.reportIssue')}
+									onPress={() =>
+										Linking.openURL(
+											'https://github.com/Jellify-Music/App/issues',
+										)
+									}
+									testID='jellify-report-issue'
+								/>
+								<AboutLink
+									icon='chat'
+									color='secondary'
+									label={t('about.joinDiscord')}
+									onPress={() => Linking.openURL('https://discord.gg/yf8fBatktn')}
+									testID='jellify-join-discord'
+								/>
+							</View>
+						</View>
+					</View>
+
+					<View layout={{ height: 18 }} />
+
+					<View
+						layout={{ ...boxLayout, gap: 7 }}
+						style={[themed.border('borderColor'), { cornerRadius: 5 }]}
+						testID='jellify-wall-of-fame'>
+						<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
+							{t('about.wallOfFame')}
+						</JText>
+						<View layout={linkRowLayout}>
+							<AboutLink
+								icon='github'
+								color='primary'
+								label={t('about.sponsors')}
 								onPress={() =>
-									Linking.openURL('https://github.com/Jellify-Music/App/issues')
+									Linking.openURL(
+										'https://github.com/sponsors/anultravioletaurora/',
+									)
 								}
-								testID='jellify-report-issue'
-							>
-								<Icon name='github' size='7' color='warning' />
-								<SizableText fontSize='2' fontWeight='4'>
-									{t('about.reportIssue')}
-								</SizableText>
-							</XStack>
-							<XStack
-								alignItems='center'
-								gap='1'
-								{...ICON_PRESS_STYLES}
-								onPress={() => Linking.openURL('https://discord.gg/yf8fBatktn')}
-								testID='jellify-join-discord'
-							>
-								<Icon name='chat' size='7' color='secondary' />
-								<SizableText fontSize='2' fontWeight='4'>
-									{t('about.joinDiscord')}
-								</SizableText>
-							</XStack>
-						</XStack>
-					</YStack>
-				</YStack>
+								testID='jellify-sponsors-link'
+							/>
+							<AboutLink
+								icon='patreon'
+								color='danger'
+								label='Patreon'
+								onPress={() =>
+									Linking.openURL('https://patreon.com/anultravioletaurora')
+								}
+								testID='jellify-patreon-link'
+							/>
+							<AboutLink
+								icon='coffee-outline'
+								color='warning'
+								label='Ko-fi'
+								onPress={() => Linking.openURL('https://ko-fi.com/jellify')}
+								testID='jellify-ko-fi-link'
+							/>
+						</View>
+						<SupporterList patrons={patrons} />
+					</View>
 
-				<Spacer />
+					<View layout={{ height: 18 }} />
 
-				<YStack
-					gap='2'
-					padding='4'
-					borderRadius='2'
-					borderColor='borderColor'
-					borderWidth='1'
-					testID='jellify-wall-of-fame'
-				>
-					<SizableText fontSize='3' fontWeight='6'>
-						{t('about.wallOfFame')}
-					</SizableText>
-					<XStack gap='4' flexWrap='wrap'>
-						<XStack
-							alignItems='center'
-							gap='1'
-							{...ICON_PRESS_STYLES}
-							onPress={() =>
-								Linking.openURL('https://github.com/sponsors/anultravioletaurora/')
-							}
-							testID='jellify-sponsors-link'
-						>
-							<Icon name='github' size='7' color='primary' />
-							<SizableText fontSize='2' fontWeight='4'>
-								{t('about.sponsors')}
-							</SizableText>
-						</XStack>
-						<XStack
-							alignItems='center'
-							gap='1'
-							{...ICON_PRESS_STYLES}
-							onPress={() =>
-								Linking.openURL('https://patreon.com/anultravioletaurora')
-							}
-							testID='jellify-patreon-link'
-						>
-							<Icon name='patreon' size='7' color='danger' />
-							<SizableText fontSize='2' fontWeight='4'>
-								Patreon
-							</SizableText>
-						</XStack>
-						<XStack
-							alignItems='center'
-							gap='1'
-							{...ICON_PRESS_STYLES}
-							onPress={() => Linking.openURL('https://ko-fi.com/jellify')}
-							testID='jellify-ko-fi-link'
-						>
-							<Icon name='coffee-outline' size='7' color='warning' />
-							<SizableText fontSize='2' fontWeight='4'>
-								Ko-fi
-							</SizableText>
-						</XStack>
-					</XStack>
-					<SupporterList patrons={patrons} />
-				</YStack>
-
-				<Spacer />
-
-				<YStack
-					padding='4'
-					gap='4'
-					borderRadius='2'
-					borderColor='borderColor'
-					borderWidth='1'
-				>
-					<YStack gap='1'>
-						<SizableText fontSize='3' fontWeight='6'>
-							{t('about.specialThanks')}
-						</SizableText>
-						<SupporterList patrons={specialThanks} />
-					</YStack>
-				</YStack>
-			</YStack>
+					<View
+						layout={{ ...boxLayout, gap: 18 }}
+						style={[themed.border('borderColor'), { cornerRadius: 5 }]}>
+						<View layout={{ gap: 2 }}>
+							<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
+								{t('about.specialThanks')}
+							</JText>
+							<SupporterList patrons={specialThanks} />
+						</View>
+					</View>
+				</View>
+			</ScrollViewContent>
 		</ScrollView>
 	)
 }

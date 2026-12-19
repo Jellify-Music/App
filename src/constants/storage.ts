@@ -1,9 +1,9 @@
-import { createMMKV } from 'react-native-mmkv'
+import { MMKV } from 'nitro-mmkv'
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
-import { AsyncStorage as TanstackAsyncStorage } from '@tanstack/react-query-persist-client'
-import { StateStorage } from 'zustand/middleware'
+import type { AsyncStorage as TanstackAsyncStorage } from '@tanstack/react-query-persist-client'
+import type { StateStorage } from 'zustand/middleware'
 
-export const storage = createMMKV()
+export const storage = new MMKV()
 
 const mmkvStorageFunctions = {
 	setItem: (key: string, value: string) => {

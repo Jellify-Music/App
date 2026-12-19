@@ -1,4 +1,4 @@
-import { StateCreator } from 'zustand'
+import type { StateCreator } from 'zustand'
 
 export type SwipeActionType = 'AddToQueue' | 'ToggleFavorite' | 'AddToPlaylist' | 'PlayNext'
 

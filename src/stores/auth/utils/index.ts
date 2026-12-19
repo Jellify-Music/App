@@ -1,10 +1,10 @@
 import { JellyfinInfo } from '../../../api/info'
 import useJellifyStore from '..'
-import { JellyfinServer } from '../../../types/JellyfinServer'
+import type { JellyfinServer } from '../../../types/JellyfinServer'
 import { Api } from '@jellyfin/sdk'
 import AXIOS_INSTANCE from '../../../configs/networking/axios.config'
-import { JellifyUser } from '../../../types/JellifyUser'
-import { JellifyLibrary } from '../../../types/JellifyLibrary'
+import type { JellifyUser } from '../../../types/JellifyUser'
+import type { JellifyLibrary } from '../../../types/JellifyLibrary'
 
 /**
  * A utility function to get the current Jellyfin server
@@ -41,8 +41,7 @@ export const getApi = (): Api | undefined => {
 }
 
 /**
- *
- * @returns The current {@link }
+ * @returns The current {@link JellifyUser}
  */
 export const getUser = (): JellifyUser | undefined => useJellifyStore.getState().user
 

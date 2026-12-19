@@ -1,24 +1,29 @@
 import React from 'react'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import { useTranslation } from 'react-i18next'
 import { useArtistContext } from '../../providers/Artist'
-import {
-	RefreshControl,
-	SectionBase,
-	SectionListData,
-	SectionListRenderItemInfo,
-} from 'react-native'
-import { SectionList } from '@legendapp/list/section-list'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import SectionList, {
+	type SectionListRenderItemInfo,
+} from '../Global/components/Lists/section-list'
 import ItemRow from '../Global/components/item-row'
+import JText from '../Global/components/text'
+import Spinner from '../Global/components/spinner'
 import ArtistHeader from './header'
 import SimilarArtists from './similar'
-import { Spinner, useTheme, YStack, SizableText } from 'tamagui'
 import {
 	filterForAlbums,
 	filterForEPs,
 	filterForSingles,
 	filterForUnknown,
 } from '../../configs/categorizing/albums.config'
-import { useTranslation } from 'react-i18next'
+import { useTheme } from '../../theme'
+import { bodyLineHeights, sizableTextMetrics } from '../../theme/tokens'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
+
+type ArtistSection = { title: string; data: BaseItemDto[] }
+
+const sectionHeaderMetrics = sizableTextMetrics('3', undefined, bodyLineHeights['3'])
 
 export default function Artist(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -27,7 +32,7 @@ export default function Artist(): React.JSX.Element {
 
 	const theme = useTheme()
 
-	const sections: SectionListData<BaseItemDto>[] = albums
+	const sections: ArtistSection[] = albums
 		? [
 				{
 					title: t('artist.sections.albums'),
@@ -52,47 +57,51 @@ export default function Artist(): React.JSX.Element {
 			]
 		: []
 
-	const refreshControl = (
-		<RefreshControl
-			refreshing={fetchingAlbums}
-			onRefresh={refresh}
-			tintColor={theme.primary.val}
-		/>
-	)
-
-	const renderSectionHeader = ({ section }: { section: SectionListData<BaseItemDto> }) =>
+	const renderSectionHeader = ({ section }: { section: ArtistSection }) =>
 		section.data.length > 0 ? (
-			<SizableText padding={'2'} size={'3'} fontWeight='6' backgroundColor={'background'}>
-				{section.title}
-			</SizableText>
+			<View style={themed.background('background')} layout={{ padding: 7 }}>
+				<JText
+					fontSize='3'
+					fontWeight='6'
+					lineHeight={sectionHeaderMetrics.lineHeight}
+					layout={sectionHeaderMetrics.layout}>
+					{section.title}
+				</JText>
+			</View>
 		) : null
 
-	const renderItem = ({
-		item,
-	}: SectionListRenderItemInfo<BaseItemDto, SectionBase<BaseItemDto>>) => <ItemRow item={item} />
+	const renderItem = ({ item }: SectionListRenderItemInfo<BaseItemDto, ArtistSection>) => (
+		<ItemRow item={item} />
+	)
 
 	const ListEmptyComponent = (
-		<YStack justifyContent='center' alignContent='center'>
+		<View layout={{ justifyContent: 'center' }}>
 			{fetchingAlbums ? (
-				<Spinner color='primary' flex={1} />
+				<View layout={{ alignItems: 'center' }}>
+					<Spinner color='primary' />
+				</View>
 			) : (
-				<SizableText fontSize='3' color={'neutral'}>
+				<JText fontSize='3' color='neutral' {...sizableTextMetrics('3')}>
 					{t('artist.noAlbums')}
-				</SizableText>
+				</JText>
 			)}
-		</YStack>
+		</View>
 	)
 
 	return (
 		<SectionList
-			contentInsetAdjustmentBehavior='automatic'
 			sections={sections}
 			ListHeaderComponent={ArtistHeader}
 			renderSectionHeader={renderSectionHeader}
 			renderItem={renderItem}
-			refreshControl={refreshControl}
+			refreshControl={{
+				refreshing: fetchingAlbums,
+				onRefresh: refresh,
+				tintColor: theme.primary,
+			}}
 			ListFooterComponent={SimilarArtists}
 			ListEmptyComponent={ListEmptyComponent}
+			layout={{ flex: 1 }}
 		/>
 	)
 }

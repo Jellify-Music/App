@@ -1,12 +1,14 @@
-import React, { useEffect } from 'react'
-import { SizableText, YStack } from 'tamagui'
-import { RadioGroup } from 'tamagui'
-import { RadioGroupItemWithLabel } from '../Global/utils/radio-group-item-with-label'
-import useLibraryStore, { LibraryTab } from '../../stores/library'
-import { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { applyHapticFeedback } from '../../utils/haptics'
+import { useEffect } from 'react'
+import { View } from 'nitro-ui-renderer'
+import { useSheetBottomInset } from '../../providers/WindowSafeArea'
 import { useTranslation } from 'react-i18next'
+import { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by'
+import RadioGroup from '../Global/components/radio-group'
+import JText from '../Global/components/text'
+import { RadioGroupItemWithLabel } from '../Global/utils/radio-group-item-with-label'
+import useLibraryStore, { type LibraryTab } from '../../stores/library'
+import { bodyLineHeights, sizableTextMetrics } from '../../theme/tokens'
+import { applyHapticFeedback } from '../../utils/haptics'
 
 type SortByLabel =
 	'track' | 'album' | 'artist' | 'dateAdded' | 'playCount' | 'releaseDate' | 'runtime'
@@ -34,12 +36,14 @@ const ARTIST_SORT_OPTIONS: { value: ItemSortBy; label: SortByLabel }[] = [
 	{ value: ItemSortBy.SortName, label: 'artist' },
 ]
 
-function toLibraryTab(tab: string | undefined): LibraryTab {
+export function toLibraryTab(tab: string | undefined): LibraryTab {
 	const lower = tab?.toLowerCase()
 	return lower === 'albums' || lower === 'artists' ? lower : 'tracks'
 }
 
-function getSortByOptionsForTab(tab: LibraryTab): { value: ItemSortBy; label: SortByLabel }[] {
+export function getSortByOptionsForTab(
+	tab: LibraryTab,
+): { value: ItemSortBy; label: SortByLabel }[] {
 	switch (tab) {
 		case 'albums':
 			return ALBUM_SORT_OPTIONS
@@ -50,10 +54,12 @@ function getSortByOptionsForTab(tab: LibraryTab): { value: ItemSortBy; label: So
 	}
 }
 
+const headingMetrics = sizableTextMetrics('3', undefined, bodyLineHeights['3'])
+
 const DATE_SORT_BY: ItemSortBy[] = [ItemSortBy.DateCreated, ItemSortBy.PremiereDate]
 const NUMERIC_SORT_BY: ItemSortBy[] = [ItemSortBy.PlayCount, ItemSortBy.Runtime]
 
-function getSortOrderLabels(sortBy: ItemSortBy): {
+export function getSortOrderLabels(sortBy: ItemSortBy): {
 	ascending: SortOrderLabel
 	descending: SortOrderLabel
 } {
@@ -73,7 +79,7 @@ export default function SortOptions({
 }): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const { bottom } = useSafeAreaInsets()
+	const bottom = useSheetBottomInset()
 
 	const tab = toLibraryTab(currentTab)
 	const { getSortBy, getSortDescending, setSortBy, setSortDescending } = useLibraryStore()
@@ -103,48 +109,60 @@ export default function SortOptions({
 	}, [tab, effectiveSortBy, currentSortBy, setSortBy])
 
 	return (
-		<YStack padding='4' marginBottom={bottom} gap='4'>
-			<YStack gap='2'>
-				<SizableText fontWeight='6' size={'3'} marginBottom={'2'}>
+		<View
+			layout={{
+				padding: 18,
+				marginBottom: bottom,
+				gap: 18,
+			}}>
+			<View layout={{ gap: 7 }}>
+				<JText
+					fontWeight='6'
+					fontSize='3'
+					lineHeight={headingMetrics.lineHeight}
+					layout={{ ...headingMetrics.layout, marginBottom: 7 }}>
 					{t('sort.sortBy')}
-				</SizableText>
+				</JText>
 				<RadioGroup value={effectiveSortBy} onValueChange={handleSortByChange}>
-					<YStack gap='2'>
+					<View layout={{ gap: 7 }}>
 						{sortByOptions.map((option) => (
 							<RadioGroupItemWithLabel
 								key={option.value}
-								size={'4'}
+								size='4'
 								value={option.value}
 								label={t(`sort.by.${option.label}`)}
 							/>
 						))}
-					</YStack>
+					</View>
 				</RadioGroup>
-			</YStack>
+			</View>
 
-			<YStack gap='2'>
-				<SizableText fontWeight='6' size={'3'} marginBottom={'2'}>
+			<View layout={{ gap: 7 }}>
+				<JText
+					fontWeight='6'
+					fontSize='3'
+					lineHeight={headingMetrics.lineHeight}
+					layout={{ ...headingMetrics.layout, marginBottom: 7 }}>
 					{t('sort.sortOrder')}
-				</SizableText>
+				</JText>
 				<RadioGroup
 					value={sortDescending ? 'descending' : 'ascending'}
 					onValueChange={handleSortOrderChange}
-					gap='3'
-				>
-					<YStack gap='2'>
+					gap={13}>
+					<View layout={{ gap: 7 }}>
 						<RadioGroupItemWithLabel
-							size={'4'}
+							size='4'
 							value='ascending'
 							label={t(`sort.order.${sortOrderLabels.ascending}`)}
 						/>
 						<RadioGroupItemWithLabel
-							size={'4'}
+							size='4'
 							value='descending'
 							label={t(`sort.order.${sortOrderLabels.descending}`)}
 						/>
-					</YStack>
+					</View>
 				</RadioGroup>
-			</YStack>
-		</YStack>
+			</View>
+		</View>
 	)
 }

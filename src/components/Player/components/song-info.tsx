@@ -1,20 +1,25 @@
-import { Ticker } from '../../Global/utils/Animated/text'
-import { SizableText, XStack, YStack } from 'tamagui'
 import React from 'react'
+import { View } from 'nitro-ui-renderer'
+import { StackActions } from '@react-navigation/core'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import { useTranslation } from 'react-i18next'
+import { Ticker } from '../../Global/utils/Animated/text'
 import FavoriteButton from '../../Global/components/favorite-button'
-import Icon from '../../Global/components/icon'
-import { StackActions } from '@react-navigation/native'
-import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated'
+import Icon, { ICON_HIT_SLOP } from '../../Global/components/icon'
+import ItemContextMenu from '../../Context/item-menu'
+import JText from '../../Global/components/text'
+import FadeInView from '../../Miniplayer/fade-in-view'
 import { useCurrentTrack } from '../../../stores/player/queue'
 import { isExplicit } from '../../../utils/audio/explicit'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
 import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { useAlbum } from '../../../api/queries/album'
 import navigationRef from '../../../screens/navigation'
-import { useTranslation } from 'react-i18next'
 import usePlayerStore from '../../../stores/player'
-import { openContextSheet } from '../../../stores/context'
+import { usePressable } from '../../../theme/pressable'
+import { sizableTextMetrics } from '../../../theme/tokens'
+
+const textMetrics = sizableTextMetrics('4')
 
 export default function SongInfo(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -27,8 +32,10 @@ export default function SongInfo(): React.JSX.Element {
 		item && item.AlbumId ? ({ Id: item.AlbumId } as BaseItemDto) : ({} as BaseItemDto),
 	)
 
-	// Memoize expensive computations
 	const trackTitle = currentTrack?.title ?? t('placeholders.untitledTrack')
+	const artistName = currentTrack?.artist ?? t('placeholders.unknownArtist')
+	const explicit = isExplicit(item)
+	const artistKey = `${artistName}-${item?.AlbumId ?? 'no-album'}-${explicit}`
 
 	const handleTrackPress = () => {
 		if (album) {
@@ -56,63 +63,77 @@ export default function SongInfo(): React.JSX.Element {
 		}
 	}
 
-	const openContextMenu = () => {
-		if (item) {
-			openContextSheet({
-				item,
-			})
-		}
-	}
+	const titlePressable = usePressable({
+		onPress: handleTrackPress,
+		opacity: ICON_PRESS_STYLES.press,
+	})
+	const artistPressable = usePressable({
+		onPress: handleArtistPress,
+		opacity: ICON_PRESS_STYLES.press,
+	})
 
 	return (
-		<XStack>
-			<YStack justifyContent='flex-start' flex={1}>
-				<Animated.View
-					entering={FadeIn.easing(Easing.in(Easing.ease))}
-					exiting={FadeOut.easing(Easing.out(Easing.ease))}
-					key={`${currentTrack?.id ?? 'unknown-track'}-song-info`}
-				>
-					<YStack gap={'1'}>
+		<View layout={{ flexDirection: 'row' }}>
+			<View layout={{ justifyContent: 'flex-start', flex: 1 }}>
+				<View layout={{ gap: 2 }}>
+					<FadeInView key={`${currentTrack?.id ?? 'unknown-track'}-song-info`}>
 						<Ticker key={`${currentTrack?.id ?? 'no-track'}-title`}>
-							<SizableText
-								fontSize='4'
-								fontWeight='6'
-								{...ICON_PRESS_STYLES}
-								onPress={handleTrackPress}
-							>
-								{trackTitle}
-							</SizableText>
+							<View gestureRecognizers={titlePressable}>
+								<JText fontSize='4' fontWeight='6' {...textMetrics}>
+									{trackTitle}
+								</JText>
+							</View>
 						</Ticker>
+					</FadeInView>
 
-						<Ticker key={`${currentTrack?.id ?? 'no-track'}-artist`}>
-							<SizableText
-								fontSize='4'
-								{...ICON_PRESS_STYLES}
-								onPress={handleArtistPress}
-							>
-								{currentTrack?.artist ?? t('placeholders.unknownArtist')}
-							</SizableText>
-							{isExplicit(item) && (
-								<XStack alignSelf='center' paddingTop={5.3} paddingLeft='1'>
-									<Icon name='alpha-e-box-outline' color={'color'} size='5' />
-								</XStack>
+					<FadeInView key={`${artistKey}-artist-info`}>
+						<Ticker key={`${artistKey}-artist`}>
+							<View gestureRecognizers={artistPressable}>
+								<JText
+									fontSize='4'
+									fontWeight='6'
+									color={'primary'}
+									{...textMetrics}>
+									{artistName}
+								</JText>
+							</View>
+							{explicit && (
+								<View
+									layout={{
+										alignSelf: 'center',
+										paddingTop: 5.3,
+										paddingLeft: 2,
+									}}>
+									<Icon name='alpha-e-box-outline' color='color' size='5' />
+								</View>
 							)}
 						</Ticker>
-					</YStack>
-				</Animated.View>
-			</YStack>
+					</FadeInView>
+				</View>
+			</View>
 
-			<XStack
-				justifyContent='flex-end'
-				alignItems='center'
-				flexShrink={1}
-				gap='3'
-				paddingLeft={'1'}
-			>
-				{currentTrack && item && <FavoriteButton item={item} />}
+			<View
+				layout={{
+					flexDirection: 'row',
+					justifyContent: 'flex-end',
+					alignItems: 'center',
+					flexShrink: 1,
+					gap: 13,
+					paddingLeft: 2,
+				}}>
+				{currentTrack && item && (
+					<>
+						<FavoriteButton item={item} />
 
-				<Icon name='dots-horizontal-circle-outline' onPress={openContextMenu} />
-			</XStack>
-		</XStack>
+						<ItemContextMenu
+							item={item}
+							trigger='press'
+							layout={{ padding: ICON_HIT_SLOP, margin: -ICON_HIT_SLOP }}>
+							<Icon name='dots-horizontal-circle-outline' />
+						</ItemContextMenu>
+					</>
+				)}
+			</View>
+		</View>
 	)
 }

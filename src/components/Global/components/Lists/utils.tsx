@@ -1,18 +1,14 @@
 import { ItemIdKeyExtractor, ItemKeyExtractor } from '../../../../utils/parsing/key-extractor'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
-import { LegendList, LegendListProps, LegendListRef } from '@legendapp/list/react-native'
-import { AnimatedLegendList, AnimatedLegendListProps } from '@legendapp/list/reanimated'
-import { Ref } from 'react'
-import { useReducedMotion } from 'react-native-reanimated'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import RecycledList, { type RecycledListProps } from './recycled-list'
+import { useReducedMotion } from '../../../../hooks/use-reduced-motion'
 
 type ListType = (BaseItemDto | string | number) | BaseItemDto
 
-type ListProps<T extends ListType> = Omit<LegendListProps<T>, 'keyExtractor' | 'recycleItems'> & {
-	ref?: Ref<LegendListRef>
-}
+type ListProps<T extends ListType> = Omit<RecycledListProps<T>, 'keyExtractor' | 'animateChanges'>
 
 /**
- * A generic list component that wraps the {@link LegendList} component and provides
+ * A generic list component that wraps the {@link RecycledList} component and provides
  * default key extraction from the {@link ItemKeyExtractor} and recycling behavior.
  *
  * This list component does not apply any spacing of its own, so rows, headers, and footers
@@ -22,17 +18,19 @@ type ListProps<T extends ListType> = Omit<LegendListProps<T>, 'keyExtractor' | '
  * @returns The rendered list component
  */
 export default function List<T extends ListType>(props: ListProps<T>) {
-	return <LegendList<T> {...props} keyExtractor={ItemKeyExtractor} recycleItems />
+	return <RecycledList<T> {...props} keyExtractor={ItemKeyExtractor} />
 }
 
 export type AnimatedListProps<T extends ListType> = Omit<
-	AnimatedLegendListProps<T>,
-	'keyExtractor' | 'recycleItems'
->
+	RecycledListProps<T>,
+	'keyExtractor' | 'animateChanges'
+> & {
+	itemLayoutAnimation?: boolean
+}
 
 /**
- * An animated variant of {@link List}, wrapping the {@link AnimatedLegendList} component
- * so items can use Reanimated layout animations via `itemLayoutAnimation`
+ * An animated variant of {@link List}: with `itemLayoutAnimation`, inserts, removals
+ * and moves animate natively.
  *
  * {@link AnimatedListProps.itemLayoutAnimation} controls the layout animation for each item in the list,
  * but will be disabled if the user has enabled reduced motion preferences.
@@ -50,11 +48,10 @@ export function AnimatedList<T extends ListType>({
 	const reducedMotion = useReducedMotion()
 
 	return (
-		<AnimatedLegendList<T>
+		<RecycledList<T>
 			{...props}
 			keyExtractor={ItemIdKeyExtractor}
-			recycleItems
-			itemLayoutAnimation={reducedMotion ? undefined : itemLayoutAnimation}
+			animateChanges={!reducedMotion && !!itemLayoutAnimation}
 		/>
 	)
 }

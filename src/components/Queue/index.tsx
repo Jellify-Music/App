@@ -1,20 +1,22 @@
+import React from 'react'
+import { Platform } from 'nitro-ui-core'
+import type { TrackItem } from 'nitro-ui-player'
 import { useCurrentIndex, usePlayQueue } from '../../stores/player/queue'
-import { TrackItem } from 'react-native-nitro-player'
-import { ListRenderItemInfo, Platform } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { DraxList, DraxProvider, SortableReorderEvent } from 'react-native-drax'
-import QueuedTrack from './components/track'
 import { itemDraxViewProps } from '../../configs/styling/drax'
-import { LegendList } from '@legendapp/list/react-native'
-import { FadeOut } from 'react-native-reanimated'
-import { View } from 'tamagui'
-import QueueListHeader from './components/header'
 import { ITEM_ROW_HEIGHT } from '../../configs/styling/dimensions'
 import { usePlayerContext } from '../../providers/Player'
+import { useSafeAreaInsets } from 'nitro-ui-renderer'
 import reorderQueue from '../../player/queuing/reorder'
+import ReorderableList, { type ReorderEvent } from '../Global/components/Lists/reorderable-list'
+import QueuedTrack from './components/track'
+import QueueListHeader from './components/header'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
+
+const keyExtractor = (item: TrackItem) => `${item.id}`
 
 export default function Queue(): React.JSX.Element {
-	const { bottom } = useSafeAreaInsets()
+	const { bottom, top } = useSafeAreaInsets()
 
 	const { pageHeight } = usePlayerContext()
 
@@ -22,54 +24,34 @@ export default function Queue(): React.JSX.Element {
 
 	const currentIndex = useCurrentIndex()
 
-	const keyExtractor = (item: TrackItem) => `${item.id}`
+	const drawDistance = Platform.OS === 'android' ? undefined : pageHeight
 
-	const onReorder = async ({ fromIndex, toIndex }: SortableReorderEvent<TrackItem>) => {
+	const onReorder = async ({ fromIndex, toIndex }: ReorderEvent<TrackItem>) => {
 		await reorderQueue({
 			fromIndex,
 			toIndex,
 		})
 	}
 
-	const renderItem = (props: ListRenderItemInfo<TrackItem>) => <QueuedTrack {...props} />
-
-	/**
-	 * For reasons unknown to humanity (at this time), this {@link DraxList} works better if the
-	 * default drawDistance from {@link LegendList} is used on Android, but better if the list is
-	 * more eagerly drawn on iOS.
-	 *
-	 * @see https://legendapp.com/open-source/list/v3/api/#drawdistance
-	 */
-	const drawDistance = Platform.OS === 'android' ? undefined : pageHeight
-
 	return (
-		<View backgroundColor='background' collapsable={false} height={pageHeight}>
+		<View
+			style={themed.background('background')}
+			layout={{ height: pageHeight, paddingTop: top }}>
 			<QueueListHeader />
 
-			<DraxProvider>
-				<DraxList<TrackItem>
-					animationConfig={'spring'}
-					contentInsetAdjustmentBehavior={'scrollableAxes'}
-					component={LegendList}
-					contentContainerStyle={{
-						paddingBottom: bottom,
-					}}
-					extraData={currentIndex}
-					data={queue}
-					keyExtractor={keyExtractor}
-					renderItem={renderItem}
-					onReorder={onReorder}
-					initialScrollIndex={currentIndex}
-					initialScrollOffset={ITEM_ROW_HEIGHT}
-					itemDraxViewProps={itemDraxViewProps}
-					lockToMainAxis
-					itemExiting={FadeOut.springify()}
-					estimatedItemSize={ITEM_ROW_HEIGHT}
-					drawDistance={drawDistance}
-					recycleItems
-					nestedScrollEnabled
-				/>
-			</DraxProvider>
+			<ReorderableList<TrackItem>
+				data={queue}
+				keyExtractor={keyExtractor}
+				renderItem={({ item }) => <QueuedTrack item={item} />}
+				estimatedItemSize={ITEM_ROW_HEIGHT}
+				itemDraxViewProps={itemDraxViewProps}
+				onReorder={onReorder}
+				initialScrollIndex={currentIndex}
+				initialScrollOffset={ITEM_ROW_HEIGHT}
+				drawDistance={drawDistance}
+				contentPadding={{ bottom }}
+				testID='queue-list'
+			/>
 		</View>
 	)
 }

@@ -1,11 +1,24 @@
+import { useEffect } from 'react'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import { View } from 'nitro-ui-renderer'
+import { useTranslation } from 'react-i18next'
 import { useAddToPlaylist, useRemoveFromPlaylist } from '../../../api/mutations/playlist'
 import { usePlaylistTracks } from '../../../api/queries/playlist'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
-import { XStack, YStack, SizableText, Spinner, View } from 'tamagui'
 import Icon from '../../Global/components/icon'
 import ItemImage from '../../Global/components/image'
+import Spinner from '../../Global/components/spinner'
+import JText from '../../Global/components/text'
 import { Ticker } from '../../Global/utils/Animated/text'
-import { useTranslation } from 'react-i18next'
+import { applyOpacity, useAnimatedValue, useBoundRef } from '../../Global/utils/Animated'
+import type { SpringPreset } from '../../Global/utils/sheet'
+import { usePressable } from '../../../theme/pressable'
+import { sizableTextMetrics } from '../../../theme/tokens'
+
+/** `quick` {duration: 220, bounce: 0.3} from `@tamagui/animation-helpers@3.3.3`, converted like `bouncy` in Card. */
+const QUICK: SpringPreset = { duration: 0.23, dampingRatio: 0.7 }
+
+/** `bouncy` {duration: 400, bounce: 0.5} from `@tamagui/animation-helpers@3.3.3`, converted like `bouncy` in Card. */
+const BOUNCY: SpringPreset = { duration: 0.586, dampingRatio: 0.5 }
 
 /**
  * Props for the AddToPlaylistRow component
@@ -51,15 +64,17 @@ export default function AddToPlaylistRow({
 					playlist,
 				})
 
+	const pressable = usePressable({ onPress, opacity: 0.6, spring: QUICK })
+
 	return (
-		<XStack
-			transition={'quick'}
-			alignItems='center'
-			gap='2'
-			marginVertical='2'
-			opacity={`1 press:0.6`}
-			onPress={onPress}
-		>
+		<View
+			layout={{
+				flexDirection: 'row',
+				alignItems: 'center',
+				gap: 7,
+				marginVertical: 7,
+			}}
+			gestureRecognizers={pressable}>
 			<ItemImage
 				item={playlist}
 				height={'4'}
@@ -68,24 +83,28 @@ export default function AddToPlaylistRow({
 				elevate
 			/>
 
-			<YStack alignItems='flex-start' flex={1}>
+			<View layout={{ alignItems: 'flex-start', flex: 1 }}>
 				<Ticker>
-					<SizableText fontWeight='6' fontSize='3' numberOfLines={1}>
+					<JText
+						fontWeight='6'
+						fontSize='3'
+						numberOfLines={1}
+						{...sizableTextMetrics('3')}>
 						{playlist.Name ?? t('placeholders.untitledPlaylist')}
-					</SizableText>
+					</JText>
 				</Ticker>
 
-				<SizableText
+				<JText
 					color={'borderColor'}
 					fontSize='2'
-				>{`${playlistTracks?.length ?? 0} tracks`}</SizableText>
-			</YStack>
+					{...sizableTextMetrics('2')}>{`${playlistTracks?.length ?? 0} tracks`}</JText>
+			</View>
 
 			<AddToPlaylistRowEndAccessory
 				isInPlaylist={isInPlaylist}
 				isFetching={fetchingPlaylistTracks || addingToPlaylist || removingFromPlaylist}
 			/>
-		</XStack>
+		</View>
 	)
 }
 
@@ -105,13 +124,21 @@ function AddToPlaylistRowEndAccessory({
 			{isFetching ? (
 				<Spinner color='primary' />
 			) : (
-				<Icon
-					name={iconName}
-					color={iconColor}
-					transition={'bouncy'}
-					opacity='1 enter:0 exit:0'
-				/>
+				<FadeIn>
+					<Icon name={iconName} color={iconColor} />
+				</FadeIn>
 			)}
 		</View>
 	)
+}
+
+function FadeIn({ children }: { children: React.ReactNode }): React.JSX.Element {
+	const opacity = useAnimatedValue(0)
+	const ref = useBoundRef(opacity, applyOpacity)
+
+	useEffect(() => {
+		opacity.springFor(1, BOUNCY.duration, BOUNCY.dampingRatio)
+	}, [opacity])
+
+	return <View ref={ref}>{children}</View>
 }

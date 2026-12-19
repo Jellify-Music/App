@@ -1,5 +1,5 @@
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
-import { createContext, ReactNode, use } from 'react'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import { createContext, type ReactNode, use } from 'react'
 
 interface InstantMixContext {
 	item: BaseItemDto

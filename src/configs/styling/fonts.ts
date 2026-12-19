@@ -1,51 +1,65 @@
-import { fonts } from '@tamagui/config/v5'
-import { createFont } from 'tamagui'
+import type { FontAsset } from 'nitro-ui-renderer'
+import alloBlack from '../../../assets/fonts/Allo-Black.otf'
+import alloBlackOblique from '../../../assets/fonts/Allo-BlackOblique.otf'
+import alloBold from '../../../assets/fonts/Allo-Bold.otf'
+import alloBoldOblique from '../../../assets/fonts/Allo-BoldOblique.otf'
+import alloExtraBold from '../../../assets/fonts/Allo-ExtraBold.otf'
+import alloExtraBoldOblique from '../../../assets/fonts/Allo-ExtraBoldOblique.otf'
+import alloLight from '../../../assets/fonts/Allo-Light.otf'
+import alloLightOblique from '../../../assets/fonts/Allo-LightOblique.otf'
+import alloMedium from '../../../assets/fonts/Allo-Medium.otf'
+import alloMediumOblique from '../../../assets/fonts/Allo-MediumOblique.otf'
+import alloOblique from '../../../assets/fonts/Allo-Oblique.otf'
+import alloRegular from '../../../assets/fonts/Allo-Regular.otf'
+import alloSemiBold from '../../../assets/fonts/Allo-SemiBold.otf'
+import alloSemiBoldOblique from '../../../assets/fonts/Allo-SemiBoldOblique.otf'
+import black from '../../../assets/fonts/Figtree-Black.otf'
+import blackItalic from '../../../assets/fonts/Figtree-BlackItalic.otf'
+import bold from '../../../assets/fonts/Figtree-Bold.otf'
+import boldItalic from '../../../assets/fonts/Figtree-BoldItalic.otf'
+import extraBold from '../../../assets/fonts/Figtree-ExtraBold.otf'
+import extraBoldItalic from '../../../assets/fonts/Figtree-ExtraBoldItalic.otf'
+import italic from '../../../assets/fonts/Figtree-Italic.otf'
+import light from '../../../assets/fonts/Figtree-Light.otf'
+import lightItalic from '../../../assets/fonts/Figtree-LightItalic.otf'
+import medium from '../../../assets/fonts/Figtree-Medium.otf'
+import mediumItalic from '../../../assets/fonts/Figtree-MediumItalic.otf'
+import regular from '../../../assets/fonts/Figtree-Regular.otf'
+import semiBold from '../../../assets/fonts/Figtree-SemiBold.otf'
+import semiBoldItalic from '../../../assets/fonts/Figtree-SemiBoldItalic.otf'
 
-const figtreeFace = {
-	100: { normal: 'Figtree-Light', italic: 'Figtree-LightItalic' },
-	200: { normal: 'Figtree-Light', italic: 'Figtree-LightItalic' },
-	300: { normal: 'Figtree-Regular', italic: 'Figtree-Italic' },
-	400: { normal: 'Figtree-Medium', italic: 'Figtree-MediumItalic' },
-	500: { normal: 'Figtree-SemiBold', italic: 'Figtree-SemiBoldItalic' },
-	600: { normal: 'Figtree-Bold', italic: 'Figtree-BoldItalic' },
-	700: { normal: 'Figtree-ExtraBold', italic: 'Figtree-ExtraBoldItalic' },
-	800: { normal: 'Figtree-Black', italic: 'Figtree-BlackItalic' },
-	900: { normal: 'Figtree-Black', italic: 'Figtree-BlackItalic' },
+export type FontWeight = 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900
+
+export type FontFamily = 'allo' | 'figtree'
+
+export const FONT_FAMILIES: FontFamily[] = ['allo', 'figtree']
+
+export const DEFAULT_FONT_FAMILY: FontFamily = 'allo'
+
+type FontFaces = Record<FontWeight, { normal: FontAsset; italic: FontAsset }>
+
+export const figtreeFace: FontFaces = {
+	100: { normal: light, italic: lightItalic },
+	200: { normal: light, italic: lightItalic },
+	300: { normal: regular, italic: italic },
+	400: { normal: medium, italic: mediumItalic },
+	500: { normal: semiBold, italic: semiBoldItalic },
+	600: { normal: bold, italic: boldItalic },
+	700: { normal: extraBold, italic: extraBoldItalic },
+	800: { normal: black, italic: blackItalic },
+	900: { normal: black, italic: blackItalic },
 }
 
-export const bodyFont = createFont({
-	family: 'Figtree',
-	size: {
-		1: 12,
-		2: 14,
-		3: 16,
-		4: 18,
-		5: 20,
-		6: 24,
-		7: 28,
-		8: 34,
-		9: 40,
-		10: 44,
-	},
-	lineHeight: fonts.body.lineHeight,
-	weight: {
-		4: '300',
-		6: '600',
-		8: '900',
-	},
-	letterSpacing: fonts.body.letterSpacing,
-	face: figtreeFace,
-})
+export const alloFace: FontFaces = {
+	100: { normal: alloLight, italic: alloLightOblique },
+	200: { normal: alloLight, italic: alloLightOblique },
+	300: { normal: alloRegular, italic: alloOblique },
+	400: { normal: alloMedium, italic: alloMediumOblique },
+	500: { normal: alloSemiBold, italic: alloSemiBoldOblique },
+	600: { normal: alloBold, italic: alloBoldOblique },
+	700: { normal: alloExtraBold, italic: alloExtraBoldOblique },
+	800: { normal: alloBlack, italic: alloBlackOblique },
+	900: { normal: alloBlack, italic: alloBlackOblique },
+}
 
-export const headingFont = createFont({
-	family: 'Figtree',
-	size: fonts.heading.size,
-	lineHeight: fonts.heading.lineHeight,
-	weight: {
-		4: '300',
-		6: '600',
-		8: '900',
-	},
-	letterSpacing: fonts.heading.letterSpacing,
-	face: figtreeFace,
-})
+export const DEFAULT_FONT_WEIGHT: FontWeight = 300

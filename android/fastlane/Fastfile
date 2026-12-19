@@ -13,6 +13,8 @@
 # Uncomment the line if you want fastlane to automatically update itself
 # update_fastlane
 
+require 'json'
+
 default_platform(:android)
 
 # Dependency groups F-Droid rejects as non-free. FOSS builds must not resolve any of these.
@@ -36,21 +38,22 @@ ANDROID_DIR = File.expand_path('..', __dir__)
 APP_DIR = File.expand_path('../..', __dir__)
 ENV_FILE = File.join(APP_DIR, '.env')
 
-# The versionCode the release was built with, read from the app's build.gradle
+# The versionCode the release was built with, as scripts/generate-config.ts hands it to Gradle
 def android_version_code
-  File.read(File.join(ANDROID_DIR, 'app/build.gradle'))[/^\s*versionCode\s+(\d+)/, 1].to_i
+  config = Dir.chdir(APP_DIR) { sh('bun', 'scripts/generate-config.ts', '--json', log: false) }
+  JSON.parse(config)['buildNumbers']['android']
 end
 
 # Applies FOSS_ENV to the app's .env for the duration of the block, then restores it.
 def with_foss_env
   original = File.read(ENV_FILE)
   begin
-    sh('node', File.join(APP_DIR, 'scripts/updateEnv.js'), *FOSS_ENV.map { |key, value| "#{key}=#{value}" })
+    sh('bun', File.join(APP_DIR, 'scripts/updateEnv.js'), *FOSS_ENV.map { |key, value| "#{key}=#{value}" })
     yield
   ensure
     File.write(ENV_FILE, original)
-    # The build baked FOSS values into superconfig's generated sources; regenerate from the restored .env
-    Dir.chdir(APP_DIR) { sh('node', 'node_modules/react-native-superconfig/scripts/generate-config.js') }
+    # The build baked FOSS values into src/configs/env.generated.ts; regenerate from the restored .env
+    Dir.chdir(APP_DIR) { sh('bun', 'scripts/generate-config.ts') }
   end
 end
 
@@ -100,7 +103,7 @@ platform :android do
 
   desc "Fail if the FOSS (F-Droid) build resolves any non-free dependencies"
   lane :fdroid_check do
-    # build.gradle refuses -Pfoss=true unless .env is set up for FOSS too
+    # build.gradle.kts refuses -Pfoss=true unless .env is set up for FOSS too
     dependencies = with_foss_env do
       sh(File.join(ANDROID_DIR, 'gradlew'), '-p', ANDROID_DIR, ':app:dependencies', '--configuration', 'releaseRuntimeClasspath', '-Pfoss=true', log: false)
     end

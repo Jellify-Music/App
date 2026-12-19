@@ -1,17 +1,17 @@
-import NetInfo from '@react-native-community/netinfo'
-import { useEffect, useRef } from 'react'
-import { Platform } from 'react-native'
-import { getTokenValue, SizableText, YStack } from 'tamagui'
-import Animated, {
-	useSharedValue,
-	useAnimatedStyle,
-	withTiming,
-	withSpring,
-} from 'react-native-reanimated'
-import { runOnJS } from 'react-native-worklets'
-
-import { useNetworkStatus } from '../../stores/network'
+import { useEffect, useRef, useState } from 'react'
+import { Platform } from 'nitro-ui-core'
+import { type ViewSpec } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
+import NetInfo from 'app-netinfo'
+import { useNetworkStatus } from '../../stores/network'
+import JText from '../Global/components/text'
+import { applyOpacity, useAnimatedValue } from '../Global/utils/Animated'
+import { createNetworkStatusHandler } from './network-status-handler'
+import { networkStatusTypes } from './network-status-types'
+import { View } from 'unistyles'
+import { themed } from '../../theme/styles'
+
+export { networkStatusTypes }
 
 // Reduce the frequency of Android ConnectivityManager.registerNetworkCallbacks
 // to avoid a TooManyRequestsException.
@@ -21,110 +21,110 @@ NetInfo.configure({
 	reachabilityRequestTimeout: 30 * 1000, // 30 s (default 15 s)
 })
 
-export enum networkStatusTypes {
-	ONLINE = 'ONLINE',
-	DISCONNECTED = 'DISCONNECTED',
-}
-
 const isAndroid = Platform.OS === 'android'
 
-const InternetConnectionWatcher = () => {
-	const { t } = useTranslation()
+const BANNER_HEIGHT_MS = 300
+const BANNER_FADE_IN_MS = 300
+const BANNER_FADE_OUT_MS = 200
 
-	const lastNetworkStatus = useRef<networkStatusTypes | null>(networkStatusTypes.ONLINE)
+const easeOutCubic = (progress: number) => 1 - (1 - progress) ** 3
+
+/**
+ * Keeps the network store in step with NetInfo. Mount once: every banner reads the store.
+ */
+export function useNetworkWatcher() {
 	const [networkStatus, setNetworkStatus] = useNetworkStatus()
-
-	const bannerHeight = useSharedValue(0)
-	const opacity = useSharedValue(0)
-
-	const animateBannerIn = () => {
-		bannerHeight.set(
-			withSpring(getTokenValue('8'), {
-				duration: 300,
-			}),
-		)
-		opacity.set(withTiming(1, { duration: 300 }))
-	}
-
-	const animateBannerOut = () => {
-		bannerHeight.set(withSpring(0, { duration: 300 }))
-		opacity.set(withTiming(0, { duration: 200 }))
-	}
-
-	const animatedStyle = useAnimatedStyle(() => {
-		return {
-			height: bannerHeight.get(),
-			opacity: opacity.get(),
-		}
-	})
-
-	const changeNetworkStatus = () => {
-		if (lastNetworkStatus.current !== networkStatusTypes.DISCONNECTED) {
-			setNetworkStatus(null)
-		}
-	}
-
-	const internetConnectionBack = () => {
-		setNetworkStatus(networkStatusTypes.ONLINE)
-		setTimeout(() => {
-			runOnJS(changeNetworkStatus)() // hide text after 3s
-		}, 3000)
-	}
+	const lastNetworkStatus = useRef<networkStatusTypes | null>(networkStatusTypes.ONLINE)
 
 	useEffect(() => {
 		lastNetworkStatus.current = networkStatus
 	}, [networkStatus])
 
 	useEffect(() => {
-		if (networkStatus === networkStatusTypes.DISCONNECTED) {
-			animateBannerIn()
-		} else if (networkStatus === networkStatusTypes.ONLINE) {
-			animateBannerIn()
-			setTimeout(() => {
-				animateBannerOut()
-			}, 2800)
-		} else if (networkStatus === null) {
-			animateBannerOut()
-		}
-	}, [networkStatus])
-
-	useEffect(() => {
 		const networkWatcherListener = NetInfo.addEventListener(
-			({ isConnected, isInternetReachable }) => {
-				const isNetworkDisconnected = !(
-					isConnected && (isAndroid ? isInternetReachable : true)
-				)
-
-				if (isNetworkDisconnected) {
-					setNetworkStatus(networkStatusTypes.DISCONNECTED)
-				} else if (
-					!isNetworkDisconnected &&
-					lastNetworkStatus.current === networkStatusTypes.DISCONNECTED
-				) {
-					internetConnectionBack()
-				}
-			},
+			createNetworkStatusHandler({
+				isAndroid,
+				getLastStatus: () => lastNetworkStatus.current,
+				setNetworkStatus,
+			}),
 		)
 		return () => {
 			networkWatcherListener()
 		}
 	}, [])
+}
+
+/** Opens to say the app is offline, or briefly that it's back online. */
+const InternetConnectionWatcher = () => {
+	const { t } = useTranslation()
+
+	const [networkStatus] = useNetworkStatus()
+
+	const opacity = useAnimatedValue(0)
+	const [bannerHeight, setBannerHeight] = useState(0)
+	const currentHeight = useRef(0)
+	const frame = useRef<number | undefined>(undefined)
+
+	const bindOpacity = (view: ViewSpec | null) =>
+		view ? opacity.bind(view, applyOpacity) : undefined
+
+	useEffect(
+		() => () => {
+			if (frame.current !== undefined) cancelAnimationFrame(frame.current)
+		},
+		[],
+	)
+
+	// NitroUI cannot animate layout height yet: https://github.com/margelo/nitro-ui/issues/1047
+	const animateHeight = (to: number) => {
+		if (frame.current !== undefined) cancelAnimationFrame(frame.current)
+		const from = currentHeight.current
+		const startedAt = Date.now()
+		const step = () => {
+			const progress = Math.min((Date.now() - startedAt) / BANNER_HEIGHT_MS, 1)
+			currentHeight.current = from + (to - from) * easeOutCubic(progress)
+			setBannerHeight(currentHeight.current)
+			frame.current = progress < 1 ? requestAnimationFrame(step) : undefined
+		}
+		frame.current = requestAnimationFrame(step)
+	}
+
+	const animateBannerIn = () => {
+		animateHeight(22)
+		opacity.timing(1, { duration: BANNER_FADE_IN_MS })
+	}
+
+	const animateBannerOut = () => {
+		animateHeight(0)
+		opacity.timing(0, { duration: BANNER_FADE_OUT_MS })
+	}
+
+	useEffect(() => {
+		if (networkStatus === networkStatusTypes.DISCONNECTED) {
+			animateBannerIn()
+		} else if (networkStatus === networkStatusTypes.ONLINE) {
+			animateBannerIn()
+			const hide = setTimeout(animateBannerOut, 2800)
+			return () => clearTimeout(hide)
+		} else if (networkStatus === null) {
+			animateBannerOut()
+		}
+	}, [networkStatus])
 
 	return (
-		<Animated.View style={[{ overflow: 'hidden' }, animatedStyle]}>
-			<YStack
-				height='1-5'
-				justifyContent='center'
-				alignContent='center'
-				backgroundColor={`${networkStatus === networkStatusTypes.ONLINE ? 'success' : 'warning'}`}
-			>
-				<SizableText fontSize='2' fontWeight='6' textAlign='center' color='background'>
+		<View ref={bindOpacity} layout={{ overflow: 'hidden', height: bannerHeight }}>
+			<View
+				style={themed.background(
+					networkStatus === networkStatusTypes.ONLINE ? 'success' : 'warning',
+				)}
+				layout={{ height: 24, justifyContent: 'center' }}>
+				<JText fontSize='2' fontWeight='6' textAlign='center' color='background'>
 					{networkStatus === networkStatusTypes.ONLINE
 						? t('network.backOnline')
 						: t('network.offline')}
-				</SizableText>
-			</YStack>
-		</Animated.View>
+				</JText>
+			</View>
+		</View>
 	)
 }
 

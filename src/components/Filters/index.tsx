@@ -1,20 +1,35 @@
 import React from 'react'
-import { YStack, XStack, Button, SizableText } from 'tamagui'
-import { CheckboxWithLabel } from '../Global/utils/checkbox-with-label'
-import useLibraryStore from '../../stores/library'
-import { FiltersProps } from './types'
-import Icon from '../Global/components/icon'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import LibraryStackParamList from '@/src/screens/Library/types'
-import { useNavigation } from '@react-navigation/native'
-import { applyHapticFeedback } from '../../utils/haptics'
+import { useNavigation } from '@react-navigation/core'
+import { View } from 'nitro-ui-renderer'
+import { useSheetBottomInset } from '../../providers/WindowSafeArea'
 import { useTranslation } from 'react-i18next'
+import useLibraryStore from '../../stores/library'
+import type { FiltersProps } from './types'
+import Button from '../Global/utils/button'
+import { CheckboxWithLabel } from '../Global/utils/checkbox-with-label'
+import Icon from '../Global/components/icon'
+import JText from '../Global/components/text'
+import type LibraryStackParamList from '../../screens/Library/types'
+import type { NativeStackNavigationProp } from '../../screens/types'
+import { applyHapticFeedback } from '../../utils/haptics'
+
+const ROW_LAYOUT = {
+	flexDirection: 'row',
+	alignItems: 'center',
+	justifyContent: 'space-between',
+} as const
+
+const BUTTON_LAYOUT = {
+	flexGrow: 1,
+	height: 51,
+	paddingHorizontal: 16,
+	justifyContent: 'space-between',
+} as const
 
 export default function Filters({ currentTab }: FiltersProps): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const { bottom } = useSafeAreaInsets()
+	const bottom = useSheetBottomInset()
 
 	const libraryStackNavigation = useNavigation<NativeStackNavigationProp<LibraryStackParamList>>()
 
@@ -87,18 +102,23 @@ export default function Filters({ currentTab }: FiltersProps): React.JSX.Element
 	}
 
 	return (
-		<YStack padding='4' gap='4' marginBottom={bottom}>
-			<XStack alignItems='center' justifyContent='space-between'>
+		<View
+			layout={{
+				padding: 18,
+				gap: 18,
+				marginBottom: bottom,
+			}}>
+			<View layout={ROW_LAYOUT}>
 				<CheckboxWithLabel
 					id='filter-favorites'
 					checked={isFavorites === true}
 					onCheckedChange={handleFavoritesToggle}
 					label={t('filters.favorites')}
 				/>
-			</XStack>
+			</View>
 
 			{isTracksTab && (
-				<XStack alignItems='center' justifyContent='space-between'>
+				<View layout={ROW_LAYOUT}>
 					<CheckboxWithLabel
 						id='filter-downloaded'
 						checked={isDownloaded}
@@ -106,83 +126,77 @@ export default function Filters({ currentTab }: FiltersProps): React.JSX.Element
 						label={t('filters.downloaded')}
 						disabled={hasGenresSelected}
 					/>
-				</XStack>
+				</View>
 			)}
 
 			{isTracksTab && (
-				<XStack alignItems='center' justifyContent='space-between'>
+				<View layout={ROW_LAYOUT}>
 					<CheckboxWithLabel
 						id='filter-unplayed'
 						checked={isUnplayed}
 						onCheckedChange={handleUnplayedToggle}
 						label={t('filters.unplayed')}
 					/>
-				</XStack>
+				</View>
 			)}
 
 			{isTracksTab && (
-				<XStack alignItems='center' justifyContent='space-between'>
+				<View layout={ROW_LAYOUT}>
 					<Button
 						variant='outlined'
 						size='md'
-						opacity='1 press:0.6'
-						transition='quick'
-						flex={1}
-						justifyContent='space-between'
+						opacity={0.6}
+						layout={BUTTON_LAYOUT}
 						onPress={handleGenreSelect}
-						disabled={isDownloaded}
-					>
-						<SizableText
+						disabled={isDownloaded}>
+						<JText
+							fontSize='4'
 							color={
 								isDownloaded
 									? 'borderColor'
 									: hasGenresSelected
 										? 'primary'
 										: 'neutral'
-							}
-						>
+							}>
 							{`Genres ${hasGenresSelected ? `(${selectedGenreIds.length})` : ''}`}
-						</SizableText>
+						</JText>
 						<Icon
 							name={hasGenresSelected ? 'filter-variant' : 'filter'}
 							color={hasGenresSelected ? 'primary' : 'borderColor'}
 						/>
 					</Button>
-				</XStack>
+				</View>
 			)}
 
 			{(isTracksTab || currentTab === 'Albums') && (
-				<XStack alignItems='center' justifyContent='space-between'>
+				<View layout={ROW_LAYOUT}>
 					<Button
 						variant='outlined'
 						size='md'
-						opacity='1 press:0.6'
-						transition='quick'
-						flex={1}
-						justifyContent='space-between'
+						opacity={0.6}
+						layout={BUTTON_LAYOUT}
 						onPress={handleYearRangeSelect}
-						disabled={isTracksTab && isDownloaded}
-					>
-						<SizableText
+						disabled={isTracksTab && isDownloaded}>
+						<JText
+							fontSize='4'
 							color={
 								isTracksTab && isDownloaded
 									? 'borderColor'
 									: hasYearRange
 										? 'primary'
 										: 'neutral'
-							}
-						>
+							}>
 							{hasYearRange
 								? t('filters.yearRangeWithValue', { range: yearRangeLabel })
 								: t('filters.yearRange')}
-						</SizableText>
+						</JText>
 						<Icon
 							name={hasYearRange ? 'filter-variant' : 'filter'}
 							color={hasYearRange ? 'primary' : 'borderColor'}
 						/>
 					</Button>
-				</XStack>
+				</View>
 			)}
-		</YStack>
+		</View>
 	)
 }

@@ -1,7 +1,7 @@
-import { QueuingType } from '../../enums/queuing-type'
-import JellifyTrack from '../../types/JellifyTrack'
+import type { TrackItem } from 'nitro-ui-player'
+import type { QueuingType } from '../../enums/queuing-type'
 
-export type Item = JellifyTrack
+export type Item = TrackItem
 
 export type Section = {
 	title: QueuingType

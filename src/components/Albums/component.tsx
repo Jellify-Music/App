@@ -1,10 +1,10 @@
 import React, { useRef } from 'react'
-import { UseInfiniteQueryResult } from '@tanstack/react-query'
-import { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import type { UseInfiniteQueryResult } from '@tanstack/react-query'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by'
 import ItemRow from '../Global/components/item-row'
-import { SectionListRef } from '@legendapp/list/section-list'
-import { LibrarySectionListData, LibrarySectionListRenderItemInfo } from '../Global/types'
+import type { SectionListRef } from '../Global/components/Lists/section-list'
+import type { LibrarySectionListData, LibrarySectionListRenderItemInfo } from '../Global/types'
 import ItemSectionList from '../Global/components/Lists/item-section-list'
 import InfiniteItemList from '../Global/components/Lists/item-list'
 
@@ -23,9 +23,6 @@ export default function Albums({
 
 	const sectionListRef = useRef<SectionListRef>(null)
 
-	// Precompute a stable list-index → object-index map so renderItem can build
-	// `album-item-N` testIDs in O(1) instead of slicing/filtering the full list
-	// on every row render. React Compiler memoizes this on `albums` identity.
 	const objectIndexByListIndex: number[] = []
 	{
 		let count = 0

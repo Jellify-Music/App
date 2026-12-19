@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "hapticpresets"],
+	"apple": {
+		"moduleName": "HapticPresets"
+	},
+	"android": {
+		"namespace": ["app", "hapticpresets"],
+		"cxxLibName": "HapticPresets"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, devtools, persist } from 'zustand/middleware'
 import { mmkvStateStorage } from '../../../constants/storage'
-import { SwipeActionType, SwipeSettingsStore } from './types'
+import type { SwipeActionType, SwipeSettingsStore } from './types'
 import { setLeft, setRight, toggleLeft, toggleRight } from './utils/set'
 
 export type { SwipeActionType } from './types'

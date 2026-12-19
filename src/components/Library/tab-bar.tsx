@@ -1,19 +1,26 @@
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { MaterialTopTabBar, type MaterialTopTabBarProps } from '@react-navigation/material-top-tabs'
-import { useIsAudioMuseEnabled } from '../../api/queries/plugins'
-import Icon from '../Global/components/icon'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import useLibraryStore from '../../stores/library'
-import { handleLibraryShuffle } from '../../player/controls/shuffle'
-import { TrackPlayer } from 'react-native-nitro-player'
-import { useNavigation } from '@react-navigation/native'
-import LibraryStackParamList from '@/src/screens/Library/types'
-import { ICON_PRESS_STYLES } from '../../configs/styling/elements'
-import { applyHapticFeedback } from '../../utils/haptics'
-import { handleError } from '../../utils/errors'
-import { LoggingContext } from '../../utils/logging'
-import { SizableText, useTheme, XStack, YStack } from 'tamagui'
+import type { ReactNode } from 'react'
+import { useNavigation } from '@react-navigation/core'
+import { TrackPlayer } from 'nitro-ui-player'
+import { useSafeAreaInsets, View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
+import { useIsAudioMuseEnabled } from '../../api/queries/plugins'
+import { ICON_PRESS_STYLES } from '../../configs/styling/elements'
+import { handleLibraryShuffle } from '../../player/controls/shuffle'
+import type LibraryStackParamList from '../../screens/Library/types'
+import { MaterialTopTabBar, type MaterialTopTabBarProps } from '../../screens/material-top-tabs'
+import type { NativeStackNavigationProp } from '../../screens/types'
+import useLibraryStore from '../../stores/library'
+import { usePressable } from '../../theme/pressable'
+import type { ThemeKey } from '../../theme/resolve'
+import { useTheme } from '../../theme/ThemeProvider'
+import { handleError } from '../../utils/errors'
+import { applyHapticFeedback } from '../../utils/haptics'
+import { LoggingContext } from '../../utils/logging'
+import { supportedShadow } from '../../utils/shadows'
+import Icon, { type MaterialDesignIconsIconName } from '../Global/components/icon'
+import JText from '../Global/components/text'
+
+type LibraryTabName = 'Tracks' | 'Albums' | 'Artists'
 
 export default function LibraryTabBar(props: MaterialTopTabBarProps) {
 	const { t } = useTranslation()
@@ -22,26 +29,24 @@ export default function LibraryTabBar(props: MaterialTopTabBarProps) {
 
 	const insets = useSafeAreaInsets()
 
-	const { darkBackground75 } = useTheme()
-
 	const audioMuseEnabled = useIsAudioMuseEnabled()
 
+	const { shadowColor } = useTheme()
+
 	const tabBarShadowStyle = {
-		boxShadow: [
+		boxShadow: supportedShadow([
 			{
 				offsetY: 3,
 				offsetX: 0,
 				blurRadius: 6,
 				spreadDistance: 1,
-				color: darkBackground75.val,
+				color: shadowColor,
 			},
-		],
+		]),
 	}
 
-	const currentTab = props.state.routes[props.state.index].name as
-		'Tracks' | 'Albums' | 'Artists' | 'Playlists'
+	const currentTab = props.state.routes[props.state.index]!.name as LibraryTabName | 'Playlists'
 
-	// Subscribe directly to the current tab's filter state for reactivity
 	const currentFilters = useLibraryStore((state) => {
 		if (currentTab === 'Playlists') return null
 		return state.filters[currentTab.toLowerCase() as 'tracks' | 'albums' | 'artists']
@@ -69,178 +74,134 @@ export default function LibraryTabBar(props: MaterialTopTabBarProps) {
 	}
 
 	return (
-		<YStack marginTop={insets.top} style={tabBarShadowStyle}>
+		<View layout={{ marginTop: insets.top }} style={tabBarShadowStyle}>
 			<MaterialTopTabBar {...props} />
 
-			{[''].includes(props.state.routes[props.state.index].name) ? null : (
-				<XStack
-					alignContent={'flex-start'}
-					justifyContent='flex-start'
-					paddingHorizontal='1'
-					paddingVertical='2'
-					gap='2'
-				>
-					{props.state.routes[props.state.index].name === 'Playlists' && (
+			{[''].includes(props.state.routes[props.state.index]!.name) ? null : (
+				<View
+					layout={{
+						flexDirection: 'row',
+						justifyContent: 'flex-start',
+						paddingHorizontal: 2,
+						paddingVertical: 7,
+						gap: 7,
+					}}>
+					{currentTab === 'Playlists' && (
 						<>
-							<AddPlaylistButton />
+							<ActionButton
+								icon='playlist-plus'
+								label={t('library.add')}
+								onPress={() => {
+									applyHapticFeedback('info')
+									libraryStackNavigation.navigate('AddPlaylist')
+								}}
+							/>
 
-							{audioMuseEnabled && <GeneratePlaylistButton />}
+							{audioMuseEnabled && (
+								<ActionButton
+									icon='creation'
+									label={t('library.generate')}
+									onPress={() => {
+										applyHapticFeedback('info')
+										libraryStackNavigation.navigate('GeneratePlaylist')
+									}}
+								/>
+							)}
 						</>
 					)}
 
-					{props.state.routes[props.state.index].name === 'Tracks' && (
-						<XStack
+					{currentTab === 'Tracks' && (
+						<ActionButton
+							icon='shuffle'
+							label={t('common.all')}
 							onPress={handleShufflePress}
-							alignItems={'center'}
-							justifyContent={'center'}
-							{...ICON_PRESS_STYLES}
-						>
-							<Icon name={'shuffle'} color={'borderColor'} />
-
-							<SizableText fontSize='2' fontWeight='6' color='borderColor'>
-								{t('common.all')}
-							</SizableText>
-						</XStack>
+						/>
 					)}
 
-					{props.state.routes[props.state.index].name !== 'Playlists' && (
+					{currentTab !== 'Playlists' && (
 						<>
-							<XStack
+							<ActionButton
+								icon='sort'
+								label={t('library.sort')}
 								onPress={() => {
 									applyHapticFeedback('info')
 									libraryStackNavigation.navigate('SortOptions', {
-										currentTab: currentTab as 'Tracks' | 'Albums' | 'Artists',
+										currentTab,
 									})
 								}}
-								alignItems={'center'}
-								justifyContent={'center'}
-								{...ICON_PRESS_STYLES}
-							>
-								<Icon name={'sort'} color={'borderColor'} />
+							/>
 
-								<SizableText fontSize='2' fontWeight='6' color='borderColor'>
-									{t('library.sort')}
-								</SizableText>
-							</XStack>
-
-							<XStack
+							<ActionButton
+								icon={hasActiveFilters ? 'filter-variant' : 'filter'}
+								label={t('library.filter')}
+								color={hasActiveFilters ? 'primary' : 'borderColor'}
 								onPress={() => {
 									applyHapticFeedback('info')
 									libraryStackNavigation.navigate('Filters', {
-										currentTab: currentTab as 'Tracks' | 'Albums' | 'Artists',
+										currentTab,
 									})
 								}}
-								alignItems={'center'}
-								justifyContent={'center'}
-								{...ICON_PRESS_STYLES}
-							>
-								<Icon
-									name={hasActiveFilters ? 'filter-variant' : 'filter'}
-									color={hasActiveFilters ? 'primary' : 'borderColor'}
-								/>
-
-								<SizableText
-									fontSize='2'
-									fontWeight='6'
-									color={`${hasActiveFilters ? 'primary' : 'borderColor'}`}
-								>
-									{t('library.filter')}
-								</SizableText>
-							</XStack>
+							/>
 						</>
 					)}
 
-					{props.state.routes[props.state.index].name !== 'Playlists' &&
-						hasActiveFilters && (
-							<XStack
-								onPress={() => {
-									applyHapticFeedback('info')
-									// Clear filters only for the current tab
-									if (currentTab === 'Tracks') {
-										useLibraryStore.getState().setTracksFilters({
-											isFavorites: undefined,
-											isDownloaded: false,
-											isUnplayed: false,
-											genreIds: undefined,
-											yearMin: undefined,
-											yearMax: undefined,
-										})
-									} else if (currentTab === 'Albums') {
-										useLibraryStore.getState().setAlbumsFilters({
-											isFavorites: undefined,
-											yearMin: undefined,
-											yearMax: undefined,
-										})
-									} else if (currentTab === 'Artists') {
-										useLibraryStore
-											.getState()
-											.setArtistsFilters({ isFavorites: undefined })
-									}
-								}}
-								opacity='1 press:0.6'
-								transition='quick'
-								alignItems={'center'}
-								justifyContent={'center'}
-							>
-								<Icon name={'filter-remove'} color={'borderColor'} />
-
-								<SizableText fontSize='2' fontWeight='6' color='borderColor'>
-									{t('common.clear')}
-								</SizableText>
-							</XStack>
-						)}
-				</XStack>
+					{currentTab !== 'Playlists' && hasActiveFilters && (
+						<ActionButton
+							icon='filter-remove'
+							label={t('common.clear')}
+							onPress={() => {
+								applyHapticFeedback('info')
+								if (currentTab === 'Tracks') {
+									useLibraryStore.getState().setTracksFilters({
+										isFavorites: undefined,
+										isDownloaded: false,
+										isUnplayed: false,
+										genreIds: undefined,
+										yearMin: undefined,
+										yearMax: undefined,
+									})
+								} else if (currentTab === 'Albums') {
+									useLibraryStore.getState().setAlbumsFilters({
+										isFavorites: undefined,
+										yearMin: undefined,
+										yearMax: undefined,
+									})
+								} else if (currentTab === 'Artists') {
+									useLibraryStore
+										.getState()
+										.setArtistsFilters({ isFavorites: undefined })
+								}
+							}}
+						/>
+					)}
+				</View>
 			)}
-		</YStack>
+		</View>
 	)
 }
 
-function AddPlaylistButton() {
-	const { t } = useTranslation()
-
-	const navigation = useNavigation<NativeStackNavigationProp<LibraryStackParamList>>()
-
-	const onPress = () => {
-		applyHapticFeedback('info')
-		navigation.navigate('AddPlaylist')
-	}
-
-	return (
-		<XStack
-			onPress={onPress}
-			alignItems={'center'}
-			justifyContent={'center'}
-			{...ICON_PRESS_STYLES}
-		>
-			<Icon name={'playlist-plus'} color={'borderColor'} />
-			<SizableText fontSize='2' fontWeight='6' color='borderColor'>
-				{t('library.add')}
-			</SizableText>
-		</XStack>
-	)
-}
-
-function GeneratePlaylistButton() {
-	const { t } = useTranslation()
-
-	const navigation = useNavigation<NativeStackNavigationProp<LibraryStackParamList>>()
-
-	const onPress = () => {
-		applyHapticFeedback('info')
-		navigation.navigate('GeneratePlaylist')
-	}
+function ActionButton({
+	icon,
+	label,
+	color = 'borderColor',
+	onPress,
+}: {
+	icon: MaterialDesignIconsIconName
+	label: string
+	color?: ThemeKey
+	onPress: () => void
+}): ReactNode {
+	const pressable = usePressable({ onPress, opacity: ICON_PRESS_STYLES.press })
 
 	return (
-		<XStack
-			onPress={onPress}
-			alignItems={'center'}
-			justifyContent={'center'}
-			{...ICON_PRESS_STYLES}
-		>
-			<Icon name={'creation'} color={'borderColor'} />
-			<SizableText fontSize='2' fontWeight='6' color='borderColor'>
-				{t('library.generate')}
-			</SizableText>
-		</XStack>
+		<View
+			layout={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}
+			gestureRecognizers={pressable}>
+			<Icon name={icon} color={color} />
+
+			<JText fontSize='2' fontWeight='6' color={color}>
+				{label}
+			</JText>
+		</View>
 	)
 }

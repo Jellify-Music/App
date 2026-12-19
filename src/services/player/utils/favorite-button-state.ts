@@ -1,4 +1,4 @@
-import { TrackPlayer } from 'react-native-nitro-player'
+import { TrackPlayer } from 'nitro-ui-player'
 
 export const FAVORITE_BUTTON_ID = 'favorite'
 

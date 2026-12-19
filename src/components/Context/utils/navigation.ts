@@ -1,10 +1,9 @@
-import { CommonActions, RouteProp, TabActions } from '@react-navigation/native'
+import { CommonActions, TabActions, type RouteProp } from '@react-navigation/core'
 import navigationRef from '../../../screens/navigation'
-import { BaseStackParamList } from '@/src/screens/types'
+import type { BaseStackParamList } from '../../../screens/types'
 import usePlayerStore from '../../../stores/player'
-import { closeContextSheet } from '../../../stores/context'
 
-export default function goToScreenFromContextSheet(
+export default function goToScreenFromContextMenu(
 	screenName: keyof BaseStackParamList,
 	params: Pick<
 		RouteProp<BaseStackParamList, typeof screenName>['params'],
@@ -13,9 +12,6 @@ export default function goToScreenFromContextSheet(
 ) {
 	if (!navigationRef.isReady()) return
 
-	closeContextSheet()
-
-	// Dismiss player sheet
 	usePlayerStore.getState().setPlayerOpen(false)
 
 	const state = navigationRef.getRootState()

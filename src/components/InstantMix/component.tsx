@@ -1,11 +1,13 @@
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import { useTranslation } from 'react-i18next'
 import Track from '../Global/components/Track'
-import { SizableText, useTheme } from 'tamagui'
+import JText from '../Global/components/text'
 import { closeAllSwipeableRows } from '../Global/components/SwipeableRow/registery'
 import useInstantMix from '../../api/queries/instant-mix'
-import { RefreshControl } from 'react-native'
 import List from '../Global/components/Lists/utils'
 import MixTrackListHeader from './header'
-import { useTranslation } from 'react-i18next'
+import { useTheme } from '../../theme'
+import { sizableTextMetrics } from '../../theme/tokens'
 
 export default function InstantMix(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -19,9 +21,9 @@ export default function InstantMix(): React.JSX.Element {
 	}
 
 	return (
-		<List
-			contentInsetAdjustmentBehavior='automatic'
-			data={mix}
+		<List<BaseItemDto>
+			data={mix ?? []}
+			layout={{ flex: 1 }}
 			onScrollBeginDrag={closeAllSwipeableRows}
 			renderItem={({ item, index }) => (
 				<Track
@@ -35,16 +37,16 @@ export default function InstantMix(): React.JSX.Element {
 			ListHeaderComponent={<MixTrackListHeader />}
 			ListEmptyComponent={
 				!isFetching ? (
-					<SizableText color={'neutral'}>{t('instantMix.noTracks')}</SizableText>
-				) : undefined // Refresh Control will handle the spinner, which is actually called a "throbber" ;)
+					<JText fontSize='4' color='neutral' {...sizableTextMetrics('4')}>
+						{t('instantMix.noTracks')}
+					</JText>
+				) : undefined
 			}
-			refreshControl={
-				<RefreshControl
-					refreshing={isFetching}
-					onRefresh={onRefresh}
-					tintColor={theme.success.val}
-				/>
-			}
+			refreshControl={{
+				refreshing: isFetching,
+				onRefresh,
+				tintColor: theme.success,
+			}}
 		/>
 	)
 }
