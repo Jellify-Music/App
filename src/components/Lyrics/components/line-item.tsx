@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, type ComponentProps } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, type ComponentProps } from 'react'
 import { View, processColor, type ViewSpec } from 'nitro-ui-renderer'
 import type { ParsedLyricLine } from '../../../types/Lyrics'
 import { useTheme } from '../../../theme/ThemeProvider'
@@ -12,7 +12,7 @@ import {
 } from '../../Global/utils/Animated'
 import type { LineIndex } from '../line-index'
 import { Text } from 'unistyles'
-import { shared } from '../../../theme/styles'
+import { shared, themed } from '../../../theme/styles'
 
 interface LyricLineItemProps {
 	item: ParsedLyricLine
@@ -35,7 +35,7 @@ export default function LyricLineItem({
 }: LyricLineItemProps) {
 	const theme = useTheme()
 
-	const primaryColor = processColor(theme.color)
+	const primaryColor = processColor(theme.primary)
 	const neutralColor = processColor(theme.color + '95')
 	const highlightColor = processColor(theme.primary)
 	const backgroundHighlight = processColor(theme.translucent || theme.primary + '15')
@@ -92,6 +92,12 @@ export default function LyricLineItem({
 		if (view) applyText(view, currentLineIndex.value)
 	}) as unknown as ComponentProps<typeof Text>['ref']
 
+	// Unistyles calls the ref before it writes the Text's own style on mount, which puts back the
+	// style's colour, so the line's animated colour is applied again once the commit is done
+	useLayoutEffect(() => {
+		if (textView.current) applyText(textView.current, currentLineIndex.value)
+	})
+
 	const gestures = useLyricLineTapGesture({ onPress, item, index })
 
 	const font = useFont(undefined)
@@ -111,7 +117,8 @@ export default function LyricLineItem({
 				layout={{ alignSelf: 'stretch', minWidth: 0, padding: 10 }}>
 				<Text
 					ref={textRef}
-					style={shared.fontSize('4')}
+					// The base colour Unistyles writes on mount; without one the label falls back to black
+					style={[shared.fontSize('4'), themed.text('color')]}
 					font={font}
 					letterSpacing={0}
 					textAlign='start'>
