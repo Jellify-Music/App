@@ -81,7 +81,7 @@
 		"zustand": "5.1.0"
 	},
 	"devDependencies": {
-		"@eslint/js": "9.39.4",
+		"@eslint/js": "10.0.1",
 		"@sentry/cli": "4.8.0",
 		"@types/bun": "^1.4.5",
 		"@types/lodash": "4.17.28",
@@ -91,7 +91,7 @@
 		"@typescript-eslint/parser": "8.75.0",
 		"@typescript/typescript6": "6.0.2",
 		"app-viewinsets": "workspace:*",
-		"eslint": "9.39.4",
+		"eslint": "10.17.0",
 		"eslint-plugin-react": "7.37.5",
 		"eslint-plugin-unused-imports": "4.4.1",
 		"globals": "17.15.0",
