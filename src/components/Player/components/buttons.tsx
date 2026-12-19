@@ -54,9 +54,7 @@ export function PlayPauseIcon(): React.JSX.Element {
 	const iconName = currentState === 'playing' ? 'pause' : 'play'
 
 	return currentState === 'buffering' ? (
-		<View layout={{ margin: SPINNER_MARGIN }}>
-			<Spinner color='primary' />
-		</View>
+		<Spinner color='primary' />
 	) : (
 		<Icon name={iconName} color='primary' onPress={togglePlayback} />
 	)
