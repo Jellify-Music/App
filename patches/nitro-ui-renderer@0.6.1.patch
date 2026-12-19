@@ -2139,16 +2139,65 @@ index bbe158fa54034f86ba0090878045b8f410a0c41f..bb232ed8ea5e49b542ac9f6aa8f182bc
 +  }
  }
 diff --git a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift b/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
-index 2634f9848b36ba8b7b245b0439ace1ef1d198a1b..e40774e2e20147f69d6e0466554c1a3e8824733a 100644
+index 2634f9848b36ba8b7b245b0439ace1ef1d198a1b..c9e1139c87364118b653aee09720c46f03f7d9e7 100644
 --- a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
 +++ b/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
-@@ -3,9 +3,18 @@ internal import UIKit
+@@ -1,25 +1,90 @@
+ internal import NitroModules
+ internal import UIKit
++internal import UIKit.UIGestureRecognizerSubclass
  
- final class HybridLongPressGestureRecognizer: HybridLongPressGestureRecognizerSpec, HybridGestureRecognizer {
-   var gestureRecognizer: UILongPressGestureRecognizer = UILongPressGestureRecognizer()
+-final class HybridLongPressGestureRecognizer: HybridLongPressGestureRecognizerSpec, HybridGestureRecognizer {
+-  var gestureRecognizer: UILongPressGestureRecognizer = UILongPressGestureRecognizer()
 -  private lazy var recognitionDelegate = GestureRecognizerDelegate(self) { recognizer, view in
 -    try recognizer.gestureRecognizerShouldBegin?.callSync((recognizer, view)) ?? true
--  }
++/// Reports when touches go down and lift. UIKit delivers touches to a recognizer even while it holds its action
++/// messages back (an enclosing context menu makes recognizers wait for its long press to fail), so press feedback
++/// can start on touch down.
++final class TouchReportingLongPressGestureRecognizer: UILongPressGestureRecognizer {
++  var onTouchChanged: ((Bool) -> Void)?
++  private var down = false
++
++  private func report(_ next: Bool) {
++    guard next != down else { return }
++    down = next
++    onTouchChanged?(next)
++  }
++
++  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
++    super.touchesBegan(touches, with: event)
++    report(true)
++  }
++
++  override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
++    super.touchesEnded(touches, with: event)
++    if remainingTouches(event, lifting: touches) == 0 { report(false) }
++  }
++
++  override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
++    super.touchesCancelled(touches, with: event)
++    report(false)
++  }
++
++  // Failing (moving too far) or being cancelled (a scroll began, a menu lifted) ends the press too
++  override var state: UIGestureRecognizer.State {
++    didSet {
++      if state == .failed || state == .cancelled { report(false) }
++    }
+   }
++
++  override func reset() {
++    super.reset()
++    report(false)
++  }
++
++  private func remainingTouches(_ event: UIEvent, lifting: Set<UITouch>) -> Int {
++    (event.touches(for: self) ?? []).filter { !lifting.contains($0) && $0.phase != .ended && $0.phase != .cancelled }.count
++  }
++}
++
++final class HybridLongPressGestureRecognizer: HybridLongPressGestureRecognizerSpec, HybridGestureRecognizer {
++  var gestureRecognizer: UILongPressGestureRecognizer = TouchReportingLongPressGestureRecognizer()
 +  /// A press that fails on movement before it begins (UIKit's default `allowableMovement`) gives way to scrolling after it begins too.
 +  private static let pressAllowableMovement: CGFloat = 10
 +  private lazy var recognitionDelegate = GestureRecognizerDelegate(
@@ -2164,7 +2213,31 @@ index 2634f9848b36ba8b7b245b0439ace1ef1d198a1b..e40774e2e20147f69d6e0466554c1a3e
    weak var owner: (any HybridViewSpec)?
    var gestureRecognizerShouldBegin: (any Callback<(any HybridLongPressGestureRecognizerSpec, any HybridViewSpec), Bool>)?
    var onLongPress: any Callback<(any HybridLongPressGestureRecognizerSpec, any HybridViewSpec), Void>?
-@@ -59,6 +68,10 @@ final class HybridLongPressGestureRecognizer: HybridLongPressGestureRecognizerSp
++  var onTouch: (any Callback<(any HybridLongPressGestureRecognizerSpec, any HybridViewSpec, Bool), Void>)?
+ 
+   override init() throws {
+     try super.init()
+     gestureRecognizer.delegate = recognitionDelegate
+     let action = #selector(handleLongPress(_:))
+     self.gestureRecognizer.addTarget(self, action: action)
++    (gestureRecognizer as? TouchReportingLongPressGestureRecognizer)?.onTouchChanged = { [weak self] down in
++      guard let self, let owner = self.owner else { return }
++      do {
++        try self.onTouch?.callSync((self, owner, down))
++      } catch {
++        UIErrorHandler.report(error)
++      }
++    }
+   }
+ 
+   func dispose() {
+     gestureRecognizerShouldBegin = nil
+     onLongPress = nil
++    onTouch = nil
+     disposeGestureRecognizer()
+   }
+ 
+@@ -59,6 +124,10 @@ final class HybridLongPressGestureRecognizer: HybridLongPressGestureRecognizerSp
      }
    }
  
@@ -3859,10 +3932,19 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..3a564a65f874053eb081cd3c3fddfe5d
        val shell = ListViewShell(AndroidHost.context)
        val state = ViewState(shell)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
-index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..029ddd28d16c4820f1750a856431febce402e3bc 100644
+index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..408878a70ea8852951bdb7eee7d9b8d8d6460ce5 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
-@@ -23,16 +23,20 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -15,6 +15,8 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+   override var numberOfTouchesRequired = 1.0
+   override var gestureRecognizerShouldBegin: Callback<(HybridLongPressGestureRecognizerSpec, HybridViewSpec) -> Boolean>? = null
+   override var onLongPress: Callback<(HybridLongPressGestureRecognizerSpec, HybridViewSpec) -> Unit>? = null
++  override var onTouch: Callback<(HybridLongPressGestureRecognizerSpec, HybridViewSpec, Boolean) -> Unit>? = null
++  private var touchDown = false
+   override var isEnabled = true
+   override var numberOfTouches = 0.0
+     private set
+@@ -23,16 +25,20 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
      private set
  
    private val handler = createMainHandler()
@@ -3885,7 +3967,7 @@ index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..029ddd28d16c4820f1750a856431febc
    }
  
    private fun begin(view: HybridViewSpec): Boolean {
-@@ -46,6 +50,14 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -46,6 +52,21 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
      return true
    }
  
@@ -3897,10 +3979,17 @@ index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..029ddd28d16c4820f1750a856431febc
 +    return Point((rawX - origin[0]) / density, (rawY - origin[1]) / density)
 +  }
 +
++  // Press feedback follows the touch itself, like iOS, whatever happens to recognition
++  private fun reportTouch(down: Boolean, view: HybridViewSpec) {
++    if (down == touchDown) return
++    touchDown = down
++    onTouch?.callSync(this, view, down)
++  }
++
    private fun emit(next: GestureRecognizerState, view: HybridViewSpec) {
      state = next
      onLongPress?.callOnUI(this, view)
-@@ -57,11 +69,13 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -57,11 +78,14 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
        return
      }
      numberOfTouches = event.pointerCount.toDouble()
@@ -3908,6 +3997,7 @@ index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..029ddd28d16c4820f1750a856431febc
 +    rawY = event.rawY
      when (event.actionMasked) {
        MotionEvent.ACTION_DOWN -> {
++        reportTouch(true, host.owner)
          if (event.eventTime - lastUp > ViewConfiguration.getDoubleTapTimeout()) taps = 0
 -        x = event.x
 -        y = event.y
@@ -3916,7 +4006,7 @@ index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..029ddd28d16c4820f1750a856431febc
          state = GestureRecognizerState.POSSIBLE
          if (taps.toDouble() == numberOfTapsRequired) {
            val finiteDuration = minimumPressDuration.isFinite()
-@@ -78,7 +92,7 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -78,12 +102,13 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
          }
        }
        MotionEvent.ACTION_MOVE -> {
@@ -3925,6 +4015,28 @@ index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..029ddd28d16c4820f1750a856431febc
          if (movement > allowableMovement) cancel(host.owner)
          else if (state == GestureRecognizerState.BEGAN || state == GestureRecognizerState.CHANGED)
            emit(GestureRecognizerState.CHANGED, host.owner)
+       }
+       MotionEvent.ACTION_UP -> {
++        reportTouch(false, host.owner)
+         cancelPendingBegin()
+         if (state == GestureRecognizerState.BEGAN || state == GestureRecognizerState.CHANGED) {
+           emit(GestureRecognizerState.ENDED, host.owner)
+@@ -114,6 +139,7 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+   }
+ 
+   override fun cancel(view: HybridViewSpec) {
++    reportTouch(false, view)
+     cancelPendingBegin()
+     if (state == GestureRecognizerState.BEGAN || state == GestureRecognizerState.CHANGED)
+       emit(GestureRecognizerState.CANCELLED, view)
+@@ -129,6 +155,7 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+   override fun dispose() {
+     gestureRecognizerShouldBegin = null
+     onLongPress = null
++    onTouch = null
+     isEnabled = false
+     cancelPendingBegin()
+     super.dispose()
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridPanGestureRecognizer.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridPanGestureRecognizer.kt
 index 740cc70ac72acfc878dde915553bd6d3da00301b..5533e53dd0cd4d127b27f8ac8a5cc2d77b45485f 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridPanGestureRecognizer.kt
@@ -5131,7 +5243,7 @@ index 4f2fbccc95e69a4c6bd74996388b1dfc46f5dc87..cdeb2c848286923a184053391bd7af22
    }
  
 diff --git a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake b/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
-index c05102af11e9ada4a04df955c6266256a00e8c4f..bb6e5805ab9c016ca19ddee747231b97eec37f0b 100644
+index c05102af11e9ada4a04df955c6266256a00e8c4f..5894cb65b0dc4a0163ea35d88dfea8bcab28557f 100644
 --- a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
 +++ b/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
 @@ -14,6 +14,8 @@ target_include_directories(NitroUIRenderer PRIVATE
@@ -5143,13 +5255,14 @@ index c05102af11e9ada4a04df955c6266256a00e8c4f..bb6e5805ab9c016ca19ddee747231b97
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JBoxShadowOptions.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_Promise_std__variant_std__shared_ptr_HybridImageSpec___ArrayBuffer__ImageResource__.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_bool_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.cpp"
-@@ -29,14 +31,17 @@ target_sources(NitroUIRenderer PRIVATE
+@@ -29,14 +31,18 @@ target_sources(NitroUIRenderer PRIVATE
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_Size.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_TextInputChange.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double.cpp"
 +  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double_double_double.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__shared_ptr_HybridPanGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__shared_ptr_HybridTapGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.cpp"
 +  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JClearButtonMode.cpp"
@@ -5161,7 +5274,7 @@ index c05102af11e9ada4a04df955c6266256a00e8c4f..bb6e5805ab9c016ca19ddee747231b97
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCorner.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCornerCurve.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JDropShadowOptions.cpp"
-@@ -50,6 +55,7 @@ target_sources(NitroUIRenderer PRIVATE
+@@ -50,6 +56,7 @@ target_sources(NitroUIRenderer PRIVATE
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridAppearanceSpec.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridApplicationSpec.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridContainerViewSpec.cpp"
@@ -5169,7 +5282,7 @@ index c05102af11e9ada4a04df955c6266256a00e8c4f..bb6e5805ab9c016ca19ddee747231b97
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridFontsSpec.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridGestureRecognizerSpec.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridImageFactorySpec.cpp"
-@@ -77,19 +83,26 @@ target_sources(NitroUIRenderer PRIVATE
+@@ -77,19 +84,26 @@ target_sources(NitroUIRenderer PRIVATE
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JImageLoaderOptions.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JImageResource.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JImageSource.cpp"
@@ -5197,10 +5310,10 @@ index c05102af11e9ada4a04df955c6266256a00e8c4f..bb6e5805ab9c016ca19ddee747231b97
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextInputEdit.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextRange.cpp"
 diff --git a/nitrogen/generated/android/NitroUIRendererOnLoad.cpp b/nitrogen/generated/android/NitroUIRendererOnLoad.cpp
-index 99ed42d64cb9d93255a784084adb1d4cbe67c501..1a09785b208b21b8bc64e40b15871f3d8ba9912e 100644
+index 99ed42d64cb9d93255a784084adb1d4cbe67c501..21fdfad34c2d60848f76841ec5774682da98d5ba 100644
 --- a/nitrogen/generated/android/NitroUIRendererOnLoad.cpp
 +++ b/nitrogen/generated/android/NitroUIRendererOnLoad.cpp
-@@ -19,6 +19,10 @@
+@@ -19,24 +19,28 @@
  #include <NitroUIRenderer/private/JHybridWindowSceneSpec.hpp>
  #include <NitroUIRenderer/private/JHybridViewSpec.hpp>
  #include <NitroUIRenderer/private/JHybridGestureRecognizerSpec.hpp>
@@ -5211,7 +5324,11 @@ index 99ed42d64cb9d93255a784084adb1d4cbe67c501..1a09785b208b21b8bc64e40b15871f3d
  #include <NitroUIRenderer/private/JHybridFontsSpec.hpp>
  #include <NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp>
  #include <NitroUIRenderer/private/JCallback_bool_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.hpp>
-@@ -29,14 +33,13 @@
+ #include <NitroUIRenderer/private/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.hpp>
++#include <NitroUIRenderer/private/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.hpp>
+ #include <NitroUIRenderer/private/JHybridPanGestureRecognizerSpec.hpp>
+ #include <NitroUIRenderer/private/JCallback_bool_std__shared_ptr_HybridPanGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.hpp>
+ #include <NitroUIRenderer/private/JCallback_void_std__shared_ptr_HybridPanGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.hpp>
  #include <NitroUIRenderer/private/JHybridTapGestureRecognizerSpec.hpp>
  #include <NitroUIRenderer/private/JCallback_bool_std__shared_ptr_HybridTapGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.hpp>
  #include <NitroUIRenderer/private/JCallback_void_std__shared_ptr_HybridTapGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.hpp>
@@ -5227,7 +5344,7 @@ index 99ed42d64cb9d93255a784084adb1d4cbe67c501..1a09785b208b21b8bc64e40b15871f3d
  #include <NitroUIRenderer/private/JCallback_void_ScrollEvent.hpp>
  #include <NitroUIRenderer/private/JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double.hpp>
  #include <NitroUIRenderer/private/JCallback_void_Callback_void___.hpp>
-@@ -47,7 +50,6 @@
+@@ -47,7 +51,6 @@
  #include <NitroUIRenderer/private/JCallback_std__string_TextInputEdit.hpp>
  #include <NitroUIRenderer/private/JCallback_void_TextInputChange.hpp>
  #include <NitroUIRenderer/private/JHybridViewControllerSpec.hpp>
@@ -5235,7 +5352,7 @@ index 99ed42d64cb9d93255a784084adb1d4cbe67c501..1a09785b208b21b8bc64e40b15871f3d
  #include <NitroUIRenderer/private/JCallback_void_EdgeInsets.hpp>
  #include <NitroUIRenderer/private/JCallback_void_Size.hpp>
  
-@@ -65,6 +67,10 @@ namespace margelo::nitro::renderer {
+@@ -65,24 +68,28 @@ namespace margelo::nitro::renderer {
      margelo::nitro::renderer::JHybridWindowSceneSpec::CxxPart::registerNatives();
      margelo::nitro::renderer::JHybridViewSpec::CxxPart::registerNatives();
      margelo::nitro::renderer::JHybridGestureRecognizerSpec::CxxPart::registerNatives();
@@ -5246,7 +5363,11 @@ index 99ed42d64cb9d93255a784084adb1d4cbe67c501..1a09785b208b21b8bc64e40b15871f3d
      margelo::nitro::renderer::JHybridFontsSpec::CxxPart::registerNatives();
      margelo::nitro::renderer::JHybridLongPressGestureRecognizerSpec::CxxPart::registerNatives();
      margelo::nitro::renderer::JCallback_bool_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_::registerNatives();
-@@ -75,14 +81,13 @@ namespace margelo::nitro::renderer {
+     margelo::nitro::renderer::JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_::registerNatives();
++    margelo::nitro::renderer::JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::registerNatives();
+     margelo::nitro::renderer::JHybridPanGestureRecognizerSpec::CxxPart::registerNatives();
+     margelo::nitro::renderer::JCallback_bool_std__shared_ptr_HybridPanGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_::registerNatives();
+     margelo::nitro::renderer::JCallback_void_std__shared_ptr_HybridPanGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_::registerNatives();
      margelo::nitro::renderer::JHybridTapGestureRecognizerSpec::CxxPart::registerNatives();
      margelo::nitro::renderer::JCallback_bool_std__shared_ptr_HybridTapGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_::registerNatives();
      margelo::nitro::renderer::JCallback_void_std__shared_ptr_HybridTapGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_::registerNatives();
@@ -5262,7 +5383,7 @@ index 99ed42d64cb9d93255a784084adb1d4cbe67c501..1a09785b208b21b8bc64e40b15871f3d
      margelo::nitro::renderer::JCallback_void_ScrollEvent::registerNatives();
      margelo::nitro::renderer::JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double::registerNatives();
      margelo::nitro::renderer::JCallback_void_Callback_void___::registerNatives();
-@@ -93,7 +98,6 @@ namespace margelo::nitro::renderer {
+@@ -93,7 +100,6 @@ namespace margelo::nitro::renderer {
      margelo::nitro::renderer::JCallback_std__string_TextInputEdit::registerNatives();
      margelo::nitro::renderer::JCallback_void_TextInputChange::registerNatives();
      margelo::nitro::renderer::JHybridViewControllerSpec::CxxPart::registerNatives();
@@ -5270,7 +5391,7 @@ index 99ed42d64cb9d93255a784084adb1d4cbe67c501..1a09785b208b21b8bc64e40b15871f3d
      margelo::nitro::renderer::JCallback_void_EdgeInsets::registerNatives();
      margelo::nitro::renderer::JCallback_void_Size::registerNatives();
  
-@@ -101,6 +105,7 @@ namespace margelo::nitro::renderer {
+@@ -101,6 +107,7 @@ namespace margelo::nitro::renderer {
      HybridClassRegistry::registerHybridClass("renderer.Appearance", JHybridAppearanceSpec::Class::get());
      HybridClassRegistry::registerHybridClass("renderer.Application", JHybridApplicationSpec::Class::get());
      HybridClassRegistry::registerHybridClass("renderer.ContainerView", JHybridContainerViewSpec::Class::get());
@@ -5463,6 +5584,72 @@ index 0000000000000000000000000000000000000000..65799ad6794798af2288a3e5ddf41f1c
 +  }
 +
 +  JCallback_void_double_double_double::JCallback_void_double_double_double(CallbackType callback) : HybridBase(std::move(callback)) {}
++
++} // namespace margelo::nitro::renderer
+diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.cpp b/nitrogen/generated/android/c++/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..3cab36757060f886d2645a10a0c5ff2d1d8f1934
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.cpp
+@@ -0,0 +1,60 @@
++///
++/// JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUIRenderer/private/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.hpp>
++#include <NitroModules/JNIConverter+Promise.hpp>
++#include <NitroModules/JSIConverter+JTypedPromise.hpp>
++#include <NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp>
++#include <NitroModules/JNIConverter+HybridObject.hpp>
++#include <NitroModules/JSIConverter+JHybridObject.hpp>
++#include <NitroUIRenderer/private/JHybridViewSpec.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++
++namespace margelo::nitro::renderer {
++
++  jni::local_ref<JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::JFunction_cxx> JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::JFunction_cxx::create(jni::alias_ref<JCallback<JavaPart>> callback) {
++    return newInstance(callback);
++  }
++
++  JNIRetainedValue<void>::Type JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::JFunction_cxx::invoke(JNIRetainedValue<jni::local_ref<margelo::nitro::renderer::JHybridLongPressGestureRecognizerSpecJavaPart>>::Type recognizer, JNIRetainedValue<jni::local_ref<margelo::nitro::renderer::JHybridViewSpecJavaPart>>::Type view, JNIRetainedValue<jboolean>::Type down) const {
++    static const auto __method = javaClassStatic()->getMethod<void(jni::alias_ref<JHybridLongPressGestureRecognizerSpecJavaPart>, jni::alias_ref<JHybridViewSpecJavaPart>, jboolean)>("call");
++    __method(self(), JNIRetainedValue<jni::local_ref<margelo::nitro::renderer::JHybridLongPressGestureRecognizerSpecJavaPart>>::borrow(recognizer), JNIRetainedValue<jni::local_ref<margelo::nitro::renderer::JHybridViewSpecJavaPart>>::borrow(view), JNIRetainedValue<jboolean>::borrow(down));
++  }
++
++  jni::local_ref<JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::JavaPart> JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::create(CallbackType callback) {
++    return newObjectCxxArgs(std::move(callback));
++  }
++
++  void JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::callSync_cxx(jni::alias_ref<JHybridLongPressGestureRecognizerSpecJavaPart> recognizer, jni::alias_ref<JHybridViewSpecJavaPart> view, jboolean down) {
++    return callSync(recognizer, view, down);
++  }
++
++  jni::local_ref<JTypedPromise<void>> JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::callAsync_cxx(jni::alias_ref<JHybridLongPressGestureRecognizerSpecJavaPart> recognizer, jni::alias_ref<JHybridViewSpecJavaPart> view, jboolean down) {
++    return callAsync<JTypedPromise<void>>(recognizer, view, down);
++  }
++
++  void JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::callAndForget_cxx(jni::alias_ref<JHybridLongPressGestureRecognizerSpecJavaPart> recognizer, jni::alias_ref<JHybridViewSpecJavaPart> view, jboolean down) {
++    callAndForget(recognizer, view, down);
++  }
++
++  JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::CallbackType JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::fromKotlin(jni::alias_ref<JCallback<JavaPart>> callback) {
++    auto function = JFunction_cxx::create(callback);
++    return CallbackType::make(JNICallable<JFunction_cxx, NativeSignature>(jni::make_global(function)));
++  }
++
++  void JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::registerNatives() {
++    registerHybrid({
++      makeNativeMethod("callSync_cxx", JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::callSync_cxx),
++      makeNativeMethod("callAsync_cxx", JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::callAsync_cxx),
++      makeNativeMethod("callAndForget_cxx", JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::callAndForget_cxx),
++    });
++  }
++
++  JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool(CallbackType callback) : HybridBase(std::move(callback)) {}
 +
 +} // namespace margelo::nitro::renderer
 diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/JClearButtonMode.cpp b/nitrogen/generated/android/c++/JClearButtonMode.cpp
@@ -5913,27 +6100,40 @@ index f8a0a8a809e097f5128d62ba8028b76bc4da1185..119cb8865533fc2db27070ebf64ede6f
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("clearDataSource");
      __method(_javaPart, CxxPart::getClass());
 diff --git a/nitrogen/generated/android/c++/JHybridLongPressGestureRecognizerSpec.cpp b/nitrogen/generated/android/c++/JHybridLongPressGestureRecognizerSpec.cpp
-index 692cac0821862924960baa2b0009282b0b1d1671..a9c64cf0fe0c44df21a6d309e4338a43f1e359ff 100644
+index 692cac0821862924960baa2b0009282b0b1d1671..54c468e483226b74abd1421f63b24a2939ac0a67 100644
 --- a/nitrogen/generated/android/c++/JHybridLongPressGestureRecognizerSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridLongPressGestureRecognizerSpec.cpp
-@@ -16,6 +16,7 @@
+@@ -16,6 +16,8 @@
  #include <NitroModules/JNIConverter+Optional.hpp>
  #include <NitroModules/JSIConverter+JOptional.hpp>
  #include <NitroUIRenderer/private/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.hpp>
++#include <NitroUIRenderer/private/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.hpp>
 +#include <NitroUIRenderer/private/JPoint.hpp>
  #include <memory>
  
  namespace margelo::nitro::renderer {
-@@ -36,6 +37,7 @@ namespace margelo::nitro::renderer {
+@@ -36,6 +38,8 @@ namespace margelo::nitro::renderer {
        clazz.registerHybridProperty("numberOfTouchesRequired", &JHybridLongPressGestureRecognizerSpec::getNumberOfTouchesRequired, &JHybridLongPressGestureRecognizerSpec::setNumberOfTouchesRequired);
        clazz.registerHybridProperty("gestureRecognizerShouldBegin", &JHybridLongPressGestureRecognizerSpec::getGestureRecognizerShouldBegin, &JHybridLongPressGestureRecognizerSpec::setGestureRecognizerShouldBegin);
        clazz.registerHybridProperty("onLongPress", &JHybridLongPressGestureRecognizerSpec::getOnLongPress, &JHybridLongPressGestureRecognizerSpec::setOnLongPress);
++      clazz.registerHybridProperty("onTouch", &JHybridLongPressGestureRecognizerSpec::getOnTouch, &JHybridLongPressGestureRecognizerSpec::setOnTouch);
 +      clazz.registerHybridMethod("location", &JHybridLongPressGestureRecognizerSpec::location);
        clazz.registerHybridConstructor(&JHybridLongPressGestureRecognizerSpec::constructor);
      });
      return hybridClass;
-@@ -131,6 +133,10 @@ namespace margelo::nitro::renderer {
+@@ -129,8 +133,21 @@ namespace margelo::nitro::renderer {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_::JavaPart>>> /* onLongPress */)>("setOnLongPress");
+     __method(_javaPart, CxxPart::getClass(), onLongPress);
    }
++  jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::JavaPart>>> JHybridLongPressGestureRecognizerSpec::getOnTouch() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::JavaPart>>>()>("getOnTouch");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridLongPressGestureRecognizerSpec::setOnTouch(const jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::JavaPart>>>& onTouch) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::JavaPart>>> /* onTouch */)>("setOnTouch");
++    __method(_javaPart, CxxPart::getClass(), onTouch);
++  }
  
    // Methods
 -
@@ -6987,6 +7187,71 @@ index 0000000000000000000000000000000000000000..1d1ab41de91a8aaed5747dbf97394a27
 +  };
 +
 +} // namespace margelo::nitro::renderer
+diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..00989f45d19a8256def4c4ee96a2a1f7966dbebd
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.hpp
+@@ -0,0 +1,59 @@
++///
++/// JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JCallback.hpp>
++#include <NitroModules/JNICallable.hpp>
++#include <NitroModules/JNICallback.hpp>
++#include <NitroModules/JSIConverter+JCallback.hpp>
++#include <NitroModules/JNIConverter+Promise.hpp>
++#include <NitroModules/JSIConverter+JTypedPromise.hpp>
++#include <NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpecJavaPart.hpp>
++#include <NitroModules/JNIConverter+HybridObject.hpp>
++#include <NitroModules/JSIConverter+JHybridObject.hpp>
++#include <NitroUIRenderer/private/JHybridViewSpecJavaPart.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++
++namespace margelo::nitro::renderer {
++
++  namespace jni = facebook::jni;
++
++  /**
++   * The C++ part of the Kotlin `Callback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool`, which holds a `Callback<...>` in `JNICallback`.
++   */
++  class JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool final : public jni::HybridClass<JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool, JNICallback<void(jni::local_ref<margelo::nitro::renderer::JHybridLongPressGestureRecognizerSpecJavaPart>, jni::local_ref<margelo::nitro::renderer::JHybridViewSpecJavaPart>, jboolean)>> {
++  public:
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/renderer/Callback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool;";
++
++    /**
++     * The Kotlin `Callback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.Function_cxx`, which calls a Kotlin callback.
++     */
++    struct JFunction_cxx : jni::JavaClass<JFunction_cxx> {
++      static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/renderer/Callback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool$Function_cxx;";
++      static jni::local_ref<JFunction_cxx> create(jni::alias_ref<JCallback<JavaPart>> callback);
++      JNIRetainedValue<void>::Type invoke(JNIRetainedValue<jni::local_ref<margelo::nitro::renderer::JHybridLongPressGestureRecognizerSpecJavaPart>>::Type recognizer, JNIRetainedValue<jni::local_ref<margelo::nitro::renderer::JHybridViewSpecJavaPart>>::Type view, JNIRetainedValue<jboolean>::Type down) const;
++    };
++
++  public:
++    static jni::local_ref<JavaPart> create(CallbackType callback);
++    /** Wraps a callback implemented in Kotlin in a C++ `Callback<...>`. */
++    static CallbackType fromKotlin(jni::alias_ref<JCallback<JavaPart>> callback);
++    static void registerNatives();
++
++  private:
++    void callSync_cxx(jni::alias_ref<JHybridLongPressGestureRecognizerSpecJavaPart> recognizer, jni::alias_ref<JHybridViewSpecJavaPart> view, jboolean down);
++    jni::local_ref<JTypedPromise<void>> callAsync_cxx(jni::alias_ref<JHybridLongPressGestureRecognizerSpecJavaPart> recognizer, jni::alias_ref<JHybridViewSpecJavaPart> view, jboolean down);
++    void callAndForget_cxx(jni::alias_ref<JHybridLongPressGestureRecognizerSpecJavaPart> recognizer, jni::alias_ref<JHybridViewSpecJavaPart> view, jboolean down);
++
++  private:
++    friend HybridBase;
++    explicit JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool(CallbackType callback);
++  };
++
++} // namespace margelo::nitro::renderer
 diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JClearButtonMode.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JClearButtonMode.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..e91ede5dea2021514349852d8b2d47314f2b1bd4
@@ -7372,18 +7637,24 @@ index ee5257696e9f0cf75f1dd1689cdbb641d74c3a62..5653190df095173d22bde2eda593cfe9
  
    public:
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp
-index 5d7b41ab3d842ea2c5d24e2a7bde89237a524de8..c0ee73207795d8bfff2c2a877a54e528bf7b607d 100644
+index 5d7b41ab3d842ea2c5d24e2a7bde89237a524de8..54c6954ee7d77efaf55fef86fa2cce59b930186c 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp
-@@ -22,6 +22,7 @@
+@@ -22,6 +22,8 @@
  #include <NitroModules/JNIConverter+Optional.hpp>
  #include <NitroModules/JSIConverter+JOptional.hpp>
  #include <NitroUIRenderer/private/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.hpp>
++#include <NitroUIRenderer/private/JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.hpp>
 +#include <NitroUIRenderer/private/JPoint.hpp>
  #include <NitroUIRenderer/private/JHybridLongPressGestureRecognizerSpec.hpp>
  #include <memory>
  // Forward declaration of `JHybridLongPressGestureRecognizerSpec` to properly resolve imports.
-@@ -87,7 +88,7 @@ namespace margelo::nitro::renderer {
+@@ -84,10 +86,12 @@ namespace margelo::nitro::renderer {
+     void setGestureRecognizerShouldBegin(const jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_bool_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_::JavaPart>>>& gestureRecognizerShouldBegin);
+     jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_::JavaPart>>> getOnLongPress();
+     void setOnLongPress(const jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_::JavaPart>>>& onLongPress);
++    jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::JavaPart>>> getOnTouch();
++    void setOnTouch(const jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool::JavaPart>>>& onTouch);
  
    public:
      // Methods
@@ -8363,6 +8634,81 @@ index 0000000000000000000000000000000000000000..c47319c5ed05aa0a16cfc74abcf78b25
 +  @Keep
 +  private external fun callAndForget_cxx(offset: Double, contentLength: Double, viewportLength: Double): Unit
 +}
+diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/Callback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/Callback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..2e18819956df36b31a6b94abc11c8b072fb44b38
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/Callback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.kt
+@@ -0,0 +1,69 @@
++///
++/// Callback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.renderer
++
++import androidx.annotation.Keep
++import com.facebook.jni.HybridData
++import com.facebook.proguard.annotations.DoNotStrip
++import com.margelo.nitro.core.Callback
++import com.margelo.nitro.core.Promise
++import com.margelo.nitro.core.CxxCallback
++import com.margelo.nitro.core.callSync
++
++/**
++ * The JNI representation of `Callback<(recognizer: HybridLongPressGestureRecognizerSpec, view: HybridViewSpec, down: Boolean) -> Unit>`, for the JavaScript callback `(recognizer: hybrid-object, view: hybrid-object, down: boolean) => void`.
++ * It holds a C++ `Callback<...>`, which calls either a JS function or a native function.
++ * Use `Callback<(recognizer: HybridLongPressGestureRecognizerSpec, view: HybridViewSpec, down: Boolean) -> Unit>` instead of this class in your code.
++ */
++@DoNotStrip
++@Keep
++@Suppress(
++  "KotlinJniMissingFunction", "unused",
++  "RedundantSuppression", "RedundantUnitReturnType", "FunctionName",
++  "ConvertSecondaryConstructorToPrimary", "ClassName", "LocalVariableName",
++  "PARAMETER_NAME_CHANGED_ON_OVERRIDE",
++)
++class Callback_void_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec__bool @DoNotStrip @Keep private constructor(hybridData: HybridData): CxxCallback(hybridData), Callback.Arity3<HybridLongPressGestureRecognizerSpec, HybridViewSpec, Boolean, Unit> {
++  override fun callSync(recognizer: HybridLongPressGestureRecognizerSpec, view: HybridViewSpec, down: Boolean): Unit {
++    callSync_cxx(recognizer, view, down)
++  }
++
++  override fun callAsync(recognizer: HybridLongPressGestureRecognizerSpec, view: HybridViewSpec, down: Boolean): Promise<Unit> {
++    return callAsync_cxx(recognizer, view, down)
++  }
++
++  override fun callAndForget(recognizer: HybridLongPressGestureRecognizerSpec, view: HybridViewSpec, down: Boolean): Unit {
++    callAndForget_cxx(recognizer, view, down)
++  }
++
++  /**
++   * Lets C++ call a callback implemented in Kotlin through a JNI entry point.
++   * C++ creates it when such a callback crosses JNI.
++   */
++  @DoNotStrip
++  @Keep
++  private class Function_cxx(private val callback: Callback<(recognizer: HybridLongPressGestureRecognizerSpec, view: HybridViewSpec, down: Boolean) -> Unit>) {
++    @DoNotStrip
++    @Keep
++    fun call(recognizer: HybridLongPressGestureRecognizerSpec, view: HybridViewSpec, down: Boolean): Unit {
++      this.callback.callSync(recognizer, view, down)
++    }
++  }
++
++  @DoNotStrip
++  @Keep
++  private external fun callSync_cxx(recognizer: HybridLongPressGestureRecognizerSpec, view: HybridViewSpec, down: Boolean): Unit
++
++  @DoNotStrip
++  @Keep
++  private external fun callAsync_cxx(recognizer: HybridLongPressGestureRecognizerSpec, view: HybridViewSpec, down: Boolean): Promise<Unit>
++
++  @DoNotStrip
++  @Keep
++  private external fun callAndForget_cxx(recognizer: HybridLongPressGestureRecognizerSpec, view: HybridViewSpec, down: Boolean): Unit
++}
 diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ClearButtonMode.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/ClearButtonMode.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..be90faf46fbde73355b42e0b4e82ecbc4e9ec17e
@@ -8706,14 +9052,21 @@ index bf481fd029efe2585e53b966fee390c605ed65aa..8b51b806e8c2b6e9dbdf11494ee588d6
    @Keep
    abstract fun clearDataSource(): Unit
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLongPressGestureRecognizerSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLongPressGestureRecognizerSpec.kt
-index cca10fa1603bfa66abe0da04181af880983edf4a..e9a522352f391160d800dbdda33bdb09005656f5 100644
+index cca10fa1603bfa66abe0da04181af880983edf4a..7aebcbf72d8bb70125cc013e10a2e86bea5b3ea5 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLongPressGestureRecognizerSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLongPressGestureRecognizerSpec.kt
-@@ -65,7 +65,9 @@ abstract class HybridLongPressGestureRecognizerSpec: HybridGestureRecognizerSpec
+@@ -64,8 +64,16 @@ abstract class HybridLongPressGestureRecognizerSpec: HybridGestureRecognizerSpec
+   @set:Keep
    abstract var onLongPress: Callback<(recognizer: HybridLongPressGestureRecognizerSpec, view: HybridViewSpec) -> Unit>?
  
-   // Methods
--
+-  // Methods
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var onTouch: Callback<(recognizer: HybridLongPressGestureRecognizerSpec, view: HybridViewSpec, down: Boolean) -> Unit>?
+ 
++  // Methods
 +  @DoNotStrip
 +  @Keep
 +  abstract fun location(inView: HybridViewSpec): Point
@@ -9364,7 +9717,7 @@ index 0000000000000000000000000000000000000000..0ec0f2fbb1689bfe910ac79712af830e
 +  }
 +}
 diff --git a/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp b/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp
-index 242e49f51049765efcfd79433eb51b83f60059fd..1be95e3d731603eeb9c0376a0bcc4b8ac3b1f942 100644
+index 242e49f51049765efcfd79433eb51b83f60059fd..930c47035aa631a72eda82c432c49058624e762d 100644
 --- a/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp
 +++ b/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp
 @@ -21,6 +21,9 @@
@@ -9452,7 +9805,44 @@ index 242e49f51049765efcfd79433eb51b83f60059fd..1be95e3d731603eeb9c0376a0bcc4b8a
    std__shared_ptr_margelo__nitro__renderer__HybridFontsSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridFontsSpec_(void* NON_NULL pointer) {
      return std::make_shared<margelo::nitro::renderer::HybridFontsSpecSwift>(::NitroUIRenderer::HybridFontsSpec_cxx::fromUnsafe(pointer));
    }
-@@ -486,16 +539,6 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -338,6 +391,36 @@ namespace margelo::nitro::renderer::swift_bridge {
+     });
+   }
+ 
++  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool(const Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool& callback, const void* NON_NULL param0, const void* NON_NULL param1, bool param2) noexcept {
++    try {
++      callback.callSync(NitroModules::copySwiftValue<::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx>(param0), NitroModules::copySwiftValue<::NitroUIRenderer::HybridViewSpec_cxx>(param1), param2);
++      return Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>::withValue();
++    } catch (...) {
++      return Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>::withError(std::current_exception());
++    }
++  }
++
++  Promise<void> callAsync_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool(const Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool& callback, const void* NON_NULL param0, const void* NON_NULL param1, bool param2) {
++    return callback.callAsync(NitroModules::copySwiftValue<::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx>(param0), NitroModules::copySwiftValue<::NitroUIRenderer::HybridViewSpec_cxx>(param1), param2);
++  }
++
++  void callAndForget_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool(const Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool& callback, const void* NON_NULL param0, const void* NON_NULL param1, bool param2) {
++    callback.callAndForget(NitroModules::copySwiftValue<::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx>(param0), NitroModules::copySwiftValue<::NitroUIRenderer::HybridViewSpec_cxx>(param1), param2);
++  }
++
++  Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool create_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(const void* NON_NULL param0, const void* NON_NULL param1, bool param2)> closure) {
++    return Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool::make([closure = std::move(closure)](const ::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx& param0, const ::NitroUIRenderer::HybridViewSpec_cxx& param1, bool param2) -> void {
++      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
++        return borrowSwiftValue(param1, [&](const void* param1) {
++          return closure(param0, param1, param2);
++        });
++      });
++      if (__result.hasError()) [[unlikely]] {
++        std::rethrow_exception(__result.error());
++      }
++    });
++  }
++
+   std__shared_ptr_margelo__nitro__renderer__HybridPanGestureRecognizerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridPanGestureRecognizerSpec_(void* NON_NULL pointer) {
+     return std::make_shared<margelo::nitro::renderer::HybridPanGestureRecognizerSpecSwift>(::NitroUIRenderer::HybridPanGestureRecognizerSpec_cxx::fromUnsafe(pointer));
+   }
+@@ -486,16 +569,6 @@ namespace margelo::nitro::renderer::swift_bridge {
      });
    }
  
@@ -9469,7 +9859,7 @@ index 242e49f51049765efcfd79433eb51b83f60059fd..1be95e3d731603eeb9c0376a0bcc4b8a
    Promise___NitroUIRenderer__RawPixelData create_Promise___NitroUIRenderer__RawPixelData() { return Promise___NitroUIRenderer__RawPixelData::pending(); }
  
    void reject_Promise___NitroUIRenderer__RawPixelData(const Promise___NitroUIRenderer__RawPixelData& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
-@@ -578,16 +621,6 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -578,16 +651,6 @@ namespace margelo::nitro::renderer::swift_bridge {
      return wrapper->getSwiftPart().toUnsafe();
    }
  
@@ -9486,7 +9876,7 @@ index 242e49f51049765efcfd79433eb51b83f60059fd..1be95e3d731603eeb9c0376a0bcc4b8a
    std__shared_ptr_margelo__nitro__renderer__HybridImageViewSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridImageViewSpec_(void* NON_NULL pointer) {
      return std::make_shared<margelo::nitro::renderer::HybridImageViewSpecSwift>(::NitroUIRenderer::HybridImageViewSpec_cxx::fromUnsafe(pointer));
    }
-@@ -684,6 +717,24 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -684,6 +747,24 @@ namespace margelo::nitro::renderer::swift_bridge {
      return value;
    }
  
@@ -9511,7 +9901,7 @@ index 242e49f51049765efcfd79433eb51b83f60059fd..1be95e3d731603eeb9c0376a0bcc4b8a
    Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void___NitroUIRenderer__ScrollEvent(const Callback_void___NitroUIRenderer__ScrollEvent& callback, const void* NON_NULL param0) noexcept {
      try {
        callback.callSync(NitroModules::copySwiftValue<::NitroUIRenderer::ScrollEvent>(param0));
-@@ -881,24 +932,6 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -881,24 +962,6 @@ namespace margelo::nitro::renderer::swift_bridge {
      return wrapper->getSwiftPart().toUnsafe();
    }
  
@@ -9537,7 +9927,7 @@ index 242e49f51049765efcfd79433eb51b83f60059fd..1be95e3d731603eeb9c0376a0bcc4b8a
      try {
        callback.callSync(NitroModules::copySwiftValue<::NitroUIRenderer::EdgeInsets>(param0));
 diff --git a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
-index c99aed9dc589b27163e6ad3f69d2da4629325def..388a1c7274641e0a7bbd7ed33de7fd78c7c4fae9 100644
+index c99aed9dc589b27163e6ad3f69d2da4629325def..b6f5f17c075095ff30191d8d3476720d08dd43f2 100644
 --- a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
 +++ b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
 @@ -45,6 +45,7 @@ namespace swift { template <class T> class Array; }
@@ -9548,13 +9938,12 @@ index c99aed9dc589b27163e6ad3f69d2da4629325def..388a1c7274641e0a7bbd7ed33de7fd78
  // Forward declaration of `Frame` to properly resolve imports.
  namespace NitroUIRenderer { class Frame; }
  // Forward declaration of `HybridGestureRecognizerSpec_cxx` to properly resolve imports.
-@@ -57,9 +58,23 @@ namespace NitroUIRenderer { class Point; }
+@@ -57,9 +58,22 @@ namespace NitroUIRenderer { class Point; }
  namespace NitroUIRenderer { class LinearGradientOptions; }
  // Forward declaration of `BoxShadowOptions` to properly resolve imports.
  namespace NitroUIRenderer { class BoxShadowOptions; }
 +// Forward declaration of `HybridContextMenuSpec_cxx` to properly resolve imports.
 +namespace NitroUIRenderer { class HybridContextMenuSpec_cxx; }
-+namespace swift { class String; }
 +// Forward declaration of `MenuElementKind` to properly resolve imports.
 +namespace NitroUIRenderer { class MenuElementKind; }
 +// Forward declaration of `HybridImageSpec_cxx` to properly resolve imports.
@@ -9573,7 +9962,7 @@ index c99aed9dc589b27163e6ad3f69d2da4629325def..388a1c7274641e0a7bbd7ed33de7fd78
  #include <NitroModules/ArrayBuffer.hpp>
  // Forward declaration of `GestureRecognizerState` to properly resolve imports.
  namespace NitroUIRenderer { class GestureRecognizerState; }
-@@ -69,8 +84,6 @@ namespace NitroUIRenderer { class HybridLongPressGestureRecognizerSpec_cxx; }
+@@ -69,8 +83,6 @@ namespace NitroUIRenderer { class HybridLongPressGestureRecognizerSpec_cxx; }
  namespace NitroUIRenderer { class HybridPanGestureRecognizerSpec_cxx; }
  // Forward declaration of `HybridTapGestureRecognizerSpec_cxx` to properly resolve imports.
  namespace NitroUIRenderer { class HybridTapGestureRecognizerSpec_cxx; }
@@ -9582,7 +9971,7 @@ index c99aed9dc589b27163e6ad3f69d2da4629325def..388a1c7274641e0a7bbd7ed33de7fd78
  // Forward declaration of `PixelFormat` to properly resolve imports.
  namespace NitroUIRenderer { class PixelFormat; }
  // Forward declaration of `RawPixelData` to properly resolve imports.
-@@ -84,8 +97,6 @@ namespace NitroUIRenderer { class EncodedImageData; }
+@@ -84,8 +96,6 @@ namespace NitroUIRenderer { class EncodedImageData; }
  namespace NitroUIRenderer { class HybridImageFactorySpec_cxx; }
  // Forward declaration of `Color` to properly resolve imports.
  namespace NitroUIRenderer { class Color; }
@@ -9591,7 +9980,7 @@ index c99aed9dc589b27163e6ad3f69d2da4629325def..388a1c7274641e0a7bbd7ed33de7fd78
  // Forward declaration of `HybridImageViewSpec_cxx` to properly resolve imports.
  namespace NitroUIRenderer { class HybridImageViewSpec_cxx; }
  // Forward declaration of `ImageResource` to properly resolve imports.
-@@ -94,8 +105,6 @@ namespace NitroUIRenderer { class ImageResource; }
+@@ -94,8 +104,6 @@ namespace NitroUIRenderer { class ImageResource; }
  namespace NitroUIRenderer { class ImageSource_cxx; }
  // Forward declaration of `ImageLoaderOptions` to properly resolve imports.
  namespace NitroUIRenderer { class ImageLoaderOptions; }
@@ -9600,7 +9989,7 @@ index c99aed9dc589b27163e6ad3f69d2da4629325def..388a1c7274641e0a7bbd7ed33de7fd78
  // Forward declaration of `ResizeMode` to properly resolve imports.
  namespace NitroUIRenderer { class ResizeMode; }
  // Forward declaration of `ImageDecodeSize` to properly resolve imports.
-@@ -136,6 +145,22 @@ namespace NitroUIRenderer { class ContentInsetAdjustmentBehavior; }
+@@ -136,6 +144,22 @@ namespace NitroUIRenderer { class ContentInsetAdjustmentBehavior; }
  namespace NitroUIRenderer { class HybridScrollViewContentSpec_cxx; }
  // Forward declaration of `TextRange` to properly resolve imports.
  namespace NitroUIRenderer { class TextRange; }
@@ -9623,7 +10012,7 @@ index c99aed9dc589b27163e6ad3f69d2da4629325def..388a1c7274641e0a7bbd7ed33de7fd78
  // Forward declaration of `TextInputEdit` to properly resolve imports.
  namespace NitroUIRenderer { class TextInputEdit; }
  // Forward declaration of `TextInputChange` to properly resolve imports.
-@@ -164,6 +189,12 @@ namespace margelo::nitro::renderer { class HybridWindowSceneSpecSwift; }
+@@ -164,6 +188,12 @@ namespace margelo::nitro::renderer { class HybridWindowSceneSpecSwift; }
  namespace margelo::nitro::renderer { class HybridWindowSpecSwift; }
  // Forward declaration of `HybridGestureRecognizerSpecSwift` to properly resolve imports.
  namespace margelo::nitro::renderer { class HybridGestureRecognizerSpecSwift; }
@@ -9636,7 +10025,7 @@ index c99aed9dc589b27163e6ad3f69d2da4629325def..388a1c7274641e0a7bbd7ed33de7fd78
  // Forward declaration of `HybridFontsSpecSwift` to properly resolve imports.
  namespace margelo::nitro::renderer { class HybridFontsSpecSwift; }
  // Forward declaration of `HybridLongPressGestureRecognizerSpecSwift` to properly resolve imports.
-@@ -172,12 +203,8 @@ namespace margelo::nitro::renderer { class HybridLongPressGestureRecognizerSpecS
+@@ -172,12 +202,8 @@ namespace margelo::nitro::renderer { class HybridLongPressGestureRecognizerSpecS
  namespace margelo::nitro::renderer { class HybridPanGestureRecognizerSpecSwift; }
  // Forward declaration of `HybridTapGestureRecognizerSpecSwift` to properly resolve imports.
  namespace margelo::nitro::renderer { class HybridTapGestureRecognizerSpecSwift; }
@@ -9649,7 +10038,7 @@ index c99aed9dc589b27163e6ad3f69d2da4629325def..388a1c7274641e0a7bbd7ed33de7fd78
  // Forward declaration of `HybridImageViewSpecSwift` to properly resolve imports.
  namespace margelo::nitro::renderer { class HybridImageViewSpecSwift; }
  // Forward declaration of `HybridKeyboardSpecSwift` to properly resolve imports.
-@@ -287,6 +314,31 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -287,6 +313,31 @@ namespace margelo::nitro::renderer::swift_bridge {
    }
    std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(const std::shared_ptr<HybridObject>& value);
@@ -9681,7 +10070,19 @@ index c99aed9dc589b27163e6ad3f69d2da4629325def..388a1c7274641e0a7bbd7ed33de7fd78
    using std__shared_ptr_margelo__nitro__renderer__HybridFontsSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridFontsSpecSwift>;
    using std__weak_ptr_margelo__nitro__renderer__HybridFontsSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridFontsSpecSwift>;
    inline std__weak_ptr_margelo__nitro__renderer__HybridFontsSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridFontsSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridFontsSpec_& value) {
-@@ -350,13 +402,6 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -314,6 +365,11 @@ namespace margelo::nitro::renderer::swift_bridge {
+   Promise<void> callAsync_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx(const Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx& callback, const void* NON_NULL param0, const void* NON_NULL param1);
+   void callAndForget_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx(const Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx& callback, const void* NON_NULL param0, const void* NON_NULL param1);
+   Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx create_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(const void* NON_NULL param0, const void* NON_NULL param1)> closure);
++  using Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool = Callback<void(const ::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx&, const ::NitroUIRenderer::HybridViewSpec_cxx&, bool)>;
++  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool(const Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool& callback, const void* NON_NULL param0, const void* NON_NULL param1, bool param2) noexcept;
++  Promise<void> callAsync_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool(const Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool& callback, const void* NON_NULL param0, const void* NON_NULL param1, bool param2);
++  void callAndForget_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool(const Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool& callback, const void* NON_NULL param0, const void* NON_NULL param1, bool param2);
++  Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool create_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(const void* NON_NULL param0, const void* NON_NULL param1, bool param2)> closure);
+   using std__shared_ptr_margelo__nitro__renderer__HybridPanGestureRecognizerSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridPanGestureRecognizerSpecSwift>;
+   using std__weak_ptr_margelo__nitro__renderer__HybridPanGestureRecognizerSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridPanGestureRecognizerSpecSwift>;
+   inline std__weak_ptr_margelo__nitro__renderer__HybridPanGestureRecognizerSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridPanGestureRecognizerSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridPanGestureRecognizerSpec_& value) {
+@@ -350,13 +406,6 @@ namespace margelo::nitro::renderer::swift_bridge {
    Promise<void> callAsync_Callback_void___NitroUIRenderer__HybridTapGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx(const Callback_void___NitroUIRenderer__HybridTapGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx& callback, const void* NON_NULL param0, const void* NON_NULL param1);
    void callAndForget_Callback_void___NitroUIRenderer__HybridTapGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx(const Callback_void___NitroUIRenderer__HybridTapGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx& callback, const void* NON_NULL param0, const void* NON_NULL param1);
    Callback_void___NitroUIRenderer__HybridTapGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx create_Callback_void___NitroUIRenderer__HybridTapGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(const void* NON_NULL param0, const void* NON_NULL param1)> closure);
@@ -9695,7 +10096,7 @@ index c99aed9dc589b27163e6ad3f69d2da4629325def..388a1c7274641e0a7bbd7ed33de7fd78
    using Promise___NitroUIRenderer__RawPixelData = Promise<::NitroUIRenderer::RawPixelData>;
    Promise___NitroUIRenderer__RawPixelData create_Promise___NitroUIRenderer__RawPixelData();
    void reject_Promise___NitroUIRenderer__RawPixelData(const Promise___NitroUIRenderer__RawPixelData& promise, std::exception_ptr error);
-@@ -388,13 +433,6 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -388,13 +437,6 @@ namespace margelo::nitro::renderer::swift_bridge {
    }
    std__shared_ptr_margelo__nitro__renderer__HybridImageFactorySpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridImageFactorySpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridImageFactorySpec_(const std::shared_ptr<HybridObject>& value);
@@ -9709,7 +10110,7 @@ index c99aed9dc589b27163e6ad3f69d2da4629325def..388a1c7274641e0a7bbd7ed33de7fd78
    using std__shared_ptr_margelo__nitro__renderer__HybridImageViewSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridImageViewSpecSwift>;
    using std__weak_ptr_margelo__nitro__renderer__HybridImageViewSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridImageViewSpecSwift>;
    inline std__weak_ptr_margelo__nitro__renderer__HybridImageViewSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridImageViewSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridImageViewSpec_& value) {
-@@ -439,6 +477,9 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -439,6 +481,9 @@ namespace margelo::nitro::renderer::swift_bridge {
    std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_(const std::shared_ptr<HybridObject>& value);
    std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ListView_to_View(const std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_& value);
@@ -9719,7 +10120,7 @@ index c99aed9dc589b27163e6ad3f69d2da4629325def..388a1c7274641e0a7bbd7ed33de7fd78
    using Callback_void___NitroUIRenderer__ScrollEvent = Callback<void(const ::NitroUIRenderer::ScrollEvent&)>;
    Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void___NitroUIRenderer__ScrollEvent(const Callback_void___NitroUIRenderer__ScrollEvent& callback, const void* NON_NULL param0) noexcept;
    Promise<void> callAsync_Callback_void___NitroUIRenderer__ScrollEvent(const Callback_void___NitroUIRenderer__ScrollEvent& callback, const void* NON_NULL param0);
-@@ -500,9 +541,6 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -500,9 +545,6 @@ namespace margelo::nitro::renderer::swift_bridge {
    }
    std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std::shared_ptr<HybridObject>& value);
@@ -10295,11 +10696,21 @@ index 6ea9e3d220d52a871d534875294e5b88720f3417..c1ce4082739c135f04b82d9cf4ab5c00
        clazz.registerHybridConstructor(&HybridListViewSpecSwift::constructor);
      });
 diff --git a/nitrogen/generated/apple/c++/HybridLongPressGestureRecognizerSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridLongPressGestureRecognizerSpecSwift.cpp
-index 83a986074ec31ff1c34ddb1948784969fbf99ad7..137555eb126f2c33379ce76e63cd7918fe9cb6e8 100644
+index 83a986074ec31ff1c34ddb1948784969fbf99ad7..8fb2abf9fd0519ff0f45b305706b869ed6fd0c2b 100644
 --- a/nitrogen/generated/apple/c++/HybridLongPressGestureRecognizerSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridLongPressGestureRecognizerSpecSwift.cpp
-@@ -68,6 +68,16 @@ namespace margelo::nitro::renderer {
+@@ -66,8 +66,26 @@ namespace margelo::nitro::renderer {
+     return _swiftPart.setOnLongPress(onLongPress);
+   }
  
++  swift::Optional<Callback<void(const ::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx&, const ::NitroUIRenderer::HybridViewSpec_cxx&, bool)>> HybridLongPressGestureRecognizerSpecSwift::getOnTouch() {
++    return _swiftPart.getOnTouch();
++  }
++
++  void HybridLongPressGestureRecognizerSpecSwift::setOnTouch(const swift::Optional<Callback<void(const ::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx&, const ::NitroUIRenderer::HybridViewSpec_cxx&, bool)>>& onTouch) {
++    return _swiftPart.setOnTouch(onTouch);
++  }
++
    // Methods
  
 +  ::NitroUIRenderer::Point HybridLongPressGestureRecognizerSpecSwift::location(const ::NitroUIRenderer::HybridViewSpec_cxx& inView) {
@@ -10315,10 +10726,11 @@ index 83a986074ec31ff1c34ddb1948784969fbf99ad7..137555eb126f2c33379ce76e63cd7918
    // Constructor
  
    ::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx HybridLongPressGestureRecognizerSpecSwift::constructor() {
-@@ -86,6 +96,7 @@ namespace margelo::nitro::renderer {
+@@ -86,6 +104,8 @@ namespace margelo::nitro::renderer {
        clazz.registerHybridProperty("numberOfTouchesRequired", &HybridLongPressGestureRecognizerSpecSwift::getNumberOfTouchesRequired, &HybridLongPressGestureRecognizerSpecSwift::setNumberOfTouchesRequired);
        clazz.registerHybridProperty("gestureRecognizerShouldBegin", &HybridLongPressGestureRecognizerSpecSwift::getGestureRecognizerShouldBegin, &HybridLongPressGestureRecognizerSpecSwift::setGestureRecognizerShouldBegin);
        clazz.registerHybridProperty("onLongPress", &HybridLongPressGestureRecognizerSpecSwift::getOnLongPress, &HybridLongPressGestureRecognizerSpecSwift::setOnLongPress);
++      clazz.registerHybridProperty("onTouch", &HybridLongPressGestureRecognizerSpecSwift::getOnTouch, &HybridLongPressGestureRecognizerSpecSwift::setOnTouch);
 +      clazz.registerHybridMethod("location", &HybridLongPressGestureRecognizerSpecSwift::location);
        clazz.registerHybridConstructor(&HybridLongPressGestureRecognizerSpecSwift::constructor);
      });
@@ -11354,12 +11766,15 @@ index 6785d2c68123f0746e3b332f39f96153b1e08ffb..9b9aa53084fefeca914fdd9ccb83eac5
      // Constructor
      static ::NitroUIRenderer::HybridListViewSpec_cxx constructor(const Callback<void(const Callback<void()>&)>& queueMicrotask);
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLongPressGestureRecognizerSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLongPressGestureRecognizerSpecSwift.hpp
-index 8a915f876da9c8aa38184a74bb2ee8a9fa9042f1..3dd30dd8c4b6402d519e77a0051224849089061b 100644
+index 8a915f876da9c8aa38184a74bb2ee8a9fa9042f1..92c29177b3c8b73233353af8dce2c794b19357d2 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLongPressGestureRecognizerSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLongPressGestureRecognizerSpecSwift.hpp
-@@ -69,6 +69,7 @@ namespace margelo::nitro::renderer {
+@@ -68,7 +68,10 @@ namespace margelo::nitro::renderer {
+     void setGestureRecognizerShouldBegin(const swift::Optional<Callback<bool(const ::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx&, const ::NitroUIRenderer::HybridViewSpec_cxx&)>>& gestureRecognizerShouldBegin);
      swift::Optional<Callback<void(const ::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx&, const ::NitroUIRenderer::HybridViewSpec_cxx&)>> getOnLongPress();
      void setOnLongPress(const swift::Optional<Callback<void(const ::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx&, const ::NitroUIRenderer::HybridViewSpec_cxx&)>>& onLongPress);
++    swift::Optional<Callback<void(const ::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx&, const ::NitroUIRenderer::HybridViewSpec_cxx&, bool)>> getOnTouch();
++    void setOnTouch(const swift::Optional<Callback<void(const ::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx&, const ::NitroUIRenderer::HybridViewSpec_cxx&, bool)>>& onTouch);
      // Methods
 +    ::NitroUIRenderer::Point location(const ::NitroUIRenderer::HybridViewSpec_cxx& inView);
      // Constructor
@@ -11599,10 +12014,14 @@ index 0000000000000000000000000000000000000000..f7ec17c3a54ecf54ce8df1df039e566c
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
-index 9091acbcb3ab25bfdfd70b15d13cd2059f6a8346..57eda1ce2290c2b1abd1bc0f87432da6839e0426 100644
+index 9091acbcb3ab25bfdfd70b15d13cd2059f6a8346..9d1721aa4ab744c9f7342388baa68b138a4666b0 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
-@@ -20,6 +20,7 @@
+@@ -17,9 +17,11 @@
+ #pragma redefine_extname $sSo7margeloO5nitroO00176Callback__cxxLRef__cxxConstNitroUIRendererHybridTapGestureRecognizerSpec_cxx__cxxLRef__cxxConstNitroUIRendererHybridViewSpec_cxxCBool_ljCFBdrbaHIgaExhFHaxgBbCdJFilakFdkBzaBdadhVMa _nitro_NitroUIRenderer_metadata_Callback_bool___NitroUIRenderer__HybridTapGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx
+ #pragma redefine_extname $sSo7margeloO5nitroO0098Callback__cxxLRef__cxxConstNitroUIRendererTextInputEditswiftString_ffDDBaaHBcaCjnDzEbwaIBhlakBqadoVMa _nitro_NitroUIRenderer_metadata_Callback_swift__String___NitroUIRenderer__TextInputEdit
+ #pragma redefine_extname $sSo7margeloO5nitroO00182Callback__cxxLRef__cxxConstNitroUIRendererHybridLongPressGestureRecognizerSpec_cxx__cxxLRef__cxxConstNitroUIRendererHybridViewSpec_cxxVoid_huHHDdrbaBChaFygBJaCgzbIdyDilakBekBAaaBdadgVMa _nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx
++#pragma redefine_extname $sSo7margeloO5nitroO00190Callback__cxxLRef__cxxConstNitroUIRendererHybridLongPressGestureRecognizerSpec_cxx__cxxLRef__cxxConstNitroUIRendererHybridViewSpec_cxxCBoolVoid_GECAGdrbfaDGhaHzgDAbxbwkBbIdGIilakBekFBaaBdakgVMa _nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool
  #pragma redefine_extname $sSo7margeloO5nitroO00175Callback__cxxLRef__cxxConstNitroUIRendererHybridPanGestureRecognizerSpec_cxx__cxxLRef__cxxConstNitroUIRendererHybridViewSpec_cxxVoid_ghHABdrbaJHgaDxgDHawgAbCdvFilakFdkJyaBdadgVMa _nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__HybridPanGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx
  #pragma redefine_extname $sSo7margeloO5nitroO00175Callback__cxxLRef__cxxConstNitroUIRendererHybridTapGestureRecognizerSpec_cxx__cxxLRef__cxxConstNitroUIRendererHybridViewSpec_cxxVoid_ghHABdrbaJHgaDxgDHawgAbCdvFilakFdkJyaBdadgVMa _nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__HybridTapGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx
  #pragma redefine_extname $sSo7margeloO5nitroO0086Callback__cxxLRef__cxxConstNitroUIRendererScrollEventVoid_CuHCxaHEbaBigEwybHFdlakJnadgVMa _nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__ScrollEvent
@@ -11610,7 +12029,7 @@ index 9091acbcb3ab25bfdfd70b15d13cd2059f6a8346..57eda1ce2290c2b1abd1bc0f87432da6
  #pragma clang diagnostic pop
  // Private C++ implementation includes. Never import this umbrella from Swift.
  // Include Swift defined types. They define swift::Optional and swift::Array,
-@@ -60,15 +61,22 @@
+@@ -60,21 +62,27 @@
  #include <NitroModules/JSIConverter+SwiftArray.hpp>
  #include <NitroUIRenderer/private/CornerCurve-Swift.hpp>
  #include <NitroUIRenderer/private/Point3D-Swift.hpp>
@@ -11635,6 +12054,12 @@ index 9091acbcb3ab25bfdfd70b15d13cd2059f6a8346..57eda1ce2290c2b1abd1bc0f87432da6
  #include <NitroModules/ArrayBuffer.hpp>
  #include <NitroUIRenderer/private/GestureRecognizerState-Swift.hpp>
  #include <NitroUIRenderer/private/HybridLongPressGestureRecognizerSpec_cxx-Swift.hpp>
+ #include <NitroUIRenderer/private/HybridPanGestureRecognizerSpec_cxx-Swift.hpp>
+ #include <NitroUIRenderer/private/HybridTapGestureRecognizerSpec_cxx-Swift.hpp>
+-#include <NitroUIRenderer/private/HybridImageSpec_cxx-Swift.hpp>
+ #include <NitroUIRenderer/private/PixelFormat-Swift.hpp>
+ #include <NitroUIRenderer/private/RawPixelData-Swift.hpp>
+ #include <NitroModules/Promise.hpp>
 @@ -82,12 +90,10 @@
  #include <NitroUIRenderer/private/EncodedImageData-Swift.hpp>
  #include <NitroUIRenderer/private/HybridImageFactorySpec_cxx-Swift.hpp>
@@ -11883,6 +12308,84 @@ index 0000000000000000000000000000000000000000..e6688ca271f52dab1827d33dd799f671
 +
 +  var description: String {
 +    return stringValue
++  }
++}
+diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/swift/Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool.swift b/nitrogen/generated/apple/swift/Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..da3a1f42921c5860a8d7bb179b35a9e8540fe05e
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool.swift
+@@ -0,0 +1,72 @@
++///
++/// Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++public import NitroModules
++internal import CxxStdlib
++internal import NitroUIRendererAppleCxx
++
++public typealias Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool = margelo.nitro.renderer.swift_bridge.Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool
++
++extension Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool {
++  public typealias Arguments = ((any HybridLongPressGestureRecognizerSpec), (any HybridViewSpec), Bool)
++  public typealias Return = Void
++  public typealias AsyncResult = margelo.nitro.renderer.swift_bridge.Promise_void
++  private typealias bridge = margelo.nitro.renderer.swift_bridge
++
++  public func __nitroCallSync(_ arguments: Arguments) throws -> Return {
++    return try withUnsafePointer(to: arguments.0.getCxxWrapper()) { (param0: UnsafePointer<HybridLongPressGestureRecognizerSpec_cxx>) -> Return in
++      return try withUnsafePointer(to: arguments.1.getCxxWrapper()) { (param1: UnsafePointer<HybridViewSpec_cxx>) -> Return in
++        let __result = bridge.callSync_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool(self, param0, param1, arguments.2)
++        if __result.hasError() {
++          throw RuntimeError.from(cppError: __result.error())
++        }
++      }
++    }
++  }
++  public func __nitroCallAsync(_ arguments: Arguments) -> AsyncResult {
++    return withUnsafePointer(to: arguments.0.getCxxWrapper()) { (param0: UnsafePointer<HybridLongPressGestureRecognizerSpec_cxx>) -> AsyncResult in
++      return withUnsafePointer(to: arguments.1.getCxxWrapper()) { (param1: UnsafePointer<HybridViewSpec_cxx>) -> AsyncResult in
++        return bridge.callAsync_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool(self, param0, param1, arguments.2)
++      }
++    }
++  }
++  public func __nitroCallAndForget(_ arguments: Arguments) {
++    return withUnsafePointer(to: arguments.0.getCxxWrapper()) { (param0: UnsafePointer<HybridLongPressGestureRecognizerSpec_cxx>) -> Void in
++      return withUnsafePointer(to: arguments.1.getCxxWrapper()) { (param1: UnsafePointer<HybridViewSpec_cxx>) -> Void in
++        bridge.callAndForget_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool(self, param0, param1, arguments.2)
++      }
++    }
++  }
++  public init(_ closure: @escaping @Sendable ((any HybridLongPressGestureRecognizerSpec), (any HybridViewSpec), Bool) throws -> Return) {
++    self = bridge.create_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool(.init { (param0: UnsafeRawPointer!, param1: UnsafeRawPointer!, param2: Bool) -> bridge.Result_void in
++      do {
++        try closure(param0.load(as: HybridLongPressGestureRecognizerSpec_cxx.self).getHybridLongPressGestureRecognizerSpec(), param1.load(as: HybridViewSpec_cxx.self).getHybridViewSpec(), param2)
++        return bridge.Result_void.withValue()
++      } catch {
++        return bridge.Result_void.withError(error.toCpp())
++      }
++    })
++  }
++}
++
++extension Callback<((any HybridLongPressGestureRecognizerSpec), (any HybridViewSpec), Bool), Void> where Self == Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool {
++  /// Creates a native callback from an escaping Swift closure.
++  public static func native(_ closure: @escaping @Sendable ((any HybridLongPressGestureRecognizerSpec), (any HybridViewSpec), Bool) throws -> Void) -> Self {
++    return Self(closure)
++  }
++}
++
++extension Callback<((any HybridLongPressGestureRecognizerSpec), (any HybridViewSpec), Bool), Void> {
++  func toCpp() -> Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool {
++    if let value = self as? Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool {
++      return value
++    }
++    return Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool { (param0: (any HybridLongPressGestureRecognizerSpec), param1: (any HybridViewSpec), param2: Bool) -> Void in
++      try self.callSync((param0, param1, param2))
++    }
 +  }
 +}
 diff --git a/node_modules/nitro-ui-renderer/nitrogen/generated/apple/swift/Callback_void_double_double_double.swift b/nitrogen/generated/apple/swift/Callback_void_double_double_double.swift
@@ -12582,11 +13085,14 @@ index 544162e378a64bc08b72984b1e3a916e15048950..af728087b6d165014f34bd9ae5973f0a
      do {
        try __implementation.clearDataSource()
 diff --git a/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec.swift b/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec.swift
-index bce3fd7714a666cfce0863a77ebc981c3db37946..847e742aa4d410a3a207785efc986ec33ef9ca67 100644
+index bce3fd7714a666cfce0863a77ebc981c3db37946..a3e2a3eb908b9f9864511e230628833a1de7d92a 100644
 --- a/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec.swift
-@@ -21,7 +21,7 @@ public protocol HybridLongPressGestureRecognizerSpec_protocol: HybridLongPressGe
+@@ -19,9 +19,10 @@ public protocol HybridLongPressGestureRecognizerSpec_protocol: HybridLongPressGe
+   var numberOfTouchesRequired: Double { get set }
+   var gestureRecognizerShouldBegin: (any Callback<(/* recognizer */ (any HybridLongPressGestureRecognizerSpec), /* view */ (any HybridViewSpec)), Bool>)? { get set }
    var onLongPress: (any Callback<(/* recognizer */ (any HybridLongPressGestureRecognizerSpec), /* view */ (any HybridViewSpec)), Void>)? { get set }
++  var onTouch: (any Callback<(/* recognizer */ (any HybridLongPressGestureRecognizerSpec), /* view */ (any HybridViewSpec), /* down */ Bool), Void>)? { get set }
  
    // Methods
 -
@@ -12595,7 +13101,7 @@ index bce3fd7714a666cfce0863a77ebc981c3db37946..847e742aa4d410a3a207785efc986ec3
    // Static Properties
  
 diff --git a/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec_cxx.swift
-index e2f036d9423f161e0752eef6dbb17aa660247143..3e70056a2da8cae8d2dd158b6109d33083b61be3 100644
+index e2f036d9423f161e0752eef6dbb17aa660247143..adddc737b24e31b0fc81490a203aee530da3d2a0 100644
 --- a/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridLongPressGestureRecognizerSpec_cxx.swift
 @@ -7,6 +7,7 @@
@@ -12606,8 +13112,19 @@ index e2f036d9423f161e0752eef6dbb17aa660247143..3e70056a2da8cae8d2dd158b6109d330
  
  /**
   * A class implementation that bridges HybridLongPressGestureRecognizerSpec over to C++.
-@@ -189,6 +190,18 @@ public final class HybridLongPressGestureRecognizerSpec_cxx: HybridGestureRecogn
+@@ -187,8 +188,29 @@ public final class HybridLongPressGestureRecognizerSpec_cxx: HybridGestureRecogn
+     __implementation.onLongPress = onLongPress.map { $0 }
+   }
  
++  public final func getOnTouch() -> (margelo.nitro.renderer.swift_bridge.Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool)? {
++    let value = __implementation.onTouch
++    return value.map { $0.toCpp() }
++  }
++
++  public final func setOnTouch(onTouch: (margelo.nitro.renderer.swift_bridge.Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool)?) -> Void {
++    __implementation.onTouch = onTouch.map { $0 }
++  }
++
    // Methods
  
 +  public final func location(inView: HybridViewSpec_cxx, __onResult: UnsafeRawPointer) -> bridge.Result_void {
@@ -13322,10 +13839,24 @@ index 0000000000000000000000000000000000000000..f9b9203594ef97f486a77aa95e508688
 +  }
 +}
 diff --git a/nitrogen/generated/apple/swift/NitroUIRenderer+ForeignTypeMetadata.swift b/nitrogen/generated/apple/swift/NitroUIRenderer+ForeignTypeMetadata.swift
-index 58054153c15a75219a31476db6c5b0e042760403..95fd5532458d11596ca43f00e59597aed4d2a82a 100644
+index 58054153c15a75219a31476db6c5b0e042760403..769beec77cc08e5c4b15a5641e4fc95611e54d32 100644
 --- a/nitrogen/generated/apple/swift/NitroUIRenderer+ForeignTypeMetadata.swift
 +++ b/nitrogen/generated/apple/swift/NitroUIRenderer+ForeignTypeMetadata.swift
-@@ -67,3 +67,10 @@ public func __nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__Sc
+@@ -47,6 +47,13 @@ public func __nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__Hy
+   return (unsafeBitCast(margelo.nitro.renderer.swift_bridge.Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx.self as Any.Type, to: UnsafeRawPointer.self), 0)
+ }
+ 
++/// Exported copy of `$sSo7margeloO5nitroO00190Callback__cxxLRef__cxxConstNitroUIRendererHybridLongPressGestureRecognizerSpec_cxx__cxxLRef__cxxConstNitroUIRendererHybridViewSpec_cxxCBoolVoid_GECAGdrbfaDGhaHzgDAbxbwkBbIdGIilakBekFBaaBdakgVMa`, the type metadata accessor of `margelo.nitro.Callback<((__cxxLRef<__cxxConst<NitroUIRenderer.HybridLongPressGestureRecognizerSpec_cxx>>, __cxxLRef<__cxxConst<NitroUIRenderer.HybridViewSpec_cxx>>, CBool) -> Void)>`.
++@_silgen_name("nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool")
++public func __nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool(_ request: UInt) -> (UnsafeRawPointer, UInt) {
++  // Imported C++ records' metadata is always complete (MetadataState::Complete).
++  return (unsafeBitCast(margelo.nitro.renderer.swift_bridge.Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx_bool.self as Any.Type, to: UnsafeRawPointer.self), 0)
++}
++
+ /// Exported copy of `$sSo7margeloO5nitroO00175Callback__cxxLRef__cxxConstNitroUIRendererHybridPanGestureRecognizerSpec_cxx__cxxLRef__cxxConstNitroUIRendererHybridViewSpec_cxxVoid_ghHABdrbaJHgaDxgDHawgAbCdvFilakFdkJyaBdadgVMa`, the type metadata accessor of `margelo.nitro.Callback<((__cxxLRef<__cxxConst<NitroUIRenderer.HybridPanGestureRecognizerSpec_cxx>>, __cxxLRef<__cxxConst<NitroUIRenderer.HybridViewSpec_cxx>>) -> Void)>`.
+ @_silgen_name("nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__HybridPanGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx")
+ public func __nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__HybridPanGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx(_ request: UInt) -> (UnsafeRawPointer, UInt) {
+@@ -67,3 +74,10 @@ public func __nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__Sc
    // Imported C++ records' metadata is always complete (MetadataState::Complete).
    return (unsafeBitCast(margelo.nitro.renderer.swift_bridge.Callback_void___NitroUIRenderer__ScrollEvent.self as Any.Type, to: UnsafeRawPointer.self), 0)
  }
@@ -14818,7 +15349,7 @@ index 0000000000000000000000000000000000000000..8abe9c323b81305c5db56bd2f5eddebc
 +  addOnSelectListener(listener: (index: number) => void): ListenerSubscription
 +}
 diff --git a/src/specs/Gestures/LongPressGestureRecognizer.nitro.ts b/src/specs/Gestures/LongPressGestureRecognizer.nitro.ts
-index dfc7b5c810f5fb5953aa3a31b0188582cf9b5f4f..4636d747a49aef9af53c0e3feb38d3edbbf93e4b 100644
+index dfc7b5c810f5fb5953aa3a31b0188582cf9b5f4f..56db85627013b5cc7e56247ac7c7a7d76606adee 100644
 --- a/src/specs/Gestures/LongPressGestureRecognizer.nitro.ts
 +++ b/src/specs/Gestures/LongPressGestureRecognizer.nitro.ts
 @@ -1,6 +1,7 @@
@@ -14829,7 +15360,7 @@ index dfc7b5c810f5fb5953aa3a31b0188582cf9b5f4f..4636d747a49aef9af53c0e3feb38d3ed
  
  export * from "#nitro/LongPressGestureRecognizer";
  
-@@ -26,6 +27,9 @@ export declare class LongPressGestureRecognizer extends GestureRecognizer {
+@@ -26,8 +27,18 @@ export declare class LongPressGestureRecognizer extends GestureRecognizer {
      numberOfTapsRequired: number;
      numberOfTouchesRequired: number;
  
@@ -14839,6 +15370,15 @@ index dfc7b5c810f5fb5953aa3a31b0188582cf9b5f4f..4636d747a49aef9af53c0e3feb38d3ed
      gestureRecognizerShouldBegin?: GestureShouldBegin<LongPressGestureRecognizer>;
  
      /** Called when the long press begins, changes, ends, or is cancelled, with the attached view. */
+     onLongPress?: (recognizer: LongPressGestureRecognizer, view: View) => void;
++
++    /**
++     * Called with `true` when a touch goes down on the view and `false` when the last touch lifts or is cancelled.
++     * It follows the touches themselves, so it isn't held back while UIKit makes this recognizer wait for another, as
++     * an enclosing native context menu does until its long press fails. Use it for press feedback.
++     */
++    onTouch?: (recognizer: LongPressGestureRecognizer, view: View, down: boolean) => void;
+ }
 diff --git a/src/specs/Gestures/PanGestureRecognizer.nitro.ts b/src/specs/Gestures/PanGestureRecognizer.nitro.ts
 index b1ae24be66a86ed9ede6a051f64e6bfc7f59293a..2442cf4c43b4d6a5347820ee1ed69a629ddd0030 100644
 --- a/src/specs/Gestures/PanGestureRecognizer.nitro.ts

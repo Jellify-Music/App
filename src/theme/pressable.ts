@@ -103,19 +103,36 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 		if (opacity != null) view.opacity = down ? opacity : 1
 	}
 
+	// Whether the view is drawn pressed, so touch and recognizer events don't restart the spring
+	let shown = false
+	// Set once the recognizer reports touches: its Began can then arrive after the finger has lifted
+	let touchDriven = false
+	let touchDown = false
+
 	const animate = (view: ViewSpec, down: boolean) => {
+		if (down === shown) return
+		shown = down
 		const { spring = DEFAULT_SPRING } = latest.current
 		animator?.stopAnimation(true)
 		animator = view.animateSpring(spring.duration, spring.dampingRatio, () => apply(view, down))
 		animator.startAnimation()
 	}
 
+	const scrollViewHasTouch = (numberOfTouches: number) =>
+		keyboardTaps === 'never' && numberOfTouches > 0 && dismissibleTextInput() !== undefined
+
+	// Press feedback from the touch itself. Inside a native context menu UIKit holds the recognizer's
+	// events back until the menu's long press fails, which for a tap is the release.
+	press.onTouch = ({ numberOfTouches }, view, down) => {
+		touchDriven = true
+		touchDown = down
+		if (down && (latest.current.disabled || scrollViewHasTouch(numberOfTouches))) return
+		animate(view, down)
+	}
+
 	press.onLongPress = ({ state, numberOfTouches }, view) => {
 		if (state === GestureRecognizerState.Began)
-			capturedByScrollView =
-				keyboardTaps === 'never' &&
-				numberOfTouches > 0 &&
-				dismissibleTextInput() !== undefined
+			capturedByScrollView = scrollViewHasTouch(numberOfTouches)
 		if (capturedByScrollView) {
 			if (state === GestureRecognizerState.Ended) releaseScrollView()
 			if (
@@ -137,7 +154,7 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 					latest.current.onLongPress?.()
 				}, LONG_PRESS_DELAY_MS)
 			}
-			animate(view, true)
+			if (!touchDriven || touchDown) animate(view, true)
 			touch({
 				press,
 				claims: onPress != null || onLongPress != null,
@@ -145,6 +162,7 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 					pressed = false
 					clearTimeout(longPressTimer)
 					animator?.stopAnimation(true)
+					shown = false
 					apply(view, false)
 				},
 				pressIn: () => latest.current.onPressIn?.(),
@@ -155,7 +173,7 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 		if (!ended && state !== GestureRecognizerState.Cancelled) return
 		const responded = release(press)
 		clearTimeout(longPressTimer)
-		if (pressed) animate(view, false)
+		animate(view, false)
 		pressed = false
 		if (responded && ended && !longPressed) onPress?.()
 	}

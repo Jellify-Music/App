@@ -1244,7 +1244,9 @@ Gap: NitroUI has no native context menu.
 
 Fix: adds `ContextMenu`, `Menu`, `MenuAction`, `MenuSection` and the other menu elements, with their specs, generated bindings and native views: `UIContextMenuInteraction` on iOS, and a popup menu on Android. `trigger='press'` opens the menu on a tap, for the more buttons. Image icons take the color of their title, so destructive actions stay red.
 
-Remove: once a NitroUI release includes `ContextMenu`.
+`LongPressGestureRecognizer` gains `onTouch(recognizer, view, down)`, called when a touch goes down and when the last one lifts or is cancelled. On iOS, a `ContextMenu` makes every recognizer under the touch wait for its long press to fail, so a press's `onLongPress` Began only arrived on release and cards, track rows and item rows showed no press. A `UILongPressGestureRecognizer` subclass reports touches as they happen, which UIKit doesn't hold back. Android reports them from its touch events. `usePressable` animates from `onTouch`. The bindings are regenerated with nitrogen.
+
+Remove: once a NitroUI release includes `ContextMenu` and a touch callback like `onTouch`.
 
 Tracking issue: margelo/nitro-ui#1501.
 
