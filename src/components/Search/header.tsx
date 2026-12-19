@@ -9,6 +9,7 @@ import JText from '../Global/components/text'
 import type { SearchStackNavigation } from './types'
 import { formatArtistName } from '../../utils/formatting/artist-names'
 import { lineBoxMetrics } from '../../theme/tokens'
+import Icon from '../Global/components/icon'
 
 interface SearchHeaderProps {
 	showInput: boolean
@@ -30,7 +31,7 @@ export function SearchHeader({
 	const { t } = useTranslation()
 
 	return (
-		<View layout={{ paddingHorizontal: 7 }}>
+		<View layout={{ padding: 7 }}>
 			{showInput ? (
 				<Input
 					ref={inputRef}
@@ -40,6 +41,7 @@ export function SearchHeader({
 					testID='search-input'
 					accessibilityLabel={t('search.inputLabel')}
 					clearButtonMode='always'
+					prependElement={<Icon name='magnify' />}
 				/>
 			) : null}
 			{artistResults?.length ? (
