@@ -142,7 +142,7 @@ export default function Miniplayer({
 						alignItems: 'center',
 						paddingHorizontal: 7,
 						paddingVertical: Platform.select({
-							ios: 0,
+							ios: inTabBar ? 0 : 7,
 							android: 7,
 						}),
 					}}>
