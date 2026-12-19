@@ -7,7 +7,7 @@
       "dependencies": {
         "@jellify-music/audiomuse-ai-jellyfin-sdk": "0.1.1",
         "@jellyfin/sdk": "1.0.2",
-        "@nitro-ui-vector-icons/material-design-icons": "0.2.0",
+        "@nitro-ui-vector-icons/material-design-icons": "0.3.0",
         "@react-navigation/core": "7.24.0",
         "@sentry/core": "11.27.0",
         "@tanstack/query-async-storage-persister": "5.108.7",
@@ -266,9 +266,9 @@
 
     "@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.6.0", "", {}, "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw=="],
 
-    "@nitro-ui-vector-icons/common": ["@nitro-ui-vector-icons/common@0.1.1", "", { "peerDependencies": { "nitro-ui-renderer": ">=0.6.1", "react": ">=19" } }, "sha512-4U/F2NwI4nxvd+p6/zPokh3WomzuXHj9yae5lo1wBgi4SxajHquxU9Gbzkevd7DEx1L/Sg4OSto55oi756ntFg=="],
+    "@nitro-ui-vector-icons/common": ["@nitro-ui-vector-icons/common@0.3.0", "", { "peerDependencies": { "nitro-ui-renderer": ">=0.6.1", "react": ">=19" } }, "sha512-oBZlcjqmYz8yOrkqBmM1cnVPrwpAF6UYctXNUeomSdEsc91OPrV/J/puIy8VIX1VpIMT15r8OQ29OonB1HwOmg=="],
 
-    "@nitro-ui-vector-icons/material-design-icons": ["@nitro-ui-vector-icons/material-design-icons@0.2.0", "", { "dependencies": { "@nitro-ui-vector-icons/common": "^0.1.0" }, "peerDependencies": { "nitro-ui-renderer": ">=0.6.1", "react": ">=19" } }, "sha512-0CRnl3LIE3pngnzUFCZnAmGBcjUd47FVixYeyzuYv0s7NDSBCIvJX7/f5zSiyVjAZazGkSzsewck4VMzBfq5ww=="],
+    "@nitro-ui-vector-icons/material-design-icons": ["@nitro-ui-vector-icons/material-design-icons@0.3.0", "", { "dependencies": { "@nitro-ui-vector-icons/common": "^0.3.0" }, "peerDependencies": { "nitro-ui-renderer": ">=0.6.1", "react": ">=19" } }, "sha512-BNCkvI69SNvHOV1xxtHsnS9r04Jm18R9GW0ZwJtkxjtWEW6blN+mctGCiW4LTvWoLkGX4p/NN48JEDEiOizhYw=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.160.0", "", {}, "sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA=="],
 
