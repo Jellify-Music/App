@@ -3935,7 +3935,15 @@ diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGes
 index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..408878a70ea8852951bdb7eee7d9b8d8d6460ce5 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
-@@ -15,6 +15,8 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -4,6 +4,7 @@
+ import android.view.ViewConfiguration
+ import com.margelo.nitro.core.Callback
+ import com.margelo.nitro.core.callOnUI
++import com.margelo.nitro.core.callSync
+ import com.margelo.nitro.core.createMainHandler
+ import java.lang.ref.WeakReference
+ import kotlin.math.hypot
+@@ -15,6 +16,8 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
    override var numberOfTouchesRequired = 1.0
    override var gestureRecognizerShouldBegin: Callback<(HybridLongPressGestureRecognizerSpec, HybridViewSpec) -> Boolean>? = null
    override var onLongPress: Callback<(HybridLongPressGestureRecognizerSpec, HybridViewSpec) -> Unit>? = null
@@ -3944,7 +3952,7 @@ index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..408878a70ea8852951bdb7eee7d9b8d8
    override var isEnabled = true
    override var numberOfTouches = 0.0
      private set
-@@ -23,16 +25,20 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -23,16 +26,20 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
      private set
  
    private val handler = createMainHandler()
@@ -3967,7 +3975,7 @@ index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..408878a70ea8852951bdb7eee7d9b8d8
    }
  
    private fun begin(view: HybridViewSpec): Boolean {
-@@ -46,6 +52,21 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -46,6 +53,21 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
      return true
    }
  
@@ -3989,7 +3997,7 @@ index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..408878a70ea8852951bdb7eee7d9b8d8
    private fun emit(next: GestureRecognizerState, view: HybridViewSpec) {
      state = next
      onLongPress?.callOnUI(this, view)
-@@ -57,11 +78,14 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -57,11 +79,14 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
        return
      }
      numberOfTouches = event.pointerCount.toDouble()
@@ -4006,7 +4014,7 @@ index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..408878a70ea8852951bdb7eee7d9b8d8
          state = GestureRecognizerState.POSSIBLE
          if (taps.toDouble() == numberOfTapsRequired) {
            val finiteDuration = minimumPressDuration.isFinite()
-@@ -78,12 +102,13 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -78,12 +103,13 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
          }
        }
        MotionEvent.ACTION_MOVE -> {
@@ -4021,7 +4029,7 @@ index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..408878a70ea8852951bdb7eee7d9b8d8
          cancelPendingBegin()
          if (state == GestureRecognizerState.BEGAN || state == GestureRecognizerState.CHANGED) {
            emit(GestureRecognizerState.ENDED, host.owner)
-@@ -114,6 +139,7 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -114,6 +140,7 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
    }
  
    override fun cancel(view: HybridViewSpec) {
@@ -4029,7 +4037,7 @@ index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..408878a70ea8852951bdb7eee7d9b8d8
      cancelPendingBegin()
      if (state == GestureRecognizerState.BEGAN || state == GestureRecognizerState.CHANGED)
        emit(GestureRecognizerState.CANCELLED, view)
-@@ -129,6 +155,7 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -129,6 +156,7 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
    override fun dispose() {
      gestureRecognizerShouldBegin = null
      onLongPress = null
