@@ -7,6 +7,12 @@ updates:
           day: 'monday'
       open-pull-requests-limit: 15
       groups:
+          # NitroUI pins React exactly, so React only moves when NitroUI supports the new version: keep it in its own pull request
+          react:
+              patterns:
+                  ['react', 'react-test-renderer', '@types/react', '@types/react-test-renderer']
+          nitro-ui:
+              patterns: ['nitro-ui-*', '@nitro-ui-*']
           tanstack:
               patterns:
                   - '@tanstack/*'
