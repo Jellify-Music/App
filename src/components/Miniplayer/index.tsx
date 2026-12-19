@@ -197,7 +197,6 @@ export default function Miniplayer({
 							layout={{
 								justifyContent: 'center',
 								alignItems: 'center',
-								flexShrink: 1,
 							}}>
 							<PlayPauseIcon />
 						</View>
