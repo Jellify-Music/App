@@ -87,6 +87,9 @@ export default function Input(props: InputProps): React.JSX.Element {
 
 	const inputFontSize = getFontSize(fontSize ?? '3')
 
+	// iOS UITextField content is 21.7 pt for 16 pt Figtree where RN's is 19.2 (#281)
+	const iosHeight = 2 + 7 * 2 + inputFontSize * 1.2
+
 	const inputFont = useFont(fontWeight ?? '4')
 
 	const clear = usePressable({ onPress: () => onChangeText?.('') })
@@ -130,8 +133,7 @@ export default function Input(props: InputProps): React.JSX.Element {
 						flexShrink: 1,
 						minWidth: 0,
 						marginHorizontal,
-						// iOS UITextField content is 21.7 pt for 16 pt Figtree where RN's is 19.2 (#281)
-						height: Platform.OS === 'ios' ? 2 + 7 * 2 + inputFontSize * 1.2 : undefined,
+						height: Platform.OS === 'ios' ? iosHeight : undefined,
 						borderWidth: 1,
 						paddingHorizontal: 18,
 						paddingVertical: 7,
@@ -139,7 +141,9 @@ export default function Input(props: InputProps): React.JSX.Element {
 					style={{
 						background: style?.backgroundColor ?? theme.background,
 						borderColor: theme.borderColor,
-						cornerRadius: FULL_RADIUS,
+						// A text input takes its radius as given, unlike a container view, and iOS before 26
+						// draws neither the border nor the text under a radius past half the height
+						cornerRadius: Platform.OS === 'ios' ? iosHeight / 2 : FULL_RADIUS,
 					}}
 				/>
 
