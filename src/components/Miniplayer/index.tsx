@@ -65,10 +65,15 @@ export default function Miniplayer({
 	const rootContext = useRootContext()
 	const slide = useAnimatedValue(0)
 	const bindSlide = useBoundRef(slide, applyTranslateY)
+	/**
+	 * Above the tab bar (Android and iOS before 26) the accessory is layered over the tab bar, so the slide-in is
+	 * clipped to the mini player's own bounds (see the `overflow: 'hidden'` wrapper below) to make it rise out of
+	 * the tab bar's top edge rather than sweep across it.
+	 */
 	const slideIn = (view: ViewRef | null) => {
 		bindSlide(view)
 		if (!view || reducedMotion || inTabBar) return
-		slide.set(rootContext.view.getFrame().height)
+		slide.set(view.getFrame().height || rootContext.view.getFrame().height)
 		slide.spring(0)
 	}
 
@@ -127,73 +132,77 @@ export default function Miniplayer({
 
 	return (
 		<View
-			ref={slideIn}
 			testID='miniplayer-test-id'
 			gestureRecognizers={pan.recognizers}
-			layout={inTabBar ? { flex: 1 } : undefined}>
-			<View
-				ref={opacityRef}
-				style={inTabBar ? undefined : { background: theme.background }}
-				layout={inTabBar ? { flex: 1, justifyContent: 'center' } : undefined}>
-				{inTabBar ? null : <MiniPlayerProgress />}
+			layout={inTabBar ? { flex: 1 } : { overflow: 'hidden' }}>
+			<View ref={slideIn} layout={inTabBar ? { flex: 1 } : undefined}>
 				<View
-					layout={{
-						flexDirection: 'row',
-						alignItems: 'center',
-						paddingHorizontal: 7,
-						paddingVertical: Platform.select({
-							ios: inTabBar ? 0 : 7,
-							android: 7,
-						}),
-					}}>
-					<View layout={{ justifyContent: 'center', alignItems: 'center' }}>
-						<FadeInView>
-							<ItemImage
-								key={item.AlbumId}
-								item={item}
-								{...(customBlurhash === undefined ? {} : { customBlurhash })}
-								width='3'
-								height='3'
-								circular={inTabBar}
-								imageOptions={{ maxWidth: 120, maxHeight: 120 }}
-								elevate
-							/>
-						</FadeInView>
-					</View>
-
+					ref={opacityRef}
+					style={inTabBar ? undefined : { background: theme.background }}
+					layout={inTabBar ? { flex: 1, justifyContent: 'center' } : undefined}>
+					{inTabBar ? null : <MiniPlayerProgress />}
 					<View
 						layout={{
-							justifyContent: 'center',
-							marginHorizontal: 7,
-							flex: 1,
+							flexDirection: 'row',
+							alignItems: 'center',
+							paddingHorizontal: 7,
+							paddingVertical: Platform.select({
+								ios: inTabBar ? 0 : 7,
+								android: 7,
+							}),
 						}}>
-						<FadeInView key={`${nowPlaying.id}-mini-player-song-info`}>
-							<Ticker>
-								<JText fontWeight='6' fontSize='2' {...songInfoMetrics}>
-									{nowPlaying.title ?? t('player.nothingPlaying')}
-								</JText>
-							</Ticker>
+						<View layout={{ justifyContent: 'center', alignItems: 'center' }}>
+							<FadeInView>
+								<ItemImage
+									key={item.AlbumId}
+									item={item}
+									{...(customBlurhash === undefined ? {} : { customBlurhash })}
+									width='3'
+									height='3'
+									circular={inTabBar}
+									imageOptions={{ maxWidth: 120, maxHeight: 120 }}
+									elevate
+								/>
+							</FadeInView>
+						</View>
 
-							{inline ? null : (
+						<View
+							layout={{
+								justifyContent: 'center',
+								marginHorizontal: 7,
+								flex: 1,
+							}}>
+							<FadeInView key={`${nowPlaying.id}-mini-player-song-info`}>
 								<Ticker>
-									<JText
-										fontSize='2'
-										fontWeight='6'
-										color={'primary'}
-										{...songInfoMetrics}>
-										{nowPlaying.artist ?? t('placeholders.unknownArtist')}
+									<JText fontWeight='6' fontSize='2' {...songInfoMetrics}>
+										{nowPlaying.title ?? t('player.nothingPlaying')}
 									</JText>
 								</Ticker>
-							)}
-						</FadeInView>
-					</View>
 
-					<View
-						layout={{ justifyContent: 'center', alignItems: 'center', flexShrink: 1 }}>
-						<PlayPauseIcon />
+								{inline ? null : (
+									<Ticker>
+										<JText
+											fontSize='2'
+											fontWeight='6'
+											color={'primary'}
+											{...songInfoMetrics}>
+											{nowPlaying.artist ?? t('placeholders.unknownArtist')}
+										</JText>
+									</Ticker>
+								)}
+							</FadeInView>
+						</View>
+
+						<View
+							layout={{
+								justifyContent: 'center',
+								alignItems: 'center',
+							}}>
+							<PlayPauseIcon />
+						</View>
 					</View>
+					<PressArea press={press} />
 				</View>
-				<PressArea press={press} />
 			</View>
 		</View>
 	)
