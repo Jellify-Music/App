@@ -98,7 +98,7 @@
 		"husky": "9.1.7",
 		"lint-staged": "17.7.0",
 		"nitro-ui-harness": "0.6.1",
-		"openai": "7.66.0",
+		"openai": "7.76.0",
 		"pixelmatch": "8.0.0",
 		"pngjs": "7.0.0",
 		"prettier": "3",
