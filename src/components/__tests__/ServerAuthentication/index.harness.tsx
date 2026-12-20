@@ -11,15 +11,9 @@ import useJellifyStore from '../../../stores/auth'
 import AXIOS_INSTANCE from '../../../configs/networking/axios.config'
 import { IS_MAESTRO_BUILD } from '../../../configs/config'
 import { textInputByTestID } from '../../../__tests__/support/text-inputs'
-import {
-	mountedViews,
-	recordPresses,
-	stopRecordingPresses,
-	viewOfTestID,
-} from '../../../__tests__/support/press'
+import { recordPresses, stopRecordingPresses, viewOfTestID } from '../../../__tests__/support/press'
 import { displayScale } from '../../../__tests__/support/row-height'
 import { SEPARATOR_HEIGHT } from '../../Global/components/separator'
-import { FULL_RADIUS } from '../../../theme/styles'
 
 const navigate = fn()
 const originalAdapter = AXIOS_INSTANCE.defaults.adapter
@@ -116,15 +110,7 @@ describe('ServerAuthentication', () => {
 		await waitFor(() => expect(viewOfTestID('sign_in_button')).toBeDefined())
 		await settle()
 		const signIn = viewOfTestID('sign_in_button')!.getFrameInWindow()
-		const quickConnect = mountedViews()
-			.filter(
-				(view) =>
-					view.cornerRadius === FULL_RADIUS &&
-					Math.abs(view.getFrame().height - 38) < 0.5,
-			)
-			.map((view) => view.getFrameInWindow())
-			.filter((frame) => frame.y > signIn.y)
-			.sort((a, b) => a.y - b.y)[0]!
+		const quickConnect = viewOfTestID('quick_connect_button')!.getFrameInWindow()
 
 		const between = quickConnect.y - (signIn.y + signIn.height)
 		const upstream = 2 * 18 + SEPARATOR_HEIGHT

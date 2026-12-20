@@ -28,7 +28,13 @@ import { usePlayerQueueStore } from '../../../stores/player/queue'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
 import { PlaylistProvider } from '../../../providers/Playlist'
 import { PlaylistHeaderRight } from '../../Playlist'
-import { press, recordPresses, stopRecordingPresses } from '../../../__tests__/support/press'
+import {
+	press,
+	pressNested,
+	recognizerOfIcon,
+	recordPresses,
+	stopRecordingPresses,
+} from '../../../__tests__/support/press'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
 const SERVER = `http://${ADDRESS}`
@@ -207,7 +213,7 @@ describe('Playlist screen against the local fixture server', () => {
 		expect(queuedIds()).toEqual(playlistTracks.map(({ Id }) => Id))
 		expect(usePlayerQueueStore.getState().shuffled).toBe(false)
 
-		press('Shuffle')
+		pressNested(recognizerOfIcon('shuffle'))
 		await waitFor(() => expect(usePlayerQueueStore.getState().shuffled).toBe(true), {
 			timeout: 15000,
 		})
