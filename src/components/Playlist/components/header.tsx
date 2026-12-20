@@ -116,6 +116,7 @@ function PlaylistHeaderControls({
 				layout={{ flex: 1 }}
 				onPress={async () => await playPlaylist(true)}
 				name='shuffle'
+				accessibilityLabel={t('common.shuffle')}
 				color='primary'
 				size='7'
 			/>

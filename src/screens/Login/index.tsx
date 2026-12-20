@@ -1,4 +1,5 @@
 import { createStackNavigator } from 'nitro-ui-navigation'
+import { useTranslation } from 'react-i18next'
 import ServerAddressScreen from './server-address'
 import ServerAuthenticationScreen from './server-authentication'
 import QuickConnectScreen from './quick-connect'
@@ -10,6 +11,7 @@ const Stack = createStackNavigator<LoginStackParamList>()
 
 export default function LoginStack() {
 	const { background } = useTheme()
+	const { t } = useTranslation()
 
 	return (
 		<Stack.Navigator
@@ -21,7 +23,7 @@ export default function LoginStack() {
 				component={ServerAddressScreen}
 				options={{
 					headerShown: false,
-					title: 'Select Server',
+					title: t('login.selectServer'),
 					headerBackButtonDisplayMode: 'minimal',
 				}}
 			/>
@@ -29,7 +31,7 @@ export default function LoginStack() {
 				name='ServerAuthentication'
 				component={ServerAuthenticationScreen}
 				options={{
-					title: 'Sign In',
+					title: t('login.signIn'),
 					headerTitleStyle: { color: background },
 					headerBackButtonDisplayMode: 'minimal',
 				}}
@@ -38,7 +40,7 @@ export default function LoginStack() {
 				name='QuickConnect'
 				component={QuickConnectScreen}
 				options={{
-					title: 'Quick Connect',
+					title: t('login.quickConnect'),
 					headerTitleStyle: { color: background },
 					headerBackButtonDisplayMode: 'minimal',
 				}}

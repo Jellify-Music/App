@@ -135,6 +135,7 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 							layout={{ flex: 1 }}
 							onPress={() => playAlbum(true)}
 							name='shuffle'
+							accessibilityLabel={t('common.shuffle')}
 							color='primary'
 							size='7'
 						/>

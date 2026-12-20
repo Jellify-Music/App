@@ -62,7 +62,7 @@ describe('root navigation', () => {
 		navigationRef.dispatch(CommonActions.navigate('Login', { screen: 'ServerAuthentication' }))
 		await waitFor(() => expect(currentRouteName()).toBe('ServerAuthentication'))
 		expect(navigationRef.getCurrentOptions()).toMatchObject({
-			title: 'Sign In',
+			title: 'Sign in',
 			headerBackButtonDisplayMode: 'minimal',
 		})
 	})
