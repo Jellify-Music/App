@@ -251,6 +251,7 @@
 			"about": "About"
 		},
 		"signOut": "Sign Out",
+		"signOutConfirm": "Sign out of {{server}}?",
 		"appearance": {
 			"themes": {
 				"system": "Match Device",

@@ -2,7 +2,6 @@ import { createStackNavigator } from 'nitro-ui-navigation'
 import type LibraryStackParamList from './types'
 import { bottomSheetOptions, modalOptions } from '../../utils/navigating/form-sheet'
 import AddPlaylist from './add-playlist'
-import DeletePlaylist from './delete-playlist'
 import GeneratePlaylistScreen from './generate-playlist'
 import { BaseStackScreens } from '../base-stack'
 import { useStackScreenOptions } from '../navigation'
@@ -61,15 +60,6 @@ export default function LibraryStack() {
 				name='YearSelection'
 				component={YearSelectionScreen}
 				options={{ title: i18n.t('filters.yearRange'), ...modalOptions }}
-			/>
-			<Stack.Screen
-				name='DeletePlaylist'
-				component={DeletePlaylist}
-				options={{
-					title: i18n.t('context.deletePlaylist'),
-					...bottomSheetOptions,
-					headerShown: false,
-				}}
 			/>
 			<Stack.Screen
 				name='GeneratePlaylist'

@@ -2,7 +2,6 @@ import { createStackNavigator } from 'nitro-ui-navigation'
 import Settings from '../../components/Settings/component'
 import AppearanceScreen from './appearance'
 import PlaybackScreen from './playback'
-import SignOutModal from './sign-out-modal'
 import AboutScreen from '../About'
 import StorageManagementScreen from '../Storage'
 import AccountScreen from './account'
@@ -31,11 +30,6 @@ export default function SettingsStack() {
 				name='LibrarySelection'
 				component={LibrarySelectionScreen}
 				options={{ title: i18n.t('navigation.selectLibrary') }}
-			/>
-			<Stack.Screen
-				name='SignOut'
-				component={SignOutModal}
-				options={{ ...bottomSheetOptions, headerShown: false }}
 			/>
 			<Stack.Screen
 				name='StorageManagement'

@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, fn, it, render, waitFor } from 'nitro-ui-harness'
-import { CommonActions, StackActions } from '@react-navigation/core'
+import { CommonActions } from '@react-navigation/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Alert } from 'app-alert'
 import Root from '../..'
 import navigationRef from '../../navigation'
 import useJellifyStore from '../../../stores/auth'
 import { getApi } from '../../../stores/auth/utils'
-import { press, recordPresses, stopRecordingPresses } from '../../../__tests__/support/press'
+import { useConfirmDeletePlaylist } from '../../../api/mutations/playlist'
 
 const user = { id: 'user', name: 'demo', accessToken: 'token' }
 
@@ -25,6 +26,42 @@ async function openLibrary() {
 	await waitFor(() => expect(currentRouteName()).toBe('Artists'))
 }
 
+let confirm: ReturnType<typeof useConfirmDeletePlaylist>
+
+function ConfirmProbe() {
+	confirm = useConfirmDeletePlaylist()
+	return null
+}
+
+async function renderConfirm() {
+	useJellifyStore.getState().setUser(user)
+	useJellifyStore.getState().setServer({
+		url: 'http://127.0.0.1:8096',
+		address: '127.0.0.1:8096',
+		publicSystemInfo: {},
+	})
+	const { defaults } = getApi()!.axiosInstance
+	const adapter = defaults.adapter
+	const deletes: string[] = []
+	defaults.adapter = async (config) => {
+		if (config.method === 'delete') deletes.push(new URL(config.url!, config.baseURL).pathname)
+		return { data: undefined, status: 204, statusText: '', headers: {}, config }
+	}
+	await render(
+		<QueryClientProvider client={new QueryClient()}>
+			<ConfirmProbe />
+		</QueryClientProvider>,
+	)
+	return {
+		deletes,
+		onDelete: fn(),
+		restore: () => {
+			defaults.adapter = adapter
+			useJellifyStore.setState({ server: undefined })
+		},
+	}
+}
+
 afterEach(() => {
 	useJellifyStore.getState().setUser(undefined)
 })
@@ -38,47 +75,28 @@ describe('playlist sheets', () => {
 		await waitFor(() => expect(currentRouteName()).toBe('Artists'))
 	})
 
-	it('opens the Delete Playlist sheet with the playlist and dismisses it', async () => {
-		await openLibrary()
-		const playlist = { Id: 'p1', Name: 'Road trip' }
-		navigationRef.dispatch(CommonActions.navigate('DeletePlaylist', { playlist }))
-		await waitFor(() => expect(currentRouteName()).toBe('DeletePlaylist'))
-		expect(navigationRef.getCurrentRoute()?.params).toEqual({ playlist })
-		navigationRef.goBack()
-		await waitFor(() => expect(currentRouteName()).toBe('Artists'))
+	it('asks before deleting a playlist and does nothing on cancel', async () => {
+		const { deletes, onDelete, restore } = await renderConfirm()
+
+		confirm({ Id: 'p1', Name: 'Road trip' }, onDelete)
+		await waitFor(() => expect(Alert.isPresented()).toBe(true))
+		Alert.pressButton(0)
+		await waitFor(() => expect(Alert.isPresented()).toBe(false))
+
+		expect(deletes).toEqual([])
+		expect(onDelete).not.toHaveBeenCalled()
+		restore()
 	})
 
-	it('closes only the sheet after deleting, then calls onDelete', async () => {
-		useJellifyStore.getState().setServer({
-			url: 'http://127.0.0.1:8096',
-			address: '127.0.0.1:8096',
-			publicSystemInfo: {},
-		})
-		recordPresses()
-		await openLibrary()
-		const { defaults } = getApi()!.axiosInstance
-		const adapter = defaults.adapter
-		defaults.adapter = async (config) => ({
-			data: undefined,
-			status: 204,
-			statusText: '',
-			headers: {},
-			config,
-		})
-		const onDelete = fn()
-		const playlist = { Id: 'p1', Name: 'Road trip' }
-		navigationRef.dispatch(CommonActions.navigate('HomeTab'))
-		navigationRef.dispatch(StackActions.push('RecentPlaylists'))
-		await waitFor(() => expect(currentRouteName()).toBe('RecentPlaylists'))
-		navigationRef.dispatch(StackActions.push('DeletePlaylist', { playlist, onDelete }))
-		await waitFor(() => expect(currentRouteName()).toBe('DeletePlaylist'))
+	it('deletes the playlist on confirm, then calls onDelete', async () => {
+		const { deletes, onDelete, restore } = await renderConfirm()
 
-		press('Delete')
+		confirm({ Id: 'p1', Name: 'Road trip' }, onDelete)
+		await waitFor(() => expect(Alert.isPresented()).toBe(true))
+		Alert.pressButton(1)
 
 		await waitFor(() => expect(onDelete).toHaveBeenCalledTimes(1))
-		await waitFor(() => expect(currentRouteName()).toBe('RecentPlaylists'))
-		defaults.adapter = adapter
-		stopRecordingPresses()
-		useJellifyStore.setState({ server: undefined })
+		expect(deletes).toEqual(['/Items/p1'])
+		restore()
 	})
 })

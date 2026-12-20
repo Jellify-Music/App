@@ -10,11 +10,9 @@ import navigationRef from './navigation'
 import { navigationIntegration } from '../utils/logging/sentry'
 import { getJellifyNavTheme } from '../components/theme'
 import LoginStack from './Login'
-import DeletePlaylist from './Library/delete-playlist'
 import OtaScreen from './Ota'
 import PrivacyPolicyScreen from './PrivacyPolicy'
 import { sheetScreenLayout, stackScreenLayout } from './screen-layout'
-import i18n from '../i18n'
 import PlayerRoute from './Player'
 import MultipleArtistsSheet from '../components/Context/multiple-artists'
 import AddToPlaylistSheet from '../components/AddToPlaylist'
@@ -40,15 +38,6 @@ function RootStackNavigator() {
 				name='Tabs'
 				component={Tabs}
 				options={{ headerShown: false, gestureEnabled: false }}
-			/>
-			<RootStack.Screen
-				name='DeletePlaylist'
-				component={DeletePlaylist}
-				options={{
-					title: i18n.t('context.deletePlaylist'),
-					...bottomSheetOptions,
-					headerShown: false,
-				}}
 			/>
 			<RootStack.Screen
 				name='PrivacyPolicy'

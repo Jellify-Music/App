@@ -7,10 +7,6 @@ type LibraryStackParamList = BaseStackParamList & {
 	LibraryScreen: NavigatorScreenParams<BaseStackParamList> | undefined
 	AddPlaylist: undefined
 	GeneratePlaylist: undefined
-	DeletePlaylist: {
-		playlist: BaseItemDto
-		onDelete: () => void
-	}
 	Filters: {
 		currentTab?: 'Tracks' | 'Albums' | 'Artists'
 	}
@@ -33,10 +29,6 @@ export type LibraryAddPlaylistProps = NativeStackScreenProps<LibraryStackParamLi
 export type LibraryGeneratePlaylistProps = NativeStackScreenProps<
 	LibraryStackParamList,
 	'GeneratePlaylist'
->
-export type LibraryDeletePlaylistProps = NativeStackScreenProps<
-	LibraryStackParamList,
-	'DeletePlaylist'
 >
 
 export type FiltersProps = NativeStackScreenProps<LibraryStackParamList, 'Filters'>

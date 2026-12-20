@@ -2,7 +2,6 @@ import type { NativeStackScreenProps } from '../types'
 
 export type SettingsStackParamList = {
 	Settings: undefined
-	SignOut: undefined
 	LibrarySelection: undefined
 	StorageManagement: undefined
 	StorageSelectionReview: undefined
@@ -16,4 +15,3 @@ export type SettingsStackParamList = {
 }
 
 export type SettingsProps = NativeStackScreenProps<SettingsStackParamList, 'Settings'>
-export type SignOutModalProps = NativeStackScreenProps<SettingsStackParamList, 'SignOut'>

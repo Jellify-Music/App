@@ -1,5 +1,4 @@
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import { StackActions } from '@react-navigation/core'
 import { useQueryClient } from '@tanstack/react-query'
 import AccessPoint from '@nitro-ui-vector-icons/material-design-icons/svg/access-point.svg'
 import AccountMusic from '@nitro-ui-vector-icons/material-design-icons/svg/account-music.svg'
@@ -21,13 +20,13 @@ import {
 import { useTranslation } from 'react-i18next'
 import { addFavoriteOptions, removeFavoriteOptions } from '../../api/mutations/favorite'
 import { removeFromPlaylist } from '../../api/mutations/playlist/utils/playlists'
+import { useConfirmDeletePlaylist } from '../../api/mutations/playlist'
 import ListEnd from '../../assets/icons/list-end.svg'
 import ListStart from '../../assets/icons/list-start.svg'
 import { prefetchAlbumDiscsQuery, useAlbumDiscs } from '../../api/queries/album'
 import { usePlaylistTracks } from '../../api/queries/playlist'
 import { useIsFavorite } from '../../api/queries/user-data'
 import { useAreAllDownloaded } from '../../hooks/downloads'
-import navigationRef from '../../screens/navigation'
 import { getItemName } from '../../utils/formatting/item-names'
 import { AlbumQuery } from '../../api/queries/album/queries'
 import { artistQuery } from '../../api/queries/artist/queries'
@@ -67,6 +66,7 @@ export function useItemMenu({
 	const queryClient = useQueryClient()
 	const { mutate: download } = useDownloadTracks()
 	const { mutate: removeDownloads } = useDeleteDownloads()
+	const confirmDeletePlaylist = useConfirmDeletePlaylist()
 
 	const isArtist = item.Type === BaseItemKind.MusicArtist
 	const isAlbum = item.Type === BaseItemKind.MusicAlbum
@@ -216,14 +216,7 @@ export function useItemMenu({
 					<MenuAction
 						destructive
 						icon={Delete}
-						onPress={() =>
-							navigationRef.dispatch(
-								StackActions.push('DeletePlaylist', {
-									playlist: item,
-									onDelete: () => {},
-								}),
-							)
-						}>
+						onPress={() => confirmDeletePlaylist(item)}>
 						{t('context.deletePlaylist')}
 					</MenuAction>
 				)}
