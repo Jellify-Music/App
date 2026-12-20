@@ -51,7 +51,8 @@ jobs:
                   ram-size: 4096M
                   disk-size: 6G
                   cores: 4
-                  disable-animations: true
+                  # The tab animation tests sample screens mid-transition, which a zero animator scale skips.
+                  disable-animations: false
                   disable-spellchecker: true
                   emulator-boot-timeout: 600
                   avd-name: rejellify_harness_arm64
