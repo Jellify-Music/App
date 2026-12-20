@@ -1,5 +1,6 @@
 import { cloneElement, isValidElement, type ComponentProps, type ReactNode } from 'react'
 import { View, type ColorValue, type ViewProps } from 'nitro-ui-renderer'
+import { Surface, useMaterial } from 'dorisha/material'
 import { StyleSheet, View as StyledView, type StyleProp } from 'unistyles'
 import { BUTTON_PRESS_STYLES } from '../../../configs/styling/elements'
 import { usePressable } from '../../../theme/pressable'
@@ -83,10 +84,19 @@ export default function Button({
 }: ButtonProps) {
 	const resolvedSize = size ?? defaultSizing.default
 
+	// Untinted glass unless the button asks for a theme colour, which tints it. A raw colour stays solid,
+	// since only theme colours can tint a material
+	const backgroundKey = themeKeyOf(backgroundColor ?? 'background')
+	const tint = backgroundColor === undefined ? undefined : backgroundKey
+	const glass =
+		useMaterial('button', { tint }).kind === 'glass' &&
+		(backgroundColor === undefined || backgroundKey !== undefined)
+
 	const pressable = usePressable({
 		onPress,
 		disabled,
-		scale: scale ?? (opacity === undefined ? BUTTON_PRESS_STYLES.press : undefined),
+		// Interactive glass already grows when pressed
+		scale: scale ?? (opacity === undefined && !glass ? BUTTON_PRESS_STYLES.press : undefined),
 		opacity,
 	})
 
@@ -101,35 +111,25 @@ export default function Button({
 			: icon
 
 	const labelColor = backgroundColor ? 'background' : (color ?? 'color')
-	const backgroundKey = themeKeyOf(backgroundColor ?? 'background')
 	const borderKey = themeKeyOf(
 		borderColor ?? (variant === 'outlined' ? 'borderColor' : 'transparent'),
 	)
 	const borderWidthPoints = borderWidth ?? 1
 	const cornerRadius = borderRadius ?? FULL_RADIUS
 
-	const button = (
-		<StyledView
-			style={[
-				styles.button,
-				sizeLayout[resolvedSize],
-				{ padding: padding ?? 2, cornerRadius },
-				circular && { width: circularWidth[resolvedSize] },
-				backgroundKey === undefined
-					? { background: backgroundColor as ColorValue }
-					: themed.background(backgroundKey),
-				borderKey === undefined
-					? { borderColor: (borderColor ?? 'transparent') as ColorValue }
-					: themed.border(borderKey),
-				disabled && styles.disabled,
-				style,
-			]}
-			layout={{ ...layout, borderWidth: borderWidthPoints }}
-			testID={testID}
-			accessibilityLabel={accessibilityLabel}
-			accessibilityRole='button'
-			accessible
-			gestureRecognizers={hitSlop ? undefined : pressable}>
+	const shapeStyle = [
+		styles.button,
+		sizeLayout[resolvedSize],
+		{ padding: padding ?? 2, cornerRadius },
+		circular && { width: circularWidth[resolvedSize] },
+	]
+	const borderStyle =
+		borderKey === undefined
+			? { borderColor: (borderColor ?? 'transparent') as ColorValue }
+			: themed.border(borderKey)
+
+	const content = (
+		<>
 			{sizedIcon}
 			{pending ? (
 				<Spinner color='background' />
@@ -140,6 +140,39 @@ export default function Button({
 			) : (
 				children
 			)}
+		</>
+	)
+
+	const viewProps = {
+		layout: { ...layout, borderWidth: borderWidthPoints },
+		testID,
+		accessibilityLabel,
+		accessibilityRole: 'button',
+		accessible: true,
+		gestureRecognizers: hitSlop ? undefined : pressable,
+	} as const
+
+	const button = glass ? (
+		<Surface
+			material='button'
+			tint={tint}
+			style={[...shapeStyle, borderStyle, disabled && styles.disabled, style]}
+			{...viewProps}>
+			{content}
+		</Surface>
+	) : (
+		<StyledView
+			style={[
+				...shapeStyle,
+				backgroundKey === undefined
+					? { background: backgroundColor as ColorValue }
+					: themed.background(backgroundKey),
+				borderStyle,
+				disabled && styles.disabled,
+				style,
+			]}
+			{...viewProps}>
+			{content}
 		</StyledView>
 	)
 

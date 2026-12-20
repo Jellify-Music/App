@@ -8,6 +8,7 @@ import {
 	type ViewRef,
 } from 'nitro-ui-renderer'
 import { Text as StyledText, UnistylesRuntime, View as StyledView } from 'unistyles'
+import { Surface } from 'dorisha/material'
 import { Fragment } from 'react'
 import jsxRuntime from 'react/jsx-runtime'
 import JText from '../../components/Global/components/text'
@@ -16,6 +17,8 @@ import { themes, type ThemeKey, type ThemeName } from '../../theme/resolve'
 /** NitroUI's views, Unistyles' and the host types the Unistyles bundler plugin compiles them to. */
 const viewTypes = new Set<unknown>([
 	View,
+	// Glass buttons draw in a Surface, which passes its ref on to the glass view
+	Surface,
 	Text,
 	StyledView,
 	StyledText,

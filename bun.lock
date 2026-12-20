@@ -215,6 +215,7 @@
     },
   },
   "patchedDependencies": {
+    "nitro-ui-glass@0.6.1": "patches/nitro-ui-glass@0.6.1.patch",
     "nitro-ui-dev@0.6.1": "patches/nitro-ui-dev@0.6.1.patch",
     "nitro-ui-navigation@0.6.1": "patches/nitro-ui-navigation@0.6.1.patch",
     "unistyles@0.1.0": "patches/unistyles@0.1.0.patch",

@@ -59,6 +59,11 @@ const dorisha = defineDorisha({
 			glass: { effect: 'regular' },
 			solid: {},
 		},
+		// Buttons draw their own solid background, so this material only adds the glass
+		button: {
+			glass: { effect: 'regular', interactive: true },
+			solid: {},
+		},
 	}),
 	initial: { palette: 'haze', appearance: 'system' },
 	settings: {
