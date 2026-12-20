@@ -2694,6 +2694,24 @@ index d8a64c0..de89f6b 100644
    override fun onViewAttachedToWindow(v: View) {}
  
    override fun onViewDetachedFromWindow(v: View) {
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/GestureHost.kt b/android/src/main/java/com/margelo/nitro/renderer/GestureHost.kt
+index d761b49..55610a9 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/GestureHost.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/GestureHost.kt
+@@ -7,6 +7,13 @@ interface GestureHost {
+ 
+   /** Set on a host that was the outermost one under a touch. See [TouchArbiter]. */
+   var touchArbiter: TouchArbiter?
++
++  /**
++   * Keeps the rest of the touch for this host's own gestures: its children get `ACTION_CANCEL` and no more events.
++   * The arbiter stops scroll views above a begun gesture from taking the drag; this stops the ones below it, such
++   * as a list or pull-to-refresh inside a view whose long press drags its rows (#610, #611).
++   */
++  fun claimTouch() {}
+ }
+ 
+ /**
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt b/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt
 index 39956ae..57a1e24 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/GradientBackground.kt
@@ -3971,7 +3989,7 @@ index 9450810..3a564a6 100644
        val shell = ListViewShell(AndroidHost.context)
        val state = ViewState(shell)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
-index 261716a..0f0da26 100644
+index 261716a..40d7934 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
 @@ -4,6 +4,7 @@ import android.view.MotionEvent
@@ -3991,7 +4009,7 @@ index 261716a..0f0da26 100644
    override var isEnabled = true
    override var numberOfTouches = 0.0
      private set
-@@ -32,19 +35,25 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -32,19 +35,26 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
      }
  
    private val handler = createMainHandler()
@@ -4015,11 +4033,12 @@ index 261716a..0f0da26 100644
      pendingView = null
 -    if (isEnabled && state == GestureRecognizerState.POSSIBLE && numberOfTouches == numberOfTouchesRequired)
 -      begin(view)
-+    if (isEnabled && state == GestureRecognizerState.POSSIBLE && numberOfTouches == numberOfTouchesRequired) begin(view)
++    if (isEnabled && state == GestureRecognizerState.POSSIBLE && numberOfTouches == numberOfTouchesRequired && begin(view) && !yieldsToOthers)
++      (ViewState.of(view).view as? GestureHost)?.claimTouch()
    }
  
    private fun begin(view: HybridViewSpec): Boolean {
-@@ -71,7 +80,23 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -71,7 +81,23 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
      return true
    }
  
@@ -4043,7 +4062,7 @@ index 261716a..0f0da26 100644
      state = next
      onLongPress?.callOnUI(this, view)
    }
-@@ -82,11 +107,14 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -82,11 +108,14 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
        return
      }
      numberOfTouches = event.pointerCount.toDouble()
@@ -4060,7 +4079,7 @@ index 261716a..0f0da26 100644
          state = GestureRecognizerState.POSSIBLE
          if (taps.toDouble() == numberOfTapsRequired) {
            val finiteDuration = minimumPressDuration.isFinite()
-@@ -103,12 +131,13 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -103,12 +132,13 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
          }
        }
        MotionEvent.ACTION_MOVE -> {
@@ -4075,7 +4094,7 @@ index 261716a..0f0da26 100644
          cancelPendingBegin()
          if (state == GestureRecognizerState.BEGAN || state == GestureRecognizerState.CHANGED) {
            emit(GestureRecognizerState.ENDED, host.owner)
-@@ -131,6 +160,15 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -131,6 +161,15 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
        GestureRelation.BE_REQUIRED_TO_FAIL_BY -> relate(shouldBeRequiredToFailBy, other)
      }
  
@@ -4091,7 +4110,7 @@ index 261716a..0f0da26 100644
    override fun retry() {
      val view = waitingView?.get() ?: return
      if (state == GestureRecognizerState.POSSIBLE) begin(view)
-@@ -157,6 +195,7 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -157,6 +196,7 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
    }
  
    override fun cancel(view: HybridViewSpec) {
@@ -4099,7 +4118,7 @@ index 261716a..0f0da26 100644
      cancelPendingBegin()
      if (state == GestureRecognizerState.BEGAN || state == GestureRecognizerState.CHANGED)
        emit(GestureRecognizerState.CANCELLED, view)
-@@ -176,6 +215,7 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -176,6 +216,7 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
      shouldRequireFailureOf = null
      shouldBeRequiredToFailBy = null
      onLongPress = null
@@ -4107,7 +4126,7 @@ index 261716a..0f0da26 100644
      isEnabled = false
      cancelPendingBegin()
      arbiter?.remove(this)
-@@ -183,6 +223,8 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -183,6 +224,8 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
    }
  
    companion object : HybridLongPressGestureRecognizerSpec.Companion {
@@ -4758,7 +4777,7 @@ index eaa7666..d0d5859 100644
  
    fun horizontalOffset() = computeHorizontalScrollOffset()
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
-index 62dfedf..6aef760 100644
+index 62dfedf..c016ec1 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
 @@ -6,10 +6,11 @@ import android.graphics.RectF
@@ -4802,7 +4821,37 @@ index 62dfedf..6aef760 100644
        renderer.drawInsets(canvas)
      }
      val state = tag as? ViewState
-@@ -113,6 +117,13 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
+@@ -103,9 +107,28 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
+ 
+   override var touchArbiter: TouchArbiter? = null
+ 
++  private var touchClaimed = false
++  private var childrenCancelled = false
++
++  override fun claimTouch() {
++    touchClaimed = true
++    childrenCancelled = false
++  }
++
+   override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+     if (!isEnabled) return false
+-    return dispatchObserved(event) { super.dispatchTouchEvent(it) }
++    if (event.actionMasked == MotionEvent.ACTION_DOWN) touchClaimed = false
++    return dispatchObserved(event) { observed ->
++      if (!touchClaimed) return@dispatchObserved super.dispatchTouchEvent(observed)
++      if (!childrenCancelled) {
++        childrenCancelled = true
++        val cancel = MotionEvent.obtain(observed)
++        cancel.action = MotionEvent.ACTION_CANCEL
++        super.dispatchTouchEvent(cancel)
++        cancel.recycle()
++      }
++      true
++    }
+   }
+ 
+   override fun onTouchEvent(event: MotionEvent): Boolean {
+@@ -113,6 +136,13 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
      return super.onTouchEvent(event)
    }
  
