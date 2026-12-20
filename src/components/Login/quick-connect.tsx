@@ -16,7 +16,7 @@ import JText from '../Global/components/text'
 import Button from '../Global/utils/button'
 import { applyOpacity, useAnimatedValue, useBoundRef } from '../Global/utils/Animated'
 import AnimatedJellifyLogo from '../Branding/animated-logo'
-import { BUTTON_PRESS_STYLES, ICON_PRESS_STYLES } from '../../configs/styling/elements'
+import { BUTTON_PRESS_STYLES } from '../../configs/styling/elements'
 import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { applyHapticFeedback } from '../../utils/haptics'
 import { usePressable } from '../../theme/pressable'
@@ -151,32 +151,17 @@ export default function QuickConnectInitiator() {
 
 	return (
 		<View layout={{ flex: 1 }}>
-			<View layout={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
-				<Button
-					icon={<Icon name='chevron-left' size='7' />}
-					onPress={() => {
-						navigation.navigate('ServerAuthentication', undefined, {
-							merge: true,
-							pop: true,
-						})
-					}}
-					borderColor='transparent'
-					opacity={ICON_PRESS_STYLES.press}>
-					{t('login.signInManually')}
-				</Button>
-			</View>
-
 			<View
 				layout={{
 					flex: 1,
-					marginHorizontal: 18,
-					gap: 13,
+					marginHorizontal: 20,
+					gap: 15,
 					justifyContent: 'center',
 				}}>
 				<AnimatedJellifyLogo rotateColor />
 				<View
 					ref={headerRef}
-					layout={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+					layout={{ flex: 1, gap: 15, justifyContent: 'center', alignItems: 'center' }}>
 					<JText
 						fontSize={28}
 						lineHeight={titleMetrics.lineHeight}
