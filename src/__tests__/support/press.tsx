@@ -41,6 +41,10 @@ const recordedIcons = new Map<string, Recognizer>()
 const texts = new Set<string>()
 const textProps = new Map<string, Record<string, unknown>>()
 const testIDs = new Set<string>()
+/** Presses of native tab bar buttons by their `tabBarButtonTestID`, see `recordTabs`. */
+const tabPresses = new Map<string, () => void>()
+/** The listener each tab bar handed to `addOnTabPressListener`, which its native buttons call. */
+const tabPressListeners = new WeakMap<object, (index: number) => void>()
 const typeProps = new Map<unknown, Record<string, unknown>[]>()
 const viewProps: Record<string, unknown>[] = []
 const views = new Map<string, ViewRef>()
@@ -86,6 +90,7 @@ function record(args: unknown[]) {
 		textProps.set(props.text, { ...props.uni?.input?.text, ...props })
 	}
 	if (props?.testID) testIDs.add(props.testID)
+	if (props && 'searchTabIndex' in props) recordTabs(props as unknown as TabsProps)
 	if (props) {
 		const rendered = typeProps.get(args[0])
 		if (rendered) rendered.push(props)
@@ -101,6 +106,37 @@ function record(args: unknown[]) {
 	if (typeof glyph === 'string') recordedIcons.set(glyph, recognizer)
 }
 
+type TabsProps = {
+	tabs: { addOnTabPressListener: (listener: (index: number) => void) => unknown }
+	children?: unknown
+}
+
+/**
+ * A native tab bar (Android's, and iOS's) has no JS pressable: its buttons call the listener the
+ * tab navigator registers with `addOnTabPressListener` in a layout effect, with the tab's index.
+ * Each tab bar is recorded here when it first renders, before that effect, so the listener can be
+ * kept and `pressTestID` can call it the way a tap on the button with that `tabBarButtonTestID` does.
+ */
+function recordTabs(props: TabsProps) {
+	const { tabs } = props
+	if (!tabPressListeners.has(tabs)) {
+		const add = tabs.addOnTabPressListener.bind(tabs)
+		tabPressListeners.set(tabs, () => {})
+		Object.defineProperty(tabs, 'addOnTabPressListener', {
+			configurable: true,
+			value: (listener: (index: number) => void) => {
+				tabPressListeners.set(tabs, listener)
+				return add(listener)
+			},
+		})
+	}
+	const [screens] = props.children as [{ props?: { tabBarButtonTestID?: string } }[]]
+	screens.forEach((screen, index) => {
+		const testID = screen?.props?.tabBarButtonTestID
+		if (testID) tabPresses.set(testID, () => tabPressListeners.get(tabs)!(index))
+	})
+}
+
 function clearRecorded() {
 	recorded.clear()
 	groups.clear()
@@ -109,6 +145,7 @@ function clearRecorded() {
 	texts.clear()
 	textProps.clear()
 	testIDs.clear()
+	tabPresses.clear()
 	typeProps.clear()
 	viewProps.length = 0
 }
@@ -221,6 +258,11 @@ export function press(text: string, occurrence = 0) {
 
 export function pressTestID(testID: string) {
 	const recognizer = recordedIDs.get(testID)
+	const tabPress = tabPresses.get(testID)
+	if (!recognizer && tabPress) {
+		tabPress()
+		return
+	}
 	if (!recognizer) throw new Error(`No pressable with testID ${testID}`)
 	const tap = recognizer as unknown as Partial<TapGestureRecognizer>
 	if (tap.onTap) {

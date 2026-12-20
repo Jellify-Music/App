@@ -206,6 +206,26 @@ Fix (specs changed, nitrogen regenerated): `NavigationScreen.headerTitleColor`, 
 - Android: the toolbar title takes the colour and font; `headerTitleAlign: 'center'` shows the title in a centred view of its own, as `headerTitleAlign` does in native-stack; the header background follows `headerBackgroundColor`. The toolbar gets a 4 dp elevation, the shadow `AppBarLayout` gives in native-stack. The centred title ellipsizes when it is too long.
 - iOS modal screens with a header: in a sheet UIKit places the content 16 pt above the bottom of the bar, so the content sat under the bar. `StackScreen` wraps the content in a view inset by the screen's top safe area, which is that overlap; a `'fitToContents'` sheet gets the same inset on its natural-height wrapper (#357), and its detent resolver subtracts the inset from the bar's bottom so the sheet is not taller than the header plus the content. Android modal sheets draw their toolbar above the content and need no inset.
 
+## nitro-ui-navigation@0.6.1 (Android tab bar reselect from code)
+
+Patch file: `nitro-ui-navigation@0.6.1.patch` (same file as above)
+
+Gap: `HybridNavigationTabs.kt` rebuilds the bar's menu whenever a tab's title, icon or badge changes (the SVG tab icons arrive just after launch), then sets `bar.selectedItemId` to the selected tab. Material's `NavigationBarView` reports setting the already selected item as a reselect, and only the selected listener checked `selectingFromCode`, so every rebuild sent a `tabPress` for the focused tab and its stack popped to its first screen. A screen pushed in the first moments after launch, or while a tab badge changed, was popped at once (the Android harness tests that open Album, Playlist or Instant Mix right after the home screen appears).
+
+Fix: the reselected listener ignores selections made from code, as the selected listener does.
+
+Remove: once upstream guards the reselected listener.
+
+## nitro-ui-cli@0.6.1 (harness grants Android runtime permissions)
+
+Patch file: `nitro-ui-cli@0.6.1.patch`
+
+Gap: `nitro-ui test` installs the Android test APK with `adb install -r`, so runtime permissions start undecided. The app asks for `POST_NOTIFICATIONS` when the player is set up (API 33+), and the system prompt then holds the window's focus for the rest of the run: no later test can show the keyboard, and nothing in a test can answer the prompt.
+
+Fix: the harness installs with `-g`, granting the APK's runtime permissions, as a test run on a fresh emulator wants.
+
+Remove: once `nitro-ui test` grants runtime permissions itself or takes install flags.
+
 
 ## nitro-ui-bundler@0.6.1, nitro-ui-harness@0.6.1 (browser resolve conditions)
 

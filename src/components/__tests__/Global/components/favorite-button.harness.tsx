@@ -66,7 +66,8 @@ describe('FavoriteButton', () => {
 			setItem(item(true))
 			await waitFor(() => expect(views.length).toBe(2))
 			await waitFor(() => expect(bouncedIn(scaleWritesOf(views[1]!))).toBe(true))
-			expect(views[1]!.scale.x).toBe(1)
+			// iOS reports the spring's target and Android the scale on screen, which gets there as it settles.
+			await waitFor(() => expect(views[1]!.scale.x).toBe(1))
 		} finally {
 			stop()
 		}
