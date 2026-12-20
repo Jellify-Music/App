@@ -83,7 +83,6 @@ function PlayerArtwork(): React.JSX.Element {
 				alignItems: 'center',
 				justifyContent: 'center',
 				paddingHorizontal: 7,
-				marginHorizontal: 18,
 			}}>
 			<View
 				layout={{

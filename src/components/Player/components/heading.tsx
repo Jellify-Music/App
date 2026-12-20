@@ -50,7 +50,6 @@ export default function PlayerHeading(): React.JSX.Element {
 				flexDirection: 'row',
 				flexShrink: 1,
 				justifyContent: 'center',
-				marginHorizontal: 18,
 			}}>
 			<View
 				testID='player-close-button'

@@ -39,7 +39,6 @@ export default function QueuedTrack({ item }: QueuedTrackProps): React.JSX.Eleme
 			layout={{
 				flexDirection: 'row',
 				alignItems: 'center',
-				paddingHorizontal: 7,
 			}}>
 			<ReorderHandle hitSlop={HANDLE_HIT_SLOP} layout={{ marginRight: 7 }}>
 				<IconGlyph name='drag-horizontal-variant' size={getFontSize('7')} color='color' />

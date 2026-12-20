@@ -1,7 +1,7 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { usePlayerContext } from '../../../providers/Player'
-import { ITEM_ROW_HEIGHT } from '../../../configs/styling/dimensions'
+import { ITEM_ROW_HEIGHT, PLAYER_HORIZONTAL_INSET } from '../../../configs/styling/dimensions'
 import Icon, { ICON_HIT_SLOP } from '../../Global/components/icon'
 import { getFontSize } from '../../../theme/helpers'
 import JText from '../../Global/components/text'
@@ -25,7 +25,6 @@ export default function QueueListHeader(): React.JSX.Element {
 			layout={{
 				flexDirection: 'row',
 				justifyContent: 'center',
-				paddingHorizontal: 7,
 				paddingBottom: 2,
 				height: ITEM_ROW_HEIGHT,
 			}}>
@@ -64,8 +63,9 @@ export default function QueueListHeader(): React.JSX.Element {
 				style={themed.background('borderColor')}
 				layout={{
 					position: 'absolute',
-					left: 0,
-					right: 0,
+					// Bleed past the queue page's horizontal inset so the divider spans the screen
+					left: -PLAYER_HORIZONTAL_INSET,
+					right: -PLAYER_HORIZONTAL_INSET,
 					bottom: 0,
 					height: 2,
 				}}
