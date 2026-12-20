@@ -109,7 +109,7 @@ export default function LyricLineItem({
 				paddingVertical: 4,
 				minHeight: 30,
 				justifyContent: 'center',
-				marginHorizontal: 30,
+				marginHorizontal: 12,
 			}}>
 			<View
 				ref={backgroundRef}
