@@ -116,6 +116,7 @@
 		"nitro-ui-bundler@0.6.1": "patches/nitro-ui-bundler@0.6.1.patch",
 		"nitro-ui-cli@0.6.1": "patches/nitro-ui-cli@0.6.1.patch",
 		"nitro-ui-dev@0.6.1": "patches/nitro-ui-dev@0.6.1.patch",
+		"nitro-ui-glass@0.6.1": "patches/nitro-ui-glass@0.6.1.patch",
 		"nitro-ui-harness@0.6.1": "patches/nitro-ui-harness@0.6.1.patch",
 		"nitro-ui-layout-starlight@0.6.1": "patches/nitro-ui-layout-starlight@0.6.1.patch",
 		"nitro-ui-navigation@0.6.1": "patches/nitro-ui-navigation@0.6.1.patch",

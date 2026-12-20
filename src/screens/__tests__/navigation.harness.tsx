@@ -55,11 +55,14 @@ describe('root navigation', () => {
 		useJellifyStore.getState().setUser(undefined)
 		await renderRoot()
 		await waitFor(() => expect(currentRouteName()).toBe('ServerAddress'))
-		expect(navigationRef.getCurrentOptions()).toMatchObject({ headerShown: false, title: '' })
+		expect(navigationRef.getCurrentOptions()).toMatchObject({
+			headerShown: false,
+			title: 'Select Server',
+		})
 		navigationRef.dispatch(CommonActions.navigate('Login', { screen: 'ServerAuthentication' }))
 		await waitFor(() => expect(currentRouteName()).toBe('ServerAuthentication'))
 		expect(navigationRef.getCurrentOptions()).toMatchObject({
-			title: '',
+			title: 'Sign in',
 			headerBackButtonDisplayMode: 'minimal',
 		})
 	})

@@ -1317,3 +1317,17 @@ Bug: the dev reload animation draws in a full-screen translucent `Dialog` and hi
 Fix: `ReloadSurface.hide()` dismisses the dialog instead; the next reload shows it again, which adds the window back and recreates its surface.
 
 Remove: once nitro-ui-dev removes its reload window between reloads.
+
+## nitro-ui-glass@0.6.1 (iOS glass views read their children's labels)
+
+Patch file: `nitro-ui-glass@0.6.1.patch`
+
+Bug: an accessible view without an explicit label reads its children's labels (the `nitro-ui-renderer` accessibility entry above), but only `NativeContainerView` does that. `LiquidGlassView` and `LiquidGlassContainerView` are `UIVisualEffectView`s, which keep their children in `contentView`, so an accessible glass view had no label. Buttons draw in interactive glass on iOS 26 and later, so VoiceOver read them as unlabelled buttons.
+
+Fix: both glass views subclass `AccessibleEffectView`, which joins the labels under `contentView`. This is the upstream fix backported to 0.6.1, with one difference: the walk reads labels the way Jellify's patched `NativeContainerView` does, including from views that are not accessibility elements, since Jellify's text views aren't. Upstream's walk (margelo/nitro-ui#861) only reads accessibility elements, because upstream's `Text` is accessible by default.
+
+Verified by `src/components/__tests__/Global/utils/button.harness.tsx` ("Button accessibility") on an iOS 27 simulator.
+
+Remove: once NitroUI's glass views read their children's labels.
+
+Upstream: margelo/nitro-ui#1579 (issue), margelo/nitro-ui#1580 (pull request, stacked on #861).

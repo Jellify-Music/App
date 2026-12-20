@@ -8,6 +8,7 @@ import {
 	type ViewRef,
 } from 'nitro-ui-renderer'
 import { Text as StyledText, UnistylesRuntime, View as StyledView } from 'unistyles'
+import { Surface } from 'dorisha/material'
 import { Fragment } from 'react'
 import jsxRuntime from 'react/jsx-runtime'
 import JText from '../../components/Global/components/text'
@@ -16,6 +17,8 @@ import { themes, type ThemeKey, type ThemeName } from '../../theme/resolve'
 /** NitroUI's views, Unistyles' and the host types the Unistyles bundler plugin compiles them to. */
 const viewTypes = new Set<unknown>([
 	View,
+	// Glass buttons draw in a Surface, which passes its ref on to the glass view
+	Surface,
 	Text,
 	StyledView,
 	StyledText,
@@ -75,6 +78,7 @@ function record(args: unknown[]) {
 		| {
 				gestureRecognizers?: Recognizer[]
 				children?: unknown
+				accessibilityLabel?: string
 				testID?: string
 				text?: unknown
 				uni?: { input?: { text?: Record<string, unknown> } }
@@ -99,7 +103,8 @@ function record(args: unknown[]) {
 	}
 	const recognizer = props?.gestureRecognizers?.[0]
 	if (!recognizer) return
-	recorded.set(recognizer, textOf(props?.children))
+	// An icon-only pressable goes by its accessibility label
+	recorded.set(recognizer, textOf(props?.children) || (props.accessibilityLabel ?? ''))
 	groups.set(recognizer, props.gestureRecognizers!)
 	if (props?.testID) recordedIDs.set(props.testID, recognizer)
 	const glyph = (props?.children as { props?: { name?: unknown } } | undefined)?.props?.name

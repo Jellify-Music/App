@@ -1,0 +1,61 @@
+diff --git a/ios/GlassAccessibility.swift b/ios/GlassAccessibility.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..8d1ea7e2ce4f5ca3e52f06f3e0742d3c9dea4a09
+--- /dev/null
++++ b/ios/GlassAccessibility.swift
+@@ -0,0 +1,30 @@
++internal import UIKit
++
++/// The labels of the visible views under a glass view's `contentView`, joined with commas.
++/// A glass view keeps its children in `contentView`, so `NativeContainerView`'s walk of its own subviews doesn't
++/// reach them. Jellify's backport: this reads them the way Jellify's patched `NativeContainerView` does, where text
++/// views are not accessibility elements but still have labels. Upstream (margelo/nitro-ui#861) only reads elements.
++func joinedAccessibilityLabel(in contentView: UIView) -> String? {
++  var labels: [String] = []
++  for subview in contentView.subviews where !subview.isHidden && subview.alpha > 0 {
++    if let label = subview.accessibilityLabel, !label.isEmpty {
++      labels.append(label)
++    } else if !subview.isAccessibilityElement, let nested = joinedAccessibilityLabel(in: subview) {
++      labels.append(nested)
++    }
++  }
++  return labels.isEmpty ? nil : labels.joined(separator: ", ")
++}
++
++/// A `UIVisualEffectView` that, when grouped without its own label, reads its children's labels.
++class AccessibleEffectView: UIVisualEffectView {
++  /// VoiceOver asks for this only while it runs, so the subtree walk costs nothing otherwise.
++  override var accessibilityLabel: String? {
++    get {
++      if let label = super.accessibilityLabel { return label }
++      guard isAccessibilityElement else { return nil }
++      return joinedAccessibilityLabel(in: contentView)
++    }
++    set { super.accessibilityLabel = newValue }
++  }
++}
+diff --git a/ios/HybridNativeLiquidGlassContainerView.swift b/ios/HybridNativeLiquidGlassContainerView.swift
+index a505074f5ea0cd315f0983c02485131274498170..8daeaabacecaff0195a1bcf4a42371de445cd052 100644
+--- a/ios/HybridNativeLiquidGlassContainerView.swift
++++ b/ios/HybridNativeLiquidGlassContainerView.swift
+@@ -5,7 +5,7 @@ internal import UIKit
+ final class HybridNativeLiquidGlassContainerView: HybridNativeLiquidGlassContainerViewSpec {
+   typealias AllowedChildrenType = any View
+ 
+-  let view = UIVisualEffectView(effect: nil)
++  let view = AccessibleEffectView(effect: nil)
+   let layoutNode = LayoutNode()
+   var parentReference: (any HybridViewSpec)?
+   var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
+diff --git a/ios/LiquidGlassEffectView.swift b/ios/LiquidGlassEffectView.swift
+index 5b4f0c595f442669b405140e83ff37da6e811d72..40f91610da2beda3ea29550f9d18c1ffc990818f 100644
+--- a/ios/LiquidGlassEffectView.swift
++++ b/ios/LiquidGlassEffectView.swift
+@@ -1,6 +1,6 @@
+ internal import UIKit
+ 
+-final class LiquidGlassEffectView: UIVisualEffectView {
++final class LiquidGlassEffectView: AccessibleEffectView {
+   var glassEffect: LiquidGlassEffect = .regular
+   var isInteractive = false
+   var glassTintColor: UIColor?
