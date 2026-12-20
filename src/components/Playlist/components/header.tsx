@@ -3,7 +3,7 @@ import { useNavigation } from 'nitro-ui-navigation'
 import { View, type ViewSpec } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import type { BaseStackParamList, NativeStackNavigationProp } from '../../../screens/types'
-import { InstantMixButton } from '../../Global/components/instant-mix-button'
+import { InstantMixIconButton } from '../../Global/components/instant-mix-button'
 import Icon from '../../Global/components/icon'
 import ItemImage from '../../Global/components/image'
 import JText from '../../Global/components/text'
@@ -112,8 +112,16 @@ function PlaylistHeaderControls({
 
 	return (
 		<View layout={{ flexDirection: 'row', justifyContent: 'center', gap: 7 }}>
-			<Button
+			<Icon
 				layout={{ flex: 1 }}
+				onPress={async () => await playPlaylist(true)}
+				name='shuffle'
+				color='primary'
+				size='7'
+			/>
+
+			<Button
+				layout={{ flex: 3 }}
 				backgroundColor='primary'
 				onPress={async () => await playPlaylist(false)}
 				icon={<Icon name='play' color='background' size='7' />}>
@@ -122,18 +130,12 @@ function PlaylistHeaderControls({
 				</JText>
 			</Button>
 
-			<Button
+			<InstantMixIconButton
+				item={playlist}
+				navigation={navigation}
+				size='7'
 				layout={{ flex: 1 }}
-				borderColor='primary'
-				borderWidth={2}
-				onPress={async () => await playPlaylist(true)}
-				icon={<Icon name='shuffle' color='primary' size='7' />}>
-				<JText fontSize='2' fontWeight='6' color='primary'>
-					{t('common.shuffle')}
-				</JText>
-			</Button>
-
-			<InstantMixButton item={playlist} navigation={navigation} />
+			/>
 		</View>
 	)
 }
