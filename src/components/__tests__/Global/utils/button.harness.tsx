@@ -137,6 +137,16 @@ describe('Button', () => {
 		expect(button.cornerRadius).toBeGreaterThanOrEqual(button.getFrame().height / 2)
 	})
 
+	it('gives glass buttons a radius of half their height, since glass draws nothing past it', async () => {
+		if (!isLiquidGlassSupported) return
+
+		for (const size of ['xs', 'sm', 'md', 'lg', 'xl'] as const) {
+			const button = await renderButton({ size, backgroundColor: 'primary' })
+			expect(button.cornerRadius).toBeLessThanOrEqual(button.getFrame().height / 2)
+			expect(button.cornerRadius).toBeGreaterThanOrEqual(button.getFrame().height / 2 - 1)
+		}
+	})
+
 	it('renders a non-circular button at the default height', async () => {
 		const frame = await frameOf(<Button>Submit</Button>)
 		expect(frame.height).toBeCloseTo(38, 0)

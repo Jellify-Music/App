@@ -115,7 +115,13 @@ export default function Button({
 		borderColor ?? (variant === 'outlined' ? 'borderColor' : 'transparent'),
 	)
 	const borderWidthPoints = borderWidth ?? 1
-	const cornerRadius = borderRadius ?? FULL_RADIUS
+	// Glass views take the radius as is, and one larger than half the button draws nothing, so glass gets the
+	// half height that solid views clamp FULL_RADIUS to themselves
+	// Each size's height, which circular buttons also use as their width (xs's is a minimum)
+	const height = typeof layout?.height === 'number' ? layout.height : circularWidth[resolvedSize]
+	const cornerRadius = glass
+		? Math.min(borderRadius ?? FULL_RADIUS, height / 2)
+		: (borderRadius ?? FULL_RADIUS)
 
 	const shapeStyle = [
 		styles.button,
