@@ -27,14 +27,14 @@ describe('Android start without the Activity', () => {
 	it('runs the bundle only when no runtime is running and hands it to the next Activity', () => {
 		const headless = readInstalled('nitro-ui-runtime', `${runtime}/HeadlessRuntime.kt`)
 		expect(headless).toMatch(/AndroidHost\.attachApplication\(application\)/)
-		expect(headless).toMatch(/\(application as\? NitroApplication\)\?\.bundleFile/)
+		expect(headless).toMatch(/OTABootCoordinator\.provider\?\.resolveBundle\(BUNDLE_ASSET\)/)
 		const activity = readInstalled('nitro-ui-runtime', `${runtime}/NitroActivity.kt`)
 		expect(activity).toMatch(/HeadlessRuntime\.take\(\)/)
 	})
 
 	it('lets the Application choose the bundle and initialises storage before any Activity', () => {
 		const application = read('android/app/src/main/java/com/jellify/MainApplication.kt')
-		expect(application).toMatch(/NitroApplication/)
+		expect(application).toMatch(/NitroActivity\.otaBundleProvider = StoredOtaBundle\(this\)/)
 		expect(application).toMatch(/StorageModule\.initialize\(/)
 	})
 })

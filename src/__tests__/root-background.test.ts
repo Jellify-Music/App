@@ -22,7 +22,9 @@ const hybrids = {
 		addOnSizeChangedListener() {}
 		addOnSafeAreaInsetsChangedListener() {}
 	},
-	Window: class {},
+	Window: class {
+		addOnClosedListener() {}
+	},
 }
 
 mock.module('nitro-ui-runtime', () => ({}))

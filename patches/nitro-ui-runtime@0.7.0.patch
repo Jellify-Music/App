@@ -1,33 +1,9 @@
-diff --git a/Sources/NitroUIRuntime/NitroUIAppDelegate.swift b/Sources/NitroUIRuntime/NitroUIAppDelegate.swift
-index 93dd01444ef176ffbdeccef984cd0594f00c96e4..5b740a63b15f805579ef393459ff3b7f65721e5c 100644
---- a/Sources/NitroUIRuntime/NitroUIAppDelegate.swift
-+++ b/Sources/NitroUIRuntime/NitroUIAppDelegate.swift
-@@ -56,13 +56,17 @@ open class NitroUIAppDelegate: UIResponder, UIApplicationDelegate, @MainActor Ru
-     }
-   }
- 
--  private func runJavaScript() {
-+  open var bundledJavaScriptURL: URL {
-     #if DEBUG
-     let file = "main.js"
-     #else
-     let file = "main.hbc"
-     #endif
--    let url = Bundle.main.bundleURL.appendingPathComponent(file)
-+    return Bundle.main.bundleURL.appendingPathComponent(file)
-+  }
-+
-+  private func runJavaScript() {
-+    let url = bundledJavaScriptURL
-     do {
-       _ = try runtime.runJavaScript(fromFileURL: url, sourceURL: url)
-     } catch {
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/HeadlessRuntime.kt b/android/src/main/java/com/margelo/nitroui/runtime/HeadlessRuntime.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..ce0f83486c762a941f7a2a5913af69b4aa84e7cb
+index 0000000..6d262b9
 --- /dev/null
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/HeadlessRuntime.kt
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,59 @@
 +package com.margelo.nitroui.runtime
 +
 +import android.content.Context
@@ -42,8 +18,12 @@ index 0000000000000000000000000000000000000000..ce0f83486c762a941f7a2a5913af69b4
 +  private const val BUNDLE_ASSET = "main.js"
 +  private val main = Handler(Looper.getMainLooper())
 +  private var runtime: JSRuntime? = null
++  private var bundle: OTABundleDescriptor? = null
 +
-+  /** Does nothing while a runtime is running, or in Debug builds, whose Activity loads JavaScript from the dev server. */
++  /**
++   * Does nothing while a runtime is running, or in Debug builds, whose Activity loads JavaScript from the dev server.
++   * Runs the bundle the OTA provider chooses, so set `NitroActivity.otaBundleProvider` in `Application.onCreate`.
++   */
 +  fun start(context: Context) {
 +    val application = context.applicationContext
 +    if (Looper.myLooper() !== Looper.getMainLooper()) {
@@ -52,28 +32,39 @@ index 0000000000000000000000000000000000000000..ce0f83486c762a941f7a2a5913af69b4
 +    }
 +    if (BuildConfig.DEBUG || runtime != null || NitroSession.running != null) return
 +    AndroidHost.attachApplication(application)
++    val embedded = OTABootCoordinator.embeddedDescriptor(BUNDLE_ASSET, isDebug = false)
++    val selected = OTABootCoordinator.provider?.resolveBundle(BUNDLE_ASSET) ?: embedded
 +    val created = JSRuntime(application)
-+    runtime = created
 +    try {
-+      evaluateBundle(application, created, BUNDLE_ASSET, (application as? NitroApplication)?.bundleFile)
-+      Log.i(TAG, "Started JavaScript without an Activity")
++      evaluate(application, created, selected)
++      bundle = selected
 +    } catch (error: Exception) {
 +      Log.e(TAG, "Could not start JavaScript without an Activity", error)
-+      runtime = null
 +      created.close()
++      return
 +    }
++    runtime = created
++    Log.i(TAG, "Started JavaScript without an Activity")
 +  }
 +
-+  /** Hands the runtime to the Activity that shows its window. */
-+  internal fun take(): JSRuntime? {
++  private fun evaluate(context: Context, runtime: JSRuntime, descriptor: OTABundleDescriptor) {
++    val filePath = descriptor.filePath
++    if (filePath != null) runtime.evaluateFile(filePath, descriptor.sourceURL)
++    else runtime.evaluateAsset(context.assets, BUNDLE_ASSET, descriptor.sourceURL)
++  }
++
++  /** Hands the runtime, and the bundle it runs, to the Activity that shows its window. */
++  internal fun take(): Pair<JSRuntime, OTABundleDescriptor>? {
 +    val taken = runtime ?: return null
++    val descriptor = bundle!!
 +    runtime = null
++    bundle = null
 +    Log.i(TAG, "Showing the window in the runtime a service started")
-+    return taken
++    return taken to descriptor
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt b/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
-index 5b7e2863442f3a98ee8f54990564179a35760a1a..7af52cb1020e1c5ddb9f5e838262ead92b3a5194 100644
+index 3da1f2e..4cf9a1c 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
 @@ -2,6 +2,7 @@ package com.margelo.nitroui.runtime
@@ -84,7 +75,7 @@ index 5b7e2863442f3a98ee8f54990564179a35760a1a..7af52cb1020e1c5ddb9f5e838262ead9
  import android.os.Looper
  import com.facebook.jni.HybridData
  import com.facebook.soloader.nativeloader.NativeLoader
-@@ -87,11 +88,29 @@ internal object RuntimeLibrary {
+@@ -87,12 +88,30 @@ internal object RuntimeLibrary {
  
    fun load() = library.value
  
@@ -115,12 +106,13 @@ index 5b7e2863442f3a98ee8f54990564179a35760a1a..7af52cb1020e1c5ddb9f5e838262ead9
 +    if (preloading) waiting.add(action) else action()
    }
  }
+ 
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
-index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..b905d2a08a72e1b2b3f169487ba8fb2803d3a394 100644
+index c6feac5..96b5639 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
-@@ -3,10 +3,17 @@ package com.margelo.nitroui.runtime
- import android.content.ComponentCallbacks2
+@@ -4,10 +4,17 @@ import android.content.ComponentCallbacks2
+ import android.content.Intent
  import android.os.Build
  import android.os.Bundle
 +import android.os.Handler
@@ -137,27 +129,24 @@ index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..b905d2a08a72e1b2b3f169487ba8fb28
  import androidx.core.view.doOnLayout
  import androidx.fragment.app.FragmentContainerView
  import androidx.lifecycle.Lifecycle
-@@ -14,11 +21,19 @@ import androidx.lifecycle.LifecycleEventObserver
- import androidx.lifecycle.ViewModelProvider
+@@ -16,10 +23,16 @@ import androidx.lifecycle.ViewModelProvider
  import com.margelo.nitro.renderer.AndroidHost
- import com.margelo.nitro.renderer.HybridApplication
-+import java.io.File
-+
+ import com.margelo.nitro.renderer.OTAAssetRegistry
+ 
 +private const val SPLASH_TIMEOUT_MS = 4000L
 +private const val HANDOVER_WAIT_MS = 300L
- 
++
  /** Hosts a JS application whose runtime survives Activity recreation. */
  open class NitroActivity : AppCompatActivity() {
    internal lateinit var session: NitroSession
    protected open val bundleAsset = "main.js"
-+  protected open val bundleFile: File? get() = (application as? NitroApplication)?.bundleFile
 +  private var contentReady = false
 +  private var exitingSplash: SplashScreenViewProvider? = null
 +  private var onHandover: (() -> Unit)? = null
    private val reloadOnStart = LifecycleEventObserver { _, event ->
      if (event == Lifecycle.Event.ON_START) reload()
    }
-@@ -29,33 +44,143 @@ open class NitroActivity : AppCompatActivity() {
+@@ -30,13 +43,24 @@ open class NitroActivity : AppCompatActivity() {
      // After process death there is no runtime, so JS reconstructs the application.
      super.onCreate(null)
      enableEdgeToEdge()
@@ -181,6 +170,10 @@ index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..b905d2a08a72e1b2b3f169487ba8fb28
      // Library loads are serialized, so this starts after the initializers have loaded theirs.
      RuntimeLibrary.preload()
 -    session = ViewModelProvider(this)[NitroSession::class.java]
+     val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+     if (savedInstanceState == null && lastNonConfigurationInstance == null && !fromHistory) {
+       session.receiveIntent(intent)
+@@ -44,16 +68,18 @@ open class NitroActivity : AppCompatActivity() {
      // With no bundle on the way, a Debug build shows the dev launcher or an error, and the splash screen would cover it.
      splashScreen.setKeepOnScreenCondition {
        val window = session.window
@@ -196,18 +189,20 @@ index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..b905d2a08a72e1b2b3f169487ba8fb28
        AndroidHost.attach(this, ::reload)
        val window = session.window
 -      if (window == null) start()
--      else {
 +      if (window == null && deferred) startAfterFirstFrame()
-+      else if (window == null) {
-+        val headless = HeadlessRuntime.take()
-+        if (headless != null) show(headless) else start()
-+      } else {
++      else if (window == null) startOrShowHeadless()
+       else {
          window.makeKeyAndVisible()
          session.runtime?.setActive(true)
-       }
-     }
+@@ -66,6 +92,114 @@ open class NitroActivity : AppCompatActivity() {
+     notifyForegroundLaunchIfNeeded()
    }
  
++  private fun startOrShowHeadless() {
++    val headless = HeadlessRuntime.take()
++    if (headless != null) show(headless.first, headless.second) else start()
++  }
++
 +  // The first frame is drawn before JavaScript starts, so Displayed does not include the runtime, the bundle and the first layout.
 +  private fun startAfterFirstFrame() {
 +    val decor = window.decorView
@@ -243,8 +238,7 @@ index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..b905d2a08a72e1b2b3f169487ba8fb28
 +
 +  private fun startRuntime() {
 +    if (isDestroyed) return
-+    val headless = HeadlessRuntime.take()
-+    if (headless != null) show(headless) else start()
++    startOrShowHeadless()
 +    removeSplashWhenSettled()
 +  }
 +
@@ -303,49 +297,23 @@ index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..b905d2a08a72e1b2b3f169487ba8fb28
 +    )
 +  }
 +
++  // Shows the window in a runtime a service started, which already runs [bundle].
++  private fun show(runtime: JSRuntime, bundle: OTABundleDescriptor) {
++    session.runtime = runtime
++    val window = session.createWindow()
++    session.activeBundle = bundle
++    window.makeKeyAndVisible()
++    notifyForegroundLaunchIfNeeded()
++  }
++
    private fun start() {
      if (BuildConfig.DEBUG) DevServerStart.start(this) else startBundled()
    }
-@@ -64,7 +189,12 @@ open class NitroActivity : AppCompatActivity() {
-     session.close()
-     val runtime = JSRuntime(this)
-     session.runtime = runtime
--    runtime.evaluateAsset(applicationContext.assets, bundleAsset)
-+    evaluateBundle(this, runtime, bundleAsset, bundleFile)
-+    show(runtime)
-+  }
-+
-+  private fun show(runtime: JSRuntime) {
-+    session.runtime = runtime
-     val window = HybridApplication.createWindow()
-     session.window = window
-     window.makeKeyAndVisible()
-diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroApplication.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroApplication.kt
-new file mode 100644
-index 0000000000000000000000000000000000000000..60089f81b5a9d56d1c361f5aba5f1877b32f3074
---- /dev/null
-+++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroApplication.kt
-@@ -0,0 +1,15 @@
-+package com.margelo.nitroui.runtime
-+
-+import android.content.Context
-+import java.io.File
-+
-+/** An Application that chooses the JavaScript its runtime runs, whether a NitroActivity or a service starts it. */
-+interface NitroApplication {
-+  /** A file to run instead of the bundled asset, such as a downloaded update. */
-+  val bundleFile: File?
-+}
-+
-+internal fun evaluateBundle(context: Context, runtime: JSRuntime, asset: String, file: File?) {
-+  if (file != null) runtime.evaluateFile(file.absolutePath)
-+  else runtime.evaluateAsset(context.applicationContext.assets, asset)
-+}
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
-index 4fd4b524135d2d37a247d21af8262fd6403d8e4e..f9c563c9f0bfa143698fc2bc8a55c55ae00ac528 100644
+index 5fe9296..be5c464 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
-@@ -6,6 +6,11 @@ import com.margelo.nitro.renderer.HybridWindow
+@@ -9,6 +9,11 @@ import com.margelo.nitro.renderer.HybridWindow
  
  internal class NitroSession : ViewModel() {
    var runtime: JSRuntime? = null
@@ -355,9 +323,9 @@ index 4fd4b524135d2d37a247d21af8262fd6403d8e4e..f9c563c9f0bfa143698fc2bc8a55c55a
 +      else if (running === this) running = null
 +    }
    var window: HybridWindow? = null
- 
-   fun close() {
-@@ -17,4 +22,10 @@ internal class NitroSession : ViewModel() {
+     private set
+   var activeBundle: OTABundleDescriptor? = null
+@@ -44,4 +49,10 @@ internal class NitroSession : ViewModel() {
    }
  
    override fun onCleared() = close()

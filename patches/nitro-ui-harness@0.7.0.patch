@@ -1,25 +1,26 @@
 diff --git a/src/host/server.ts b/src/host/server.ts
-index 1557c2e775a63b5e655e25bb1dff1f616e6ad90d..31657d90f7ff88edcabd6a1f1e9ff674cfa481de 100644
+index 1f1c3f2..2b393aa 100644
 --- a/src/host/server.ts
 +++ b/src/host/server.ts
-@@ -122,13 +122,13 @@ async function bundleTests(options: HarnessServerOptions, sourceMaps: SourceMaps
+@@ -125,14 +125,15 @@ async function bundleTests(options: HarnessServerOptions, sourceMaps: SourceMaps
      plugins: [
-       entryPlugin(options.files), appPlugins({ root: options.root, entries: options.plugins }, options.platform, 'development'),
+       entryPlugin(options.files), appPlugins({ root: options.root, entries: options.plugins }, options.platform, 'development'), publicEnvWrites(),
        inlinePlatform(options.platform), nativeAssets(options.entry, { devServer: assets }),
--      ...(options.reactCompiler ? [reactCompiler({ development: true })] : []),
-+      ...(options.reactCompiler ? [reactCompiler({ development: false })] : []),
+-      ...(options.reactCompiler ? [reactCompiler({ development: true })] : []), shareMemoCache(),
++      // Production JSX: Jellify's harness helpers record elements by wrapping `jsx` and `jsxs`, which `jsxDEV` bypasses.
++      ...(options.reactCompiler ? [reactCompiler({ development: false })] : []), shareMemoCache(),
      ],
      platform: 'neutral',
--    resolve: { conditionNames: ['nitro-ui'], mainFields: ['module', 'main'] },
-+    resolve: { conditionNames: ['nitro-ui', 'browser', 'import', 'default'], aliasFields: [['browser']], mainFields: ['module', 'main'] },
+     resolve: resolveOptions(options.platform),
      transform: {
-       define: { __DEV__: 'true', 'process.env.NODE_ENV': '"development"' },
+       // Tests see the same `process.env.NITRO_PUBLIC_*` values as the app's dev server.
+       define: { ...envDefines(options.entry, 'development', options.envFile), __DEV__: 'true', 'process.env.NODE_ENV': '"development"' },
 -      jsx: { runtime: 'automatic', development: true },
 +      jsx: { runtime: 'automatic', development: false },
      },
      onLog(level, log, handler) {
        // Rolldown would otherwise turn it into a missing global at runtime.
-@@ -158,6 +158,8 @@ export async function startHarnessServer(options: HarnessServerOptions): Promise
+@@ -162,6 +163,8 @@ export async function startHarnessServer(options: HarnessServerOptions): Promise
    const pending: HarnessConnection[] = []
    let waiter: ((connection: HarnessConnection) => void) | undefined
    const noStore = { 'Cache-Control': 'no-store', 'Content-Type': 'application/javascript' }
@@ -28,7 +29,7 @@ index 1557c2e775a63b5e655e25bb1dff1f616e6ad90d..31657d90f7ff88edcabd6a1f1e9ff674
  
    const server = serve<{ connection: HarnessConnection | undefined }>({
      port: options.port ?? 0,
-@@ -170,7 +172,9 @@ export async function startHarnessServer(options: HarnessServerOptions): Promise
+@@ -174,7 +177,9 @@ export async function startHarnessServer(options: HarnessServerOptions): Promise
        }
        if (url.pathname === '/app.js') {
          if (platform !== options.platform) return new Response(`This harness serves ${options.platform} tests.`, { status: 400 })

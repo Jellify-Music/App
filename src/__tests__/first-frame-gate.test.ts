@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const patch = readFileSync(
-	join(import.meta.dir, '..', '..', 'patches', 'nitro-ui-runtime@0.6.1.patch'),
+	join(import.meta.dir, '..', '..', 'patches', 'nitro-ui-runtime@0.7.0.patch'),
 	'utf8',
 )
 const section = (file: string) => {

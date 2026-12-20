@@ -1,0 +1,77 @@
+diff --git a/src/buildOptions.ts b/src/buildOptions.ts
+index 48bd929..2e1f020 100644
+--- a/src/buildOptions.ts
++++ b/src/buildOptions.ts
+@@ -60,7 +60,11 @@ export function buildOptions(entry: string, options: BuildOptions, appEnvironmen
+     resolve: resolveOptions(options.platform),
+     transform: {
+       // Also inlines the app's public environment.
+-      define: { ...(appEnvironment ? envDefines(entry, mode, options.envFile) : {}), ...define(mode) },
++      define: {
++        ...(appEnvironment ? envDefines(entry, mode, options.envFile) : {}),
++        ...define(mode),
++        'import.meta.env': JSON.stringify({ MODE: mode, DEV: mode === 'development', PROD: mode === 'production' }),
++      },
+       jsx: { runtime: 'automatic', development: development, importSource: options.jsxImportSource },
+     },
+     onLog(level, log, handler) {
+diff --git a/src/dev.ts b/src/dev.ts
+index 94cff36..278fe8e 100644
+--- a/src/dev.ts
++++ b/src/dev.ts
+@@ -26,6 +26,17 @@ import { SourceMaps } from './sourceMaps'
+ 
+ // The latest full build: the app bundle with its ID, or the error that stopped it. Missing before the first build.
+ type BuildOutput = { code: string; id: string } | Promise<BuildError>
++// Compressed once per build: the Debug bundle is about 11 MB, and gzip makes downloading it to an emulator several times faster.
++const gzipped = new WeakMap<{ code: string }, Uint8Array>()
++function compressed(output: { code: string }): Uint8Array {
++  let data = gzipped.get(output)
++  if (data === undefined) {
++    data = Bun.gzipSync(output.code)
++    gzipped.set(output, data)
++  }
++  return data
++}
++
+ type BundleState = { output: BuildOutput | undefined; clients: Map<string, ServerWebSocket<Client>> }
+ type PlatformBundle = BundleState & { engine: Promise<DevEngine> }
+ type Client = { id: string; platform: BundlePlatform; bundle: PlatformBundle; ready: boolean; updates: Update[] }
+@@ -90,7 +101,7 @@ const startEngine = async (platform: BundlePlatform, bundle: BundleState) => {
+     },
+     transform: {
+       // Read once at startup. Restart the dev server after editing a .env file.
+-      define: { ...envDefines(entry, 'development', envFile), ...devServerDefine },
++      define: { ...envDefines(entry, 'development', envFile), 'import.meta.env': '{"MODE":"development","DEV":true,"PROD":false}', ...devServerDefine },
+       jsx: { runtime: 'automatic', development: true },
+     },
+     preserveEntrySignatures: false,
+@@ -255,9 +266,10 @@ const server = serve<Client>({
+       if (output instanceof Promise) return Response.json(await output, { status: 500 })
+       if (output === undefined) return new Response('The app bundle has not been built.', { status: 503 })
+       // The app stores the bundle under this ID, which can be newer than the manifest it asked for first.
+-      return new Response(output.code, {
+-        headers: { 'Cache-Control': 'no-store', 'Content-Type': 'application/javascript', ETag: entityTag(output.id) },
+-      })
++      const headers: Record<string, string> = { 'Cache-Control': 'no-store', 'Content-Type': 'application/javascript', ETag: entityTag(output.id) }
++      if (request.headers.get('Accept-Encoding')?.includes('gzip') !== true) return new Response(output.code, { headers: headers })
++      headers['Content-Encoding'] = 'gzip'
++      return new Response(compressed(output), { headers: headers })
+     }
+     // A cold start asks for this first. It runs its stored bundle without downloading when the server answers 304,
+     // and otherwise downloads only the files whose versions changed.
+diff --git a/src/resolveOptions.ts b/src/resolveOptions.ts
+index e5cfe06..357d9b5 100644
+--- a/src/resolveOptions.ts
++++ b/src/resolveOptions.ts
+@@ -6,7 +6,9 @@ const extensions = ['.tsx', '.ts', '.jsx', '.js', '.json']
+ export function resolveOptions(platform: BundlePlatform | undefined): NonNullable<InputOptions['resolve']> {
+   const suffixes = platform === undefined ? [''] : [`.${platform}`, '']
+   return {
+-    conditionNames: ['nitro-ui'],
++    // `browser` picks packages' browser builds (axios's, instead of its Node adapters). Not `react-native`: NitroUI is not React Native.
++    conditionNames: ['nitro-ui', 'browser', 'import', 'default'],
++    aliasFields: [['browser']],
+     mainFields: ['module', 'main'],
+     extensions: extensions.flatMap((extension) => suffixes.map((suffix) => suffix + extension)),
+   }
