@@ -394,7 +394,16 @@ describe('keyboardShouldPersistTaps', () => {
 			)
 			const { keyboardStayed } = await scrollPastInput()
 			if (!keyboardStayed) return
-			await waitFor(() => expect(nativeRow).toBeDefined())
+			// The keyboard resizes the list, which can leave the native row out of the drawn rows.
+			await waitFor(() => {
+				if (!nativeRow)
+					list!.scrollToIndex({
+						index: data.indexOf('row-55'),
+						viewPosition: 0.5,
+						animated: false,
+					})
+				expect(nativeRow).toBeDefined()
+			}, keyboardTimeout)
 
 			// The list can recycle the row and dispose the recognizer recorded first; reading a disposed
 			// recognizer throws before it runs, so retry until the mounted row's recognizer takes the tap.

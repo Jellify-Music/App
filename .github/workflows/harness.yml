@@ -52,13 +52,14 @@ jobs:
                   disk-size: 6G
                   cores: 4
                   # The tab animation tests sample screens mid-transition, which a zero animator scale skips.
+                  # The AVD boots from a snapshot that keeps the scales of earlier runs, so the script sets them.
                   disable-animations: false
                   disable-spellchecker: true
                   emulator-boot-timeout: 600
                   avd-name: rejellify_harness_arm64
                   force-avd-creation: false
                   emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-                  script: bash -c 'args=(--platform android --device emulator-5554); [[ -n "$TEST_PATTERN" ]] && args+=(-t "$TEST_PATTERN"); bun run nitro-ui test "${args[@]}" 2>&1 | tee harness-android.log; exit ${PIPESTATUS[0]}'
+                  script: bash -c 'for scale in window_animation_scale transition_animation_scale animator_duration_scale; do adb -s emulator-5554 shell settings put global $scale 1; done; args=(--platform android --device emulator-5554); [[ -n "$TEST_PATTERN" ]] && args+=(-t "$TEST_PATTERN"); bun run nitro-ui test "${args[@]}" 2>&1 | tee harness-android.log; exit ${PIPESTATUS[0]}'
 
             - name: Stop the fixture server
               if: always()
