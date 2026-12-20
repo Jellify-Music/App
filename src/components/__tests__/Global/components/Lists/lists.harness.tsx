@@ -42,11 +42,16 @@ const sections = 'ABCDEFGHIJ'.split('').map((title) => ({
 const views = new Map<string, Set<ViewRef>>()
 const shownLabels = new WeakMap<ViewRef, string>()
 
-const mountedAt = new Map<string, number>()
+const mounted = new Set<string>()
+/** Called with the label of each row the first time it mounts. */
+let onFirstMount: ((label: string) => void) | undefined
 
 const track = (label: string) => (view: ViewRef | null) => {
 	if (!view) return
-	if (!mountedAt.has(label)) mountedAt.set(label, performance.now())
+	if (!mounted.has(label)) {
+		mounted.add(label)
+		onFirstMount?.(label)
+	}
 	shownLabels.set(view, label)
 	const known = views.get(label) ?? new Set<ViewRef>()
 	known.add(view)
@@ -217,7 +222,12 @@ describe('RecycledList', () => {
 	if (Platform.OS === 'android') {
 		it('lays out the viewport and a short buffer first, then the rest of the draw distance after the first draw', async () => {
 			views.clear()
-			mountedAt.clear()
+			mounted.clear()
+			// The rows mounted by the first frame after the first row: what the list draws first
+			const firstDraw: number[] = []
+			onFirstMount = (label) => {
+				if (label === 'item-0') requestAnimationFrame(() => firstDraw.push(mounted.size))
+			}
 			await render(
 				<View layout={{ width: 300, height: 420 }}>
 					<RecycledList
@@ -229,14 +239,9 @@ describe('RecycledList', () => {
 				</View>,
 			)
 			await waitFor(() => expect(views.get('item-19')).toBeTruthy())
-			const times = Array.from({ length: 20 }, (_, index) => mountedAt.get(`item-${index}`)!)
-			const gaps = times.slice(1).map((time, index) => time - times[index]!)
-			const widest = Math.max(...gaps)
-			const buffered = gaps.indexOf(widest) + 1
-			// The rest waits for the first draw, which can come within a few milliseconds: it shows as
-			// a pause well past the time each row takes to mount.
-			const typical = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)]!
-			expect(widest).toBeGreaterThan(3 * typical)
+			onFirstMount = undefined
+			// Timing the gaps between mounts is too noisy on an emulator to find the first draw
+			const [buffered] = firstDraw
 			expect(buffered).toBeGreaterThanOrEqual(Math.ceil(420 / ROW_HEIGHT))
 			expect(buffered).toBeLessThan(20)
 		})
