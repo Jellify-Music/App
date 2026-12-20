@@ -34,9 +34,10 @@ const qualities = [
 	['Low (192kbps)', StreamingQuality.Low],
 ] as const
 
-const NORMALIZATION_SWITCH = 4
-const QUALITY_BADGE_SWITCH = 5
-const LOOKAHEAD_SLIDER = 6
+// The radio circles go by their quality label, so the unlabeled pressables are the switches and the slider
+const NORMALIZATION_SWITCH = 0
+const QUALITY_BADGE_SWITCH = 1
+const LOOKAHEAD_SLIDER = 2
 const WIDTH = 400
 const TRACK_WIDTH = WIDTH - 2 * (7 + 18 + 2)
 
@@ -116,14 +117,14 @@ describe('Playback settings', () => {
 	for (const [label, quality] of qualities.slice(1)) {
 		it(`selects ${label} and switches the streaming device profile`, async () => {
 			await renderScreen()
-			press(label)
+			press(label, 1)
 			await waitFor(() =>
 				expect(usePlayerSettingsStore.getState().streamingQuality).toBe(quality),
 			)
 			const { Id: _id, ...profile } = useStreamingDeviceProfileStore.getState().deviceProfile
 			const { Id: _expectedId, ...expected } = getDeviceProfile(quality, 'stream')
 			expect(profile).toEqual(expected)
-			press('Original Quality')
+			press('Original Quality', 1)
 			await waitFor(() =>
 				expect(usePlayerSettingsStore.getState().streamingQuality).toBe(
 					StreamingQuality.Original,
@@ -134,7 +135,8 @@ describe('Playback settings', () => {
 
 	it('selects a quality from its radio circle', async () => {
 		await renderScreen()
-		press('', 2)
+		// The circle renders before its label
+		press('Medium (256kbps)', 0)
 		await waitFor(() =>
 			expect(usePlayerSettingsStore.getState().streamingQuality).toBe(
 				StreamingQuality.Medium,
