@@ -8,10 +8,29 @@ mock.module('../../../../services/auto/android-auto', () => ({
 mock.module('../../../../services/auto/carplay', () => ({
 	refreshCarPlayLibrary: () => {},
 }))
+type AlertButton = { text?: string; style?: string; onPress?: () => void }
+const alert = mock(
+	(_title: string, _message?: string, _buttons?: AlertButton[], _options?: unknown) => {},
+)
+mock.module('app-alert', () => ({ Alert: { alert } }))
 mock.module('nitro-ui-navigation', () => ({ useNavigation: () => ({ goBack: () => {} }) }))
 mock.module('@tanstack/react-query', () => {
 	const actual = require('@tanstack/react-query')
-	return { ...actual, useMutation: (options: unknown) => options }
+	type Options = {
+		mutationFn: (vars: unknown) => Promise<unknown>
+		onSuccess?: (data: unknown, vars: unknown) => unknown
+	}
+	return {
+		...actual,
+		useMutation: (options: Options) => ({
+			...options,
+			mutateAsync: async (vars: unknown) => {
+				const data = await options.mutationFn(vars)
+				await options.onSuccess?.(data, vars)
+				return data
+			},
+		}),
+	}
 })
 
 const { getApi } = await import('../../../../stores/auth/utils')
@@ -88,6 +107,33 @@ describe('playlist mutations', () => {
 		await run(hooks.useDeletePlaylist(), playlist)
 		expect(requests[0].method).toBe('delete')
 		expect(requests[0].url).toBe('/Items/p1')
+	})
+
+	it('confirms deleting a playlist in a cancelable system alert', () => {
+		alert.mockClear()
+		hooks.useConfirmDeletePlaylist()(playlist)
+		const [title, , buttons, options] = alert.mock.calls[0]!
+		expect(title).toBe('Delete playlist Mix?')
+		expect(buttons!.map(({ text, style }) => ({ text, style }))).toEqual([
+			{ text: 'Cancel', style: 'cancel' },
+			{ text: 'Delete', style: 'destructive' },
+		])
+		expect(options).toEqual({ cancelable: true })
+	})
+
+	it('deletes the playlist and calls onDelete only once confirmed', async () => {
+		alert.mockClear()
+		const onDelete = mock(() => {})
+		hooks.useConfirmDeletePlaylist()(playlist, onDelete)
+		const buttons = alert.mock.calls[0]![2]!
+		buttons[0]!.onPress?.()
+		expect(requests).toEqual([])
+		expect(onDelete).not.toHaveBeenCalled()
+
+		buttons[1]!.onPress!()
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		expect(requests.map(({ method, url }) => [method, url])).toEqual([['delete', '/Items/p1']])
+		expect(onDelete).toHaveBeenCalledTimes(1)
 	})
 
 	it('updates name and track ids', async () => {

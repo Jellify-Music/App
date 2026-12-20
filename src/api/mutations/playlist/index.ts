@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import { Alert } from 'app-alert'
 import { toast } from 'nitro-ui-toasts'
 import { useNavigation } from 'nitro-ui-navigation'
 import { refreshAndroidAutoLibrary } from '../../../services/auto/android-auto'
@@ -91,6 +92,34 @@ export const useDeletePlaylist = () => {
 			handleError(error, LoggingContext.Playlist, 'deletePlaylist')
 		},
 	})
+}
+
+/**
+ * Hook to delete a playlist after the user confirms it in a system alert
+ *
+ * @returns A function that asks to delete the playlist, deletes it if the user
+ * confirms, and then calls `onDelete`
+ */
+export const useConfirmDeletePlaylist = () => {
+	const { mutateAsync } = useDeletePlaylist()
+
+	return (playlist: BaseItemDto, onDelete?: () => void) =>
+		Alert.alert(
+			i18n.t('playlist.deleteConfirm', {
+				name: playlist.Name ?? i18n.t('placeholders.untitledPlaylist'),
+			}),
+			undefined,
+			[
+				{ text: i18n.t('common.cancel'), style: 'cancel' },
+				{
+					text: i18n.t('common.delete'),
+					style: 'destructive',
+					// The mutation reports its own errors
+					onPress: () => void mutateAsync(playlist).then(onDelete, () => {}),
+				},
+			],
+			{ cancelable: true },
+		)
 }
 
 /**

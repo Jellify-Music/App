@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { CommonActions } from '@react-navigation/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Alert } from 'app-alert'
 import Root from '../../../../screens'
 import navigationRef from '../../../../screens/navigation'
 import useJellifyStore from '../../../../stores/auth'
@@ -73,13 +74,27 @@ describe('Settings hub', () => {
 		await waitFor(() => expect(currentRouteName()).toBe('Account'))
 	})
 
-	it('opens the SignOut sheet from the Sign Out button', async () => {
+	it('asks to sign out in a system alert and stays signed in on cancel', async () => {
 		await openHub()
 		await waitFor(() => expect(hasPress('Sign Out')).toBe(true))
 		press('Sign Out')
-		await waitFor(() => expect(currentRouteName()).toBe('SignOut'))
-		navigationRef.goBack()
-		await waitFor(() => expect(currentRouteName()).toBe('Settings'))
+		await waitFor(() => expect(Alert.isPresented()).toBe(true))
+		Alert.pressButton(0)
+		await waitFor(() => expect(Alert.isPresented()).toBe(false))
+		expect(currentRouteName()).toBe('Settings')
+		expect(useJellifyStore.getState().user).toEqual(user)
+	})
+
+	it('signs out and resets to the server address screen on confirm', async () => {
+		await openHub()
+		await waitFor(() => expect(hasPress('Sign Out')).toBe(true))
+		press('Sign Out')
+		await waitFor(() => expect(Alert.isPresented()).toBe(true))
+		Alert.pressButton(1)
+		await waitFor(() => expect(currentRouteName()).toBe('ServerAddress'))
+		await waitFor(() => expect(useJellifyStore.getState().user).toBeUndefined())
+		const root = navigationRef.getRootState()
+		expect(root?.routes[root.index]?.name).toBe('Login')
 	})
 
 	it('stays on the hub after rapid pushes and pops', async () => {

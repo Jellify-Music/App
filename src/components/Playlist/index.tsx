@@ -1,4 +1,3 @@
-import { StackActions } from '@react-navigation/core'
 import { useNavigation } from 'nitro-ui-navigation'
 import { View, type ViewSpec } from 'nitro-ui-renderer'
 import { useLayoutEffect } from 'react'
@@ -17,6 +16,7 @@ import { ItemKeyExtractor } from '../../utils/parsing/key-extractor'
 import { fadeIn } from '../Global/utils/Animated'
 import navigationRef from '../../screens/navigation'
 import type { PlaylistProps } from '../../screens/types'
+import { useConfirmDeletePlaylist } from '../../api/mutations/playlist'
 
 const enterFadeIn = (view: ViewSpec | null) => {
 	if (view) fadeIn(view)
@@ -28,13 +28,9 @@ const enterFadeIn = (view: ViewSpec | null) => {
 function PlaylistEditActions(): React.JSX.Element {
 	const { playlist, onCancelEditing } = usePlaylistContext()
 
-	const onDelete = () =>
-		navigationRef.dispatch(
-			StackActions.push('DeletePlaylist', {
-				playlist,
-				onDelete: navigationRef.goBack,
-			}),
-		)
+	const confirmDeletePlaylist = useConfirmDeletePlaylist()
+
+	const onDelete = () => confirmDeletePlaylist(playlist, navigationRef.goBack)
 
 	return (
 		<View ref={enterFadeIn} layout={{ flexDirection: 'row', gap: 7 }}>

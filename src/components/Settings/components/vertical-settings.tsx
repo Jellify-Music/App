@@ -16,6 +16,7 @@ import HTTPS from '../../../constants/protocols'
 import { usePressable } from '../../../theme/pressable'
 import { bodyLineHeights, sizableTextMetrics } from '../../../theme/tokens'
 import SettingsNavRow from './settings-nav-row'
+import { useConfirmSignOut } from '../../../screens/Settings/sign-out'
 import { View } from 'unistyles'
 import { themed } from '../../../theme/styles'
 
@@ -58,6 +59,7 @@ export default function VerticalSettings(): React.JSX.Element {
 
 	const { top } = useSafeAreaInsets()
 	const navigation = useNavigation<NativeStackNavigationProp<SettingsStackParamList>>()
+	const confirmSignOut = useConfirmSignOut()
 
 	const [server] = useJellyfinServer()
 	const { data: serverInfo } = usePublicServerInfo()
@@ -180,7 +182,7 @@ export default function VerticalSettings(): React.JSX.Element {
 							size='md'
 							backgroundColor='danger'
 							borderColor='danger'
-							onPress={() => navigation.navigate('SignOut')}
+							onPress={confirmSignOut}
 							icon={<Icon size='6' name='logout' color='background' />}>
 							<JText
 								fontSize='3'

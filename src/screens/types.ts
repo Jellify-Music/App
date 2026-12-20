@@ -59,11 +59,6 @@ export type RootStackParamList = {
 	Login: NavigatorScreenParams<LoginStackParamList>
 	Tabs: NavigatorScreenParams<TabParamList> | undefined
 
-	DeletePlaylist: {
-		playlist: BaseItemDto
-		onDelete: () => void
-	}
-
 	PrivacyPolicy: undefined
 
 	Ota: { pullRequest?: boolean } | undefined
