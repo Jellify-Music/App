@@ -1,9 +1,10 @@
 import type { NavigationProp, ParamListBase } from '@react-navigation/core'
-import { createBottomTabNavigator } from 'nitro-ui-navigation'
+import { createBottomTabNavigator, type TabNavigationOptions } from 'nitro-ui-navigation'
 import Miniplayer from '../../components/Miniplayer'
 import { useNetworkWatcher } from '../../components/Network/internetConnectionWatcher'
 import useIsMiniPlayerActive from '../../hooks/use-mini-player'
 import { useTheme } from '../../theme'
+import useFont from '../../hooks/use-font'
 import SearchStack from '../Search'
 import SettingsStack from '../Settings'
 import DiscoverStack from '../Discover'
@@ -23,9 +24,26 @@ import CogOutline from '@nitro-ui-vector-icons/material-design-icons/svg/cog-out
 
 const Tab = createBottomTabNavigator<TabParamList>()
 
+export function useTabScreenOptions(): TabNavigationOptions {
+	const theme = useTheme()
+	const labelFont = useFont(500)
+
+	return {
+		animation: 'shift',
+		lazy: true,
+		tabBarActiveTintColor: theme.primary,
+		tabBarInactiveTintColor: theme.borderColor,
+		tabBarLabelStyle: { font: labelFont },
+		tabBarStyle: { backgroundColor: theme.background },
+		sceneStyle: { backgroundColor: theme.background },
+		tabBarMinimizeBehavior: 'onScrollDown',
+	}
+}
+
 export default function Tabs() {
 	const theme = useTheme()
 	const isMiniPlayerActive = useIsMiniPlayerActive()
+	const screenOptions = useTabScreenOptions()
 	useNetworkWatcher()
 
 	// Key forces mini-player to remount when theme changes so colors update
@@ -34,15 +52,7 @@ export default function Tabs() {
 	return (
 		<Tab.Navigator
 			initialRouteName='HomeTab'
-			screenOptions={{
-				animation: 'shift',
-				lazy: true,
-				tabBarActiveTintColor: theme.primary,
-				tabBarInactiveTintColor: theme.borderColor,
-				tabBarStyle: { backgroundColor: theme.background },
-				sceneStyle: { backgroundColor: theme.background },
-				tabBarMinimizeBehavior: 'onScrollDown',
-			}}
+			screenOptions={screenOptions}
 			screenListeners={({ navigation, route }) => ({
 				focus: () => {
 					const parent = navigation.getParent<NavigationProp<ParamListBase> | undefined>()
