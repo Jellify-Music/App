@@ -195,6 +195,15 @@ if (Platform.OS === 'ios') {
 	const ios = UPSTREAM_IOS_PIXELS[`${Platform.OS}@${scale}`]
 
 	describe('Text metrics on iOS', () => {
+		// Upstream's pixels are Figtree's; the app's default family is Allo.
+		beforeEach(() => {
+			useAppSettingsStore.getState().setFontFamily('figtree')
+		})
+
+		afterEach(() => {
+			useAppSettingsStore.getState().setFontFamily('allo')
+		})
+
 		it('has upstream pixel sizes for this device', () => {
 			expect(ios).toBeDefined()
 		})

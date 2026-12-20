@@ -1,3 +1,4 @@
+import '../../../__tests__/support/app-setup'
 import { QueryClientProvider } from '@tanstack/react-query'
 import {
 	afterAll,

@@ -61,7 +61,8 @@ function NativeRow({ onPress }: { onPress: () => void }) {
 			layout={{ height: 60 }}
 			gestureRecognizers={gesture.recognizers}
 			ref={(view) => {
-				nativeRow = { recognizer, view }
+				// A recycled row unmounts and disposes its recognizer, so only a mounted row can be tapped.
+				nativeRow = view ? { recognizer, view } : undefined
 			}}
 		/>
 	)
@@ -260,10 +261,12 @@ describe('keyboardShouldPersistTaps', () => {
 	it('runs a native tap on a row and also closes the keyboard (never)', async () => {
 		const onPress = fn()
 		await renderRows(() => <NativeRow onPress={onPress} />)
-		await waitFor(() => expect(nativeRow?.view).toBeDefined())
+		await waitFor(() => expect(nativeRow).toBeDefined())
 		const { input, softKeyboard } = await focusInput()
 
-		tapNativeRow()
+		// The list can recycle the row and dispose the recognizer recorded first; reading a disposed
+		// recognizer throws before it runs, so retry until the mounted row's recognizer takes the tap.
+		await waitFor(() => tapNativeRow())
 
 		expect(onPress).toHaveBeenCalledTimes(1)
 		if (!softKeyboard) {
@@ -276,10 +279,12 @@ describe('keyboardShouldPersistTaps', () => {
 	it('runs a native tap on a row and keeps the keyboard open (always)', async () => {
 		const onPress = fn()
 		await renderRows(() => <NativeRow onPress={onPress} />, 'always')
-		await waitFor(() => expect(nativeRow?.view).toBeDefined())
+		await waitFor(() => expect(nativeRow).toBeDefined())
 		const { input } = await focusInput()
 
-		tapNativeRow()
+		// The list can recycle the row and dispose the recognizer recorded first; reading a disposed
+		// recognizer throws before it runs, so retry until the mounted row's recognizer takes the tap.
+		await waitFor(() => tapNativeRow())
 
 		expect(onPress).toHaveBeenCalledTimes(1)
 		await wait(300)
@@ -389,9 +394,20 @@ describe('keyboardShouldPersistTaps', () => {
 			)
 			const { keyboardStayed } = await scrollPastInput()
 			if (!keyboardStayed) return
-			await waitFor(() => expect(nativeRow?.view).toBeDefined())
+			// The keyboard resizes the list, which can leave the native row out of the drawn rows.
+			await waitFor(() => {
+				if (!nativeRow)
+					list!.scrollToIndex({
+						index: data.indexOf('row-55'),
+						viewPosition: 0.5,
+						animated: false,
+					})
+				expect(nativeRow).toBeDefined()
+			}, keyboardTimeout)
 
-			tapNativeRow()
+			// The list can recycle the row and dispose the recognizer recorded first; reading a disposed
+			// recognizer throws before it runs, so retry until the mounted row's recognizer takes the tap.
+			await waitFor(() => tapNativeRow())
 
 			expect(onPress).toHaveBeenCalledTimes(1)
 			await waitFor(() => expect(keyboard).toBe(0), keyboardTimeout)

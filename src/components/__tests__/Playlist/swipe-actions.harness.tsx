@@ -1,3 +1,4 @@
+import '../../../__tests__/support/app-setup'
 import { expect, render, waitFor } from 'nitro-ui-harness'
 import { CommonActions } from '@react-navigation/core'
 import { QueryClientProvider } from '@tanstack/react-query'

@@ -1,3 +1,4 @@
+import '../../../../__tests__/support/app-setup'
 import { describe, expect, it, render } from 'nitro-ui-harness'
 import { Text, View } from 'nitro-ui-renderer'
 import { getFigtreeFont } from '../../../../theme/fonts'

@@ -15,11 +15,14 @@ import { loadNewQueue } from '../../../../player/queuing'
 import { mapDtoToTrack } from '../../../../utils/mapping/item-to-track'
 import registerNitroPlayer from '../../../player'
 import { restoreFromStorage } from '../../../player/utils/initialization'
+import {
+	findFixtureAlbumId,
+	FIXTURE_FLAC_ALBUM_NAME,
+	FIXTURE_MP3_ALBUM_NAME,
+} from '../../../../__tests__/support/fixture-items'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
 const SERVER = `http://${ADDRESS}`
-const FLAC_ALBUM_ID = 'fd751139dd84fd465831ec46097a5078'
-const MP3_ALBUM_ID = '5e186eaab127898ce47616b1a1775578'
 const SAVED_POSITION = 20
 
 describe('player service start-up against the local fixture server', () => {
@@ -82,10 +85,13 @@ describe('player service start-up against the local fixture server', () => {
 			user: { id: userId, name: 'demo', accessToken },
 			library: undefined,
 		})
-		flacAlbum = await getJson<BaseItemDto>(`/Users/${userId}/Items/${FLAC_ALBUM_ID}`)
-		mp3Album = await getJson<BaseItemDto>(`/Users/${userId}/Items/${MP3_ALBUM_ID}`)
-		flacTracks = await albumTracks(FLAC_ALBUM_ID)
-		mp3Tracks = await albumTracks(MP3_ALBUM_ID)
+		const session = { server: SERVER, userId, accessToken }
+		const flacAlbumId = await findFixtureAlbumId(session, FIXTURE_FLAC_ALBUM_NAME)
+		const mp3AlbumId = await findFixtureAlbumId(session, FIXTURE_MP3_ALBUM_NAME)
+		flacAlbum = await getJson<BaseItemDto>(`/Users/${userId}/Items/${flacAlbumId}`)
+		mp3Album = await getJson<BaseItemDto>(`/Users/${userId}/Items/${mp3AlbumId}`)
+		flacTracks = await albumTracks(flacAlbumId)
+		mp3Tracks = await albumTracks(mp3AlbumId)
 
 		MediaInfoApi.prototype.getPostedPlaybackInfo = function (this: MediaInfoApi, ...args) {
 			playbackInfo.push({

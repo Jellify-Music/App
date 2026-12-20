@@ -1,3 +1,4 @@
+import '../../../__tests__/support/app-setup'
 import { QueryClientProvider } from '@tanstack/react-query'
 import {
 	afterAll,
@@ -135,6 +136,11 @@ describe('Add to playlist sheet against the local fixture server', () => {
 		const playlist = playlists[playlists.length - 1]!
 		const count = (await fetchPlaylistTracks(playlist.Id!)).length
 		undoLater(() => removeFromServer(playlist, track.Id!))
+		// With the rows' tracks already cached by the test before, the recycled list binds its rows
+		// twice and the press recorder keeps the labels of the first binding, so a label can point
+		// at another playlist's row. Start from the cold cache a newly opened sheet has.
+		for (const each of playlists)
+			queryClient.removeQueries({ queryKey: PlaylistTracksQueryKey(each) })
 
 		recordPresses()
 		await renderSheet()
