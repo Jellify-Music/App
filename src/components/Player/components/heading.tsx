@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models'
 import type { Queue } from '../../../services/types/queue-item'
 import { ICON_PRESS_STYLES } from '../../../configs/styling/elements'
+import { PLAYER_HORIZONTAL_INSET } from '../../../configs/styling/dimensions'
 import { CommonActions } from '@react-navigation/core'
 import usePlayerStore from '../../../stores/player'
 import { usePressable } from '../../../theme/pressable'
@@ -50,6 +51,7 @@ export default function PlayerHeading(): React.JSX.Element {
 				flexDirection: 'row',
 				flexShrink: 1,
 				justifyContent: 'center',
+				marginHorizontal: PLAYER_HORIZONTAL_INSET,
 			}}>
 			<View
 				testID='player-close-button'

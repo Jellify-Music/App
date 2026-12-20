@@ -19,6 +19,7 @@ const SHEET_TOP_INSET = 18
 
 const controlsInset = {
 	marginTop: 18,
+	paddingHorizontal: PLAYER_HORIZONTAL_INSET,
 	paddingBottom: 18,
 }
 
@@ -56,7 +57,7 @@ export function Player(): React.JSX.Element {
 			}}>
 			<BlurredBackground pageHeight={pageHeight} />
 
-			<View layout={{ flex: 1, paddingHorizontal: PLAYER_HORIZONTAL_INSET }}>
+			<View layout={{ flex: 1 }}>
 				<PlayerHeading />
 
 				{/* flexGrow 1 */}
