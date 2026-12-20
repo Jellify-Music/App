@@ -87,7 +87,7 @@
 		"@types/lodash": "4.17.28",
 		"@types/pngjs": "6.0.5",
 		"@types/react": "19.3.0",
-		"@typescript-eslint/eslint-plugin": "8.75.0",
+		"@typescript-eslint/eslint-plugin": "8.76.0",
 		"@typescript-eslint/parser": "8.75.0",
 		"@typescript/typescript6": "6.0.2",
 		"app-viewinsets": "workspace:*",
