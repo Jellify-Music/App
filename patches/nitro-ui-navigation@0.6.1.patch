@@ -1633,7 +1633,7 @@ index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..d099768dc6dd76fa1a3a500fa9e82f66
    init {
      AndroidHost.register(this)
      nativeState.bind(this)
-@@ -64,16 +102,18 @@ private constructor(
+@@ -64,16 +102,20 @@ private constructor(
      )
    }
  
@@ -1650,7 +1650,9 @@ index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..d099768dc6dd76fa1a3a500fa9e82f66
 +      if (!selectingFromCode) notifyPress(item.itemId)
 +      selectingFromCode
      }
-+    bar.setOnItemReselectedListener { item -> notifyPress(item.itemId) }
++    // Setting selectedItemId to the selected item reports a reselect, which would pop the focused stack to its root
++    // whenever the menu is rebuilt (a tab's icon, title or badge changing).
++    bar.setOnItemReselectedListener { item -> if (!selectingFromCode) notifyPress(item.itemId) }
 +  }
 +
 +  private fun notifyPress(index: Int) {
@@ -1659,7 +1661,7 @@ index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..d099768dc6dd76fa1a3a500fa9e82f66
    }
  
    override fun attachTo(parent: HybridViewControllerSpec) {
-@@ -98,10 +138,13 @@ private constructor(
+@@ -98,10 +140,13 @@ private constructor(
    // Switching dark mode recreates the Activity but keeps these tabs, so the bar is built again from the new theme.
    override fun onActivityAttached(activity: FragmentActivity) {
      val replacement = makeBar(AndroidHost.context)
@@ -1673,7 +1675,7 @@ index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..d099768dc6dd76fa1a3a500fa9e82f66
      updateMenu()
      bindFragment()
    }
-@@ -130,6 +173,7 @@ private constructor(
+@@ -130,6 +175,7 @@ private constructor(
    }
  
    override fun appendChild(child: HybridViewSpec) {
@@ -1681,7 +1683,7 @@ index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..d099768dc6dd76fa1a3a500fa9e82f66
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
-@@ -144,12 +188,13 @@ private constructor(
+@@ -144,12 +190,13 @@ private constructor(
  
    override fun insertBefore(child: HybridViewSpec, beforeChild: HybridViewSpec) {
      if (child === beforeChild) return
@@ -1697,7 +1699,7 @@ index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..d099768dc6dd76fa1a3a500fa9e82f66
      screens.add(index, child)
      child.nativeState.parentReference = this
      child.onOptionsChanged = ::updateMenu
-@@ -159,6 +204,13 @@ private constructor(
+@@ -159,6 +206,13 @@ private constructor(
    }
  
    override fun removeChild(child: HybridViewSpec) {
@@ -1711,7 +1713,7 @@ index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..d099768dc6dd76fa1a3a500fa9e82f66
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
-@@ -170,7 +222,24 @@ private constructor(
+@@ -170,7 +224,24 @@ private constructor(
      updateScreens()
    }
  
@@ -1737,7 +1739,7 @@ index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..d099768dc6dd76fa1a3a500fa9e82f66
      listeners.add(listener)
      val remove: Callback<() -> Unit> =
        Callback.native {
-@@ -180,19 +249,75 @@ private constructor(
+@@ -180,19 +251,75 @@ private constructor(
      return ListenerSubscription(remove)
    }
  
@@ -1822,7 +1824,7 @@ index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..d099768dc6dd76fa1a3a500fa9e82f66
    }
  
    private fun updateBadge(itemId: Int, badge: String?) {
-@@ -211,9 +336,14 @@ private constructor(
+@@ -211,9 +338,14 @@ private constructor(
      if (!parent.fragment.isAdded) return
      val manager = parent.fragment.childFragmentManager
      if (manager.isStateSaved) return
@@ -1837,7 +1839,7 @@ index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..d099768dc6dd76fa1a3a500fa9e82f66
      val transaction = manager.beginTransaction()
      transaction.setReorderingAllowed(true)
      for (fragment in manager.fragments) {
-@@ -225,15 +355,79 @@ private constructor(
+@@ -225,15 +357,79 @@ private constructor(
          transaction.show(fragment)
          transaction.setMaxLifecycle(fragment, Lifecycle.State.RESUMED)
        } else {

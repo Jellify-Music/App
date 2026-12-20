@@ -2,9 +2,10 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 
-command -v ffmpeg >/dev/null || brew install ffmpeg
 command -v bun >/dev/null || { echo "bun is required" >&2; exit 1; }
-[ -x "$JELLYFIN_BIN" ] || brew install --cask jellyfin
+"$SCRIPT_DIR/install-jellyfin.sh"
+# The generators fall back to the ffmpeg that ships inside Jellyfin.app.
+command -v ffmpeg >/dev/null || export PATH="$(dirname "$FFMPEG_BIN"):$PATH"
 
 "$SCRIPT_DIR/stop.sh"
 rm -rf "$DATA_DIR" "$CONFIG_DIR" "$CACHE_DIR" "$LOG_DIR" "$SNAPSHOT_DIR"

@@ -42,7 +42,6 @@ const sections = 'ABCDEFGHIJ'.split('').map((title) => ({
 const views = new Map<string, Set<ViewRef>>()
 const shownLabels = new WeakMap<ViewRef, string>()
 
-const FRAME_GAP_MS = 25
 const mountedAt = new Map<string, number>()
 
 const track = (label: string) => (view: ViewRef | null) => {
@@ -130,14 +129,13 @@ describe('RecycledList', () => {
 	})
 
 	it('keeps the tab bar inset at its tallest while the tab bar minimizes', async () => {
-		let last: ListScrollEvent | undefined
-		const onScroll = fn((event: ListScrollEvent) => {
-			last = event
-		})
+		const onScroll = fn((_: ListScrollEvent) => {})
 		const list = createRef<RecycledListRef>()
+		const box = createRef<ViewRef>()
+		views.clear()
 		const screen = (tabBarHeight: number) => (
 			<BottomTabBarHeightContext.Provider value={tabBarHeight}>
-				<Box>
+				<View ref={box} layout={{ width: 300, height: 400 }}>
 					<RecycledList
 						ref={list}
 						data={rows.slice(0, 30)}
@@ -146,22 +144,30 @@ describe('RecycledList', () => {
 						estimatedItemSize={ROW_HEIGHT}
 						onScroll={onScroll}
 					/>
-				</Box>
+				</View>
 			</BottomTabBarHeightContext.Provider>
 		)
+		// What the inset leaves below the last row, scrolled to the end. The scroll events' lengths
+		// would say the same on iOS, but Android's are RecyclerView's scrollbar estimates, which
+		// scale the rows it has laid out by their average size, the taller inset among them.
+		const belowLastRow = () => {
+			const bottom = box.current!.getFrameInWindow()
+			const [row] = [...(views.get('item-29') ?? [])].filter(
+				(view) => shownLabels.get(view) === 'item-29',
+			)
+			const frame = row!.getFrameInWindow()
+			return Math.round(bottom.y + bottom.height - (frame.y + frame.height))
+		}
 		const result = await render(screen(140))
 		await waitFor(() => expect(onScroll).toHaveBeenCalled())
 		list.current?.scrollToEnd({ animated: false })
-		await waitFor(() => {
-			expect(last?.contentLength).toBe(30 * ROW_HEIGHT + 140)
-			expect(last?.offset).toBe(30 * ROW_HEIGHT + 140 - 400)
-		})
+		await waitFor(() => expect(belowLastRow()).toBe(140))
 		await result.rerender(screen(80))
 		await new Promise((resolve) => setTimeout(resolve, 100))
-		expect(last?.contentLength).toBe(30 * ROW_HEIGHT + 140)
-		expect(last?.offset).toBe(30 * ROW_HEIGHT + 140 - 400)
+		expect(belowLastRow()).toBe(140)
 		await result.rerender(screen(160))
-		await waitFor(() => expect(last?.contentLength).toBe(30 * ROW_HEIGHT + 160))
+		list.current?.scrollToEnd({ animated: false })
+		await waitFor(() => expect(belowLastRow()).toBe(160))
 	})
 
 	it('scrolls an index to a fraction of the viewport', async () => {
@@ -227,7 +233,10 @@ describe('RecycledList', () => {
 			const gaps = times.slice(1).map((time, index) => time - times[index]!)
 			const widest = Math.max(...gaps)
 			const buffered = gaps.indexOf(widest) + 1
-			expect(widest).toBeGreaterThan(FRAME_GAP_MS)
+			// The rest waits for the first draw, which can come within a few milliseconds: it shows as
+			// a pause well past the time each row takes to mount.
+			const typical = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)]!
+			expect(widest).toBeGreaterThan(3 * typical)
 			expect(buffered).toBeGreaterThanOrEqual(Math.ceil(420 / ROW_HEIGHT))
 			expect(buffered).toBeLessThan(20)
 		})

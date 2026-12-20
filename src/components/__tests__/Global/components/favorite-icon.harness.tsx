@@ -6,7 +6,12 @@ import FavoriteIcon from '../../../Global/components/favorite-icon'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import useJellifyStore from '../../../../stores/auth'
 import { recordViewRefs } from '../../../../__tests__/support/view-refs'
-import { sampleScale } from '../../../../__tests__/support/scale-samples'
+import {
+	bouncedIn,
+	bouncedOut,
+	recordScaleWrites,
+	scaleWritesOf,
+} from '../../../../__tests__/support/scale-writes'
 
 const item = (IsFavorite: boolean): BaseItemDto => ({
 	Id: 'heart-bounce',
@@ -28,7 +33,10 @@ describe('FavoriteIcon', () => {
 
 	it('bounces the heart in when favourited and out when unfavourited', async () => {
 		useJellifyStore.getState().setUser({ id: 'user', name: 'demo', accessToken: 'token' })
-		const { views, stop } = recordViewRefs((props) => typeof props.ref === 'function')
+		const { views, stop } = recordViewRefs(
+			(props) => typeof props.ref === 'function',
+			recordScaleWrites,
+		)
 		try {
 			await render(
 				<QueryClientProvider client={new QueryClient()}>
@@ -41,14 +49,11 @@ describe('FavoriteIcon', () => {
 
 			setItem(item(true))
 			await waitFor(() => expect(views.length).toBe(1))
-			const entering = await sampleScale(views[0]!, 1200)
-			expect(Math.min(...entering)).toBeLessThan(0.5)
-			expect(Math.max(...entering)).toBeGreaterThan(1.02)
-			expect(entering.at(-1)).toBeCloseTo(1, 1)
+			expect(bouncedIn(scaleWritesOf(views[0]!))).toBe(true)
+			expect(bouncedOut(scaleWritesOf(views[0]!))).toBe(false)
 
 			setItem(item(false))
-			const leaving = await sampleScale(views[0]!, 700)
-			expect(Math.min(...leaving)).toBeLessThan(0.1)
+			await waitFor(() => expect(bouncedOut(scaleWritesOf(views[0]!))).toBe(true))
 		} finally {
 			stop()
 		}

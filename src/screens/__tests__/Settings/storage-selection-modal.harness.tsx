@@ -1,3 +1,4 @@
+import '../../../__tests__/support/app-setup'
 import {
 	afterAll,
 	beforeAll,
@@ -38,9 +39,11 @@ import {
 	viewOfText,
 	viewsColored,
 } from '../../../__tests__/support/press'
+import { findFixtureTrackId } from '../../../__tests__/support/fixture-items'
 
 const ADDRESS = Platform.OS === 'android' ? '10.0.2.2:8096' : '127.0.0.1:8096'
-const FIXTURE_TRACK_ID = 'fb6970e4ab9f7c7f1f2d4c4331ecf8e5'
+/** Looked up by name in `beforeAll`: fixture ids depend on where the fixture lives. */
+let FIXTURE_TRACK_ID = ''
 const SERVER = `http://${ADDRESS}`
 
 type StorageContext = ReturnType<typeof useStorageContext>
@@ -81,6 +84,7 @@ describe('Storage selection review sheet against the local fixture server', () =
 		})
 		const accessToken = data.AccessToken!
 		const userId = data.User!.Id!
+		FIXTURE_TRACK_ID = await findFixtureTrackId({ server: SERVER, userId, accessToken })
 		useJellifyStore.setState({
 			server: { url: SERVER, address: ADDRESS },
 			user: { id: userId, name: 'demo', accessToken },

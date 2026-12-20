@@ -1,3 +1,4 @@
+import '../../../__tests__/support/app-setup'
 import { afterAll, beforeAll, describe, expect, it } from 'nitro-ui-harness'
 import { Platform } from 'nitro-ui-core'
 import { PlayerQueue, type TrackItem, TrackPlayer } from 'nitro-ui-player'
