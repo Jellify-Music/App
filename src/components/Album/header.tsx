@@ -9,7 +9,7 @@ import JText from '../Global/components/text'
 import Separator from '../Global/components/separator'
 import { RunTimeTicks } from '../Global/utils/time-codes'
 import Button from '../Global/utils/button'
-import { InstantMixButton } from '../Global/components/instant-mix-button'
+import { InstantMixIconButton } from '../Global/components/instant-mix-button'
 import { useAlbumDiscs } from '../../api/queries/album'
 import { formatArtistName } from '../../utils/formatting/artist-names'
 import { ICON_PRESS_STYLES } from '../../configs/styling/elements'
@@ -55,7 +55,7 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 	})
 
 	return (
-		<View layout={{ margin: 7 }}>
+		<View layout={{ marginVertical: 7 }}>
 			<View layout={{ flexDirection: 'row', justifyContent: 'center' }}>
 				<ItemImage
 					item={album}
@@ -127,31 +127,35 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 					<View
 						layout={{
 							flexDirection: 'row',
+							justifyContent: 'center',
 							gap: 7,
 							marginHorizontal: 7,
 						}}>
+						<Icon
+							layout={{ flex: 1 }}
+							onPress={() => playAlbum(true)}
+							name='shuffle'
+							accessibilityLabel={t('common.shuffle')}
+							color='primary'
+							size='7'
+						/>
+
 						<Button
-							icon={<Icon size='7' name='play' color='background' />}
+							layout={{ flex: 3 }}
 							backgroundColor='primary'
 							onPress={() => playAlbum(false)}
-							layout={{ flex: 1 }}>
+							icon={<Icon name='play' color='background' size='7' />}>
 							<JText fontSize='2' fontWeight='6' color='background'>
 								{t('common.play')}
 							</JText>
 						</Button>
 
-						<Button
-							icon={<Icon size='7' name='shuffle' color='primary' />}
-							borderColor='primary'
-							borderWidth={2}
-							onPress={() => playAlbum(true)}
-							layout={{ flex: 1 }}>
-							<JText fontSize='2' fontWeight='6' color='primary'>
-								{t('common.shuffle')}
-							</JText>
-						</Button>
-
-						<InstantMixButton item={album} navigation={navigation} />
+						<InstantMixIconButton
+							item={album}
+							navigation={navigation}
+							size='7'
+							layout={{ flex: 1 }}
+						/>
 					</View>
 				)}
 			</View>

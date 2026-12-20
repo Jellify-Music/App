@@ -155,6 +155,7 @@ export default function ServerAuthentication(): React.JSX.Element {
 				<Button
 					color='primary'
 					borderColor='transparent'
+					testID='quick_connect_button'
 					onPress={() => navigation.navigate('QuickConnect')}
 					icon={<Icon size='6' name='chevron-right' color='primary' />}
 					opacity={ICON_PRESS_STYLES.press}>

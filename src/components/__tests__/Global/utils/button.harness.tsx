@@ -8,6 +8,7 @@ import {
 	type ViewSpec,
 } from 'nitro-ui-renderer'
 import { SPINNER_DIAMETER } from 'app-spinner'
+import { isLiquidGlassSupported } from 'nitro-ui-glass'
 import Button from '../../../Global/utils/button'
 import Icon from '../../../Global/components/icon'
 import Spinner from '../../../Global/components/spinner'
@@ -136,6 +137,16 @@ describe('Button', () => {
 		expect(button.cornerRadius).toBeGreaterThanOrEqual(button.getFrame().height / 2)
 	})
 
+	it('gives glass buttons a radius of half their height, since glass draws nothing past it', async () => {
+		if (!isLiquidGlassSupported) return
+
+		for (const size of ['xs', 'sm', 'md', 'lg', 'xl'] as const) {
+			const button = await renderButton({ size, backgroundColor: 'primary' })
+			expect(button.cornerRadius).toBeLessThanOrEqual(button.getFrame().height / 2)
+			expect(button.cornerRadius).toBeGreaterThanOrEqual(button.getFrame().height / 2 - 1)
+		}
+	})
+
 	it('renders a non-circular button at the default height', async () => {
 		const frame = await frameOf(<Button>Submit</Button>)
 		expect(frame.height).toBeCloseTo(38, 0)
@@ -149,9 +160,36 @@ describe('Button', () => {
 
 			expect(frame.width).toBeGreaterThan(0)
 			expect(frame.height).toBeCloseTo(38, 0)
-			expect(button.backgroundColor).toBeDefined()
-			expect(button.backgroundColor).not.toBe(0)
+			// With Liquid Glass the theme colour tints the glass in place of a background
+			const fill = isLiquidGlassSupported
+				? (button as unknown as { tintColor?: number }).tintColor
+				: button.backgroundColor
+			expect(fill).toBeDefined()
+			expect(fill).not.toBe(0)
 		}
+	})
+
+	it('draws interactive Liquid Glass where the device supports it', async () => {
+		if (!isLiquidGlassSupported) return
+
+		const plain = (await renderButton({})) as unknown as {
+			interactive?: boolean
+			tintColor?: number
+		}
+		const filled = (await renderButton({ backgroundColor: 'primary' })) as unknown as {
+			interactive?: boolean
+			tintColor?: number
+		}
+
+		expect(plain.interactive).toBe(true)
+		expect(plain.tintColor).toBeUndefined()
+		expect(filled.interactive).toBe(true)
+		expect(filled.tintColor).toBeDefined()
+	})
+
+	it('keeps a raw background colour solid', async () => {
+		const button = await renderButton({ backgroundColor: '#ff0000' })
+		expect(button.backgroundColor).toBe(processColor('#ff0000'))
 	})
 
 	it('draws a one point transparent border on filled buttons', async () => {

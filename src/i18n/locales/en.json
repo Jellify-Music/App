@@ -157,6 +157,7 @@
 	},
 	"login": {
 		"copiedToClipboard": "Copied to clipboard",
+		"selectServer": "Select Server",
 		"signInManually": "Sign in Manually",
 		"quickConnect": "Quick Connect",
 		"quickConnectHint": "Enter the code in another session",
