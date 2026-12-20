@@ -2,9 +2,10 @@ import { afterEach, describe, expect, it, render, waitFor } from 'nitro-ui-harne
 import { CommonActions, StackActions } from '@react-navigation/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Root from '..'
-import type { StackNavigationOptions } from 'nitro-ui-navigation'
+import type { StackNavigationOptions, TabNavigationOptions } from 'nitro-ui-navigation'
 import navigationRef, { useStackScreenOptions } from '../navigation'
 import { BaseStackOptions } from '../base-stack'
+import { useTabScreenOptions } from '../Tabs'
 import { getJellifyNavTheme } from '../../components/theme'
 import useJellifyStore from '../../stores/auth'
 import { useAppSettingsStore } from '../../stores/settings/app'
@@ -23,6 +24,11 @@ function StackOptionsProbe({
 	onOptions: (options: StackNavigationOptions) => void
 }) {
 	onOptions(useStackScreenOptions())
+	return null
+}
+
+function TabOptionsProbe({ onOptions }: { onOptions: (options: TabNavigationOptions) => void }) {
+	onOptions(useTabScreenOptions())
 	return null
 }
 
@@ -136,6 +142,22 @@ describe('root navigation', () => {
 			theme.colors.background,
 			theme.colors.background,
 		])
+	})
+
+	it('labels the tabs with the font chosen in Appearance settings', async () => {
+		let tabScreenOptions: TabNavigationOptions = {}
+		const probe = (
+			<ThemeProvider>
+				<TabOptionsProbe onOptions={(options) => (tabScreenOptions = options)} />
+			</ThemeProvider>
+		)
+		useAppSettingsStore.getState().setFontFamily('figtree')
+		await render(probe)
+		expect(tabScreenOptions.tabBarLabelStyle?.font).toBe(getFont('figtree', 500))
+		useAppSettingsStore.getState().setFontFamily('allo')
+		await waitFor(() =>
+			expect(tabScreenOptions.tabBarLabelStyle?.font).toBe(getFont('allo', 500)),
+		)
 	})
 
 	it('opens and closes root sheets', async () => {
