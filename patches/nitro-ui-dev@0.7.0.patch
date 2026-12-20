@@ -1,0 +1,24 @@
+diff --git a/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt b/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt
+index 8b65cf1..790a75b 100644
+--- a/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt
++++ b/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt
+@@ -406,14 +406,17 @@ private class ReloadSurface(val activity: Activity) : SurfaceHolder.Callback, Ch
+     if (linear < 1f) Choreographer.getInstance().postFrameCallback(this)
+   }
+ 
+-  /** Hides the window until the next reload. */
++  /**
++   * Removes the window until the next reload, which shows the dialog again. A hidden window would stay
++   * the top window for the system bars, so the app's own status bar style would not apply.
++   */
+   fun hide() {
+     handler.post {
+       Choreographer.getInstance().removeFrameCallback(this)
+       content = null
+       exit = null
+     }
+-    dialog.hide()
++    dialog.dismiss()
+   }
+ 
+   fun dispose() {

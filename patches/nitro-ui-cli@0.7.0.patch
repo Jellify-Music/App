@@ -1,0 +1,15 @@
+diff --git a/src/test.ts b/src/test.ts
+index 6a8d9e8..b8e21eb 100644
+--- a/src/test.ts
++++ b/src/test.ts
+@@ -70,7 +70,9 @@ async function installAndroidApp(adb: string, device: string, apk: string, appli
+     const local = new Bun.CryptoHasher('sha256').update(await Bun.file(apk).arrayBuffer()).digest('hex')
+     if (remoteHash === local) return
+   }
+-  await quiet([adb, '-s', device, 'install', '-r', apk], root)
++  // Grant the runtime permissions: a permission prompt (the app asks for notifications when the player starts)
++  // would take the window's focus for the rest of the run, and nothing in a test can answer it.
++  await quiet([adb, '-s', device, 'install', '-r', '-g', apk], root)
+ }
+ 
+ type TestServer = { command: string[]; port: number }

@@ -15,7 +15,7 @@ NitroUI 0.4.0 includes margelo/nitro-ui#927 (app.json `bundler.plugins` and the 
 
 0.7.0 runs the same nitrogen and `nitro-core` (`1.0.0-alpha.nightly.137`). Every patch was rebased with a three-way merge (0.6.1, 0.6.1 patched, 0.7.0), conflicts resolved by hand, and the navigation and renderer specs regenerated with nitrogen.
 
-Dropped, shipped upstream verbatim: `nitro-ui-cli` (harness grants Android permissions), `nitro-ui-dev` (reload window keeps the status bar), `nitro-ui-glass` (glass views read their children's labels), `nitro-ui-layout-starlight` (Android unrounded insets #502, Yoga pixel grid rounding #652). Dropped hunks: the bundler's dev font module (#633), since 0.7.0 downloads dev fonts from the dev server (margelo/nitro-ui#1516; `icon-font.test.ts` checks it); the runtime's bundle overrides, replaced by `OTABundleProvider` (above).
+`nitro-ui-cli`, `nitro-ui-dev`, `nitro-ui-glass` and `nitro-ui-layout-starlight` still need their patches, which apply to 0.7.0 unchanged. Dropped hunks: the bundler's dev font module (#633), since 0.7.0 downloads dev fonts from the dev server (margelo/nitro-ui#1516; `icon-font.test.ts` checks it); the runtime's bundle overrides, replaced by `OTABundleProvider` (above).
 
 Rebased by hand:
 
@@ -228,6 +228,17 @@ Gap: `HybridNavigationTabs.kt` rebuilds the bar's menu whenever a tab's title, i
 Fix: the reselected listener ignores selections made from code, as the selected listener does.
 
 Remove: once upstream guards the reselected listener.
+
+## nitro-ui-cli@0.7.0 (harness grants Android runtime permissions)
+
+Patch file: `nitro-ui-cli@0.7.0.patch`
+
+Gap: `nitro-ui test` installs the Android test APK with `adb install -r`, so runtime permissions start undecided. The app asks for `POST_NOTIFICATIONS` when the player is set up (API 33+), and the system prompt then holds the window's focus for the rest of the run: no later test can show the keyboard, and nothing in a test can answer the prompt.
+
+Fix: the harness installs with `-g`, granting the APK's runtime permissions, as a test run on a fresh emulator wants.
+
+Remove: once `nitro-ui test` grants runtime permissions itself or takes install flags.
+
 
 ## nitro-ui-bundler@0.7.0, nitro-ui-harness@0.7.0 (browser resolve conditions)
 
@@ -587,9 +598,9 @@ Remove: once nitro-ui-player ships 1.11.1's playback resumption, drop these hunk
 
 Tracking issue: #332 (`upstream:nitro-ui`).
 
-## nitro-ui-renderer@0.7.0 (Android border width and text insets, #502)
+## nitro-ui-layout-starlight@0.7.0, nitro-ui-renderer@0.7.0 (Android border width and text insets, #502)
 
-Patch file: `nitro-ui-renderer@0.7.0.patch` (same file as above). The Starlight half (`NLGetInsets`) shipped in NitroUI 0.7.0.
+Patch files: `nitro-ui-layout-starlight@0.7.0.patch`, `nitro-ui-renderer@0.7.0.patch` (same file as above)
 
 Bug: at 420 dpi (density 2.625) a bordered `TextInput` started its text 1 px right of upstream's, and a 1 pt border was drawn 3 px wide where React Native draws 2.625 px.
 
@@ -1038,6 +1049,20 @@ Not covered: the Android and iOS bottom tab bars label their items "Home" where 
 
 Tracking issue: #764 (upstream:nitro-ui)
 
+## nitro-ui-layout-starlight@0.7.0 (pixel grid rounding like Yoga, #652)
+
+Patch file: `nitro-ui-layout-starlight@0.7.0.patch` (same file as the #502 entry above)
+
+Bug: Starlight rounds every node to the nearest pixel of its absolute position (`RoundToPixelGrid`, `std::roundf`, offset = `round(abs) - round(parent abs)`). Yoga rounds each node's offset in its parent on its own and rounds the size from the absolute far edges (`PixelGrid.cpp`, `roundLayoutResultsToPixelGrid`). It also marks every node with a measure function as `NodeType::Text`: that offset is floored, and the far edges are ceiled when the size is fractional (floored otherwise), so measured text never loses a row. Text centred onto a half pixel therefore landed 1 px lower than upstream on iOS (Home's "Play it again" and "Your Playlists" headers: y 318.333 against 318.000, and 517.333 against 517.000) and its frame was 1/3 pt too short or tall.
+
+Fix: every node below the root rounds like Yoga: offset = the nearest pixel (the floor for measured text) of its offset in the parent, size = rounded far edge minus rounded origin of the absolute position (ceiled far edge and floored origin for measured text), with Yoga's tolerance so a position that is half a pixel up to float noise rounds up. The content insets of measured text are the nearest pixel of the unrounded padding plus border (`round(abs + padding) - round(abs)` breaks once the frame floors); other insets are unchanged. List items and nodes fixed inside a list keep the previous rounding, because their absolute origin is reset to the row. Descendants of a row use the row's origin: that only affects sizes, and rows start on whole pixels, so it changes nothing.
+
+Icon glyphs (`IconGlyph`) give the label the whole icon box on iOS (fixed size, the baseline shift as top padding), so React Native's 34.333 pt label frame (its measured text is a pixel taller than NitroUI's) and its y are reproduced.
+
+Verified on an iPhone 17 Pro simulator and a Pixel 8 emulator (Release, local fixture, `evidence/issue-602/m06`) against the upstream app; `text.harness.tsx` ("Text layout rounding").
+
+Remove: once Starlight rounds nodes like Yoga.
+
 ## nitro-ui-renderer@0.7.0 (Android empty text, #602)
 
 Patch file: `nitro-ui-renderer@0.7.0.patch` (same file as above)
@@ -1275,4 +1300,28 @@ Bug: `HybridTapGestureRecognizer` and `HybridLongPressGestureRecognizer` measure
 Fix: both measure movement in screen coordinates (`rawX`, `rawY`). Drag gestures built on long presses (list reordering, the slider, the A to Z scroller) allow unbounded movement and are unaffected.
 
 Remove: once NitroUI's Android tap and long press recognizers measure movement on screen.
+
+## nitro-ui-dev@0.7.0 (Android reload window keeps the status bar)
+
+Patch file: `nitro-ui-dev@0.7.0.patch`
+
+Bug: the dev reload animation draws in a full-screen translucent `Dialog` and hides it (`Dialog.hide()`) when a reload ends, keeping it for the next one. Android still counts the hidden window as the app's top full-screen window for the system bars, and it has no light status bar appearance, so after any launch or reload of a dev build the status bar shows light icons whatever the app window asks for (white on white in light mode). Release builds have no reload window.
+
+Fix: `ReloadSurface.hide()` dismisses the dialog instead; the next reload shows it again, which adds the window back and recreates its surface.
+
+Remove: once nitro-ui-dev removes its reload window between reloads.
+
+## nitro-ui-glass@0.7.0 (iOS glass views read their children's labels)
+
+Patch file: `nitro-ui-glass@0.7.0.patch`
+
+Bug: an accessible view without an explicit label reads its children's labels (the `nitro-ui-renderer` accessibility entry above), but only `NativeContainerView` does that. `LiquidGlassView` and `LiquidGlassContainerView` are `UIVisualEffectView`s, which keep their children in `contentView`, so an accessible glass view had no label. Buttons draw in interactive glass on iOS 26 and later, so VoiceOver read them as unlabelled buttons.
+
+Fix: both glass views subclass `AccessibleEffectView`, which joins the labels under `contentView`. This is the upstream fix backported to 0.6.1, with one difference: the walk reads labels the way Jellify's patched `NativeContainerView` does, including from views that are not accessibility elements, since Jellify's text views aren't. Upstream's walk (margelo/nitro-ui#861) only reads accessibility elements, because upstream's `Text` is accessible by default.
+
+Verified by `src/components/__tests__/Global/utils/button.harness.tsx` ("Button accessibility") on an iOS 27 simulator.
+
+Remove: once NitroUI's glass views read their children's labels.
+
+Upstream: margelo/nitro-ui#1579 (issue), margelo/nitro-ui#1580 (pull request, stacked on #861).
 
