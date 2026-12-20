@@ -12,13 +12,14 @@ import { useCurrentTrack } from '../../stores/player/queue'
 import Queue from '../Queue'
 import PlayerHeading from './components/heading'
 import BlurredBackground from './components/blurred-background'
+import { PLAYER_HORIZONTAL_INSET } from '../../configs/styling/dimensions'
 
 /** Keeps the heading clear of the sheet's rounded top edge. */
 const SHEET_TOP_INSET = 18
 
 const controlsInset = {
 	marginTop: 18,
-	paddingHorizontal: 18,
+	paddingHorizontal: PLAYER_HORIZONTAL_INSET,
 	paddingBottom: 18,
 }
 

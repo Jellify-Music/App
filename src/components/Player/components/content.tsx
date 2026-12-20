@@ -11,6 +11,7 @@ import ItemImage from '../../Global/components/image'
 import FadeInView from '../../Miniplayer/fade-in-view'
 import { applyScale, useAnimatedValue, useBoundRef } from '../../Global/utils/Animated'
 import { useMeasureOnLayout } from '../../../hooks/use-measure-on-layout'
+import { PLAYER_HORIZONTAL_INSET } from '../../../configs/styling/dimensions'
 
 const INITIAL_ARTWORK_SIZE = 200
 const SNAPPY_SPRING = { damping: 110, mass: 4, stiffness: 900 }
@@ -83,7 +84,7 @@ function PlayerArtwork(): React.JSX.Element {
 				alignItems: 'center',
 				justifyContent: 'center',
 				paddingHorizontal: 7,
-				marginHorizontal: 18,
+				marginHorizontal: PLAYER_HORIZONTAL_INSET,
 			}}>
 			<View
 				layout={{

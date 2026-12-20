@@ -130,8 +130,9 @@ export function TextTicker({ children, layout, testID, centered, ...props }: Tex
 	useEffect(() => () => pan.dispose(), [pan])
 
 	const scrolling = !state.contentFits && !state.isScrolling && !options.disabled
-	const justifyContent =
-		centered && state.contentFits && state.textWidth > 0 ? 'center' : undefined
+	// Pure flex centring (outer centres the unbounded row, inner centres the text), so fitting text
+	// is centred on the first frame instead of jumping once the async measurement lands.
+	const justifyContent = centered && state.contentFits ? 'center' : undefined
 	const bouncing =
 		options.animationType === 'bounce' ||
 		(options.animationType === 'auto' && state.shouldBounce && options.bounce)

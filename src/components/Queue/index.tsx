@@ -3,7 +3,7 @@ import { Platform } from 'nitro-ui-core'
 import type { TrackItem } from 'nitro-ui-player'
 import { useCurrentIndex, usePlayQueue } from '../../stores/player/queue'
 import { itemDraxViewProps } from '../../configs/styling/drax'
-import { ITEM_ROW_HEIGHT } from '../../configs/styling/dimensions'
+import { ITEM_ROW_HEIGHT, PLAYER_HORIZONTAL_INSET } from '../../configs/styling/dimensions'
 import { usePlayerContext } from '../../providers/Player'
 import { useSafeAreaInsets } from 'nitro-ui-renderer'
 import reorderQueue from '../../player/queuing/reorder'
@@ -36,7 +36,11 @@ export default function Queue(): React.JSX.Element {
 	return (
 		<View
 			style={themed.background('background')}
-			layout={{ height: pageHeight, paddingTop: top }}>
+			layout={{
+				height: pageHeight,
+				paddingTop: top,
+				paddingHorizontal: PLAYER_HORIZONTAL_INSET,
+			}}>
 			<QueueListHeader />
 
 			<ReorderableList<TrackItem>
