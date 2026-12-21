@@ -1,13 +1,13 @@
 import type { AudioBitrate } from '../../types/Audio/quality'
 import { Platform } from 'nitro-ui-core'
 
-export function parseBitrateFromTranscodingUrl(transcodingUrl: string): AudioBitrate {
-	return parseInt(
-		transcodingUrl
-			.split('&')
-			.find((part) => part.includes('AudioBitrate'))!
-			.split('=')[1]!,
-	)
+/** The `AudioBitrate` of a transcoding url. Jellyfin leaves it out when it only remuxes the source. */
+export function parseBitrateFromTranscodingUrl(transcodingUrl: string): AudioBitrate | undefined {
+	const value = transcodingUrl
+		.split('&')
+		.find((part) => part.includes('AudioBitrate'))
+		?.split('=')[1]
+	return value ? parseInt(value) : undefined
 }
 
 /**

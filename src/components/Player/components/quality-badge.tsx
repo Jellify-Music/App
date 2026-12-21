@@ -23,9 +23,9 @@ export default function QualityBadge({
 	const container = mediaSourceInfo.TranscodingContainer || mediaSourceInfo.Container
 	const transcodingUrl = mediaSourceInfo.TranscodingUrl
 
-	const bitrate = transcodingUrl
-		? parseBitrateFromTranscodingUrl(transcodingUrl)
-		: mediaSourceInfo.Bitrate
+	const bitrate =
+		(transcodingUrl && parseBitrateFromTranscodingUrl(transcodingUrl)) ||
+		mediaSourceInfo.Bitrate
 
 	const isDownloaded = useIsDownloaded(item.Id)
 

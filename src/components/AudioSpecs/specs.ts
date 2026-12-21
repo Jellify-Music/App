@@ -8,7 +8,7 @@ export function getMediaSourceSpecs({
 	TranscodingContainer,
 }: MediaSourceInfo) {
 	return {
-		bitrate: TranscodingUrl ? parseBitrateFromTranscodingUrl(TranscodingUrl) : Bitrate,
+		bitrate: (TranscodingUrl && parseBitrateFromTranscodingUrl(TranscodingUrl)) || Bitrate,
 		container: TranscodingContainer || Container,
 		transcoded: !!TranscodingUrl,
 	}
