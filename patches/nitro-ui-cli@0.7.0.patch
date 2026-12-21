@@ -1,8 +1,8 @@
 diff --git a/src/test.ts b/src/test.ts
-index 55e13f6a77994efb921ec356d2958823cdb45512..14bbcf354b0bfe42d9fe9cb896f52b4bf0ae60be 100644
+index 6a8d9e8..b8e21eb 100644
 --- a/src/test.ts
 +++ b/src/test.ts
-@@ -68,7 +68,9 @@ async function installAndroidApp(adb: string, device: string, apk: string, appli
+@@ -70,7 +70,9 @@ async function installAndroidApp(adb: string, device: string, apk: string, appli
      const local = new Bun.CryptoHasher('sha256').update(await Bun.file(apk).arrayBuffer()).digest('hex')
      if (remoteHash === local) return
    }

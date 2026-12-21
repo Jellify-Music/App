@@ -19,7 +19,7 @@ type Load = (this: object, id: string) => Promise<{ code: string } | null>
 async function devFontModuleCode() {
 	const { nativeAssets } = await import(harness.resolve('nitro-ui-bundler/internal'))
 	const plugin = nativeAssets(resolve(root, 'src/index.tsx'), {
-		devServer: { images: new Map() },
+		devServer: { images: new Map(), fonts: new Map() },
 	})
 	const context = {
 		addWatchFile() {},
@@ -32,21 +32,12 @@ async function devFontModuleCode() {
 }
 
 describe('icon font in a dev bundle', () => {
-	it('registers the exact font bytes without a per-byte array literal', async () => {
+	// Hermes took 12 to 31 s to evaluate the 1.3 MB font inlined as an array literal with one element per byte (#633).
+	it('downloads the font from the dev server instead of inlining its bytes', async () => {
 		const code = await devFontModuleCode()
 		expect(code).not.toContain('new Uint8Array([')
-
-		const registered: { name: string; data: ArrayBuffer }[] = []
-		const body = code
-			.replace(/^import \{ Fonts \} from 'nitro-ui-renderer\/hybrids';$/m, '')
-			.replace(/^export default (.*);$/m, 'return $1;')
-		const name = new Function('Fonts', body)({
-			registerFont: (fontName: string, data: ArrayBuffer) =>
-				registered.push({ name: fontName, data }),
-		})
-
-		expect(registered).toHaveLength(1)
-		expect(registered[0]!.name).toBe(name)
-		expect(Buffer.from(registered[0]!.data).equals(readFileSync(fontPath))).toBe(true)
+		expect(code.length).toBeLessThan(readFileSync(fontPath).length / 100)
+		expect(code).toContain('/assets/')
+		expect(code).toContain('Fonts.registerFont(')
 	})
 })

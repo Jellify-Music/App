@@ -7,15 +7,12 @@ import UIKit
 
 @main
 final class AppDelegate: NitroUIAppDelegate {
-  override var bundledJavaScriptURL: URL {
-    OtaBundle.storedBundleURL() ?? super.bundledJavaScriptURL
-  }
-
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     LegacyStorage.migrate()
+    Self.otaBundleProvider = StoredOtaBundle()
     nitroUIRegisterAppModules()
     registerDevLoader()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
@@ -30,5 +27,13 @@ final class AppDelegate: NitroUIAppDelegate {
       return UISceneConfiguration(name: "CarPlay", sessionRole: connectingSceneSession.role)
     }
     return super.application(application, configurationForConnecting: connectingSceneSession, options: options)
+  }
+}
+
+/// Starts the downloaded OTA update, when one is stored, instead of the embedded bundle.
+private final class StoredOtaBundle: OTABundleProvider {
+  func resolveBundle(embeddedFileURL: URL) -> OTABundleDescriptor? {
+    guard let url = OtaBundle.storedBundleURL() else { return nil }
+    return OTABundleDescriptor(fileURL: url, sourceURL: url, isOTA: true)
   }
 }

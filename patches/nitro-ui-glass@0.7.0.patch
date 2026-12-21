@@ -1,6 +1,6 @@
 diff --git a/ios/GlassAccessibility.swift b/ios/GlassAccessibility.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..8d1ea7e2ce4f5ca3e52f06f3e0742d3c9dea4a09
+index 0000000..8d1ea7e
 --- /dev/null
 +++ b/ios/GlassAccessibility.swift
 @@ -0,0 +1,30 @@
@@ -35,7 +35,7 @@ index 0000000000000000000000000000000000000000..8d1ea7e2ce4f5ca3e52f06f3e0742d3c
 +  }
 +}
 diff --git a/ios/HybridNativeLiquidGlassContainerView.swift b/ios/HybridNativeLiquidGlassContainerView.swift
-index a505074f5ea0cd315f0983c02485131274498170..8daeaabacecaff0195a1bcf4a42371de445cd052 100644
+index a505074..8daeaab 100644
 --- a/ios/HybridNativeLiquidGlassContainerView.swift
 +++ b/ios/HybridNativeLiquidGlassContainerView.swift
 @@ -5,7 +5,7 @@ internal import UIKit
@@ -48,7 +48,7 @@ index a505074f5ea0cd315f0983c02485131274498170..8daeaabacecaff0195a1bcf4a42371de
    var parentReference: (any HybridViewSpec)?
    var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
 diff --git a/ios/LiquidGlassEffectView.swift b/ios/LiquidGlassEffectView.swift
-index 5b4f0c595f442669b405140e83ff37da6e811d72..40f91610da2beda3ea29550f9d18c1ffc990818f 100644
+index 5b4f0c5..40f9161 100644
 --- a/ios/LiquidGlassEffectView.swift
 +++ b/ios/LiquidGlassEffectView.swift
 @@ -1,6 +1,6 @@

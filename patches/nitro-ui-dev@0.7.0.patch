@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt b/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt
-index 8b65cf1fa8a5dfb7cb428064179151992133a519..790a75bb7fe983526ddd25cc142f53d9d6965a44 100644
+index 8b65cf1..790a75b 100644
 --- a/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt
 +++ b/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt
 @@ -406,14 +406,17 @@ private class ReloadSurface(val activity: Activity) : SurfaceHolder.Callback, Ch

@@ -1,4 +1,6 @@
 internal import NitroModules
+internal import NitroModulesCxx
+internal import NitroUIErrorReporting
 internal import NitroUIRenderer
 internal import UIKit
 
@@ -129,7 +131,7 @@ final class HybridModal: HybridModalSpec {
     do {
       try onDismiss?.callSync()
     } catch {
-      UIErrorHandler.report(error)
+      UncaughtErrorReporter.report(.uiCallback, error)
     }
   }
 
@@ -141,7 +143,7 @@ final class HybridModal: HybridModalSpec {
     do {
       try onWindowSizeChange?.callSync(size)
     } catch {
-      UIErrorHandler.report(error)
+      UncaughtErrorReporter.report(.uiCallback, error)
     }
   }
 
