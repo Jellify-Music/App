@@ -173,7 +173,8 @@
 		"useQuickConnect": "Použiť rýchle pripojenie",
 		"noResponse": "Inštancia Jellyfin neodpovedala",
 		"notSetUp": "Server ešte nebol nastavený",
-		"unableToConnect": "Nepodarilo sa pripojiť k Jellyfin"
+		"unableToConnect": "Nepodarilo sa pripojiť k Jellyfin",
+		"selectServer": "Vybrať server"
 	},
 	"lyrics": {
 		"none": "Text piesne nie je dostupný"
@@ -255,14 +256,20 @@
 				"ocean": "Oceán",
 				"forest": "Les",
 				"sunset": "Západ slnka",
-				"peanut": "Arašid"
+				"peanut": "Arašid",
+				"cyberpunk": "Cyberpunk"
 			},
 			"theme": "Téma",
 			"colorScheme": "Farebná schéma",
 			"hideRuntimes": "Skryť dĺžky",
 			"hideRuntimesDescription": "Skryť dĺžku trvania skladieb",
 			"hideCardIndicators": "Skryť indikátory na kartách",
-			"hideCardIndicatorsDescription": "Skryť indikátory v rohoch kariet"
+			"hideCardIndicatorsDescription": "Skryť indikátory v rohoch kariet",
+			"font": "Písmo",
+			"fonts": {
+				"figtree": "Figtree",
+				"allo": "Allo"
+			}
 		},
 		"gestures": {
 			"description": "Jeden výber sa spustí pri odhalení; viacnásobný výber zobrazí ponuku.",
@@ -303,7 +310,8 @@
 			"nowUsing": "Teraz sa používa {{name}}",
 			"nowUsingAll": "Teraz sa používajú všetky hudobné knižnice",
 			"apply": "Použiť zmeny"
-		}
+		},
+		"signOutConfirm": "Odhlásiť sa zo servera {{server}}?"
 	},
 	"sort": {
 		"by": {
