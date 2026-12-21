@@ -1,0 +1,4 @@
+Welcome to Jellify 2.0.0
+- Enjoy a sleeker, unified design with Liquid Glass buttons and smoother navigation.
+- Experience improved stability with fixes for playback crashes and miniplayer glitches.
+- Benefit from full language support across all library menus and player elements.
