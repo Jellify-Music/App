@@ -51,7 +51,7 @@ describe('parseBitrateFromTranscodingUrl', () => {
 		).toBe(192000)
 	})
 
-	it('throws without an AudioBitrate parameter', () => {
-		expect(() => parseBitrateFromTranscodingUrl('/Audio/1/stream.mp3?a=b')).toThrow()
+	it('is undefined without an AudioBitrate parameter', () => {
+		expect(parseBitrateFromTranscodingUrl('/Audio/1/stream.mp3?a=b')).toBeUndefined()
 	})
 })

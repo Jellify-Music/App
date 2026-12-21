@@ -24,7 +24,8 @@ type Node = ReactElement<{
 
 const mediaSourceInfo: MediaSourceInfo = { Container: 'flac', Bitrate: 1411000 }
 
-const badge = () => QualityBadge({ item: { Id: 'track' }, mediaSourceInfo }) as Node
+const badge = (info = mediaSourceInfo) =>
+	QualityBadge({ item: { Id: 'track' }, mediaSourceInfo: info }) as Node
 
 beforeEach(() => setLiquidGlassSupported(false))
 
@@ -47,6 +48,12 @@ describe('QualityBadge', () => {
 		expect(node.type).toBe(View)
 		expect((node.props.style as unknown[])[0]).toEqual(themed.background('primary'))
 		expect(node.props.gestureRecognizers).toBe(pressable)
+		expect(node.props.children!.props.children).toBe('1411kbps FLAC')
+	})
+
+	it('shows the source bitrate when the transcoding url has none (#1758)', () => {
+		const node = badge({ ...mediaSourceInfo, TranscodingUrl: '/Audio/1/universal?a=b' })
+
 		expect(node.props.children!.props.children).toBe('1411kbps FLAC')
 	})
 })
