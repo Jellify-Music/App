@@ -291,8 +291,9 @@ jobs:
               continue-on-error: true
               run: |
                   map=$(find ios/build -name main.hbc.map -path '*Release*' -print -quit)
-                  bundle=$(find ios/build -path '*.app/main.hbc' -print -quit)
-                  bun scripts/upload-sourcemaps.ts ios --bundle "$bundle" --map "$map"
+                  # Archiving moves the .app out of ios/build, so take the bundle from the IPA
+                  unzip -o -j -q ios/Jellify.ipa 'Payload/Jellify.app/main.hbc' -d "$RUNNER_TEMP/ios-bundle"
+                  bun scripts/upload-sourcemaps.ts ios --bundle "$RUNNER_TEMP/ios-bundle/main.hbc" --map "$map"
               env:
                   SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
                   SENTRY_URL: ${{ secrets.SENTRY_URL }}

@@ -61,8 +61,8 @@ signed with the debug keystore.
 
 ### Releases
 
-`publish-beta.yml` is the release pipeline from Jellify 1.x. With a version
-bump, `bun run bump-version --type <major|minor|patch>` sets the package.json
+`publish-beta.yml` is the release pipeline. `No Bump` releases the version
+already in package.json. With a version bump, `bun run bump-version --type <major|minor|patch>` sets the package.json
 version, the iOS `MARKETING_VERSION` and adds one to the iOS
 `CURRENT_PROJECT_VERSION` and the Android `versionCode` (in
 `android/gradle.properties`). It then runs the fastlane lanes: `gplay` (Play

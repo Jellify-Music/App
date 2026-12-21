@@ -16,6 +16,8 @@ val appBuild = JsonSlurper().parseText(buildConfigJson) as Map<*, *>
 val appEnv = appBuild["env"] as Map<*, *>
 val isFossBuild = providers.gradleProperty("foss").map { it.toBoolean() }.getOrElse(false)
 val abis = providers.gradleProperty("nitroUIAbis").getOrElse("arm64-v8a,x86_64").split(",")
+// AGP can't build an app bundle while APK splits are on (https://issuetracker.google.com/402800800)
+val isBundling = gradle.startParameter.taskNames.any { it.substringAfterLast(":").startsWith("bundle") }
 val releaseKeystore = file("jellify.keystore")
 val releaseKeystorePassword: String? = System.getenv("KEYSTORE_PASSWORD")
 val releaseKeyAlias: String? = System.getenv("KEY_ALIAS")
@@ -38,12 +40,15 @@ android {
       val escaped = (value as String).replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
       buildConfigField("String", key, "\"$escaped\"")
     }
+    // Splits pick the APKs' ABIs. A bundle would otherwise include every ABI a dependency ships,
+    // even ones the app has no libraries for.
     ndk.abiFilters.clear()
+    if (isBundling) ndk.abiFilters.addAll(abis)
   }
   splits {
     abi {
       reset()
-      isEnable = true
+      isEnable = !isBundling
       isUniversalApk = !providers.gradleProperty("nitroUIAbis").isPresent
       include(*abis.toTypedArray())
     }

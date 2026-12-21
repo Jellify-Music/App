@@ -1,14 +1,12 @@
 name: Publish / OTA Update PR Cleanup
 on:
-    # pull_request_target runs this file from main, never the PR's copy, and
-    # nothing below checks out PR code, so it's safe for fork PRs and on the
-    # self-hosted runners.
-    pull_request_target:
+    pull_request:
         types: [closed]
 
 jobs:
     delete-pr-bundle-branches:
-        if: github.repository == 'Jellify-Music/App'
+        # Fork and Dependabot PRs get no secrets, so they never publish a bundle to clean up.
+        if: github.repository == 'Jellify-Music/App' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
         runs-on: [self-hosted, Linux]
         steps:
             - name: 🧹 Delete PR bundle branches

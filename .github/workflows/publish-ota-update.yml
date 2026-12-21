@@ -16,6 +16,13 @@ jobs:
             - name: 📥 Install dependencies
               uses: ./.github/actions/install-deps
 
+            # The bundle compiles these in, so without them an OTA would switch off crash reporting
+            - name: 🤫 Set up the build environment
+              uses: ./.github/actions/set-env
+              with:
+                  glitchtip_dsn: ${{ secrets.GLITCHTIP_DSN }}
+                  telemetrydeck_appid: ${{ secrets.TELEMETRYDECK_APPID }}
+
             - name: 👩‍💻 Configure Git
               run: |
                   git config --global user.email "violet@cosmonautical.cloud"
