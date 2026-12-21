@@ -276,6 +276,15 @@ jobs:
                   sentry_org: ${{ secrets.SENTRY_ORG }}
                   sentry_project: ${{ secrets.SENTRY_PROJECT }}
 
+            # The self-hosted runners override HOME, but Xcode looks for provisioning profiles in the
+            # user's real home unless CFFIXED_USER_HOME is set, and macOS can't save the keychain
+            # search list without a Preferences folder
+            - name: 🔏 Point Xcode signing at the runner's home
+              if: runner.environment == 'self-hosted'
+              run: |
+                  mkdir -p "$HOME/Library/Preferences"
+                  echo "CFFIXED_USER_HOME=$HOME" >> $GITHUB_ENV
+
             - name: 🚀 Run iOS fastlane build and publish to TestFlight
               run: bun run fastlane:ios:beta
               env:
