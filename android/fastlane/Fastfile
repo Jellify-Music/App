@@ -69,7 +69,9 @@ platform :android do
 
   desc "Deploy a new version to Google Play internal testing, then promote it to open testing"
   lane :gplay do
-    gradle(task: 'clean bundleRelease')
+    # Separate invocations: cleaning in the same run as the build races native prefab outputs
+    gradle(task: 'clean')
+    gradle(task: 'bundleRelease')
 
     play_store_options = {
       package_name: 'com.cosmonautical.jellify',
