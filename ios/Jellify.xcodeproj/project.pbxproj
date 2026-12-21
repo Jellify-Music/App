@@ -234,30 +234,21 @@
 				"$(DERIVED_FILE_DIR)/NitroUIImages.xcassets",
 			);
 			shellPath = /bin/sh;
-			shellScript = (
-				"\"$NITRO_BUN_BINARY\" \"$NITRO_CLI_PATH\" bundle --root \"$NITRO_PROJECT_ROOT\" --xcode",
-				"",
-			);
+			shellScript = "\"$NITRO_BUN_BINARY\" \"$NITRO_CLI_PATH\" bundle --root \"$NITRO_PROJECT_ROOT\" --xcode\n";
 		};
 		B8F1E2D3307A1B2C00C4D5E7 /* Generate Build Config */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			name = "Generate Build Config";
 			shellPath = /bin/sh;
-			shellScript = (
-				"\"$NITRO_BUN_BINARY\" \"$NITRO_PROJECT_ROOT/scripts/generate-config.ts\"",
-				"",
-			);
+			shellScript = "\"$NITRO_BUN_BINARY\" \"$NITRO_PROJECT_ROOT/scripts/generate-config.ts\"\n";
 		};
 		B8F1E2D3307A1B2C00C4D5E8 /* Apply Build Version */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			name = "Apply Build Version";
 			shellPath = /bin/sh;
-			shellScript = (
-				"\"$NITRO_BUN_BINARY\" \"$NITRO_PROJECT_ROOT/scripts/generate-config.ts\" --ios-plist \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"",
-				"",
-			);
+			shellScript = "\"$NITRO_BUN_BINARY\" \"$NITRO_PROJECT_ROOT/scripts/generate-config.ts\" --ios-plist \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
