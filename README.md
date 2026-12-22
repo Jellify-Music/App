@@ -88,61 +88,15 @@ Install via [Altstore](https://altstore.io) or your favorite sideloading utility
 
 ## Screenshots
 
-_Screenshots taken on iPhone 15 Pro Max_
+_Screenshots of Jellify 2.0.0, taken on an iPhone 18 Pro Max, a Pixel 9, and an iPad Pro 13-inch_
 
 ---
 
 ### Home
 
 <p align="center">
-  <img src="screenshots/home.png" alt="Jellify Home" width="275" height="600">
-</p>
-
----
-
-### Library
-
-**Artists**
-
-<p align="center">
-  <img src="screenshots/library_artists.png" alt="Library Artists" width="275" height="600" />
-  <img src="screenshots/library_albums.PNG" alt="Library Albums" width="275" height="600" />
-  <img src="screenshots/library_downloaded_tracks.PNG" alt="Library Tracks" width="275" height="600" />
-</p>
-
-**Artist View**
-
-<p align="center">
-  <img src="screenshots/artist.png" alt="Artist" width="275" height="600">
-</p>
-
-**Similar Artists**
-
-<p align="center">
-  <img src="screenshots/artist_similarto.png" alt="Similar Artists" width="275" height="600">
-</p>
-
-**Album Views**
-
-<p align="center">
-  <img src="screenshots/album.png" alt="Album" width="275" height="600">
-  <img src="screenshots/album_multiple_artists.png" alt="MultiArtist Album" width="275" height="600">
-  <img src="screenshots/offline_album.png" alt="Offline Album" width="275" height="600">
-</p>
-
-**Track Options & Add to Playlist**
-
-<p align="center">
-  <img src="screenshots/track_options.png" alt="Track Options" width="275" height="600">
-  <img src="screenshots/add_to_playlist.png" alt="Playlist" width="275" height="600">
-</p>
-
----
-
-### Search
-
-<p align="center">
-  <img src="screenshots/search.png" alt="Search" width="275" height="600">
+  <img src="screenshots/2.0.0/iphone/01_home.png" alt="Home on iPhone" width="250">
+  <img src="screenshots/2.0.0/android/01_home.png" alt="Home on Android" width="250">
 </p>
 
 ---
@@ -150,8 +104,58 @@ _Screenshots taken on iPhone 15 Pro Max_
 ### Player
 
 <p align="center">
-  <img src="screenshots/player.png" alt="Player" width="275" height="600">
-  <img src="screenshots/player_queue.png" alt="Queue" width="275" height="600">
+  <img src="screenshots/2.0.0/iphone/02_player.png" alt="Player on iPhone" width="250">
+  <img src="screenshots/2.0.0/android/02_player.png" alt="Player on Android" width="250">
+</p>
+
+**Queue**
+
+<p align="center">
+  <img src="screenshots/2.0.0/iphone/03_player_queue.png" alt="Queue on iPhone" width="250">
+  <img src="screenshots/2.0.0/android/03_player_queue.png" alt="Queue on Android" width="250">
+</p>
+
+---
+
+### Library
+
+<p align="center">
+  <img src="screenshots/2.0.0/iphone/07_library_artists.png" alt="Library artists on iPhone" width="250">
+  <img src="screenshots/2.0.0/iphone/08_library_albums.png" alt="Library albums on iPhone" width="250">
+  <img src="screenshots/2.0.0/iphone/09_library_tracks.png" alt="Library tracks on iPhone" width="250">
+</p>
+
+**Artist, Album, and Playlist**
+
+<p align="center">
+  <img src="screenshots/2.0.0/iphone/05_artist.png" alt="Artist on iPhone" width="250">
+  <img src="screenshots/2.0.0/android/04_album.png" alt="Album on Android" width="250">
+  <img src="screenshots/2.0.0/iphone/06_playlist.png" alt="Playlist on iPhone" width="250">
+</p>
+
+**Track Options**
+
+<p align="center">
+  <img src="screenshots/2.0.0/iphone/13_track_options.png" alt="Track options on iPhone" width="250">
+  <img src="screenshots/2.0.0/android/13_track_options.png" alt="Track options on Android" width="250">
+</p>
+
+---
+
+### Search and Discover
+
+<p align="center">
+  <img src="screenshots/2.0.0/iphone/11_search.png" alt="Search on iPhone" width="250">
+  <img src="screenshots/2.0.0/android/12_discover.png" alt="Discover on Android" width="250">
+</p>
+
+---
+
+### iPad
+
+<p align="center">
+  <img src="screenshots/2.0.0/ipad/01_home.png" alt="Home on iPad" width="380">
+  <img src="screenshots/2.0.0/ipad/14_lyrics.png" alt="Lyrics on iPad" width="380">
 </p>
 
 ---
