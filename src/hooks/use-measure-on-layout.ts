@@ -8,10 +8,11 @@ const MAX_READS = 10
  * screen's view controller, standing in for `onLayout`: the renderer lays out in a microtask after the
  * commit or the size event, so reading one macrotask later sees the new frame, where the frame read on
  * mount can be the one a reused screen had before a rotation. `measure` is read again until two reads in
- * a row agree, then nothing runs until the next size change. NitroUI has no per-view layout event yet:
+ * a row agree, then nothing runs until the next size change. When a parent's layout comes from state set
+ * after that, pass the state as `layoutKey` to measure again once it changes. NitroUI has no per-view layout event yet:
  * https://github.com/Jellify-Music/Re-Jellify/issues/247
  */
-export function useMeasureOnLayout(measure: () => number) {
+export function useMeasureOnLayout(measure: () => number, layoutKey?: number) {
 	const viewController = useRootContext()
 	const latest = useRef(measure)
 	useInsertionEffect(() => {
@@ -45,5 +46,5 @@ export function useMeasureOnLayout(measure: () => number) {
 			clearTimeout(timer)
 			subscription.remove()
 		}
-	}, [viewController])
+	}, [viewController, layoutKey])
 }

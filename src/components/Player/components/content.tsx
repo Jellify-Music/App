@@ -11,6 +11,7 @@ import ItemImage from '../../Global/components/image'
 import FadeInView from '../../Miniplayer/fade-in-view'
 import { applyScale, useAnimatedValue, useBoundRef } from '../../Global/utils/Animated'
 import { useMeasureOnLayout } from '../../../hooks/use-measure-on-layout'
+import { usePlayerContext } from '../../../providers/Player'
 import { PLAYER_HORIZONTAL_INSET } from '../../../configs/styling/dimensions'
 
 const INITIAL_ARTWORK_SIZE = 200
@@ -47,6 +48,8 @@ export default function PlayerContent(): React.JSX.Element {
 function PlayerArtwork(): React.JSX.Element {
 	const nowPlaying = useCurrentTrack()
 
+	const { pageHeight } = usePlayerContext()
+
 	const albumCoverGesture = useAlbumCoverGesture()
 
 	const { shadowColor } = useTheme()
@@ -70,7 +73,8 @@ function PlayerArtwork(): React.JSX.Element {
 		return measured
 	}
 
-	useMeasureOnLayout(measure)
+	// The pager sets the page height after the sheet resizes, often once the artwork has been measured
+	useMeasureOnLayout(measure, pageHeight)
 
 	useEffect(() => {
 		if (scale.value !== 1) scale.spring(1, SNAPPY_SPRING)

@@ -106,6 +106,22 @@ async function renderPlayer() {
 	)
 }
 
+function artworkSize() {
+	const props = propsOfType(View) as {
+		layout?: { width?: unknown; height?: unknown }
+		style?: { cornerRadius?: unknown }
+	}[]
+	return props
+		.filter(
+			({ layout, style }) =>
+				typeof layout?.width === 'number' &&
+				layout.width === layout.height &&
+				style?.cornerRadius === Math.log(layout.width),
+		)
+		.map(({ layout }) => layout!.width as number)
+		.at(-1)
+}
+
 const topOf = (index: number) => pages[index]?.getFrameInWindow().y
 
 /** A cold first open on an Android emulator can take several seconds to settle. */
@@ -190,6 +206,33 @@ describe('Player pages', () => {
 		const queue = pages[1]!.getFrameInWindow()
 		expect(queue.y).toBeGreaterThanOrEqual(content.y - 1)
 		expect(queue.y + queue.height).toBeLessThanOrEqual(content.y + content.height + 1)
+	})
+})
+
+describe('Player artwork', () => {
+	it('shrinks with the page when the sheet settles smaller after the artwork was measured', async () => {
+		usePlayerQueueStore.setState({ queue: [track], currentIndex: 0, queueRef: undefined })
+		await render(
+			<QueryClientProvider client={testQueryClient}>
+				<ThemeProvider>
+					<ResizableWindow size={{ width: 400, height: 1000 }}>
+						<PlayerScreen />
+					</ResizableWindow>
+				</ThemeProvider>
+			</QueryClientProvider>,
+		)
+		let before = 0
+		await waitFor(() => {
+			const size = artworkSize()
+			const last = before
+			before = size ?? 0
+			expect(before).toBeGreaterThan(200)
+			expect(before).toBe(last)
+		}, SHEET_SETTLED)
+
+		// The pager picks this up on its own poll, with no size event for the artwork
+		resizeWindow({ width: 400, height: 800 }, { notify: false })
+		await waitFor(() => expect(artworkSize()).toBeLessThan(before - 100))
 	})
 })
 
