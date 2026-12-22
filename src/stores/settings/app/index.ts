@@ -8,6 +8,7 @@ import { setReducedHaptics } from './utils/set'
 import { migrate } from './utils/migrate'
 import type { ColorPreset, Appearance } from '../../../types/theme'
 import type { FontFamily } from '../../../configs/styling/fonts'
+import type { LanguageSetting } from '../../../i18n/languages'
 
 export const useAppSettingsStore = create<AppSettingsStore>()(
 	devtools(
@@ -34,6 +35,9 @@ export const useAppSettingsStore = create<AppSettingsStore>()(
 
 				fontFamily: 'allo',
 				setFontFamily: (fontFamily: FontFamily) => set({ fontFamily }),
+
+				language: 'system',
+				setLanguage: (language: LanguageSetting) => set({ language }),
 			}),
 			{
 				name: 'app-settings-storage',

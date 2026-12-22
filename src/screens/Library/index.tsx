@@ -11,11 +11,12 @@ import LibraryTabs from '../../components/Library/component'
 import FiltersSheet from '../Filters'
 import YearSelectionScreen from '../YearSelection'
 import GenreSelectionScreen from '../GenreSelection'
-import i18n from '../../i18n'
+import { useTranslation } from 'react-i18next'
 
 const Stack = createStackNavigator<LibraryStackParamList>()
 
 export default function LibraryStack() {
+	const { t } = useTranslation()
 	const stackScreenOptions = useStackScreenOptions()
 
 	return (
@@ -27,7 +28,7 @@ export default function LibraryStack() {
 				name='LibraryScreen'
 				component={LibraryTabs}
 				options={{
-					title: i18n.t('navigation.library'),
+					title: t('navigation.library'),
 
 					// I honestly don't think we need a header for this screen, given that there are
 					// tabs on the top of the screen for navigating the library, but if we want one,
@@ -39,32 +40,32 @@ export default function LibraryStack() {
 			<Stack.Screen
 				name='AddPlaylist'
 				component={AddPlaylist}
-				options={{ title: i18n.t('library.createPlaylist'), ...bottomSheetOptions }}
+				options={{ title: t('library.createPlaylist'), ...bottomSheetOptions }}
 			/>
 			<Stack.Screen
 				name='Filters'
 				component={FiltersSheet}
-				options={{ title: i18n.t('navigation.filters'), ...bottomSheetOptions }}
+				options={{ title: t('navigation.filters'), ...bottomSheetOptions }}
 			/>
 			<Stack.Screen
 				name='SortOptions'
 				component={SortOptionsSheet}
-				options={{ title: i18n.t('library.sort'), ...bottomSheetOptions }}
+				options={{ title: t('library.sort'), ...bottomSheetOptions }}
 			/>
 			<Stack.Screen
 				name='GenreSelection'
 				component={GenreSelectionScreen}
-				options={{ title: i18n.t('genres.title'), ...modalOptions }}
+				options={{ title: t('genres.title'), ...modalOptions }}
 			/>
 			<Stack.Screen
 				name='YearSelection'
 				component={YearSelectionScreen}
-				options={{ title: i18n.t('filters.yearRange'), ...modalOptions }}
+				options={{ title: t('filters.yearRange'), ...modalOptions }}
 			/>
 			<Stack.Screen
 				name='GeneratePlaylist'
 				component={GeneratePlaylistScreen}
-				options={{ title: i18n.t('library.generatePlaylist'), ...bottomSheetOptions }}
+				options={{ title: t('library.generatePlaylist'), ...bottomSheetOptions }}
 			/>
 		</Stack.Navigator>
 	)

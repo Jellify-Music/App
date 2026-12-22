@@ -23,6 +23,7 @@ describe('app settings store', () => {
 			theme: 'system',
 			hideItemIndicators: false,
 			colorPreset: 'haze',
+			language: 'system',
 		})
 	})
 
