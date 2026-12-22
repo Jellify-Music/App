@@ -577,7 +577,7 @@ index 41a67aa..2164807 100644
    }
  
 diff --git a/Sources/NitroUIRenderer/Components/List/HybridListView.swift b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
-index 53dfc46..90dd5bd 100644
+index 53dfc46..5b2cc61 100644
 --- a/Sources/NitroUIRenderer/Components/List/HybridListView.swift
 +++ b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
 @@ -12,13 +12,19 @@ final class HybridListView: HybridListViewSpec {
@@ -826,6 +826,31 @@ index 53dfc46..90dd5bd 100644
    func setContentPadding(padding: EdgeInsets) throws {
      guard padding.top.isFinite, padding.top >= 0,
            padding.right.isFinite, padding.right >= 0,
+@@ -155,8 +328,23 @@ final class HybridListView: HybridListViewSpec {
+   }
+ 
+   private func applyPendingUpdates() {
+-    isApplyScheduled = false
+     let collectionView = view.collectionView
++    if collectionView.isBindingCells {
++      // Microtasks run when a cell's JS renderer returns, which can be in the middle of a UIKit layout pass.
++      // Applying a snapshot there leaves UIKit asking for rows that are gone. Stay scheduled until the pass is over,
++      // and go through a microtask again so JS stays entered while the snapshot binds its cells.
++      DispatchQueue.main.async { [weak self] in
++        guard let self else { return }
++        self.isApplyScheduled = false
++        do {
++          try self.scheduleApply()
++        } catch {
++          UncaughtErrorReporter.report(.uiCallback, error)
++        }
++      }
++      return
++    }
++    isApplyScheduled = false
+     let crossAxisChanged = collectionView.updateFrame(
+       view.bounds, estimatedItemSize: estimatedItemSize, contentPadding: contentPadding
+     )
 diff --git a/Sources/NitroUIRenderer/Components/List/ListEdgeReachedTracker.swift b/Sources/NitroUIRenderer/Components/List/ListEdgeReachedTracker.swift
 new file mode 100644
 index 0000000..9d18f5b
@@ -911,7 +936,7 @@ index 7a200d3..35ea87a 100644
      let node = container.layoutNode.ref
      var size = container.view.bounds.size
 diff --git a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift b/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
-index a5d8632..ce632db 100644
+index a5d8632..29b7d61 100644
 --- a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
 +++ b/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
 @@ -4,11 +4,17 @@ internal import NitroModulesCxx
@@ -934,9 +959,13 @@ index a5d8632..ce632db 100644
    private var snapshot: NativeListSnapshot?
    // UIKit can request outgoing identifiers until an animated snapshot finishes.
    private var itemsById: [String: ListItemDescriptor] = [:]
-@@ -22,17 +28,58 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -21,18 +27,62 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+   private var applyGeneration = 0
    private weak var bindingCell: NativeListCell?
    private var hasScheduledLayoutInvalidation = false
++  private var isLayingOut = false
++  /// Whether UIKit may be asking for cells. The snapshot must not change until it is done.
++  var isBindingCells: Bool { isLayingOut || bindingCell != nil }
    private(set) var crossAxisSize: CGFloat = 0
 -  var onScroll: (any Callback<ScrollEvent, Void>)?
 +  var scrollEvent: (any Callback<ScrollEvent, Void>)?
@@ -995,7 +1024,7 @@ index a5d8632..ce632db 100644
      diffableDataSource = UICollectionViewDiffableDataSource<Int, String>(collectionView: self) { [weak self] _, indexPath, itemId in
        return self?.makeCell(at: indexPath, itemId: itemId)
      }
-@@ -56,43 +103,171 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -56,43 +106,174 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      setNeedsLayout()
    }
  
@@ -1144,6 +1173,9 @@ index a5d8632..ce632db 100644
    // the anchor's frame can move without another snapshot. Read the frame after UIKit lays out
    // the cells so the anchor stays aligned through those later size changes.
    override func layoutSubviews() {
++    let wasLayingOut = isLayingOut
++    isLayingOut = true
++    defer { isLayingOut = wasLayingOut }
      super.layoutSubviews()
 +    if viewport.size != .zero {
 +      updateDrawExtent()
@@ -1178,7 +1210,7 @@ index a5d8632..ce632db 100644
        let shift = (viewport - attributes.frame.height) * anchorAlignment
        desired = attributes.frame.minY - insets.top - shift
      }
-@@ -107,15 +282,19 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -107,15 +288,19 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      } else {
        contentOffset.y = offset
      }
@@ -1198,7 +1230,7 @@ index a5d8632..ce632db 100644
    }
  
    func updateFrame(_ frame: CGRect, estimatedItemSize: Double, contentPadding: UIEdgeInsets) -> Bool {
-@@ -127,6 +306,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -127,6 +312,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      crossAxisSize = nextCrossAxisSize
      if flowLayout.sectionInset != contentPadding {
        flowLayout.sectionInset = contentPadding
@@ -1206,7 +1238,7 @@ index a5d8632..ce632db 100644
      }
      let previousEstimate = flowLayout.estimatedItemSize
      if crossAxisChanged || previousEstimate != .zero {
-@@ -137,11 +317,138 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -137,11 +323,138 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
          flowLayout.estimatedItemSize = estimate
        }
      }
@@ -1346,7 +1378,7 @@ index a5d8632..ce632db 100644
      applyGeneration += 1
      let generation = applyGeneration
      var nativeSnapshot = NSDiffableDataSourceSnapshot<Int, String>()
-@@ -173,11 +480,15 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -173,11 +486,15 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
        nativeSnapshot.appendItems(identifiers)
        nativeSnapshot.reconfigureItems(reconfiguredIds)
        snapshot = target
@@ -1362,7 +1394,7 @@ index a5d8632..ce632db 100644
        cellRenderer = nil
        onApplied = nil
        renderableIds.removeAll()
-@@ -190,6 +501,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -190,6 +507,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
        self?.snapshotApplied(generation: generation)
      }
      layoutIfNeeded()
@@ -1370,7 +1402,7 @@ index a5d8632..ce632db 100644
    }
  
    func updateContentLayout(crossAxisChanged: Bool) {
-@@ -200,6 +512,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -200,6 +518,7 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
        }
        flowLayout.invalidateLayout()
      }
@@ -1378,7 +1410,7 @@ index a5d8632..ce632db 100644
      layoutIfNeeded()
    }
  
-@@ -219,12 +532,14 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+@@ -219,12 +538,14 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
      DispatchQueue.main.async { [weak self] in
        guard let self else { return }
        self.hasScheduledLayoutInvalidation = false

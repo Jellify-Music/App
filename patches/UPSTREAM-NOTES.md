@@ -1325,3 +1325,17 @@ Remove: once NitroUI's glass views read their children's labels.
 
 Upstream: margelo/nitro-ui#1579 (issue), margelo/nitro-ui#1580 (pull request, stacked on #861).
 
+
+## nitro-ui-renderer@0.7.0 (iOS list updates during a layout pass)
+
+Patch file: `nitro-ui-renderer@0.7.0.patch`
+
+Bug: `HybridListView.scheduleApply` applies snapshots in a microtask, and `NitroUIDispatcher::leaveJS` runs microtasks whenever the outermost native call into JS returns. `UICollectionView` binds each cell through such a call, so an update that React commits while a cell renders was applied in the middle of UIKit's layout pass. With fewer rows, UIKit then asked the data source for an index path that was gone and crashed in `swift_getObjectType` on a null identifier (seen while searching).
+
+Fix: `NativeListCollectionView.isBindingCells` is true during `layoutSubviews` and while a cell binds. `applyPendingUpdates` then stays scheduled and queues a new microtask from the next main queue turn.
+
+Verified by `src/components/__tests__/Global/components/Lists/lists.harness.tsx` ("keeps its rows consistent when they shrink while a cell is being laid out"), which crashes the app without the fix.
+
+Remove: once NitroUI's iOS `List` doesn't apply snapshots during a layout pass.
+
+Tracking issue: https://github.com/Jellify-Music/App/issues/1821

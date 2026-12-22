@@ -175,6 +175,52 @@ describe('RecycledList', () => {
 		await waitFor(() => expect(belowLastRow()).toBe(160))
 	})
 
+	// https://github.com/Jellify-Music/App/issues/1821
+	it('keeps its rows consistent when they shrink while a cell is being laid out', async () => {
+		const list = createRef<RecycledListRef>()
+		let shrink: () => void = () => {}
+		const shown = (label: string) =>
+			[...(views.get(label) ?? [])].some((view) => shownLabels.get(view) === label)
+		function ShrinkingList() {
+			const [data, setData] = useState(rows)
+			useEffect(() => {
+				shrink = () => setData(rows.slice(0, 2))
+			}, [])
+			return (
+				<RecycledList
+					ref={list}
+					data={data}
+					keyExtractor={(item) => item.Id}
+					renderItem={({ item }) => <Row label={item.Id} />}
+					estimatedItemSize={ROW_HEIGHT}
+				/>
+			)
+		}
+		views.clear()
+		mounted.clear()
+		await render(
+			<Box>
+				<ShrinkingList />
+			</Box>,
+		)
+		await waitFor(() => expect(shown('item-0')).toBe(true))
+		let shrunk = false
+		// The native layout pass after the scroll binds these rows one by one, so the first one
+		// replaces the data while the pass still has rows left to ask for.
+		onFirstMount = (label) => {
+			if (shrunk || Number(label.split('-')[1]) < 100) return
+			shrunk = true
+			shrink()
+		}
+		try {
+			list.current?.scrollToOffset({ offset: 120 * ROW_HEIGHT, animated: true })
+			await waitFor(() => expect(shrunk).toBe(true))
+			await waitFor(() => expect(shown('item-1')).toBe(true))
+		} finally {
+			onFirstMount = undefined
+		}
+	})
+
 	it('scrolls an index to a fraction of the viewport', async () => {
 		const onScroll = fn((_: ListScrollEvent) => {})
 		const list = createRef<RecycledListRef>()
