@@ -41,6 +41,11 @@ interface AZScrollerProps {
 	query: UseInfiniteQueryResult<LibrarySectionListData[], Error>
 	alphabet?: string[]
 	reverseOrder?: boolean
+	/**
+	 * Moves the query to the page that holds a letter, from a server-side letter index.
+	 * Returns false when it cannot, and the list then pages forward to the letter instead.
+	 */
+	jumpToLetter?: (letter: string) => boolean
 }
 
 /**
@@ -56,10 +61,14 @@ export default function AZScroller({
 	query,
 	alphabet: customAlphabet,
 	reverseOrder,
+	jumpToLetter,
 }: AZScrollerProps) {
 	const alphabetToUse = customAlphabet ?? (reverseOrder ? alphabetZtoA : alphabetAtoZ)
 
 	const [operationPending, setOperationPending] = useState<boolean>(false)
+
+	// The letter a jump is waiting to scroll to, once the page that holds it has loaded.
+	const [pendingJump, setPendingJump] = useState<string | null>(null)
 
 	const overlayOpacity = useAnimatedValue(0)
 
@@ -130,7 +139,7 @@ export default function AZScroller({
 		await onLetterPaginateQuery(letter, query)
 	}
 
-	const scrollToLetter = (selectedLetter: string) => {
+	const scrollToLetter = (selectedLetter: string, animated = true) => {
 		if (query.data) {
 			const upperLetters = query.data
 				.map((section) => section.title)
@@ -144,7 +153,7 @@ export default function AZScroller({
 					sectionIndex: index,
 					itemIndex: 0,
 					viewPosition: 0.1,
-					animated: true,
+					animated,
 				})
 			}
 		}
@@ -162,8 +171,21 @@ export default function AZScroller({
 		}
 	}
 
+	useEffect(() => {
+		if (!pendingJump || !query.data || query.isPlaceholderData || query.isFetching) return
+		const letter = pendingJump
+		setPendingJump(null)
+		hideOverlay()
+		setOperationPending(false)
+		// Not animated: a smooth scroll across hundreds of rows overshoots and hunts on Android.
+		requestAnimationFrame(() => scrollToLetter(letter, false))
+	}, [pendingJump, query.data, query.isPlaceholderData, query.isFetching])
+
 	const handleGestureEnd = () => {
-		if (selectedLetter.current) {
+		if (selectedLetter.current && jumpToLetter?.(selectedLetter.current)) {
+			setOperationPending(true)
+			setPendingJump(selectedLetter.current)
+		} else if (selectedLetter.current) {
 			setOperationPending(true)
 			onLetterSelect(selectedLetter.current.toLowerCase()).then(() => {
 				hideOverlay()

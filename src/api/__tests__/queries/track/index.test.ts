@@ -10,6 +10,8 @@ type Options = {
 		params: number[],
 	) => unknown
 	select: (data: { pages: unknown[][]; pageParams: number[] }) => unknown
+	initialPageParam: number
+	getPreviousPageParam: (first: unknown[], all: unknown[][], param: number) => unknown
 }
 
 let captured: Options | undefined
@@ -43,6 +45,13 @@ mock.module('../../../queries/user-data/cache', () => ({
 		item.UserData?.IsFavorite ?? false,
 }))
 
+// The page a letter jump starts the list at, read through the store's selector like the real hook.
+let startPage = 0
+mock.module('../../../queries/track/letter-index', () => ({
+	useTracksStartPage: (selector: (state: { startPage: number }) => unknown) =>
+		selector({ startPage }),
+}))
+
 const { default: actualStore } = await import('../../../../stores/library')
 mock.module('../../../../stores/library', () => ({
 	default: Object.assign(
@@ -58,6 +67,7 @@ const useLibraryStore = actualStore
 const initialState = useLibraryStore.getState()
 beforeEach(() => {
 	captured = undefined
+	startPage = 0
 	downloads = []
 	fetchTracks.mockClear()
 	useLibraryStore.setState(initialState, true)
@@ -84,6 +94,30 @@ describe('useTracks', () => {
 			undefined,
 			undefined,
 		])
+	})
+
+	it('starts at page 0 and has no earlier page without a letter jump', () => {
+		useTracks('Name' as never, 'Ascending' as never, undefined, undefined)
+		expect(captured!.initialPageParam).toBe(0)
+		expect(captured!.getPreviousPageParam([], [], 0)).toBeUndefined()
+		expect(captured!.queryKey.some((part) => String(part).startsWith('start:'))).toBe(false)
+	})
+
+	it('starts at the page a letter jump chose and pages back from it', () => {
+		startPage = 6
+		useTracks('Name' as never, 'Ascending' as never, undefined, undefined)
+		expect(captured!.initialPageParam).toBe(6)
+		expect(captured!.queryKey).toContain('start:6')
+		expect(captured!.getPreviousPageParam([], [], 6)).toBe(5)
+		expect(captured!.getPreviousPageParam([], [], 1)).toBe(0)
+		expect(captured!.getPreviousPageParam([], [], 0)).toBeUndefined()
+	})
+
+	it('ignores a letter jump for downloaded tracks', () => {
+		startPage = 6
+		useLibraryStore.getState().setTracksFilters({ isDownloaded: true })
+		useTracks('Name' as never, 'Ascending' as never, undefined, undefined)
+		expect(captured!.initialPageParam).toBe(0)
 	})
 
 	it('requests another page only when the last page is full', () => {

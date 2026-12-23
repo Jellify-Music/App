@@ -10,6 +10,7 @@ import { getApi, getUser } from '../../../stores/auth/utils'
 import useLibraryStore from '../../../stores/library'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
 import { useDownloadedTracks } from 'nitro-ui-player'
+import { useTracksStartPage } from './letter-index'
 
 const useTracks = (
 	sortBy: ItemSortBy,
@@ -41,6 +42,10 @@ const useTracks = (
 
 	const { downloadedTracks } = useDownloadedTracks()
 
+	// A letter jump starts the list at a later page; earlier pages load when scrolling up.
+	const storedStartPage = useTracksStartPage((state) => state.startPage)
+	const startPage = isDownloaded ? 0 : storedStartPage
+
 	const selectTracks = (data: InfiniteData<BaseItemDto[], unknown>) => {
 		if (finalSortBy === ItemSortBy.SortName || finalSortBy === ItemSortBy.Name) {
 			return flattenInfiniteQueryPages(data)
@@ -62,6 +67,7 @@ const useTracks = (
 			isDownloaded ? undefined : libraryGenreIds,
 			libraryYearMin,
 			libraryYearMax,
+			startPage,
 		),
 		queryFn: ({ pageParam, signal }) => {
 			if (!isDownloaded) {
@@ -114,11 +120,14 @@ const useTracks = (
 					})
 			}
 		},
-		initialPageParam: 0,
+		initialPageParam: startPage,
 		getNextPageParam: (lastPage, allPages, lastPageParam, allPageParams) => {
 			if (isDownloaded) return undefined
 			else return lastPage.length === ApiLimits.Library ? lastPageParam + 1 : undefined
 		},
+		getPreviousPageParam: (firstPage, allPages, firstPageParam) =>
+			firstPageParam > 0 ? firstPageParam - 1 : undefined,
+		placeholderData: (previous) => previous,
 		select: selectTracks,
 	})
 }
