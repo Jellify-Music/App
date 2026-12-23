@@ -9,4 +9,11 @@ public enum OtaBundle {
     else { return nil }
     return URL(fileURLWithPath: path)
   }
+
+  /// Rolls back an update that could not start, so its version isn't reported as the running one.
+  /// Returns the previous update to try instead, or nil for the embedded bundle.
+  public static func rollBackFailedLaunch() -> URL? {
+    OtaPreferences().rollBack(reason: "launch_failed")
+    return storedBundleURL()
+  }
 }
