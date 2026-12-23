@@ -102,7 +102,7 @@ export function useTracksLetterIndex(enabled: boolean, isFavorite: boolean) {
 	const user = getUser()
 	const hasLetterIndex = useBetterJellify().hasFeature('LetterIndex')
 
-	return useQuery({
+	const query = useQuery({
 		queryKey: [
 			'TRACKS_LETTER_INDEX',
 			api?.basePath,
@@ -117,6 +117,9 @@ export function useTracksLetterIndex(enabled: boolean, isFavorite: boolean) {
 		queryFn: ({ signal }) =>
 			api && user ? fetchTracksLetterIndex(api, user, library, isFavorite, signal) : null,
 	})
+
+	// An index saved by an earlier launch counts only once this launch has seen the plugin offer it.
+	return { data: hasLetterIndex ? query.data : undefined }
 }
 
 /**

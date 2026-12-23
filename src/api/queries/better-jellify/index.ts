@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import type { Api } from '@jellyfin/sdk'
-import { QueryAges } from '../../../constants/durations'
 import { useJellyfinServer } from '../../../hooks/auth/server'
 import { getApi } from '../../../stores/auth/utils'
 import useJellifyStore from '../../../stores/auth'
@@ -45,26 +44,32 @@ export async function fetchBetterJellifyInfo(
 }
 
 /**
- * Whether the server has the Better Jellify plugin and which of its features. The answer is asked
- * for once per server and kept for a day, across app launches, so a server without the plugin gets
- * one request a day instead of one for each feature that could use it.
+ * The query for {@link useBetterJellify}: asked once per server on each app launch and kept in
+ * memory only, so a launch always sees whether the plugin is there now.
+ */
+export const betterJellifyInfoQuery = (serverUrl: string | undefined, signedIn: boolean) => ({
+	queryKey: BetterJellifyInfoQueryKey(serverUrl),
+	enabled: Boolean(serverUrl) && signedIn,
+	staleTime: Infinity,
+	meta: { persist: false },
+	retry: false,
+	queryFn: ({ signal }: { signal?: AbortSignal }) => {
+		const api = getApi()
+		// Fail instead of answering null, which would be kept as "no plugin".
+		if (!api) throw new Error('Not signed in')
+		return fetchBetterJellifyInfo(api, signal)
+	},
+})
+
+/**
+ * Whether the server has the Better Jellify plugin and which of its features. Each app launch asks
+ * once per server, in the background; until the answer arrives, no feature counts as available.
  */
 export function useBetterJellify() {
 	const [server] = useJellyfinServer()
 	const signedIn = useJellifyStore((state) => Boolean(state.user?.accessToken))
 
-	const { data } = useQuery({
-		queryKey: BetterJellifyInfoQueryKey(server?.url),
-		enabled: Boolean(server?.url) && signedIn,
-		staleTime: QueryAges.OneDay,
-		retry: false,
-		queryFn: ({ signal }) => {
-			const api = getApi()
-			// Fail instead of answering null, which would be kept for a day as "no plugin".
-			if (!api) throw new Error('Not signed in')
-			return fetchBetterJellifyInfo(api, signal)
-		},
-	})
+	const { data } = useQuery(betterJellifyInfoQuery(server?.url, signedIn))
 
 	return {
 		/** Undefined until the server has answered. */

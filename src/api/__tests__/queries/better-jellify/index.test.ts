@@ -1,6 +1,8 @@
 import { describe, expect, it, mock } from 'bun:test'
 import type { Api } from '@jellyfin/sdk'
-import { fetchBetterJellifyInfo } from '../../../queries/better-jellify'
+import { QueryClient } from '@tanstack/react-query'
+import { betterJellifyInfoQuery, fetchBetterJellifyInfo } from '../../../queries/better-jellify'
+import QueryPersistenceConfig from '../../../../configs/querying/persistence.config'
 
 const apiAnswering = (get: (url: string, config: unknown) => Promise<unknown>) => {
 	const fetch = mock(get)
@@ -57,5 +59,28 @@ describe('fetchBetterJellifyInfo', () => {
 			Promise.reject(new Error('Network request failed')),
 		)
 		await expect(fetchBetterJellifyInfo(offline)).rejects.toThrow('Network request failed')
+	})
+})
+
+describe('betterJellifyInfoQuery', () => {
+	it('asks once per server for each launch, and only once signed in', () => {
+		const query = betterJellifyInfoQuery('http://server:8096', true)
+		expect(query.queryKey).toEqual(['BETTER_JELLIFY_INFO', 'http://server:8096'])
+		expect(query.enabled).toBe(true)
+		expect(query.staleTime).toBe(Infinity)
+		expect(betterJellifyInfoQuery('http://server:8096', false).enabled).toBe(false)
+		expect(betterJellifyInfoQuery(undefined, true).enabled).toBe(false)
+	})
+
+	it('is not saved to disk, so the next launch asks again', async () => {
+		const client = new QueryClient()
+		const {
+			queryFn: _,
+			enabled: __,
+			...options
+		} = betterJellifyInfoQuery('http://server:8096', true)
+		await client.query({ ...options, queryFn: () => null })
+		const saved = QueryPersistenceConfig.dehydrateOptions!.shouldDehydrateQuery!
+		expect(saved(client.getQueryCache().find({ queryKey: options.queryKey })!)).toBe(false)
 	})
 })
