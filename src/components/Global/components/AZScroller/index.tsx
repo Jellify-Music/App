@@ -139,7 +139,7 @@ export default function AZScroller({
 		await onLetterPaginateQuery(letter, query)
 	}
 
-	const scrollToLetter = (selectedLetter: string, animated = true) => {
+	const scrollToLetter = (selectedLetter: string) => {
 		if (query.data) {
 			const upperLetters = query.data
 				.map((section) => section.title)
@@ -153,7 +153,8 @@ export default function AZScroller({
 					sectionIndex: index,
 					itemIndex: 0,
 					viewPosition: 0.1,
-					animated,
+					// Not animated: a smooth scroll across hundreds of rows overshoots and hunts on Android.
+					animated: false,
 				})
 			}
 		}
@@ -171,29 +172,30 @@ export default function AZScroller({
 		}
 	}
 
+	// Scrolls once the list has rendered with the pages that hold the letter. A callback that runs
+	// right after the pages load would still see the list data from when the letter was pressed.
 	useEffect(() => {
 		if (!pendingJump || !query.data || query.isPlaceholderData || query.isFetching) return
 		const letter = pendingJump
 		setPendingJump(null)
 		hideOverlay()
 		setOperationPending(false)
-		// Not animated: a smooth scroll across hundreds of rows overshoots and hunts on Android.
-		requestAnimationFrame(() => scrollToLetter(letter, false))
+		requestAnimationFrame(() => scrollToLetter(letter))
 	}, [pendingJump, query.data, query.isPlaceholderData, query.isFetching])
 
 	const handleGestureEnd = () => {
-		if (selectedLetter.current && jumpToLetter?.(selectedLetter.current)) {
-			setOperationPending(true)
-			setPendingJump(selectedLetter.current)
-		} else if (selectedLetter.current) {
-			setOperationPending(true)
-			onLetterSelect(selectedLetter.current.toLowerCase()).then(() => {
-				hideOverlay()
-				setOperationPending(false)
-				scrollToLetter(selectedLetter.current)
-			})
-		} else {
+		const letter = selectedLetter.current
+		if (!letter) {
 			hideOverlay()
+			return
+		}
+
+		setOperationPending(true)
+		if (jumpToLetter?.(letter)) {
+			setPendingJump(letter)
+		} else {
+			// Without a server letter index, page forward until the letter has loaded.
+			onLetterSelect(letter.toLowerCase()).finally(() => setPendingJump(letter))
 		}
 	}
 

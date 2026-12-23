@@ -4,8 +4,11 @@ import { ApiLimits } from '../../../configs/querying/index.config'
 import { useJellifyLibrary } from '../../../stores/auth'
 import { getApi, getUser } from '../../../stores/auth/utils'
 import { MusicLibraryQueryKey } from '../libraries/keys'
+import type { Api } from '@jellyfin/sdk'
+import type { JellifyUser } from '../../../types/JellifyUser'
+import type { JellifyLibrary } from '../../../types/JellifyLibrary'
 
-/** One letter of the Jellify server plugin's index: where its tracks start in the list sorted by Name. */
+/** One letter of the Better Jellify server plugin's index: where its tracks start in the list sorted by Name. */
 export type LetterIndexEntry = { Letter: string; StartIndex: number; Count: number }
 
 type LetterIndexResponse = { TotalRecordCount: number; Letters: LetterIndexEntry[] }
@@ -23,10 +26,55 @@ export const useTracksStartPage = create<{
 }))
 
 /**
- * The A to Z index of the library's tracks, sorted by Name, from the Jellify server plugin
- * (GET /Jellify/LetterIndex). Resolves to undefined when the server does not have the plugin.
+ * Fetches the A to Z index of the library's tracks, sorted by Name, from the Better Jellify server
+ * plugin (GET /BetterJellify/LetterIndex).
+ *
+ * @returns The letters, or null when the server does not have the plugin or its answer is unusable,
+ * in which case the A to Z bar pages through the list as before.
  */
-export function useTracksLetterIndex(enabled: boolean) {
+export async function fetchTracksLetterIndex(
+	api: Api,
+	user: JellifyUser,
+	library: JellifyLibrary | undefined,
+	isFavorite: boolean,
+	signal?: AbortSignal,
+): Promise<LetterIndexEntry[] | null> {
+	try {
+		const { data } = await api.axiosInstance.get<Partial<LetterIndexResponse>>(
+			`${api.basePath}/BetterJellify/LetterIndex`,
+			{
+				headers: { Authorization: api.authorizationHeader },
+				params: {
+					userId: user.id,
+					// Without a chosen library the index covers every music library, like the list.
+					...(library?.musicLibraryId ? { parentId: library.musicLibraryId } : {}),
+					includeItemTypes: 'Audio',
+					sortBy: 'Name',
+					...(isFavorite ? { isFavorite: true } : {}),
+				},
+				signal,
+			},
+		)
+		const letters = data?.Letters
+		if (!Array.isArray(letters)) return null
+		// A plain array, because the query cache is persisted as JSON and a Map would not survive it.
+		return letters.filter(
+			(entry) =>
+				typeof entry?.Letter === 'string' &&
+				Number.isInteger(entry.StartIndex) &&
+				entry.StartIndex >= 0,
+		)
+	} catch {
+		// A server without the plugin answers 404.
+		return null
+	}
+}
+
+/**
+ * The A to Z index of the library's tracks from {@link fetchTracksLetterIndex}, kept for five minutes.
+ * Its data is null when the server does not have the plugin.
+ */
+export function useTracksLetterIndex(enabled: boolean, isFavorite: boolean) {
 	const [library] = useJellifyLibrary()
 	const api = getApi()
 	const user = getUser()
@@ -37,37 +85,14 @@ export function useTracksLetterIndex(enabled: boolean) {
 			api?.basePath,
 			user?.id,
 			MusicLibraryQueryKey(library?.musicLibraryId),
+			`favorites:${isFavorite}`,
 		],
 		// Wait for the signed-in session, so a launch does not cache "no plugin" before it is restored.
 		enabled: enabled && Boolean(api && user),
 		staleTime: 5 * 60 * 1000,
 		retry: false,
-		queryFn: async ({ signal }) => {
-			if (!api || !user) return null
-			try {
-				const { data } = await api.axiosInstance.get<LetterIndexResponse>(
-					`${api.basePath}/Jellify/LetterIndex`,
-					{
-						headers: { Authorization: api.authorizationHeader },
-						params: {
-							userId: user.id,
-							// Without a chosen library the index covers every music library, like the list.
-							...(library?.musicLibraryId
-								? { parentId: library.musicLibraryId }
-								: {}),
-							includeItemTypes: 'Audio',
-							sortBy: 'Name',
-						},
-						signal,
-					},
-				)
-				// A plain array, because the query cache is persisted as JSON and a Map would not survive it.
-				return data.Letters
-			} catch {
-				// No plugin on this server: the A to Z bar pages through the list instead.
-				return null
-			}
-		},
+		queryFn: ({ signal }) =>
+			api && user ? fetchTracksLetterIndex(api, user, library, isFavorite, signal) : null,
 	})
 }
 

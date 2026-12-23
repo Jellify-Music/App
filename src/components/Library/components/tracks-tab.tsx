@@ -21,17 +21,16 @@ function TracksTab(): React.JSX.Element {
 
 	const showAlphabeticalSelector = sortBy === ItemSortBy.Name || sortBy === ItemSortBy.SortName
 
-	// The server's letter index matches the list only without filters and in ascending order.
+	// The server's letter index matches the list in ascending order, with no filter but favourites.
 	const canJump =
 		showAlphabeticalSelector &&
 		!sortDescending &&
-		!isFavorites &&
 		!isDownloaded &&
 		!isUnplayed &&
 		!filters.tracks.genreIds?.length &&
 		filters.tracks.yearMin == null &&
 		filters.tracks.yearMax == null
-	const { data: letterIndex } = useTracksLetterIndex(canJump)
+	const { data: letterIndex } = useTracksLetterIndex(canJump, isFavorites === true)
 	const setStartPage = useTracksStartPage((state) => state.setStartPage)
 
 	const jumpToLetter = (letter: string) => {
