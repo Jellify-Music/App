@@ -29,8 +29,7 @@ mock.module('nitro-ui-player', () => ({
 }))
 
 mock.module('../../../queries/track/letter-index', () => ({
-	useTracksStartPage: (selector: (state: { startPage: number }) => unknown) =>
-		selector({ startPage: 0 }),
+	useStartPageOf: () => 0,
 }))
 
 const actualAuth = await import('../../../../stores/auth')

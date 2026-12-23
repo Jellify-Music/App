@@ -3,11 +3,15 @@ import Tracks from '../../Tracks/component'
 import useLibraryStore from '../../../stores/library'
 import { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by'
 import { SortOrder } from '@jellyfin/sdk/lib/generated-client'
+import { useEffect } from 'react'
 import {
 	pageOfLetter,
+	tracksListId,
+	useStartPageOf,
 	useTracksLetterIndex,
 	useTracksStartPage,
 } from '../../../api/queries/track/letter-index'
+import { useJellifyLibrary } from '../../../stores/auth'
 
 function TracksTab(): React.JSX.Element {
 	const filters = useLibraryStore((state) => state.filters)
@@ -31,13 +35,19 @@ function TracksTab(): React.JSX.Element {
 		filters.tracks.yearMin == null &&
 		filters.tracks.yearMax == null
 	const { data: letterIndex } = useTracksLetterIndex(canJump, isFavorites === true)
-	const setStartPage = useTracksStartPage((state) => state.setStartPage)
+
+	// A jump applies to this list only: another library, order or filter starts from the top.
+	const [library] = useJellifyLibrary()
+	const listId = tracksListId(library?.musicLibraryId, sortBy, sortDescending, filters.tracks)
+	const jump = useTracksStartPage((state) => state.jump)
+	const reset = useTracksStartPage((state) => state.reset)
+	const jumpedPage = useStartPageOf(listId)
 
 	const jumpToLetter = (letter: string) => {
 		if (!canJump || !Array.isArray(letterIndex)) return false
 		const page = pageOfLetter(letterIndex, letter)
 		if (page === undefined) return false
-		setStartPage(page)
+		jump(listId, page)
 		return true
 	}
 
@@ -46,7 +56,14 @@ function TracksTab(): React.JSX.Element {
 		sortDescending ? SortOrder.Descending : SortOrder.Ascending,
 		isFavorites,
 		isUnplayed,
+		listId,
 	)
+
+	// If the page a jump asked for fails to load, go back to the top of the list.
+	const jumpFailed = jumpedPage > 0 && tracksInfiniteQuery.isError
+	useEffect(() => {
+		if (jumpFailed) reset()
+	}, [jumpFailed, reset])
 
 	return (
 		<Tracks

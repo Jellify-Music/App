@@ -141,12 +141,18 @@ export default function AZScroller({
 
 	const scrollToLetter = (selectedLetter: string) => {
 		if (query.data) {
-			const upperLetters = query.data
-				.map((section) => section.title)
-				.map((letter) => letter.toUpperCase())
-				.sort()
-
-			const index = upperLetters.findIndex((letter) => letter >= selectedLetter)
+			// Sections in the order the list shows them. A list that starts at a later page, or that
+			// sorts accented names among plain ones, can have its '#' section anywhere.
+			const titles = query.data.map((section) => section.title.toUpperCase())
+			const exact = titles.indexOf(selectedLetter)
+			const index =
+				exact !== -1
+					? exact
+					: titles.findIndex(
+							(title) =>
+								title !== '#' &&
+								(reverseOrder ? title < selectedLetter : title > selectedLetter),
+						)
 
 			if (index !== -1) {
 				sectionListRef.current?.scrollToLocation({
@@ -175,13 +181,16 @@ export default function AZScroller({
 	// Scrolls once the list has rendered with the pages that hold the letter. A callback that runs
 	// right after the pages load would still see the list data from when the letter was pressed.
 	useEffect(() => {
-		if (!pendingJump || !query.data || query.isPlaceholderData || query.isFetching) return
+		if (!pendingJump || query.isFetching) return
+		// A page that failed to load leaves nothing to scroll to, but the overlay still has to go.
+		const failed = query.isError
+		if (!failed && (!query.data || query.isPlaceholderData)) return
 		const letter = pendingJump
 		setPendingJump(null)
 		hideOverlay()
 		setOperationPending(false)
-		requestAnimationFrame(() => scrollToLetter(letter))
-	}, [pendingJump, query.data, query.isPlaceholderData, query.isFetching])
+		if (!failed) requestAnimationFrame(() => scrollToLetter(letter))
+	}, [pendingJump, query.data, query.isPlaceholderData, query.isFetching, query.isError])
 
 	const handleGestureEnd = () => {
 		const letter = selectedLetter.current

@@ -12,6 +12,9 @@ type Options = {
 	select: (data: { pages: unknown[][]; pageParams: number[] }) => unknown
 	initialPageParam: number
 	getPreviousPageParam: (first: unknown[], all: unknown[][], param: number) => unknown
+	placeholderData: (previous: unknown, previousQuery?: { queryKey: unknown[] }) => unknown
+	gcTime?: number
+	meta?: { persist?: boolean }
 }
 
 let captured: Options | undefined
@@ -47,9 +50,9 @@ mock.module('../../../queries/user-data/cache', () => ({
 
 // The page a letter jump starts the list at, read through the store's selector like the real hook.
 let startPage = 0
+let jumpedList: string | undefined
 mock.module('../../../queries/track/letter-index', () => ({
-	useTracksStartPage: (selector: (state: { startPage: number }) => unknown) =>
-		selector({ startPage }),
+	useStartPageOf: (listId: string | undefined) => (listId === jumpedList ? startPage : 0),
 }))
 
 const { default: actualStore } = await import('../../../../stores/library')
@@ -68,6 +71,7 @@ const initialState = useLibraryStore.getState()
 beforeEach(() => {
 	captured = undefined
 	startPage = 0
+	jumpedList = undefined
 	downloads = []
 	fetchTracks.mockClear()
 	useLibraryStore.setState(initialState, true)
@@ -103,9 +107,10 @@ describe('useTracks', () => {
 		expect(captured!.queryKey.some((part) => String(part).startsWith('start:'))).toBe(false)
 	})
 
-	it('starts at the page a letter jump chose and pages back from it', () => {
+	it('starts at the page a letter jump chose for this list and pages back from it', () => {
 		startPage = 6
-		useTracks('Name' as never, 'Ascending' as never, undefined, undefined)
+		jumpedList = 'list-a'
+		useTracks('Name' as never, 'Ascending' as never, undefined, undefined, 'list-a')
 		expect(captured!.initialPageParam).toBe(6)
 		expect(captured!.queryKey).toContain('start:6')
 		expect(captured!.getPreviousPageParam([], [], 6)).toBe(5)
@@ -113,10 +118,45 @@ describe('useTracks', () => {
 		expect(captured!.getPreviousPageParam([], [], 0)).toBeUndefined()
 	})
 
+	it('starts another list at the top after a jump', () => {
+		startPage = 6
+		jumpedList = 'list-a'
+		useTracks('Name' as never, 'Ascending' as never, true, undefined, 'list-b')
+		expect(captured!.initialPageParam).toBe(0)
+		expect(captured!.queryKey.some((part) => String(part).startsWith('start:'))).toBe(false)
+	})
+
+	it('keeps a jumped page in memory only, for a while', () => {
+		useTracks('Name' as never, 'Ascending' as never, undefined, undefined, 'list-a')
+		expect(captured!.meta).toBeUndefined()
+		expect(captured!.gcTime).toBeUndefined()
+
+		startPage = 6
+		jumpedList = 'list-a'
+		useTracks('Name' as never, 'Ascending' as never, undefined, undefined, 'list-a')
+		expect(captured!.meta).toEqual({ persist: false })
+		expect(captured!.gcTime).toBe(15 * 60 * 1000)
+	})
+
+	it('shows the previous list while a jump loads, but not while another list loads', () => {
+		useTracks('Name' as never, 'Ascending' as never, undefined, undefined, 'list-a')
+		const top = captured!.queryKey
+		startPage = 6
+		jumpedList = 'list-a'
+		useTracks('Name' as never, 'Ascending' as never, undefined, undefined, 'list-a')
+		const jumped = captured!
+		expect(jumped.placeholderData('previous', { queryKey: top })).toBe('previous')
+
+		useTracks('Name' as never, 'Ascending' as never, true, undefined, 'list-b')
+		expect(captured!.placeholderData('previous', { queryKey: jumped.queryKey })).toBeUndefined()
+		expect(captured!.placeholderData('previous', undefined)).toBeUndefined()
+	})
+
 	it('ignores a letter jump for downloaded tracks', () => {
 		startPage = 6
+		jumpedList = 'list-a'
 		useLibraryStore.getState().setTracksFilters({ isDownloaded: true })
-		useTracks('Name' as never, 'Ascending' as never, undefined, undefined)
+		useTracks('Name' as never, 'Ascending' as never, undefined, undefined, 'list-a')
 		expect(captured!.initialPageParam).toBe(0)
 	})
 

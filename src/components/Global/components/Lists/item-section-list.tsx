@@ -42,6 +42,29 @@ export default function ItemSectionList({
 			}
 		: undefined
 
+	// The list doesn't keep its place when rows are added above, so after an earlier page loads, scroll
+	// back to the row that was at the top. Otherwise the new page's top would be on screen, ask for the
+	// page before it, and so on back to the start.
+	const fetchEarlierPage = () => {
+		const anchorId = query.data?.find((section) => section.data.length > 0)?.data[0]?.Id
+		query.fetchPreviousPage().then(({ data }) => {
+			if (!anchorId || !data) return
+			const sectionIndex = data.findIndex((section) =>
+				section.data.some((item) => item.Id === anchorId),
+			)
+			if (sectionIndex === -1) return
+			const itemIndex = data[sectionIndex]!.data.findIndex((item) => item.Id === anchorId)
+			requestAnimationFrame(() =>
+				ref.current?.scrollToLocation({
+					sectionIndex,
+					itemIndex,
+					viewPosition: 0,
+					animated: false,
+				}),
+			)
+		})
+	}
+
 	const onRefresh = () => {
 		query.refetch()
 	}
@@ -62,8 +85,8 @@ export default function ItemSectionList({
 					tintColor: theme.primary,
 				}}
 				onStartReached={() => {
-					if (!query.hasPreviousPage) return
-					if (loadEarlierPages.current) query.fetchPreviousPage()
+					if (!query.hasPreviousPage || query.isFetchingPreviousPage) return
+					if (loadEarlierPages.current) fetchEarlierPage()
 					else startReachedWhileHeld.current = true
 				}}
 				onEndReached={() => {
@@ -71,8 +94,7 @@ export default function ItemSectionList({
 				}}
 				onScrollBeginDrag={() => {
 					loadEarlierPages.current = true
-					if (startReachedWhileHeld.current && query.hasPreviousPage)
-						query.fetchPreviousPage()
+					if (startReachedWhileHeld.current && query.hasPreviousPage) fetchEarlierPage()
 					startReachedWhileHeld.current = false
 					closeAllSwipeableRows()
 				}}
