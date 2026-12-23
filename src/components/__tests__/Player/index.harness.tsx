@@ -23,12 +23,12 @@ import useJellifyStore from '../../../stores/auth'
 import i18n from '../../../i18n'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
 import { SLIDER_HIT_SLOP } from '../../Global/components/slider'
+import { artworkFrames } from '../../../__tests__/support/artwork'
 import {
 	hasPress,
 	hasText,
 	press,
 	pressTestID,
-	propsOfType,
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
@@ -106,20 +106,14 @@ async function renderPlayer() {
 	)
 }
 
-function artworkSize() {
-	const props = propsOfType(View) as {
-		layout?: { width?: unknown; height?: unknown }
-		style?: { cornerRadius?: unknown }
-	}[]
-	return props
-		.filter(
-			({ layout, style }) =>
-				typeof layout?.width === 'number' &&
-				layout.width === layout.height &&
-				style?.cornerRadius === Math.log(layout.width),
-		)
-		.map(({ layout }) => layout!.width as number)
-		.at(-1)
+/** Drops the reads `useMeasureOnLayout` schedules, as when they all run before the new layout. */
+function dropMeasurements() {
+	const original = globalThis.setTimeout
+	globalThis.setTimeout = ((callback: () => void, delay?: number, ...args: unknown[]) =>
+		callback.name === 'read' ? 0 : original(callback, delay, ...args)) as typeof setTimeout
+	return () => {
+		globalThis.setTimeout = original
+	}
 }
 
 const topOf = (index: number) => pages[index]?.getFrameInWindow().y
@@ -210,7 +204,7 @@ describe('Player pages', () => {
 })
 
 describe('Player artwork', () => {
-	it('shrinks with the page when the sheet settles smaller after the artwork was measured', async () => {
+	it('fits its space when the sheet settles smaller and no measurement follows', async () => {
 		usePlayerQueueStore.setState({ queue: [track], currentIndex: 0, queueRef: undefined })
 		await render(
 			<QueryClientProvider client={testQueryClient}>
@@ -223,16 +217,24 @@ describe('Player artwork', () => {
 		)
 		let before = 0
 		await waitFor(() => {
-			const size = artworkSize()
 			const last = before
-			before = size ?? 0
+			before = artworkFrames()?.artwork.height ?? 0
 			expect(before).toBeGreaterThan(200)
 			expect(before).toBe(last)
 		}, SHEET_SETTLED)
 
-		// The pager picks this up on its own poll, with no size event for the artwork
-		resizeWindow({ width: 400, height: 800 }, { notify: false })
-		await waitFor(() => expect(artworkSize()).toBeLessThan(before - 100))
+		const restore = dropMeasurements()
+		try {
+			resizeWindow({ width: 400, height: 800 }, { notify: false })
+			await waitFor(() => {
+				const { artwork, space } = artworkFrames()!
+				expect(space.height).toBeLessThan(before - 100)
+				expect(artwork.height).toBeCloseTo(space.height, 0)
+				expect(artwork.width).toBeCloseTo(artwork.height, 0)
+			})
+		} finally {
+			restore()
+		}
 	})
 })
 
@@ -520,28 +522,13 @@ describe('Player artwork after the window resizes while the player is closed', (
 	const LANDSCAPE = { width: 860, height: 480 }
 	let artworkBoxes: ReturnType<typeof recordViewRefs>
 
-	type ArtworkProps = {
-		layout?: { width?: unknown; height?: unknown }
-		style?: { cornerRadius?: unknown }
-	}
-
-	function shownArtworkSize() {
-		const sizes = (propsOfType(View) as ArtworkProps[])
-			.filter(
-				({ layout, style }) =>
-					typeof layout?.width === 'number' &&
-					layout.width === layout.height &&
-					style?.cornerRadius === Math.log(layout.width),
-			)
-			.map(({ layout }) => layout!.width as number)
-		return sizes.at(-1) ?? 0
-	}
-
 	function expectArtworkToFill() {
 		const box = artworkBoxes.views.at(-1)!
 		const height = box.getFrame().height
 		expect(height).toBeGreaterThan(10)
-		expect(Math.abs(shownArtworkSize() - height)).toBeLessThan(1)
+		const { artwork } = artworkFrames()!
+		expect(Math.abs(artwork.height - height)).toBeLessThan(1)
+		expect(Math.abs(artwork.width - height)).toBeLessThan(1)
 	}
 
 	const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))

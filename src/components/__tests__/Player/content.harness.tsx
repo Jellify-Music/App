@@ -9,7 +9,6 @@ import {
 	render,
 	waitFor,
 } from 'nitro-ui-harness'
-import { View } from 'nitro-ui-renderer'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '../../../api/client'
 import PlayerContent from '../../Player/components/content'
@@ -17,12 +16,8 @@ import { usePlayerQueueStore } from '../../../stores/player/queue'
 import usePlayerStore from '../../../stores/player'
 import useJellifyStore from '../../../stores/auth'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
-import {
-	hasTestID,
-	propsOfType,
-	recordPresses,
-	stopRecordingPresses,
-} from '../../../__tests__/support/press'
+import { artworkFrames } from '../../../__tests__/support/artwork'
+import { hasTestID, recordPresses, stopRecordingPresses } from '../../../__tests__/support/press'
 import { ResizableWindow, resizeWindow } from '../../../__tests__/support/window-resize'
 
 const track = {
@@ -57,23 +52,6 @@ async function renderContent() {
 	)
 }
 
-type ArtworkProps = {
-	layout?: { width?: unknown; height?: unknown }
-	style?: { cornerRadius?: unknown }
-}
-
-function artworkSize() {
-	const sizes = (propsOfType(View) as ArtworkProps[])
-		.filter(
-			({ layout, style }) =>
-				typeof layout?.width === 'number' &&
-				layout.width === layout.height &&
-				style?.cornerRadius === Math.log(layout.width),
-		)
-		.map(({ layout }) => layout!.width as number)
-	return sizes.at(-1)
-}
-
 beforeEach(() => {
 	useJellifyStore.getState().setServer({
 		url: 'http://127.0.0.1:8096',
@@ -102,15 +80,15 @@ describe('PlayerContent', () => {
 
 	it('sizes the artwork to the height left for it, and follows it when the window resizes', async () => {
 		await renderContent()
-		await waitFor(() => expect(artworkSize()).toBeCloseTo(800 * 0.67, 0))
+		await waitFor(() => expect(artworkFrames()?.artwork.height).toBeCloseTo(800 * 0.67, 0))
 		resizeWindow({ width: 800, height: 600 })
-		await waitFor(() => expect(artworkSize()).toBeCloseTo(600 * 0.67, 0))
+		await waitFor(() => expect(artworkFrames()?.artwork.height).toBeCloseTo(600 * 0.67, 0))
 	})
 
 	it('follows a container height that settles after mount without a window resize', async () => {
 		await renderContent()
 		resizeWindow({ width: 400, height: 600 }, { notify: false })
-		await waitFor(() => expect(artworkSize()).toBeCloseTo(600 * 0.67, 0))
+		await waitFor(() => expect(artworkFrames()?.artwork.height).toBeCloseTo(600 * 0.67, 0))
 	})
 
 	it('shows no artwork without a track', async () => {

@@ -9,13 +9,15 @@ import { useTheme } from '../../../theme/ThemeProvider'
 import Lyrics from '../../Lyrics/lyrics'
 import ItemImage from '../../Global/components/image'
 import FadeInView from '../../Miniplayer/fade-in-view'
-import { applyScale, useAnimatedValue, useBoundRef } from '../../Global/utils/Animated'
+import { applyScale, Easing, useAnimatedValue, useBoundRef } from '../../Global/utils/Animated'
+import { useReducedMotion } from '../../../hooks/use-reduced-motion'
 import { useMeasureOnLayout } from '../../../hooks/use-measure-on-layout'
 import { usePlayerContext } from '../../../providers/Player'
 import { PLAYER_HORIZONTAL_INSET } from '../../../configs/styling/dimensions'
 
 const INITIAL_ARTWORK_SIZE = 200
-const SNAPPY_SPRING = { damping: 110, mass: 4, stiffness: 900 }
+const EXPAND_FROM_SCALE = 0.8
+const EXPAND_MS = 300
 
 export default function PlayerContent(): React.JSX.Element {
 	const displayLyrics = usePlayerStore((state) => state.displayLyrics)
@@ -56,29 +58,30 @@ function PlayerArtwork(): React.JSX.Element {
 
 	const item = getTrackDto(nowPlaying)
 
+	// The layout sizes the artwork, so a late measurement can't leave it covering the controls.
+	// The measured size only sets its corner radius and shadow.
 	const container = useRef<ViewRef>(null)
-	const shownSize = useRef(INITIAL_ARTWORK_SIZE)
 	const [size, setSize] = useState(INITIAL_ARTWORK_SIZE)
 
-	const scale = useAnimatedValue(1)
+	// Only ever grows into its space, so an interrupted animation can't leave it oversized either
+	const reducedMotion = useReducedMotion()
+	const scale = useAnimatedValue(reducedMotion ? 1 : EXPAND_FROM_SCALE)
 	const bindScale = useBoundRef(scale, applyScale)
+
+	useEffect(() => {
+		if (reducedMotion) return
+		scale.timing(1, { duration: EXPAND_MS, easing: Easing.out(Easing.ease) })
+		return () => scale.cancel()
+	}, [scale, reducedMotion])
 
 	const measure = () => {
 		const measured = container.current?.getFrame().height ?? 0
-		if (measured > 0 && measured !== shownSize.current) {
-			scale.set(shownSize.current / measured)
-			shownSize.current = measured
-			setSize(measured)
-		}
+		if (measured > 0) setSize(measured)
 		return measured
 	}
 
 	// The pager sets the page height after the sheet resizes, often once the artwork has been measured
 	useMeasureOnLayout(measure, pageHeight)
-
-	useEffect(() => {
-		if (scale.value !== 1) scale.spring(1, SNAPPY_SPRING)
-	}, [size, scale])
 
 	return (
 		<View
@@ -102,10 +105,10 @@ function PlayerArtwork(): React.JSX.Element {
 				}}
 				gestureRecognizers={albumCoverGesture.recognizers}>
 				{nowPlaying && item && (
-					<FadeInView>
-						<View ref={bindScale}>
+					<FadeInView layout={{ height: '100%', aspectRatio: 1 }}>
+						<View ref={bindScale} layout={{ flex: 1 }}>
 							<View
-								layout={{ width: size, height: size }}
+								layout={{ flex: 1 }}
 								style={{
 									cornerRadius: Math.log(size),
 									boxShadow: supportedShadow([

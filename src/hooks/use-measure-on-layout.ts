@@ -1,4 +1,4 @@
-import { useEffect, useInsertionEffect, useRef } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 import { useRootContext } from 'nitro-ui-renderer'
 
 const MAX_READS = 10
@@ -14,10 +14,7 @@ const MAX_READS = 10
  */
 export function useMeasureOnLayout(measure: () => number, layoutKey?: number) {
 	const viewController = useRootContext()
-	const latest = useRef(measure)
-	useInsertionEffect(() => {
-		latest.current = measure
-	})
+	const onMeasure = useEffectEvent(measure)
 
 	useEffect(() => {
 		let disposed = false
@@ -28,7 +25,7 @@ export function useMeasureOnLayout(measure: () => number, layoutKey?: number) {
 			let reads = 0
 			const read = () => {
 				if (disposed) return
-				const measured = latest.current()
+				const measured = onMeasure()
 				reads += 1
 				if ((measured <= 0 || measured !== previous) && reads < MAX_READS) {
 					previous = measured
