@@ -1,19 +1,22 @@
 import { Platform } from 'nitro-ui-core'
-import { Easing } from '../../components/Global/utils/Animated/easing'
+import type { Transition } from 'app-animations'
+import { AnimationCurve } from 'nitro-ui-renderer'
 
 export const IOS_PAGE_ANIMATION_MS = 300
 /** ViewPager2's smooth scroll takes longer per page for the first pages and flattens after three. */
 export const ANDROID_PAGE_ANIMATION_MS = [0, 170, 340, 390]
-const DECELERATE = Easing.bezier(1 / 3, 2 / 3, 2 / 3, 1)
+const DECELERATE = [1 / 3, 2 / 3, 2 / 3, 1] as const
 
 /** Duration and easing of a page change that moves the pager `pages` pages (fractions when settling a drag). */
-export function pageAnimation(pages: number) {
-	if (Platform.OS === 'ios') return { duration: IOS_PAGE_ANIMATION_MS }
+export function pageAnimation(pages: number): Transition {
+	if (Platform.OS === 'ios')
+		return { duration: IOS_PAGE_ANIMATION_MS / 1000, curve: AnimationCurve.EaseInOut }
 	const distance = Math.min(Math.abs(pages), ANDROID_PAGE_ANIMATION_MS.length - 1)
 	const whole = Math.floor(distance)
 	const from = ANDROID_PAGE_ANIMATION_MS[whole] ?? 0
 	const to = ANDROID_PAGE_ANIMATION_MS[Math.ceil(distance)] ?? from
-	return { duration: Math.max(from + (to - from) * (distance - whole), 1), easing: DECELERATE }
+	const duration = Math.max(from + (to - from) * (distance - whole), 1)
+	return { duration: duration / 1000, bezier: DECELERATE }
 }
 export const MIN_FLING_VELOCITY = 50
 export const DEFAULT_INDICATOR_HEIGHT = 2

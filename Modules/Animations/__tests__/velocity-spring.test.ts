@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { VelocitySpring } from '../../../../Global/utils/Animated/velocity-spring'
+import { VelocitySpring } from '../src/velocity-spring'
 
 const FRAME_MS = 1000 / 120
 

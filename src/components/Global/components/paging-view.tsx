@@ -1,31 +1,15 @@
 import React, { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { Animated, transitions, useAnimatedStyle, useAnimatedValue } from 'app-animations'
 import type { ViewRef } from 'nitro-ui-renderer'
 import { View } from 'unistyles'
 import { usePanGesture } from '../../../hooks/gestures'
 import { settleIndex } from '../../../screens/material-top-tabs/pager-math'
-import {
-	applyTranslateY,
-	useAnimatedValue,
-	type AnimatedValue,
-	type Apply,
-} from '../utils/Animated'
 import { DRAG_ACTIVE_OFFSET_Y, SCROLL_HANDOFF_FAIL_OFFSET_Y } from '../utils/sheet'
 
 const MEASURE_POLL_MS = 50
-const PAGE_SCROLL_MS = 300
 
 export type PagingViewRef = {
 	scrollTo: (options: { x?: number; y?: number; animated?: boolean }) => void
-}
-
-const applyScrollOffset: Apply = (view, value) => applyTranslateY(view, -value)
-
-function useBoundRef(value: AnimatedValue, apply: Apply) {
-	const unbind = useRef<(() => void) | undefined>(undefined)
-	return (view: ViewRef | null) => {
-		unbind.current?.()
-		unbind.current = view ? value.bind(view, apply) : undefined
-	}
 }
 
 function frameHeight(view: ViewRef | null) {
@@ -39,6 +23,9 @@ function frameHeight(view: ViewRef | null) {
 /**
  * Full-height vertical pages. A downward drag on the first page is left to the native sheet
  * around it, so it dismisses the sheet. `onPageChange` reports the page the pager settles on.
+ *
+ * The layout sizes the pages, so they follow a resizing sheet at once. The measured height, which
+ * lags behind it, is only for scrolling.
  */
 export default function PagingView({
 	ref,
@@ -54,7 +41,7 @@ export default function PagingView({
 	const frameRef = useRef<ViewRef | null>(null)
 	const [frameSize, setFrameSize] = useState(0)
 	const offset = useAnimatedValue(0)
-	const bindContent = useBoundRef(offset, applyScrollOffset)
+	const scrolled = useAnimatedStyle(offset, (y) => ({ translateY: -y }))
 	const [page, setPage] = useState(0)
 	const pages = React.Children.count(children)
 	const maxOffset = Math.max(0, (pages - 1) * frameSize)
@@ -86,7 +73,7 @@ export default function PagingView({
 
 	const scrollTo = (y: number, animated: boolean) => {
 		const to = Math.min(Math.max(y, 0), maxOffset)
-		if (animated) offset.timing(to, { duration: PAGE_SCROLL_MS })
+		if (animated) offset.animateTo(to, transitions.ease)
 		else offset.set(to)
 		if (frameSize > 0) setPage(Math.round(to / frameSize))
 	}
@@ -122,11 +109,19 @@ export default function PagingView({
 			ref={frameRef}
 			layout={{ flex: 1, overflow: 'hidden' }}
 			gestureRecognizers={pan.recognizers}>
-			<View
-				ref={bindContent}
-				layout={{ flexShrink: 0, height: frameSize > 0 ? pages * frameSize : undefined }}>
-				{children}
-			</View>
+			<Animated.View
+				style={scrolled}
+				layout={{
+					position: 'absolute',
+					top: 0,
+					left: 0,
+					right: 0,
+					height: `${pages * 100}%`,
+				}}>
+				{React.Children.map(children, (child) => (
+					<View layout={{ height: `${100 / pages}%` }}>{child}</View>
+				))}
+			</Animated.View>
 		</View>
 	)
 }

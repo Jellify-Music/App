@@ -1,4 +1,5 @@
-import { AnimatedValue, Easing } from '../../components/Global/utils/Animated'
+import type { Animated } from 'app-animations'
+import { AnimationCurve } from 'nitro-ui-renderer'
 import { applyHapticFeedback } from '../../utils/haptics'
 import type { EventHandler } from '../../types/Events'
 import { usePanGesture } from './pan'
@@ -12,6 +13,9 @@ export const SWIPE_THRESHOLD = 80
 const SWIPE_VELOCITY_TRIGGER = 800
 
 const PRESSED_OPACITY = 0.5
+
+const SNAP_OPEN = { duration: 0.14, curve: AnimationCurve.EaseOut }
+export const SNAP_CLOSED = { duration: 0.16, curve: AnimationCurve.EaseOut }
 
 export const leftUnderlayOpacity = (tx: number, maxLeft: number) => {
 	const leftMax = maxLeft === 0 ? 1 : maxLeft
@@ -28,7 +32,7 @@ export const rightUnderlayOpacity = (tx: number, maxRight: number) => {
 }
 
 type SwipeableRowGestureOptions = {
-	tx: AnimatedValue
+	tx: Animated.Value
 	maxLeft: number
 	maxRight: number
 	hasLeftSide: boolean
@@ -72,7 +76,7 @@ export const useSwipeableRowGesture = ({
 }: SwipeableRowGestureOptions) => {
 	const snapOpen = (to: number) => {
 		applyHapticFeedback('info')
-		tx.timing(to, { duration: 140, easing: Easing.out(Easing.cubic) })
+		tx.animateTo(to, SNAP_OPEN)
 		openMenu()
 	}
 
@@ -126,7 +130,7 @@ export const useSwipeableRowGesture = ({
 				if (rightActions && rightActions.length > 0) return snapOpen(maxRight)
 				if (rightAction) return triggerAction(rightAction)
 			}
-			tx.timing(0, { duration: 160, easing: Easing.out(Easing.cubic) })
+			tx.animateTo(0, SNAP_CLOSED)
 			syncClosedState()
 		},
 	})

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useTheme } from '@react-navigation/core'
 import RecycledList from '../Global/components/Lists/recycled-list'
-import { useAnimatedValue } from '../Global/utils/Animated'
+import { useAnimatedValue } from 'app-animations'
 import { appTabBarOptions, pageAnimation, TopTabBar } from '../../screens/material-top-tabs'
 
 export type ArtistTab = 'home' | 'discography' | 'tracks' | 'playlists' | 'mix' | 'info'
@@ -25,7 +25,7 @@ export default function ArtistTabs({ tabs, selected, onSelect }: ArtistTabsProps
 
 	// Follows the selection rather than presses, because section arrows change tabs too
 	useEffect(() => {
-		position.timing(index, pageAnimation(index - position.value))
+		position.animateTo(index, pageAnimation(index - position.value))
 	}, [index, position])
 
 	const routes = tabs.map(({ key, title }) => ({

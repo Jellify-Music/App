@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Platform } from 'nitro-ui-core'
-import { type ViewSpec } from 'nitro-ui-renderer'
+import { useAnimationControls } from 'app-animations'
+import { AnimationCurve } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import NetInfo from 'app-netinfo'
 import { useNetworkStatus } from '../../stores/network'
 import JText from '../Global/components/text'
-import { applyOpacity, useAnimatedValue } from '../Global/utils/Animated'
 import { createNetworkStatusHandler } from './network-status-handler'
 import { networkStatusTypes } from './network-status-types'
 import { View } from 'unistyles'
@@ -24,8 +24,8 @@ NetInfo.configure({
 const isAndroid = Platform.OS === 'android'
 
 const BANNER_HEIGHT_MS = 300
-const BANNER_FADE_IN_MS = 300
-const BANNER_FADE_OUT_MS = 200
+const BANNER_FADE_IN = { duration: 0.3, curve: AnimationCurve.EaseInOut }
+const BANNER_FADE_OUT = { duration: 0.2, curve: AnimationCurve.EaseInOut }
 
 const easeOutCubic = (progress: number) => 1 - (1 - progress) ** 3
 
@@ -60,13 +60,10 @@ const InternetConnectionWatcher = () => {
 
 	const [networkStatus] = useNetworkStatus()
 
-	const opacity = useAnimatedValue(0)
+	const banner = useAnimationControls({ opacity: 0 })
 	const [bannerHeight, setBannerHeight] = useState(0)
 	const currentHeight = useRef(0)
 	const frame = useRef<number | undefined>(undefined)
-
-	const bindOpacity = (view: ViewSpec | null) =>
-		view ? opacity.bind(view, applyOpacity) : undefined
 
 	useEffect(
 		() => () => {
@@ -91,12 +88,12 @@ const InternetConnectionWatcher = () => {
 
 	const animateBannerIn = () => {
 		animateHeight(22)
-		opacity.timing(1, { duration: BANNER_FADE_IN_MS })
+		banner.animateTo({ opacity: 1 }, BANNER_FADE_IN)
 	}
 
 	const animateBannerOut = () => {
 		animateHeight(0)
-		opacity.timing(0, { duration: BANNER_FADE_OUT_MS })
+		banner.animateTo({ opacity: 0 }, BANNER_FADE_OUT)
 	}
 
 	useEffect(() => {
@@ -112,7 +109,7 @@ const InternetConnectionWatcher = () => {
 	}, [networkStatus])
 
 	return (
-		<View ref={bindOpacity} layout={{ overflow: 'hidden', height: bannerHeight }}>
+		<View ref={banner.ref} layout={{ overflow: 'hidden', height: bannerHeight }}>
 			<View
 				style={themed.background(
 					networkStatus === networkStatusTypes.ONLINE ? 'success' : 'warning',

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useNavigation } from 'nitro-ui-navigation'
-import { View, type ViewSpec } from 'nitro-ui-renderer'
+import { Animated, fadeInFromBelow } from 'app-animations'
+import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import type { BaseStackParamList, NativeStackNavigationProp } from '../../../screens/types'
 import type { Queue } from '../../../services/types/queue-item'
@@ -13,11 +14,6 @@ import ItemImage from './image'
 import JText from './text'
 import Button from '../utils/button'
 import { RunTimeTicks } from '../utils/time-codes'
-import { fadeInDown } from '../utils/Animated'
-
-const enterFadeInDown = (view: ViewSpec | null) => {
-	if (view) fadeInDown(view)
-}
 
 /**
  * The top of a playlist-like screen: artwork, name, running time, and the shuffle, play and
@@ -58,12 +54,12 @@ export default function TracklistHeader({
 
 			{editor ? (
 				<>
-					<View ref={enterFadeInDown}>{editor}</View>
+					<Animated.View {...fadeInFromBelow}>{editor}</Animated.View>
 					<View layout={{ width: 32, height: 32 }} />
 				</>
 			) : (
 				<>
-					<View ref={enterFadeInDown}>
+					<Animated.View {...fadeInFromBelow}>
 						<View layout={{ alignItems: 'center', gap: 7 }}>
 							<JText
 								fontSize={22}
@@ -76,11 +72,11 @@ export default function TracklistHeader({
 
 							<RunTimeTicks>{runTimeTicks}</RunTimeTicks>
 						</View>
-					</View>
+					</Animated.View>
 
-					<View ref={enterFadeInDown}>
+					<Animated.View {...fadeInFromBelow}>
 						<Controls item={item} tracks={tracks} queue={queue} />
-					</View>
+					</Animated.View>
 				</>
 			)}
 		</View>

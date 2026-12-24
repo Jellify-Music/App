@@ -3,7 +3,7 @@ import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-clie
 import { getItemName } from '../../../utils/formatting/item-names'
 import { supportedShadow } from '../../../utils/shadows'
 import { useTheme } from '../../../theme/ThemeProvider'
-import { Ticker } from '../utils/Animated/text'
+import { Ticker } from './ticker'
 import ItemImage from './image'
 import JText from './text'
 

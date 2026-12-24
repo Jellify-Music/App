@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import { useProgress } from '../../player'
@@ -8,7 +8,7 @@ import seekTo from '../../player/controls/seek'
 import { applyHapticFeedback } from '../../utils/haptics'
 import type { ParsedLyricLine } from '../../types/Lyrics'
 import LyricLineItem from './components/line-item'
-import { LineIndex } from './line-index'
+import { transitions, useAnimatedValue } from 'app-animations'
 import {
 	findCurrentLineIndex,
 	parseLyrics,
@@ -30,7 +30,7 @@ export default function Lyrics(): React.JSX.Element {
 
 	const lyricsListRef = useRef<RecycledListRef>(null)
 	const isInitialMountRef = useRef(true)
-	const [currentLineIndex] = useState(() => new LineIndex())
+	const currentLineIndex = useAnimatedValue(-1)
 	const isUserScrolling = useRef(false)
 	const isDragging = useRef(false)
 	const momentumTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -63,7 +63,7 @@ export default function Lyrics(): React.JSX.Element {
 
 	useEffect(() => {
 		if (manuallySelectedIndex.current === -1) {
-			currentLineIndex.spring(currentLyricIndex)
+			currentLineIndex.animateTo(currentLyricIndex, transitions.spring)
 		}
 
 		if (!lyricsListRef.current) return
@@ -156,7 +156,7 @@ export default function Lyrics(): React.JSX.Element {
 		applyHapticFeedback('info')
 
 		manuallySelectedIndex.current = lyricIndex
-		currentLineIndex.timing(lyricIndex, { duration: 200 })
+		currentLineIndex.animateTo(lyricIndex, { ...transitions.ease, duration: 0.2 })
 
 		scrollToLyric(lyricIndex)
 

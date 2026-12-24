@@ -7,13 +7,8 @@ import {
 	LongPressGestureRecognizer,
 	Text,
 	View,
-	type ViewSpec,
 } from 'nitro-ui-renderer'
-import {
-	applyOpacity,
-	useBoundRef,
-	type AnimatedValue,
-} from '../../components/Global/utils/Animated'
+import { Animated, useAnimatedStyle } from 'app-animations'
 import {
 	DEFAULT_PRESS_OPACITY,
 	PRESS_IN_MS,
@@ -53,7 +48,7 @@ const SHADOW = Platform.select({
 type TabItemProps = {
 	index: number
 	count: number
-	position: AnimatedValue
+	position: Animated.Value
 	text: string
 	testID: string | undefined
 	accessibilityLabel: string | undefined
@@ -110,12 +105,12 @@ function TabItem({
 }: TabItemProps) {
 	const gestures = usePressFeedback(pressOpacity, onPress)
 	const font = resolveFigtreeFamily(fontFamily, useFontFamily())
-	const applyActive = (view: ViewSpec, value: number) =>
-		applyOpacity(view, activeOpacity(value, index, count))
-	const applyInactive = (view: ViewSpec, value: number) =>
-		applyOpacity(view, inactiveOpacity(value, index, count) * inactiveFade)
-	const activeRef = useBoundRef(position, applyActive)
-	const inactiveRef = useBoundRef(position, applyInactive)
+	const active = useAnimatedStyle(position, (value) => ({
+		opacity: activeOpacity(value, index, count),
+	}))
+	const inactive = useAnimatedStyle(position, (value) => ({
+		opacity: inactiveOpacity(value, index, count) * inactiveFade,
+	}))
 
 	const label = (focused: boolean) => {
 		const color = focused ? activeColor : inactiveColor
@@ -152,10 +147,10 @@ function TabItem({
 				{showLabel ? (
 					// Android lays Text out 1px narrower than measured and clips the last letter: #277
 					<View layout={{ alignSelf: 'stretch' }}>
-						<View ref={inactiveRef}>{label(false)}</View>
-						<View ref={activeRef} layout={FILL}>
+						<Animated.View style={inactive}>{label(false)}</Animated.View>
+						<Animated.View style={active} layout={FILL}>
 							{label(true)}
-						</View>
+						</Animated.View>
 					</View>
 				) : null}
 			</View>
@@ -180,7 +175,7 @@ export function TopTabBar({
 }: {
 	routes: TopTabRoute[]
 	index: number
-	position: AnimatedValue
+	position: Animated.Value
 	onPress: (route: TopTabRoute, focused: boolean) => void
 	/** Gives every tab this width, instead of an equal share of the bar. */
 	tabWidth?: number
@@ -196,9 +191,9 @@ export function TopTabBar({
 	const indicator = resolveIndicator(focusedOptions.tabBarIndicatorStyle, colors.primary)
 	const [initialIndex] = useState(selected)
 
-	const applyIndicator = (view: ViewSpec, value: number) =>
-		view.setTranslation((value - initialIndex) * view.getFrame().width, 0, 0)
-	const indicatorRef = useBoundRef(position, applyIndicator)
+	const slide = useAnimatedStyle(position, (value, view) => ({
+		translateX: (value - initialIndex) * view.getFrame().width,
+	}))
 
 	return (
 		<View
@@ -209,9 +204,8 @@ export function TopTabBar({
 			}}
 			{...(tabWidth === undefined ? {} : { layout: { width: tabWidth * count } })}>
 			<View layout={FILL} isUserInteractionEnabled={false}>
-				<View
-					ref={indicatorRef}
-					style={{ background: indicator.color }}
+				<Animated.View
+					style={[{ background: indicator.color }, slide]}
 					layout={{
 						position: 'absolute',
 						bottom: 0,

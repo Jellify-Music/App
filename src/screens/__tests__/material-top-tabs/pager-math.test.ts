@@ -1,5 +1,6 @@
 import { Platform } from 'nitro-ui-core'
 import { afterEach, describe, expect, test } from 'bun:test'
+import { AnimationCurve } from 'nitro-ui-renderer'
 import {
 	MIN_FLING_VELOCITY,
 	ANDROID_PAGE_ANIMATION_MS,
@@ -107,13 +108,19 @@ describe('page animation', () => {
 
 	test('iOS animates every page change for as long as its pager does', () => {
 		Platform.OS = 'ios'
-		expect(pageAnimation(1)).toEqual({ duration: IOS_PAGE_ANIMATION_MS })
-		expect(pageAnimation(3)).toEqual({ duration: IOS_PAGE_ANIMATION_MS })
+		expect(pageAnimation(1)).toEqual({
+			duration: IOS_PAGE_ANIMATION_MS / 1000,
+			curve: AnimationCurve.EaseInOut,
+		})
+		expect(pageAnimation(3)).toEqual({
+			duration: IOS_PAGE_ANIMATION_MS / 1000,
+			curve: AnimationCurve.EaseInOut,
+		})
 	})
 
 	test('Android takes as long as ViewPager2 for the number of pages moved', () => {
 		Platform.OS = 'android'
-		const [, one, two, three] = ANDROID_PAGE_ANIMATION_MS
+		const [, one, two, three] = ANDROID_PAGE_ANIMATION_MS.map((ms) => ms / 1000)
 		expect(pageAnimation(1).duration).toBe(one)
 		expect(pageAnimation(-2).duration).toBe(two)
 		expect(pageAnimation(3).duration).toBe(three)
@@ -122,7 +129,7 @@ describe('page animation', () => {
 
 	test('a partial page takes a share of one page', () => {
 		Platform.OS = 'android'
-		expect(pageAnimation(0.5).duration).toBe(ANDROID_PAGE_ANIMATION_MS[1]! / 2)
-		expect(pageAnimation(0).duration).toBe(1)
+		expect(pageAnimation(0.5).duration).toBe(ANDROID_PAGE_ANIMATION_MS[1]! / 2000)
+		expect(pageAnimation(0).duration).toBe(0.001)
 	})
 })

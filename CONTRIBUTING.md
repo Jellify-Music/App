@@ -46,6 +46,7 @@ tests/           bun test setup and native mocks
 
 - Replace React Native libraries with NitroUI packages or an app-local module in `Modules/` (`bun run nitro-ui module FeatureName`). [`docs/dependency-map.md`](docs/dependency-map.md) lists each upstream dependency and its replacement. Where upstream imports `react-native-nitro-player`, import `nitro-ui-player`.
 - When NitroUI or another dependency has a bug, patch it with `bun patch <package>` so the change lives in `patches/` and is applied on install. Keep the patch minimal, add an entry to [`patches/UPSTREAM-NOTES.md`](patches/UPSTREAM-NOTES.md) (package and version, the bug, how the patch fixes it, the patch file) and open an issue labelled `upstream:nitro-ui`.
+- Animate with `Modules/Animations` ([docs](Modules/Animations/README.md)).
 - Do not edit `node_modules/` or `.nitro/`.
 
 ## React Compiler

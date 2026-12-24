@@ -1,23 +1,17 @@
-import React, { useEffect, useLayoutEffect, useRef, type ComponentProps } from 'react'
-import { View, processColor, type ViewSpec } from 'nitro-ui-renderer'
+import React, { useLayoutEffect, useRef, type ComponentProps } from 'react'
+import { processColor, type ViewSpec } from 'nitro-ui-renderer'
 import type { ParsedLyricLine } from '../../../types/Lyrics'
 import { useTheme } from '../../../theme/ThemeProvider'
 import useFont from '../../../hooks/use-font'
 import { useLyricLineTapGesture } from '../../../hooks/lyrics/scrolling'
-import {
-	interpolateColor,
-	useAnimatedValue,
-	useBoundRef,
-	type Apply,
-} from '../../Global/utils/Animated'
-import type { LineIndex } from '../line-index'
+import { Animated, interpolateColor, useAnimatedStyle, useAnimatedValueEvent } from 'app-animations'
 import { Text } from 'unistyles'
 import { shared, themed } from '../../../theme/styles'
 
 interface LyricLineItemProps {
 	item: ParsedLyricLine
 	index: number
-	currentLineIndex: LineIndex
+	currentLineIndex: Animated.Value
 	onPress: (startTime: number, index: number) => void
 }
 
@@ -40,32 +34,33 @@ export default function LyricLineItem({
 	const highlightColor = processColor(theme.primary)
 	const backgroundHighlight = processColor(theme.translucent || theme.primary + '15')
 
-	const position = useAnimatedValue(currentLineIndex.value)
-
-	useEffect(() => currentLineIndex.register(position), [currentLineIndex, position])
-
-	const applyContainer: Apply = (view, value) => {
+	const container = useAnimatedStyle(currentLineIndex, (value) => {
 		const distance = Math.abs(value - index)
 		const isPast = value > index
 		const activeProgress = 1 - clamp01(distance)
-		view.opacity =
-			distance <= 1
-				? lerp(distance, 1, 0.8)
-				: lerp(clamp01(distance - 1), 0.8, isPast ? 0.4 : 0.6)
-		const scale = lerp(activeProgress, 1, 1.05)
-		view.setScale(scale, scale, 1)
-		view.setTranslation(view.translation.x, lerp(activeProgress, 0, -4), 0)
-	}
+		return {
+			opacity:
+				distance <= 1
+					? lerp(distance, 1, 0.8)
+					: lerp(clamp01(distance - 1), 0.8, isPast ? 0.4 : 0.6),
+			scale: lerp(activeProgress, 1, 1.05),
+			translateY: lerp(activeProgress, 0, -4),
+		}
+	})
 
-	const applyBackground: Apply = (view, value) => {
+	const highlight = useAnimatedStyle(currentLineIndex, (value) => {
 		const activeProgress = 1 - clamp01(Math.abs(value - index))
-		view.setBackgroundColor(
-			interpolateColor(activeProgress, [0, 1], [TRANSPARENT, backgroundHighlight]),
-		)
-		view.cornerRadius = lerp(activeProgress, 8, 12)
-	}
+		return {
+			background: interpolateColor(
+				activeProgress,
+				[0, 1],
+				[TRANSPARENT, backgroundHighlight],
+			),
+			cornerRadius: lerp(activeProgress, 8, 12),
+		}
+	})
 
-	const applyText: Apply = (view, value) => {
+	const applyText = (view: ViewSpec, value: number) => {
 		const activeProgress = 1 - clamp01(Math.abs(value - index))
 		const isPast = value > index
 		;(view as ViewSpec & { color: number }).color = interpolateColor(
@@ -75,17 +70,12 @@ export default function LyricLineItem({
 		)
 	}
 
-	const containerRef = useBoundRef(position, applyContainer)
-	const backgroundRef = useBoundRef(position, applyBackground)
 	const textView = useRef<ViewSpec | null>(null)
 
-	useEffect(
-		() =>
-			currentLineIndex.subscribe((to) => {
-				if (textView.current) applyText(textView.current, to)
-			}),
-		[currentLineIndex, applyText],
-	)
+	// A Text's colour can't be animated, so it changes at once
+	useAnimatedValueEvent(currentLineIndex, (to) => {
+		if (textView.current) applyText(textView.current, to)
+	})
 
 	const textRef = ((view: ViewSpec | null) => {
 		textView.current = view
@@ -103,16 +93,16 @@ export default function LyricLineItem({
 	const font = useFont(undefined)
 
 	return (
-		<View
-			ref={containerRef}
+		<Animated.View
+			style={container}
 			layout={{
 				paddingVertical: 4,
 				minHeight: 30,
 				justifyContent: 'center',
 				marginHorizontal: 12,
 			}}>
-			<View
-				ref={backgroundRef}
+			<Animated.View
+				style={highlight}
 				gestureRecognizers={gestures}
 				layout={{ alignSelf: 'stretch', minWidth: 0, padding: 10 }}>
 				<Text
@@ -124,7 +114,7 @@ export default function LyricLineItem({
 					textAlign='start'>
 					{item.text}
 				</Text>
-			</View>
-		</View>
+			</Animated.View>
+		</Animated.View>
 	)
 }

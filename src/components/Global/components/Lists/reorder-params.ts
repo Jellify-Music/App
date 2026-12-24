@@ -16,7 +16,8 @@ export const defaultAutoScrollForwardThreshold = 0.9
 
 export const FINGER_JITTER_THRESHOLD = 5
 
-export const springPreset = { damping: 15, stiffness: 150, mass: 1 }
+/** drax's {damping: 15, stiffness: 150, mass: 1} */
+export const springPreset = { duration: 0.791, dampingRatio: 0.612 }
 
 export const SETTLE_FALLBACK_MS = 1000
 

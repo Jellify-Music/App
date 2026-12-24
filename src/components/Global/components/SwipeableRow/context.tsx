@@ -1,14 +1,14 @@
 import React, { createContext, useContext } from 'react'
-import { AnimatedValue } from '../../utils/Animated'
+import { Animated } from 'app-animations'
 
 type SwipeableRowContextValue = {
-	tx: AnimatedValue
+	tx: Animated.Value
 	leftWidth: number
 	rightWidth: number
 }
 
 const SwipeableRowContext = createContext<SwipeableRowContextValue>({
-	tx: new AnimatedValue(0),
+	tx: new Animated.Value(0),
 	leftWidth: 0,
 	rightWidth: 0,
 })
