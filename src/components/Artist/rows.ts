@@ -93,7 +93,7 @@ function homeRows({
 
 	if (favorites.length > 0)
 		rows.push(
-			header('favoriteTracks', 'tracks'),
+			header('favoriteTracks'),
 			...limited(favorites, HOME_FAVORITES, 'favoriteTracks', expanded, (shown) =>
 				trackRows(shown, favorites),
 			),

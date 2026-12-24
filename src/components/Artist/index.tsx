@@ -91,6 +91,9 @@ export default function Artist(): React.JSX.Element {
 	const openRadio = () =>
 		navigationRef.dispatch(StackActions.push('InstantMix', { item: artist }))
 
+	const openFavorites = () =>
+		navigationRef.dispatch(StackActions.push('ArtistFavorites', { artist }))
+
 	const radioCaption = t('artist.radio', {
 		name: artist.Name ?? t('placeholders.unknownArtist'),
 	})
@@ -105,7 +108,13 @@ export default function Artist(): React.JSX.Element {
 						title={t(`artist.sections.${row.section}`, {
 							name: artist.Name ?? t('placeholders.unknownArtist'),
 						})}
-						onPress={row.tab ? () => setTab(row.tab!) : undefined}
+						onPress={
+							row.section === 'favoriteTracks'
+								? openFavorites
+								: row.tab
+									? () => setTab(row.tab!)
+									: undefined
+						}
 					/>
 				)
 			case 'track':
