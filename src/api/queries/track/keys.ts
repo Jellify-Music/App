@@ -19,6 +19,7 @@ export const TracksQueryKey = (
 	genreIds?: string[],
 	yearMin?: number,
 	yearMax?: number,
+	startPage?: number,
 ) => [
 	TrackQueryKeys.AllTracks,
 	MusicLibraryQueryKey(library?.musicLibraryId),
@@ -32,4 +33,5 @@ export const TracksQueryKey = (
 	genreIds && genreIds.length > 0 ? `genres:${genreIds.sort().join(',')}` : undefined,
 	yearMin,
 	yearMax,
+	...(startPage ? [`start:${startPage}`] : []),
 ]

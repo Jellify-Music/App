@@ -10,6 +10,7 @@ import AXIOS_INSTANCE from '../../../../configs/networking/axios.config'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import useJellifyStore from '../../../../stores/auth'
 import useLibraryStore from '../../../../stores/library'
+import { tracksListId, useTracksStartPage } from '../../../../api/queries/track/letter-index'
 
 const SERVER = 'https://jellyfin.example'
 
@@ -35,6 +36,13 @@ function Tabs() {
 }
 
 let requests: URLSearchParams[] = []
+let letterIndexRequests: URLSearchParams[] = []
+let infoRequests = 0
+let infoAnswered = 0
+// How long /BetterJellify/Info takes to answer, to show that nothing waits for it.
+let infoDelayMs = 0
+// What GET /BetterJellify/LetterIndex answers: letters, or undefined for a server without the plugin.
+let letterIndex: { Letter: string; StartIndex: number; Count: number }[] | undefined
 const defaultAdapter = AXIOS_INSTANCE.defaults.adapter
 
 beforeEach(() => {
@@ -48,7 +56,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+	infoDelayMs = 0
 	AXIOS_INSTANCE.defaults.adapter = defaultAdapter
+	useTracksStartPage.getState().reset()
 	useJellifyStore.setState({ server: undefined, user: undefined, library: undefined })
 	useLibraryStore.getState().setSortBy('tracks', ItemSortBy.Name)
 	useLibraryStore.getState().setSortDescending('tracks', false)
@@ -61,8 +71,43 @@ afterEach(() => {
 
 async function renderTab() {
 	requests = []
+	letterIndexRequests = []
+	infoRequests = 0
+	infoAnswered = 0
 	AXIOS_INSTANCE.defaults.adapter = async (config) => {
 		const url = new URL(config.url!, config.baseURL ?? SERVER)
+		for (const [key, value] of Object.entries(config.params ?? {}))
+			url.searchParams.set(key, String(value))
+		if (url.pathname === '/BetterJellify/Info') {
+			infoRequests++
+			if (infoDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, infoDelayMs))
+			infoAnswered++
+			if (!letterIndex)
+				throw Object.assign(new Error('Request failed with status code 404'), {
+					response: { status: 404 },
+				})
+			return {
+				data: { Version: '0.2.0.0', Features: ['NewMusic', 'LetterIndex'] },
+				status: 200,
+				statusText: 'OK',
+				headers: {},
+				config,
+			}
+		}
+		if (url.pathname === '/BetterJellify/LetterIndex') {
+			letterIndexRequests.push(url.searchParams)
+			if (!letterIndex)
+				throw Object.assign(new Error('Request failed with status code 404'), {
+					response: { status: 404 },
+				})
+			return {
+				data: { TotalRecordCount: 2000, SortBy: 'Name', Letters: letterIndex },
+				status: 200,
+				statusText: 'OK',
+				headers: {},
+				config,
+			}
+		}
 		requests.push(url.searchParams)
 		return {
 			data: { Items: tracks, TotalRecordCount: tracks.length },
@@ -87,6 +132,18 @@ async function renderTab() {
 			</QueryClientProvider>
 		</ThemeProvider>,
 	)
+}
+
+// Jumps the way the tab does, for the list it shows now.
+function jumpToPage(page: number) {
+	const library = useLibraryStore.getState()
+	const listId = tracksListId(
+		undefined,
+		library.sortBy.tracks,
+		library.sortDescending.tracks,
+		library.filters.tracks,
+	)
+	useTracksStartPage.getState().jump(listId, page)
 }
 
 const lastRequest = () =>
@@ -114,6 +171,73 @@ describe('TracksTab', () => {
 		)
 		expect(lastRequest()!.get('sortBy')).toBe('Name')
 		expect(lastRequest()!.get('sortOrder')).toBe('Descending')
+	})
+
+	it('asks the server for the letter index and starts the list at the page a jump picks', async () => {
+		letterIndex = [
+			{ Letter: 'A', StartIndex: 0, Count: 900 },
+			{ Letter: 'S', StartIndex: 1250, Count: 300 },
+		]
+		await renderTab()
+		await waitFor(() => expect(letterIndexRequests.length).toBe(1))
+		expect(infoRequests).toBe(1)
+		const params = letterIndexRequests[0]!
+		expect(params.get('includeItemTypes')).toBe('Audio')
+		expect(params.get('sortBy')).toBe('Name')
+		expect(params.get('userId')).toBe('user')
+		await waitFor(() => expect(lastRequest()?.get('startIndex')).toBe('0'))
+
+		// The jump's first request is for the page that holds S, not for the pages before it.
+		const before = requests.length
+		jumpToPage(3)
+		await waitFor(() => expect(requests.length).toBeGreaterThan(before))
+		const audioAfterJump = requests
+			.slice(before)
+			.filter((params) => params.get('includeItemTypes') === 'Audio')
+		expect(audioAfterJump[0]?.get('startIndex')).toBe('1200')
+	})
+
+	it('loads the list as before, and never asks for the index, on a server without the plugin', async () => {
+		letterIndex = undefined
+		await renderTab()
+		await waitFor(() => expect(infoRequests).toBe(1))
+		await waitFor(() => expect(lastRequest()?.get('startIndex')).toBe('0'))
+		expect(lastRequest()!.get('limit')).toBe('400')
+		expect(letterIndexRequests.length).toBe(0)
+	})
+
+	it('loads another list from the top after a jump', async () => {
+		letterIndex = [{ Letter: 'S', StartIndex: 1250, Count: 300 }]
+		await renderTab()
+		await waitFor(() => expect(lastRequest()?.get('startIndex')).toBe('0'))
+		jumpToPage(3)
+		await waitFor(() =>
+			expect(requests.some((params) => params.get('startIndex') === '1200')).toBe(true),
+		)
+
+		const before = requests.length
+		useLibraryStore.getState().setTracksFilters({ isFavorites: true })
+		await waitFor(() =>
+			expect(
+				requests
+					.slice(before)
+					.some((params) => params.getAll('filters').includes('IsFavorite')),
+			).toBe(true),
+		)
+		const favourites = requests
+			.slice(before)
+			.filter((params) => params.getAll('filters').includes('IsFavorite'))
+		expect(favourites[0]!.get('startIndex')).toBe('0')
+	})
+
+	it('loads the list without waiting for the plugin check', async () => {
+		letterIndex = [{ Letter: 'A', StartIndex: 0, Count: 3 }]
+		infoDelayMs = 5000
+		await renderTab()
+		await waitFor(() => expect(lastRequest()?.get('startIndex')).toBe('0'))
+		expect(infoRequests).toBe(1)
+		expect(infoAnswered).toBe(0)
+		expect(letterIndexRequests.length).toBe(0)
 	})
 
 	it('requests a flat list for runtime sort', async () => {

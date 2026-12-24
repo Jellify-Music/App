@@ -28,6 +28,10 @@ mock.module('nitro-ui-player', () => ({
 	useDownloadedTracks: () => ({ downloadedTracks: mockDownloadedTracks() }),
 }))
 
+mock.module('../../../queries/track/letter-index', () => ({
+	useStartPageOf: () => 0,
+}))
+
 const actualAuth = await import('../../../../stores/auth')
 mock.module('../../../../stores/auth', () => ({
 	...actualAuth,
