@@ -33,7 +33,15 @@ final class AppDelegate: NitroUIAppDelegate {
 /// Starts the downloaded OTA update, when one is stored, instead of the embedded bundle.
 private final class StoredOtaBundle: OTABundleProvider {
   func resolveBundle(embeddedFileURL: URL) -> OTABundleDescriptor? {
-    guard let url = OtaBundle.storedBundleURL() else { return nil }
+    return descriptor(OtaBundle.storedBundleURL())
+  }
+
+  func handleLaunchFailure(bundle: OTABundleDescriptor, error: any Error) -> OTABundleDescriptor? {
+    return descriptor(OtaBundle.rollBackFailedLaunch())
+  }
+
+  private func descriptor(_ url: URL?) -> OTABundleDescriptor? {
+    guard let url else { return nil }
     return OTABundleDescriptor(fileURL: url, sourceURL: url, isOTA: true)
   }
 }

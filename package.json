@@ -28,7 +28,7 @@
 		"fastlane:android:fdroid": "cd android && bundle install && bundle exec fastlane fdroid",
 		"fastlane:android:fdroid:check": "cd android && bundle install && bundle exec fastlane fdroid_check",
 		"createBundle:android": "bun run generate-config && mkdir -p android/App-Bundles .nitro/ota/android && nitro-ui bundle --release --platform android --output android/App-Bundles/main.js --android-assets-dir .nitro/ota/android/assets --static-framework-output .nitro/ota/android/framework.c --sourcemap-output android/main.js.map",
-		"createBundle:ios": "bun run generate-config && mkdir -p ios/App-Bundles .nitro/ota/ios && TARGET_BUILD_DIR=\"$PWD/ios\" UNLOCALIZED_RESOURCES_FOLDER_PATH=App-Bundles DERIVED_FILE_DIR=\"$PWD/.nitro/ota/ios\" CONFIGURATION=Release nitro-ui bundle --root . --xcode && mv .nitro/ota/ios/main.hbc.map ios/main.hbc.map",
+		"createBundle:ios": "bun run generate-config && mkdir -p ios/App-Bundles .nitro/ota/ios && TARGET_BUILD_DIR=\"$PWD/ios\" UNLOCALIZED_RESOURCES_FOLDER_PATH=App-Bundles DERIVED_FILE_DIR=\"$PWD/.nitro/ota/ios\" CONFIGURATION=Release bash scripts/bundle-ios.sh && mv .nitro/ota/ios/main.hbc.map ios/main.hbc.map",
 		"sendOTA:android": "bash scripts/ota-android.sh",
 		"sendOTA:iOS": "bash scripts/ota-iOS.sh",
 		"sendOTA:PR": "bash scripts/ota-PR.sh"
