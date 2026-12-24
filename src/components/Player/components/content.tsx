@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { View, type ViewRef } from 'nitro-ui-renderer'
+import React, { useRef } from 'react'
+import { Animated } from 'app-animations'
+import { AnimationCurve, View, type ViewRef } from 'nitro-ui-renderer'
 import usePlayerStore from '../../../stores/player'
 import { useCurrentTrack } from '../../../stores/player/queue'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
@@ -8,17 +9,13 @@ import { supportedShadow } from '../../../utils/shadows'
 import { useTheme } from '../../../theme/ThemeProvider'
 import Lyrics from '../../Lyrics/lyrics'
 import ItemImage from '../../Global/components/image'
-import FadeInView from '../../Miniplayer/fade-in-view'
-import { applyScale, Easing, useAnimatedValue, useBoundRef } from '../../Global/utils/Animated'
-import { useReducedMotion } from '../../../hooks/use-reduced-motion'
-import { useMeasureOnLayout } from '../../../hooks/use-measure-on-layout'
+import useSettledHeight from '../../../hooks/use-settled-height'
 import { usePlayerContext } from '../../../providers/Player'
 import { PLAYER_HORIZONTAL_INSET } from '../../../configs/styling/dimensions'
 
-const INITIAL_ARTWORK_SIZE = 200
-const EXPAND_FROM_SCALE = 0.8
-const EXPAND_MS = 300
-const SETTLE_MS = 100
+const HIDDEN = { opacity: 0, scale: 0.8 }
+const SHOWN = { opacity: 1, scale: 1 }
+const EXPAND = { duration: 0.3, curve: AnimationCurve.EaseOut }
 
 export default function PlayerContent(): React.JSX.Element {
 	const displayLyrics = usePlayerStore((state) => state.displayLyrics)
@@ -60,39 +57,9 @@ function PlayerArtwork(): React.JSX.Element {
 	const item = getTrackDto(nowPlaying)
 
 	// The layout sizes the artwork, so a late measurement can't leave it covering the controls.
-	// The measured size only sets its corner radius and shadow.
+	// The measured height only sets its corner radius and shadow.
 	const container = useRef<ViewRef>(null)
-	const [size, setSize] = useState(INITIAL_ARTWORK_SIZE)
-
-	// An iPad's sheet is as big as the screen until it is presented, so the artwork stays hidden
-	// until its size stops changing
-	const [settled, setSettled] = useState(false)
-
-	useEffect(() => {
-		if (settled) return
-		const timer = setTimeout(() => setSettled(true), SETTLE_MS)
-		return () => clearTimeout(timer)
-	}, [size, settled])
-
-	// Only ever grows into its space, so an interrupted animation can't leave it oversized either
-	const reducedMotion = useReducedMotion()
-	const scale = useAnimatedValue(reducedMotion ? 1 : EXPAND_FROM_SCALE)
-	const bindScale = useBoundRef(scale, applyScale)
-
-	useEffect(() => {
-		if (reducedMotion || !settled) return
-		scale.timing(1, { duration: EXPAND_MS, easing: Easing.out(Easing.ease) })
-		return () => scale.cancel()
-	}, [scale, reducedMotion, settled])
-
-	const measure = () => {
-		const measured = container.current?.getFrame().height ?? 0
-		if (measured > 0) setSize(measured)
-		return measured
-	}
-
-	// The pager sets the page height after the sheet resizes, often once the artwork has been measured
-	useMeasureOnLayout(measure, pageHeight)
+	const { height, settled } = useSettledHeight(container, pageHeight)
 
 	return (
 		<View
@@ -116,30 +83,32 @@ function PlayerArtwork(): React.JSX.Element {
 				}}
 				gestureRecognizers={albumCoverGesture.recognizers}>
 				{nowPlaying && item && (
-					<FadeInView layout={{ height: '100%', aspectRatio: 1 }} visible={settled}>
-						<View ref={bindScale} layout={{ flex: 1 }}>
-							<View
-								layout={{ flex: 1 }}
-								style={{
-									cornerRadius: Math.log(size),
-									boxShadow: supportedShadow([
-										{
-											offsetX: 0,
-											offsetY: 2,
-											blurRadius: size / 10,
-											spreadDistance: size / 25,
-											color: shadowColor,
-										},
-									]),
-								}}>
-								<ItemImage
-									item={item}
-									testID='player-image-test-id'
-									imageOptions={{ maxWidth: 800, maxHeight: 800 }}
-								/>
-							</View>
+					<Animated.View
+						initial={HIDDEN}
+						animate={settled ? SHOWN : HIDDEN}
+						transition={EXPAND}
+						layout={{ height: '100%', aspectRatio: 1 }}>
+						<View
+							layout={{ flex: 1 }}
+							style={{
+								cornerRadius: Math.log(height || 1),
+								boxShadow: supportedShadow([
+									{
+										offsetX: 0,
+										offsetY: 2,
+										blurRadius: height / 10,
+										spreadDistance: height / 25,
+										color: shadowColor,
+									},
+								]),
+							}}>
+							<ItemImage
+								item={item}
+								testID='player-image-test-id'
+								imageOptions={{ maxWidth: 800, maxHeight: 800 }}
+							/>
 						</View>
-					</FadeInView>
+					</Animated.View>
 				)}
 			</View>
 		</View>

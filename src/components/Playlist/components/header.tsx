@@ -1,6 +1,7 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useNavigation } from 'nitro-ui-navigation'
-import { View, type ViewSpec } from 'nitro-ui-renderer'
+import { Animated, fadeInFromBelow } from 'app-animations'
+import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import type { BaseStackParamList, NativeStackNavigationProp } from '../../../screens/types'
 import { InstantMixIconButton } from '../../Global/components/instant-mix-button'
@@ -10,14 +11,9 @@ import JText from '../../Global/components/text'
 import Button from '../../Global/utils/button'
 import Input from '../../Global/utils/Input'
 import { RunTimeTicks } from '../../Global/utils/time-codes'
-import { fadeInDown } from '../../Global/utils/Animated'
 import { loadNewQueue } from '../../../player/queuing'
 import { usePlaylistContext } from '../../../providers/Playlist'
 import { lineBoxMetrics } from '../../../theme/tokens'
-
-const enterFadeInDown = (view: ViewSpec | null) => {
-	if (view) fadeInDown(view)
-}
 
 export default function PlaylistTracklistHeader(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -41,7 +37,7 @@ export default function PlaylistTracklistHeader(): React.JSX.Element {
 			</View>
 
 			{editing ? (
-				<View ref={enterFadeInDown}>
+				<Animated.View {...fadeInFromBelow}>
 					<Input
 						value={newName}
 						onChangeText={setNewName}
@@ -52,9 +48,9 @@ export default function PlaylistTracklistHeader(): React.JSX.Element {
 						clearButtonMode='while-editing'
 						marginHorizontal={18}
 					/>
-				</View>
+				</Animated.View>
 			) : (
-				<View ref={enterFadeInDown}>
+				<Animated.View {...fadeInFromBelow}>
 					<View layout={{ alignItems: 'center', gap: 7 }}>
 						<JText
 							fontSize={22}
@@ -67,17 +63,17 @@ export default function PlaylistTracklistHeader(): React.JSX.Element {
 
 						<RunTimeTicks>{playlist.RunTimeTicks}</RunTimeTicks>
 					</View>
-				</View>
+				</Animated.View>
 			)}
 
 			{!editing ? (
-				<View ref={enterFadeInDown}>
+				<Animated.View {...fadeInFromBelow}>
 					<PlaylistHeaderControls
 						editing={editing}
 						playlist={playlist}
 						playlistTracks={playlistTracks ?? []}
 					/>
-				</View>
+				</Animated.View>
 			) : (
 				<View layout={{ width: 32, height: 32 }} />
 			)}

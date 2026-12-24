@@ -9,7 +9,7 @@ export function artworkFrames() {
 			'player-image-test-id',
 	)
 	const artwork = props && viewOfProps(props)
-	const fade = artwork?.parent?.parent
+	const fade = artwork?.parent
 	const space = fade?.parent
 	if (!artwork || !fade || !space) return undefined
 	return { artwork: artwork.getFrame(), space: space.getFrame(), opacity: fade.opacity }

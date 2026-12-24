@@ -15,6 +15,7 @@
         "@tanstack/react-query-persist-client": "5.108.7",
         "app-alert": "workspace:*",
         "app-androidpermissions": "workspace:*",
+        "app-animations": "workspace:*",
         "app-appicon": "workspace:*",
         "app-backhandler": "workspace:*",
         "app-deviceinfo": "workspace:*",
@@ -89,6 +90,13 @@
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
+    "Modules/Animations": {
+      "name": "app-animations",
+      "version": "0.0.0",
+      "dependencies": {
+        "app-reducedmotion": "workspace:*",
       },
     },
     "Modules/AppIcon": {
@@ -489,6 +497,8 @@
     "app-alert": ["app-alert@workspace:Modules/Alert"],
 
     "app-androidpermissions": ["app-androidpermissions@workspace:Modules/AndroidPermissions"],
+
+    "app-animations": ["app-animations@workspace:Modules/Animations"],
 
     "app-appicon": ["app-appicon@workspace:Modules/AppIcon"],
 

@@ -4,6 +4,7 @@ import Icon from '../icon'
 import {
 	leftUnderlayOpacity,
 	rightUnderlayOpacity,
+	SNAP_CLOSED,
 	useSwipeableRowGesture,
 } from '../../../../hooks/gestures/row'
 import {
@@ -14,13 +15,7 @@ import {
 } from './registery'
 import { SwipeableRowProvider } from './context'
 import type { SwipeAction, QuickAction } from '../../../../hooks/gestures/types'
-import {
-	AnimatedValue,
-	Easing,
-	applyTranslateX,
-	useBoundRef,
-	type Apply,
-} from '../../utils/Animated'
+import { Animated, useAnimatedStyle, useAnimatedValue, useAnimatedValueEvent } from 'app-animations'
 import { usePressable } from '../../../../theme/pressable'
 import { View } from 'unistyles'
 import { Surface } from 'dorisha/material'
@@ -100,7 +95,7 @@ function QuickActionButton({
 }
 
 type SwipeUnderlaysProps = {
-	translation: AnimatedValue
+	translation: Animated.Value
 	isMenuOpen: boolean
 	maxLeft: number
 	maxRight: number
@@ -113,12 +108,11 @@ type SwipeUnderlaysProps = {
 	close: () => void
 }
 
-function useSwiped(translation: AnimatedValue) {
+function useSwiped(translation: Animated.Value) {
 	const [swiped, setSwiped] = useState(translation.value !== 0)
-	useEffect(() => {
-		if (translation.value !== 0) setSwiped(true)
-		return translation.subscribe(() => setSwiped(true))
-	}, [translation])
+	useAnimatedValueEvent(translation, (x) => {
+		if (x !== 0) setSwiped(true)
+	})
 	return swiped
 }
 
@@ -141,23 +135,19 @@ function SwipeUnderlayViews({
 	rightActions,
 	close,
 }: SwipeUnderlaysProps) {
-	const applyLeftOpacity: Apply = (view, value) => {
-		view.opacity = leftUnderlayOpacity(value, maxLeft)
-	}
-	const applyRightOpacity: Apply = (view, value) => {
-		view.opacity = rightUnderlayOpacity(value, maxRight)
-	}
+	const leftStyle = useAnimatedStyle(translation, (x) => ({
+		opacity: leftUnderlayOpacity(x, maxLeft),
+	}))
+	const rightStyle = useAnimatedStyle(translation, (x) => ({
+		opacity: rightUnderlayOpacity(x, maxRight),
+	}))
 	const hasLeftMenu = !!leftActions && leftActions.length > 0
 	const hasRightMenu = !!rightActions && rightActions.length > 0
-	const leftSingleRef = useBoundRef(translation, applyLeftOpacity)
-	const leftMenuRef = useBoundRef(translation, applyLeftOpacity)
-	const rightSingleRef = useBoundRef(translation, applyRightOpacity)
-	const rightMenuRef = useBoundRef(translation, applyRightOpacity)
 
 	return (
 		<>
 			{leftAction && !leftActions && (
-				<View ref={leftSingleRef} layout={FILL} isUserInteractionEnabled={false}>
+				<Animated.View style={leftStyle} layout={FILL} isUserInteractionEnabled={false}>
 					<ActionBackground
 						color={leftAction.color}
 						layout={{
@@ -168,12 +158,12 @@ function SwipeUnderlayViews({
 						}}>
 						<Icon name={leftAction.icon} color='background' size={ICON_SIZE} />
 					</ActionBackground>
-				</View>
+				</Animated.View>
 			)}
 
 			{hasLeftMenu && (
-				<View
-					ref={leftMenuRef}
+				<Animated.View
+					style={leftStyle}
 					layout={{
 						position: 'absolute',
 						left: 0,
@@ -202,11 +192,11 @@ function SwipeUnderlayViews({
 							/>
 						))}
 					</View>
-				</View>
+				</Animated.View>
 			)}
 
 			{rightAction && !rightActions && (
-				<View ref={rightSingleRef} layout={FILL} isUserInteractionEnabled={false}>
+				<Animated.View style={rightStyle} layout={FILL} isUserInteractionEnabled={false}>
 					<ActionBackground
 						color={rightAction.color}
 						layout={{
@@ -218,12 +208,12 @@ function SwipeUnderlayViews({
 						}}>
 						<Icon name={rightAction.icon} color='background' size={ICON_SIZE} />
 					</ActionBackground>
-				</View>
+				</Animated.View>
 			)}
 
 			{hasRightMenu && (
-				<View
-					ref={rightMenuRef}
+				<Animated.View
+					style={rightStyle}
 					layout={{
 						position: 'absolute',
 						right: 0,
@@ -252,7 +242,7 @@ function SwipeUnderlayViews({
 							/>
 						))}
 					</View>
-				</View>
+				</Animated.View>
 			)}
 		</>
 	)
@@ -262,12 +252,12 @@ function CloseOverlay({
 	translation,
 	closeRef,
 }: {
-	translation: AnimatedValue
+	translation: Animated.Value
 	closeRef: React.RefObject<() => void>
 }) {
 	const closePress = usePressable({ onPress: () => closeRef.current() })
-	const ref = useBoundRef(translation, applyTranslateX)
-	return <View ref={ref} layout={FILL} gestureRecognizers={closePress} />
+	const offset = useAnimatedStyle(translation, (x) => ({ translateX: x }))
+	return <Animated.View style={offset} layout={FILL} gestureRecognizers={closePress} />
 }
 
 /**
@@ -285,7 +275,7 @@ export default function SwipeableRow({
 	rightActions,
 	disabled,
 }: SwipeableRowProps) {
-	const [translation] = useState(() => new AnimatedValue(0))
+	const translation = useAnimatedValue(0)
 	const [rowId] = useState(
 		() => stableId ?? `swipeable-row-${Math.random().toString(36).slice(2)}`,
 	)
@@ -318,7 +308,7 @@ export default function SwipeableRow({
 
 	const close = () => {
 		syncClosedState()
-		translation.timing(0, { duration: 160, easing: Easing.out(Easing.cubic) })
+		translation.animateTo(0, SNAP_CLOSED)
 	}
 
 	const closeRef = useRef(close)
@@ -359,7 +349,7 @@ export default function SwipeableRow({
 
 	const pressable = usePressable(press)
 
-	const fgRef = useBoundRef(translation, applyTranslateX)
+	const offset = useAnimatedStyle(translation, (x) => ({ translateX: x }))
 
 	if (disabled) return <>{children}</>
 
@@ -387,13 +377,13 @@ export default function SwipeableRow({
 					leftWidth: measuredLeftWidth,
 					rightWidth: Math.abs(measuredRightWidth),
 				}}>
-				<View
-					ref={fgRef}
+				<Animated.View
+					style={offset}
 					isUserInteractionEnabled={!isMenuOpen}
 					accessible={false}
 					gestureRecognizers={pressable}>
 					{children}
-				</View>
+				</Animated.View>
 			</SwipeableRowProvider>
 
 			{isMenuOpen && <CloseOverlay translation={translation} closeRef={closeRef} />}

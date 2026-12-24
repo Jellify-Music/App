@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react'
-import { AnimationCurve, type Animator, type ViewSpec } from 'nitro-ui-renderer'
+import { transitions, useAnimationControls, useAnimatedValueEvent } from 'app-animations'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import { useFollowingRef } from '../../utils/Animated'
 import ItemImage from '../image'
 import { useSwipeableRowContext } from './context'
 
@@ -12,7 +11,6 @@ interface HideableArtworkProps {
 	testID?: string
 }
 
-const FADE_SECONDS = 0.3
 const ARTWORK_IMAGE_OPTIONS = { maxWidth: 140, maxHeight: 140, quality: 90 }
 
 /**
@@ -27,27 +25,19 @@ export default function HideableArtwork({
 	testID,
 }: HideableArtworkProps): React.JSX.Element {
 	const { tx } = useSwipeableRowContext()
-	const shown = useRef(true)
-	const fade = useRef<Animator | undefined>(undefined)
+	const artwork = useAnimationControls({ opacity: 1 })
 	const reveal = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
 	useEffect(() => () => clearTimeout(reveal.current), [])
 
-	const fadeTo = (view: ViewSpec, next: boolean) => {
-		if (next === shown.current) return
-		shown.current = next
-		fade.current?.stopAnimation(true)
-		fade.current = view.animate(FADE_SECONDS, AnimationCurve.EaseInOut, () => {
-			view.opacity = next ? 1 : 0
-		})
-		fade.current.startAnimation()
-	}
-
-	const fadeRef = useFollowingRef(tx, (view, value, settlesInMs) => {
+	useAnimatedValueEvent(tx, (x, seconds) => {
 		clearTimeout(reveal.current)
-		if (value !== 0) fadeTo(view, false)
-		else if (settlesInMs > 0) reveal.current = setTimeout(() => fadeTo(view, true), settlesInMs)
-		else fadeTo(view, true)
+		if (x !== 0) artwork.animateTo({ opacity: 0 }, transitions.ease)
+		else
+			reveal.current = setTimeout(
+				() => artwork.animateTo({ opacity: 1 }, transitions.ease),
+				seconds * 1000,
+			)
 	})
 
 	return (
@@ -58,7 +48,7 @@ export default function HideableArtwork({
 			elevate
 			circular={item.Type === BaseItemKind.MusicArtist || circular}
 			imageOptions={ARTWORK_IMAGE_OPTIONS}
-			containerRef={fadeRef}
+			containerRef={artwork.ref}
 			containerTestID={testID}
 			containerMargin={{ marginRight: marginRight ?? 7, marginVertical: 'auto' }}
 		/>

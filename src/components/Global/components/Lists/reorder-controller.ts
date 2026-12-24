@@ -1,5 +1,4 @@
 import { AnimationCurve, type ListScrollEvent, type ViewSpec } from 'nitro-ui-renderer'
-import { springParams } from '../../utils/Animated/easing'
 import {
 	autoScrollDirection,
 	autoScrollOffset,
@@ -72,8 +71,6 @@ type Session = {
 	scrollTimer?: ReturnType<typeof setInterval>
 	timers: ReturnType<typeof setTimeout>[]
 }
-
-const springAnimation = springParams(springPreset)
 
 /**
  * Drag-to-reorder state with react-native-drax 1.1.0's behaviour: rows shift with a spring while a
@@ -337,8 +334,8 @@ export class ReorderController<T> {
 			if (this.host.reducedMotion()) return view.setTranslation(0, target, 0)
 			this.shiftAnimations.get(index)?.stopAnimation(true)
 			const animation = view.animateSpring(
-				springAnimation.duration,
-				springAnimation.dampingRatio,
+				springPreset.duration,
+				springPreset.dampingRatio,
 				() => view.setTranslation(0, target, 0),
 			)
 			this.shiftAnimations.set(index, animation)

@@ -7,7 +7,7 @@ import HorizontalCardList from '../../Global/components/horizontal-list'
 import type HomeStackParamList from '../../../screens/Home/types'
 import type { NativeStackNavigationProp } from '../../../screens/types'
 import { pickFirstGenre } from '../../../utils/formatting/genres'
-import AnimatedRow from '../../Global/utils/Animated/row'
+import { Animated, fadeIn } from 'app-animations'
 import { useRecentlyUpdatedPlaylists } from '../../../api/queries/playlist'
 import HomeSectionHeader from './section-header'
 
@@ -38,11 +38,11 @@ export default function RecentPlaylists(): React.JSX.Element {
 	)
 
 	return recentPlaylistsQuery.data ? (
-		<AnimatedRow testID='home-recent-playlists'>
+		<Animated.View {...fadeIn} testID='home-recent-playlists'>
 			<HomeSectionHeader title={t('home.yourPlaylists')} onPress={handleHeaderPress} />
 
 			<HorizontalCardList data={recentPlaylistsQuery.data} renderItem={renderItem} />
-		</AnimatedRow>
+		</Animated.View>
 	) : (
 		<></>
 	)
