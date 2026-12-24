@@ -14,6 +14,7 @@ import { usePressable } from '../../theme/pressable'
 import type { SpringPreset } from '../../components/Global/utils/sheet'
 import { sizableParagraphMetrics, sizableTextMetrics } from '../../theme/tokens'
 import { useTranslation } from 'react-i18next'
+import { LANGUAGE_NAMES, LANGUAGES, type LanguageSetting } from '../../i18n/languages'
 import AppIconSettings from '../../components/Settings/components/settings/AppIcon'
 import { View } from 'unistyles'
 import { shared, themed } from '../../theme/styles'
@@ -42,6 +43,8 @@ const COLOR_PRESET_OPTIONS: ColorPresetConfig[] = [
 	{ value: 'peanut' },
 	{ value: 'cyberpunk' },
 ]
+
+const LANGUAGE_OPTIONS: LanguageSetting[] = ['system', ...LANGUAGES]
 
 const CARD_PRESS_SCALE = 0.97
 const CARD_PRESS_INSTANT: SpringPreset = { duration: 0, dampingRatio: 1 }
@@ -155,6 +158,40 @@ function FontOptionCard({
 	)
 }
 
+function LanguageOptionCard({
+	language,
+	isSelected,
+	onPress,
+}: {
+	language: LanguageSetting
+	isSelected: boolean
+	onPress: EventHandler
+}) {
+	const { t } = useTranslation()
+
+	const press = usePressable({
+		onPress,
+		scale: CARD_PRESS_SCALE,
+		spring: CARD_PRESS_INSTANT,
+	})
+
+	return (
+		<View
+			layout={cardLayout}
+			style={[themed.selectable(isSelected), shared.pill]}
+			gestureRecognizers={press}
+			testID={`settings-language-${language}`}>
+			<Icon size='7' name='translate' color={isSelected ? 'primary' : 'borderColor'} />
+			<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2', { flex: 1 })}>
+				{language === 'system'
+					? t('settings.appearance.deviceLanguage')
+					: LANGUAGE_NAMES[language]}
+			</JText>
+			{isSelected && <Icon size='7' name='check-circle-outline' color='primary' />}
+		</View>
+	)
+}
+
 export default function AppearanceScreen(): React.JSX.Element {
 	const { t } = useTranslation()
 
@@ -167,6 +204,8 @@ export default function AppearanceScreen(): React.JSX.Element {
 		setColorPreset,
 		fontFamily,
 		setFontFamily,
+		language,
+		setLanguage,
 		hideRunTimes,
 		setHideRunTimes,
 		hideItemIndicators,
@@ -236,6 +275,27 @@ export default function AppearanceScreen(): React.JSX.Element {
 										family={family}
 										isSelected={fontFamily === family}
 										onPress={() => setFontFamily(family)}
+									/>
+								))}
+							</View>
+						</View>
+
+						<View layout={{ gap: 13 }}>
+							<JText fontSize='3' fontWeight='6' {...sizableTextMetrics('3')}>
+								{t('settings.appearance.language')}
+							</JText>
+							<View
+								layout={{
+									flexDirection: 'row',
+									flexWrap: 'wrap',
+									gap: 7,
+								}}>
+								{LANGUAGE_OPTIONS.map((option) => (
+									<LanguageOptionCard
+										key={option}
+										language={option}
+										isSelected={language === option}
+										onPress={() => setLanguage(option)}
 									/>
 								))}
 							</View>

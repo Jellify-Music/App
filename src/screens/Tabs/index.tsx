@@ -11,7 +11,7 @@ import DiscoverStack from '../Discover'
 import LibraryStack from '../Library'
 import HomeStack from '../Home'
 import type TabParamList from './types'
-import i18n from '../../i18n'
+import { useTranslation } from 'react-i18next'
 import { usesNativeSearchField } from '../../components/Search/native-search-field'
 import Jellyfish from '@nitro-ui-vector-icons/material-design-icons/svg/jellyfish.svg'
 import JellyfishOutline from '@nitro-ui-vector-icons/material-design-icons/svg/jellyfish-outline.svg'
@@ -41,6 +41,7 @@ export function useTabScreenOptions(): TabNavigationOptions {
 }
 
 export default function Tabs() {
+	const { t } = useTranslation()
 	const isMiniPlayerActive = useIsMiniPlayerActive()
 	const screenOptions = useTabScreenOptions()
 	useNetworkWatcher()
@@ -71,7 +72,7 @@ export default function Tabs() {
 				name='HomeTab'
 				component={HomeStack}
 				options={{
-					title: i18n.t('navigation.home'),
+					title: t('navigation.home'),
 					tabBarIcon: JellyfishOutline,
 					tabBarSelectedIcon: Jellyfish,
 					tabBarButtonTestID: 'home-tab-button',
@@ -81,7 +82,7 @@ export default function Tabs() {
 				name='LibraryTab'
 				component={LibraryStack}
 				options={{
-					title: i18n.t('navigation.library'),
+					title: t('navigation.library'),
 					tabBarIcon: MusicBoxMultipleOutline,
 					tabBarSelectedIcon: MusicBoxMultiple,
 					tabBarButtonTestID: 'library-tab-button',
@@ -91,7 +92,7 @@ export default function Tabs() {
 				name='SearchTab'
 				component={SearchStack}
 				options={{
-					title: i18n.t('navigation.search'),
+					title: t('navigation.search'),
 					tabBarIcon: Magnify,
 					tabBarButtonTestID: 'search-tab-button',
 					role: usesNativeSearchField ? 'search' : undefined,
@@ -101,7 +102,7 @@ export default function Tabs() {
 				name='DiscoverTab'
 				component={DiscoverStack}
 				options={{
-					title: i18n.t('navigation.discover'),
+					title: t('navigation.discover'),
 					tabBarIcon: Radar,
 					tabBarButtonTestID: 'discover-tab-button',
 				}}
@@ -110,7 +111,7 @@ export default function Tabs() {
 				name='SettingsTab'
 				component={SettingsStack}
 				options={{
-					title: i18n.t('navigation.settings'),
+					title: t('navigation.settings'),
 					tabBarIcon: CogOutline,
 					tabBarSelectedIcon: Cog,
 					tabBarButtonTestID: 'settings-tab-button',

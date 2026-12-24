@@ -21,7 +21,7 @@ import { themed } from '../../theme/styles'
 const formatSavedAt = (timestamp: number) => {
 	const parsedDate = new Date(timestamp)
 	if (Number.isNaN(parsedDate.getTime())) return i18n.t('storage.unknownSaveDate')
-	return parsedDate.toLocaleDateString(undefined, {
+	return parsedDate.toLocaleDateString(i18n.language, {
 		month: 'short',
 		day: 'numeric',
 	})

@@ -7,7 +7,8 @@ function tab(id: string, title: string, image: string): CarPlayListTemplate {
 }
 
 // Lazy tabs show at once on a start from the car and fill in once JS is up
-export const TABS: CarPlayListTemplate[] = [
+// Built when published, so the titles follow the language setting
+export const getTabs = (): CarPlayListTemplate[] => [
 	tab('home', i18n.t('navigation.home'), 'house.fill'),
 	tab('artists', i18n.t('car.artists'), 'music.mic'),
 	tab('albums', i18n.t('car.albums'), 'square.stack.fill'),
@@ -17,7 +18,7 @@ export const TABS: CarPlayListTemplate[] = [
 /**
  * Titles of lists that can be opened, so their i18n.t('car.more') pages keep the name
  */
-export const titles = new Map(TABS.map((template) => [template.id, template.title]))
+export const titles = new Map(getTabs().map((template) => [template.id, template.title]))
 
 export const PLACEHOLDERS = {
 	artist: 'music.mic',

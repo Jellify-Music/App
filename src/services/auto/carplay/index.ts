@@ -6,7 +6,7 @@ import { useAutoStore } from '../../../stores/auto'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
 import { AA_PLAYLIST_NAME_PREFIX } from '../android-auto'
 import i18n from '../../../i18n'
-import { RETRY_ID, TABS, titles } from './constants'
+import { RETRY_ID, getTabs, titles } from './constants'
 import { loadTemplate } from './utils/load'
 import { opens } from './utils/events'
 
@@ -26,6 +26,16 @@ export function refreshCarPlayLibrary(templateId?: string): void {
 	if (isRegistered) CarPlayHelper.reload(templateId)
 }
 
+/** Publishes the CarPlay tabs, titled in the current language. */
+function publishTemplates(): void {
+	const templates = getTabs()
+	for (const { id, title } of templates) titles.set(id, title)
+	CarPlayHelper.set({
+		templates,
+		nowPlaying: { upNextTitle: i18n.t('car.queue'), albumArtist: true },
+	})
+}
+
 /**
  * Registers the CarPlay templates. nitro-ui-player keeps them across launches and NitroUI runs
  * the bundle before any scene connects, so the car can start Jellify with the app closed.
@@ -36,10 +46,7 @@ export function registerCarPlayService() {
 	if (Platform.OS !== 'ios' || !CarPlayHelper.isAvailable() || isRegistered) return () => {}
 	isRegistered = true
 
-	CarPlayHelper.set({
-		templates: TABS,
-		nowPlaying: { upNextTitle: i18n.t('car.queue'), albumArtist: true },
-	})
+	publishTemplates()
 	CarPlayHelper.setTemplateLoader(loadTemplate)
 	CarPlayHelper.onSelect((id, templateId) => {
 		if (id === RETRY_ID) CarPlayHelper.reload(templateId)
@@ -77,9 +84,12 @@ export function registerCarPlayService() {
 			refreshCarPlayLibrary()
 	})
 
+	i18n.on('languageChanged', publishTemplates)
+
 	deleteStaleCarPlaylists()
 
 	return () => {
+		i18n.off('languageChanged', publishTemplates)
 		unsubscribeConnection()
 		unsubscribeNetInfo()
 		unsubscribeStore()

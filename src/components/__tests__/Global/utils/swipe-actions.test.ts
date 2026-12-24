@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from 'bun:test'
+import i18n from '../../../../i18n'
 import { buildSwipeConfig } from '../../../Global/utils/swipe-actions'
 
 const handlers = {
@@ -14,6 +15,7 @@ describe('buildSwipeConfig', () => {
 			left: ['ToggleFavorite', 'AddToPlaylist'],
 			right: ['AddToQueue'],
 			handlers,
+			t: i18n.t,
 		})
 		expect(cfg.leftAction).toBeUndefined()
 		expect(cfg.rightActions).toBeUndefined()
@@ -41,7 +43,7 @@ describe('buildSwipeConfig', () => {
 
 	test('single actions use their own icons', () => {
 		expect(
-			buildSwipeConfig({ left: ['AddToPlaylist'], right: ['PlayNext'], handlers }),
+			buildSwipeConfig({ left: ['AddToPlaylist'], right: ['PlayNext'], handlers, t: i18n.t }),
 		).toEqual({
 			leftAction: {
 				label: 'Add to playlist',
@@ -59,6 +61,6 @@ describe('buildSwipeConfig', () => {
 	})
 
 	test('empty sides produce nothing', () => {
-		expect(buildSwipeConfig({ left: [], right: [], handlers })).toEqual({})
+		expect(buildSwipeConfig({ left: [], right: [], handlers, t: i18n.t })).toEqual({})
 	})
 })

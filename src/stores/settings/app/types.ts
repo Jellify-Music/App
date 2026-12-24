@@ -1,6 +1,7 @@
 import type { StateCreator } from 'zustand'
 import type { ColorPreset, Appearance } from '../../../types/theme'
 import type { FontFamily } from '../../../configs/styling/fonts'
+import type { LanguageSetting } from '../../../i18n/languages'
 
 type AppSettingsStoreMutators = [['zustand/devtools', never], ['zustand/persist', unknown]]
 
@@ -42,6 +43,10 @@ type AppSettingsStore = {
 
 	fontFamily: FontFamily
 	setFontFamily: (fontFamily: FontFamily) => void
+
+	/** The language Jellify is shown in, or `system` to follow the device */
+	language: LanguageSetting
+	setLanguage: (language: LanguageSetting) => void
 }
 
 export type { AppSettingsStore as default }

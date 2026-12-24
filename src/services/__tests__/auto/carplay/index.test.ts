@@ -84,6 +84,8 @@ mock.module('../../../../utils/mapping/item-to-track', () => ({
 CarPlayHelper.isAvailable.mockImplementation(() => true)
 PlayerQueue.createPlaylist.mockImplementation(async () => 'car')
 
+const { default: i18n } = await import('../../../../i18n')
+const { default: sk } = await import('../../../../i18n/locales/sk.json')
 const { registerCarPlayService } = await import('../../../auto/carplay')
 const { default: useJellifyStore } = await import('../../../../stores/auth')
 
@@ -150,6 +152,13 @@ describe('CarPlay service', () => {
 			['playlists', 'list', true],
 		])
 		expect(root.nowPlaying).toEqual({ upNextTitle: 'Queue', albumArtist: true })
+	})
+
+	test('publishes the tabs again when the language changes', async () => {
+		await i18n.changeLanguage('sk')
+		const root = CarPlayHelper.set.mock.calls.at(-1)![0] as { templates: CarPlayListTemplate[] }
+		await i18n.changeLanguage('en')
+		expect(root.templates[0]!.title).toBe(sk.navigation.home)
 	})
 
 	test('asks to sign in on the phone while signed out', async () => {

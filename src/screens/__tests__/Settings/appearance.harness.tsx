@@ -6,6 +6,7 @@ import Root from '../..'
 import navigationRef from '../../navigation'
 import useJellifyStore from '../../../stores/auth'
 import { useAppSettingsStore } from '../../../stores/settings/app'
+import sk from '../../../i18n/locales/sk.json'
 import { mmkvStateStorage } from '../../../constants/storage'
 import { ThemeProvider, useThemeName } from '../../../theme'
 import {
@@ -72,6 +73,7 @@ afterEach(() => {
 		colorPreset: 'haze',
 		hideRunTimes: false,
 		hideItemIndicators: false,
+		language: 'system',
 	})
 	useJellifyStore.getState().setUser(undefined)
 	UnistylesRuntime.setTheme('haze_dark')
@@ -112,6 +114,13 @@ describe('Appearance settings', () => {
 		await waitFor(() => expect(useAppSettingsStore.getState().theme).toBe('system'))
 		expect(['forest_light', 'forest_dark']).toContain(seen.name)
 		expect(persistedSettings()?.theme).toBe('system')
+	})
+
+	it('switches language at once and keeps the choice', async () => {
+		await openAppearance()
+		press('Slovenčina')
+		await waitFor(() => expect(hasPress(sk.settings.appearance.themes.dark)).toBe(true))
+		expect(persistedSettings()?.language).toBe('sk')
 	})
 
 	it('toggles Hide Runtimes and Hide Card Indicators', async () => {
