@@ -131,7 +131,8 @@ export default function Artist(): React.JSX.Element {
 
 		const { bottom } = headerPosition.current
 		setScrolled(bottom < ARTIST_TABS_HEIGHT + 120)
-		letterScroller.current?.setHeaderBottom(bottom)
+		// How far it has moved, so that a measurement from before the insets arrived doesn't stick
+		letterScroller.current?.setOffset(bottom === 0 ? height : -headerPosition.current.y)
 	}
 
 	// A section that has just been cut down, to be scrolled back to

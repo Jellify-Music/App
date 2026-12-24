@@ -2,7 +2,7 @@ import { useImperativeHandle, useState, type ComponentProps, type Ref } from 're
 import { View } from 'nitro-ui-renderer'
 import AZScroller from '../Global/components/AZScroller'
 
-export type LetterScrollerRef = { setHeaderBottom: (bottom: number) => void }
+export type LetterScrollerRef = { setOffset: (offset: number) => void }
 
 /**
  * The library's A-Z scroller floating over the artist's tracks. It starts below the page's header
@@ -22,15 +22,17 @@ export default function ArtistLetterScroller({
 	headerHeight: number
 	minTop: number
 }) {
-	const [top, setTop] = useState(headerHeight)
+	const [offset, setOffset] = useState(0)
+	const top = Math.max(headerHeight - offset, minTop)
 
 	useImperativeHandle(
 		ref,
 		() => ({
 			// Clamped, so nothing re-renders once the header has gone
-			setHeaderBottom: (bottom: number) => setTop(Math.max(bottom, minTop)),
+			setOffset: (next: number) =>
+				setOffset(Math.min(Math.max(next, 0), headerHeight - minTop)),
 		}),
-		[minTop],
+		[headerHeight, minTop],
 	)
 
 	if (!visible) return null
