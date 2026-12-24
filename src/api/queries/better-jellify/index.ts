@@ -83,17 +83,26 @@ export const useArtistPopularTracks = (artistId: string) => {
 	})
 }
 
-/** The playlists holding any of the artist's tracks. Needs the Better Jellify plugin. */
-export const useArtistPlaylists = (artistId: string) => {
+const useBetterJellifyFeatures = () => {
 	const api = getApi()
-	const user = getUser()
 
-	const features = useQuery({
+	return useQuery({
 		queryKey: ['BETTER_JELLIFY_FEATURES', api?.basePath],
 		queryFn: ({ signal }) => fetchBetterJellifyFeatures(api!, signal),
 		enabled: !!api,
 		staleTime: QueryAges.OneDay,
 	})
+}
+
+/** Asks the plugin itself, as only administrators can read Jellyfin's plugin list. */
+export const useIsBetterJellifyInstalled = () => (useBetterJellifyFeatures().data?.length ?? 0) > 0
+
+/** The playlists holding any of the artist's tracks. Needs the Better Jellify plugin. */
+export const useArtistPlaylists = (artistId: string) => {
+	const api = getApi()
+	const user = getUser()
+
+	const features = useBetterJellifyFeatures()
 
 	const supported = features.data?.includes('ArtistPlaylists') ?? false
 
