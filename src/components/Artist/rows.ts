@@ -3,11 +3,13 @@ import type { ArtistTab } from './tabs'
 import { chunk, findNewRelease, releaseType, sortDiscography } from './utils'
 
 export const HOME_FAVORITES = 4
+export const HOME_POPULAR = 3
 export const HOME_DISCOGRAPHY = 6
 const GRID_COLUMNS = 3
 
 export type ArtistSection =
 	| 'favoriteTracks'
+	| 'popular'
 	| 'discography'
 	| 'albums'
 	| 'eps'
@@ -20,7 +22,7 @@ export type ArtistSection =
 
 export type ArtistRow = { key: string } & (
 	| { type: 'header'; section: ArtistSection; tab?: ArtistTab }
-	| { type: 'track'; track: BaseItemDto; index: number; tracklist: BaseItemDto[] }
+	| { type: 'track'; track: BaseItemDto; index: number; tracklist: BaseItemDto[]; rank?: number }
 	| { type: 'release'; album: BaseItemDto }
 	| { type: 'albums'; albums: BaseItemDto[] }
 	| { type: 'more'; section: ArtistSection }
@@ -29,6 +31,7 @@ export type ArtistRow = { key: string } & (
 	| { type: 'radio' }
 	| { type: 'similar'; artists: BaseItemDto[] }
 	| { type: 'info' }
+	| { type: 'loading' }
 )
 
 export interface ArtistRowsInput {
@@ -36,6 +39,8 @@ export interface ArtistRowsInput {
 	/** Home sections whose "Show more" has been pressed. */
 	expanded: ReadonlySet<string>
 	favorites: BaseItemDto[]
+	popular: BaseItemDto[]
+	popularLoading?: boolean
 	tracks: BaseItemDto[]
 	albums: BaseItemDto[]
 	featuredOn: BaseItemDto[]
@@ -83,6 +88,8 @@ function limited<T>(
 function homeRows({
 	expanded,
 	favorites,
+	popular,
+	popularLoading,
 	albums,
 	featuredOn,
 	playlists,
@@ -101,6 +108,19 @@ function homeRows({
 
 	const release = findNewRelease(albums, now)
 	if (release) rows.push({ key: 'release', type: 'release', album: release })
+
+	// The first answer for an artist can take a few seconds
+	if (popularLoading) rows.push(header('popular'), { key: 'popular-loading', type: 'loading' })
+	else if (popular.length > 0)
+		rows.push(
+			header('popular'),
+			...limited(popular, HOME_POPULAR, 'popular', expanded, (shown) =>
+				trackRows(shown, popular).map(
+					(row, index) =>
+						({ ...row, key: `popular-${row.key}`, rank: index + 1 }) as ArtistRow,
+				),
+			),
+		)
 
 	if (albums.length > 0)
 		rows.push(

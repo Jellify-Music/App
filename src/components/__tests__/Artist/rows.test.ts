@@ -17,6 +17,7 @@ const input = (overrides: Partial<ArtistRowsInput>): ArtistRowsInput => ({
 	tab: 'home',
 	expanded: new Set(),
 	favorites: [],
+	popular: [],
 	tracks: [],
 	albums: [],
 	featuredOn: [],
@@ -40,6 +41,18 @@ describe('artist page rows', () => {
 		const all = buildArtistRows(input({ favorites, expanded: new Set(['favoriteTracks']) }))
 		expect(all.filter((row) => row.type === 'track')).toHaveLength(6)
 		expect(all.some((row) => row.type === 'more')).toBe(false)
+	})
+
+	it('ranks the three most popular tracks on Home, keyed apart from the favourites', () => {
+		const rows = buildArtistRows(input({ favorites: tracks(5), popular: tracks(5) }))
+		const ranked = rows.filter((row) => row.type === 'track' && row.rank)
+		expect(ranked.map((row) => row.type === 'track' && row.rank)).toEqual([1, 2, 3])
+		expect(new Set(rows.map((row) => row.key)).size).toBe(rows.length)
+	})
+
+	it('holds a place for the popular tracks while they load', () => {
+		const keys = buildArtistRows(input({ popularLoading: true })).map((row) => row.key)
+		expect(keys.slice(0, 2)).toEqual(['header-popular', 'popular-loading'])
 	})
 
 	it('queues every favourite from a row on Home', () => {

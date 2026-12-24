@@ -5,7 +5,7 @@ import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import { useArtistContext } from '../../providers/Artist'
 import { useArtistTracks } from '../../api/queries/track'
-import { useArtistPlaylists } from '../../api/queries/better-jellify'
+import { useArtistPlaylists, useArtistPopularTracks } from '../../api/queries/better-jellify'
 import { usePublicPlaylists, useUserPlaylists } from '../../api/queries/playlist'
 import RecycledList from '../Global/components/Lists/recycled-list'
 import Track from '../Global/components/Track'
@@ -28,6 +28,7 @@ import ShowMoreButton from './show-more'
 import ReleaseCard from './release-card'
 import ArtistInfo from './info'
 import { AlbumGridRow, RadioCard, RadioRow } from './cards'
+import RankedRow from './ranked-row'
 import { useArtistDetails, useArtistFavoriteTracks, useArtistMix } from './queries'
 import { buildArtistRows, type ArtistRow } from './rows'
 
@@ -53,6 +54,7 @@ export default function Artist(): React.JSX.Element {
 
 	const favoritesQuery = useArtistFavoriteTracks(routeArtist.Id!)
 	const tracksQuery = useArtistTracks(routeArtist.Id!)
+	const popularQuery = useArtistPopularTracks(routeArtist.Id!)
 	const artistPlaylists = useArtistPlaylists(routeArtist.Id!)
 	const { data: userPlaylists } = useUserPlaylists()
 	const { data: publicPlaylists } = usePublicPlaylists()
@@ -75,6 +77,8 @@ export default function Artist(): React.JSX.Element {
 		tab,
 		expanded,
 		favorites: favoritesQuery.data ?? [],
+		popular: popularQuery.data ?? [],
+		popularLoading: popularQuery.isLoading,
 		tracks: (tracksQuery.data ?? []).flatMap((section) => section.data),
 		albums: albums ?? [],
 		featuredOn: featuredOn ?? [],
@@ -94,6 +98,8 @@ export default function Artist(): React.JSX.Element {
 	const openFavorites = () =>
 		navigationRef.dispatch(StackActions.push('ArtistFavorites', { artist }))
 
+	const openPopular = () => navigationRef.dispatch(StackActions.push('ArtistPopular', { artist }))
+
 	const radioCaption = t('artist.radio', {
 		name: artist.Name ?? t('placeholders.unknownArtist'),
 	})
@@ -111,14 +117,16 @@ export default function Artist(): React.JSX.Element {
 						onPress={
 							row.section === 'favoriteTracks'
 								? openFavorites
-								: row.tab
-									? () => setTab(row.tab!)
-									: undefined
+								: row.section === 'popular'
+									? openPopular
+									: row.tab
+										? () => setTab(row.tab!)
+										: undefined
 						}
 					/>
 				)
-			case 'track':
-				return (
+			case 'track': {
+				const track = (
 					<Track
 						showArtwork
 						track={row.track}
@@ -126,6 +134,14 @@ export default function Artist(): React.JSX.Element {
 						tracklist={row.tracklist}
 						queue={artist}
 					/>
+				)
+				return row.rank ? <RankedRow rank={row.rank}>{track}</RankedRow> : track
+			}
+			case 'loading':
+				return (
+					<View layout={{ alignItems: 'center', padding: 20 }}>
+						<Spinner color='primary' />
+					</View>
 				)
 			case 'release':
 				return <ReleaseCard album={row.album} />
@@ -253,6 +269,7 @@ export default function Artist(): React.JSX.Element {
 						refresh()
 						favoritesQuery.refetch()
 						tracksQuery.refetch()
+						popularQuery.refetch()
 						artistPlaylists.refetch()
 					},
 					tintColor: theme.primary,

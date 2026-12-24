@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { Api } from '@jellyfin/sdk'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api'
 import { QueryAges } from '../../../constants/durations'
 import { getApi, getUser } from '../../../stores/auth/utils'
 
@@ -35,6 +37,50 @@ export async function fetchArtistPlaylists(
 ) {
 	const path = `Artists/${artistId}/Playlists?userId=${userId}`
 	return (await get<{ Playlists?: ArtistPlaylist[] }>(api, path, signal)).Playlists ?? []
+}
+
+const POPULAR_LIMIT = 20
+
+/**
+ * The artist's most listened to songs on ListenBrainz that are in the library, most popular
+ * first. The plugin answers with IDs, so the tracks themselves are fetched from Jellyfin.
+ */
+export async function fetchPopularTracks(
+	api: Api,
+	artistId: string,
+	userId: string,
+	signal?: AbortSignal,
+): Promise<BaseItemDto[]> {
+	const path = `Artists/${artistId}/PopularTracks?userId=${userId}&limit=${POPULAR_LIMIT}`
+	const ranked = (await get<{ Tracks?: { Id: string }[] }>(api, path, signal)).Tracks ?? []
+	if (ranked.length === 0) return []
+
+	const ids = ranked.map(({ Id }) => Id)
+	const response = await getLibraryApi(api).getItems(
+		{ ids, userId, enableUserData: true },
+		{ signal },
+	)
+	const tracks = new Map((response.data.Items ?? []).map((track) => [track.Id, track]))
+	// Jellyfin doesn't keep the order of the IDs
+	return ids.flatMap((id) => tracks.get(id) ?? [])
+}
+
+/**
+ * The artist's popular tracks. Needs the Better Jellify plugin. It isn't gated on the plugin's
+ * `PopularTracks` feature, as artists it has cached answer without a ListenBrainz token. Any
+ * error (no plugin, no token, ListenBrainz unreachable) just leaves the list empty.
+ */
+export const useArtistPopularTracks = (artistId: string) => {
+	const api = getApi()
+	const user = getUser()
+
+	return useQuery({
+		queryKey: ['BETTER_JELLIFY_POPULAR_TRACKS', api?.basePath, user?.id, artistId],
+		queryFn: ({ signal }) => fetchPopularTracks(api!, artistId, user!.id, signal),
+		enabled: !!api && !!user && !!artistId,
+		staleTime: QueryAges.OneDay,
+		retry: false,
+	})
 }
 
 /** The playlists holding any of the artist's tracks. Needs the Better Jellify plugin. */

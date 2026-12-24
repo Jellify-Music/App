@@ -29,6 +29,10 @@ export type BaseStackParamList = {
 		artist: BaseItemDto
 	}
 
+	ArtistPopular: {
+		artist: BaseItemDto
+	}
+
 	Album: {
 		album: BaseItemDto
 	}

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'bun:test'
 import type { Api } from '@jellyfin/sdk'
-import { fetchArtistPlaylists, fetchBetterJellifyFeatures } from '../../../queries/better-jellify'
+import {
+	fetchArtistPlaylists,
+	fetchBetterJellifyFeatures,
+	fetchPopularTracks,
+} from '../../../queries/better-jellify'
 
 const requests: string[] = []
 
@@ -27,6 +31,19 @@ describe('Better Jellify', () => {
 		expect(result).toEqual(playlists)
 		expect(requests.at(-1)).toBe(
 			'http://server/BetterJellify/Artists/artist/Playlists?userId=user',
+		)
+	})
+
+	it('asks for no tracks when nothing popular is in the library', async () => {
+		expect(
+			await fetchPopularTracks(
+				api(async () => ({ data: {} })),
+				'artist',
+				'user',
+			),
+		).toEqual([])
+		expect(requests.at(-1)).toBe(
+			'http://server/BetterJellify/Artists/artist/PopularTracks?userId=user&limit=20',
 		)
 	})
 
