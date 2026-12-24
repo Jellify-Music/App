@@ -51,8 +51,9 @@ mock.module('../../../queries/user-data/cache', () => ({
 // The page a letter jump starts the list at, read through the store's selector like the real hook.
 let startPage = 0
 let jumpedList: string | undefined
-mock.module('../../../queries/track/letter-index', () => ({
-	useStartPageOf: (listId: string | undefined) => (listId === jumpedList ? startPage : 0),
+mock.module('../../../queries/better-jellify/letter-index', () => ({
+	useStartPageOf: (_list: string, listId: string | undefined) =>
+		listId === jumpedList ? startPage : 0,
 }))
 
 const { default: actualStore } = await import('../../../../stores/library')

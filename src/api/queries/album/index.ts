@@ -16,10 +16,18 @@ import { Api } from '@jellyfin/sdk/lib/api'
 import { AlbumDiscsQueryKey } from './keys'
 import { AlbumQuery, RecentlyAddedQuery } from './queries'
 import { MusicLibraryQueryKey } from '../libraries/keys'
+import { useStartPageOf } from '../better-jellify/letter-index'
+import { startPageKey, startPageOptions } from '../better-jellify/start-page'
 
 export const useAlbum = (album: BaseItemDto) => useQuery(AlbumQuery(album))
 
-const useAlbums = () => {
+/**
+ * The Library's albums, in pages.
+ *
+ * @param listId The Albums list this is, from libraryListId. A letter jump on it starts the list at
+ * the jump's page.
+ */
+const useAlbums = (listId?: string) => {
 	const api = getApi()
 	const user = getUser()
 	const [library] = useJellifyLibrary()
@@ -54,16 +62,21 @@ const useAlbums = () => {
 		return flattenInfiniteQueryPages(data)
 	}
 
+	const startPage = useStartPageOf('albums', listId)
+
+	const queryKey = [
+		QueryKeys.InfiniteAlbums,
+		isFavorites,
+		MusicLibraryQueryKey(library?.musicLibraryId),
+		librarySortBy,
+		sortDescending,
+		yearMin,
+		yearMax,
+		...startPageKey(startPage),
+	]
+
 	return useInfiniteQuery({
-		queryKey: [
-			QueryKeys.InfiniteAlbums,
-			isFavorites,
-			MusicLibraryQueryKey(library?.musicLibraryId),
-			librarySortBy,
-			sortDescending,
-			yearMin,
-			yearMax,
-		],
+		queryKey,
 		queryFn: ({ pageParam, signal }) =>
 			fetchAlbums(
 				api,
@@ -77,7 +90,6 @@ const useAlbums = () => {
 				yearMax,
 				signal,
 			),
-		initialPageParam: 0,
 		select: selectAlbums,
 		maxPages: MaxPages.Library,
 		getNextPageParam: (lastPage, allPages, lastPageParam) => {
@@ -86,6 +98,7 @@ const useAlbums = () => {
 		getPreviousPageParam: (firstPage, allPages, firstPageParam) => {
 			return firstPageParam === 0 ? null : firstPageParam - 1
 		},
+		...startPageOptions(startPage, queryKey),
 	})
 }
 

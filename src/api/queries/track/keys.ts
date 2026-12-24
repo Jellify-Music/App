@@ -1,3 +1,4 @@
+import { startPageKey } from '../better-jellify/start-page'
 import type { JellifyLibrary } from '../../../types/JellifyLibrary'
 import { MusicLibraryQueryKey } from '../libraries/keys'
 
@@ -33,5 +34,5 @@ export const TracksQueryKey = (
 	genreIds && genreIds.length > 0 ? `genres:${genreIds.sort().join(',')}` : undefined,
 	yearMin,
 	yearMax,
-	...(startPage ? [`start:${startPage}`] : []),
+	...startPageKey(startPage ?? 0),
 ]

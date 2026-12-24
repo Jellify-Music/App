@@ -10,8 +10,8 @@ import { getApi, getUser } from '../../../stores/auth/utils'
 import useLibraryStore from '../../../stores/library'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
 import { useDownloadedTracks } from 'nitro-ui-player'
-import { useStartPageOf } from './letter-index'
-import { QueryAges } from '../../../constants/durations'
+import { useStartPageOf } from '../better-jellify/letter-index'
+import { startPageOptions } from '../better-jellify/start-page'
 
 const useTracks = (
 	sortBy: ItemSortBy,
@@ -45,7 +45,7 @@ const useTracks = (
 	const { downloadedTracks } = useDownloadedTracks()
 
 	// A letter jump starts this list at a later page; earlier pages load when scrolling up.
-	const jumpedPage = useStartPageOf(listId)
+	const jumpedPage = useStartPageOf('tracks', listId)
 	const startPage = isDownloaded ? 0 : jumpedPage
 
 	const selectTracks = (data: InfiniteData<BaseItemDto[], unknown>) => {
@@ -124,20 +124,13 @@ const useTracks = (
 					})
 			}
 		},
-		initialPageParam: startPage,
 		getNextPageParam: (lastPage, allPages, lastPageParam, allPageParams) => {
 			if (isDownloaded) return undefined
 			else return lastPage.length === ApiLimits.Library ? lastPageParam + 1 : undefined
 		},
 		getPreviousPageParam: (firstPage, allPages, firstPageParam) =>
 			firstPageParam > 0 ? firstPageParam - 1 : undefined,
-		// Keep showing the list while a jump loads its page, but not while a new sort or filter loads.
-		placeholderData: (previous, previousQuery) =>
-			previousQuery && sameListOtherStart(previousQuery.queryKey, queryKey)
-				? previous
-				: undefined,
-		// Each jump is its own query: let it go soon after the list moves on, and never save it to disk.
-		...(startPage > 0 ? { gcTime: QueryAges.OneHour / 4, meta: { persist: false } } : {}),
+		...startPageOptions(startPage, queryKey),
 		select: selectTracks,
 	})
 }
@@ -199,15 +192,6 @@ export const useArtistTracks = (
 	return artistTracksInfiniteQuery
 }
 export default useTracks
-
-/** Whether two Tracks query keys are for the same list, starting at different pages. */
-function sameListOtherStart(a: readonly unknown[], b: readonly unknown[]) {
-	const withoutStart = (key: readonly unknown[]) =>
-		JSON.stringify(
-			key.filter((part) => !(typeof part === 'string' && part.startsWith('start:'))),
-		)
-	return withoutStart(a) === withoutStart(b)
-}
 
 function getSortValue(item: BaseItemDto, sortBy: ItemSortBy): string | number {
 	switch (sortBy) {
