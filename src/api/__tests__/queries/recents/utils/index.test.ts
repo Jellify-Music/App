@@ -98,6 +98,7 @@ describe('fetchRecentlyPlayed', () => {
 			Type: 'MusicAlbum',
 			Name: 'album a1',
 			Id: 'a1',
+			RunTimeTicks: undefined,
 		})
 	})
 

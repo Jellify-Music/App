@@ -161,10 +161,12 @@ describe('About screen', () => {
 		stubPatronsApi(serveLists)
 		await openAbout()
 		const link = viewOfTestID('jellify-join-discord')!.getFrameInWindow()
+		const screen = viewOfTestID('settings-screen-about')!.getFrameInWindow()
+		// The Settings screen below stays mounted and its cards share this border colour, so take the
+		// box that starts the About screen
 		const box = viewsColored('borderColor', 'borderColor')
 			.map((view) => view.getFrameInWindow())
-			.find((frame) => frame.y < link.y && frame.y + frame.height > link.y + link.height)!
-
+			.find((frame) => frame.x === screen.x && frame.y === screen.y)!
 		const below = box.y + box.height - (link.y + link.height)
 		const upstream = 18 + 2 - SEPARATOR_HEIGHT
 		expect(Math.abs(below - upstream) * displayScale).toBeLessThanOrEqual(1)

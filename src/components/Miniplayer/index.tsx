@@ -1,6 +1,6 @@
-import React from 'react'
+import React, { useLayoutEffect, type ReactNode } from 'react'
 import { Animated, fadeIn, transitions, useAnimationControls } from 'app-animations'
-import { View, useRootContext, type ViewRef } from 'nitro-ui-renderer'
+import { View, useRootContext } from 'nitro-ui-renderer'
 import { useNowPlaying } from 'nitro-ui-player'
 import type { BottomAccessoryPlacement } from 'nitro-ui-navigation'
 import { useTranslation } from 'react-i18next'
@@ -54,21 +54,8 @@ export default function Miniplayer({
 
 	const setPlayerOpen = usePlayerStore((state) => state.setPlayerOpen)
 
-	const rootContext = useRootContext()
-	const slide = useAnimationControls({ translateY: 0 })
-	/**
-	 * Above the tab bar (Android and iOS before 26) the accessory is layered over the tab bar, so the slide-in is
-	 * clipped to the mini player's own bounds (see the `overflow: 'hidden'` wrapper below) to make it rise out of
-	 * the tab bar's top edge rather than sweep across it.
-	 */
-	const slideIn = (view: ViewRef | null) => {
-		slide.ref(view)
-		if (!view || inTabBar) return
-		slide.set({ translateY: view.getFrame().height || rootContext.view.getFrame().height })
-		slide.animateTo({ translateY: 0 }, transitions.spring)
-	}
-
 	const pressFeedback = useAnimationControls({ opacity: ICON_PRESS_STYLES.rest })
+	const { ref: pressFeedbackRef } = pressFeedback
 	const setPressed = (pressed: boolean) =>
 		pressFeedback.animateTo(
 			{ opacity: pressed ? ICON_PRESS_STYLES.press : ICON_PRESS_STYLES.rest },
@@ -124,9 +111,9 @@ export default function Miniplayer({
 			testID='miniplayer-test-id'
 			gestureRecognizers={pan.recognizers}
 			layout={inTabBar ? { flex: 1 } : { overflow: 'hidden' }}>
-			<View ref={slideIn} layout={inTabBar ? { flex: 1 } : undefined}>
+			<SlideIn enabled={!inTabBar}>
 				<View
-					ref={pressFeedback.ref}
+					ref={pressFeedbackRef}
 					style={inTabBar ? undefined : { background: theme.background }}
 					layout={inTabBar ? { flex: 1, justifyContent: 'center' } : undefined}>
 					{inTabBar ? null : <MiniPlayerProgress />}
@@ -194,7 +181,41 @@ export default function Miniplayer({
 					</View>
 					<PressArea press={press} />
 				</View>
-			</View>
+			</SlideIn>
+		</View>
+	)
+}
+
+/**
+ * Above the tab bar (Android and iOS before 26) the accessory is layered over the tab bar, so the slide-in is
+ * clipped to the mini player's own bounds (see the `overflow: 'hidden'` wrapper above) to make it rise out of
+ * the tab bar's top edge rather than sweep across it.
+ *
+ * It runs from an effect, not a ref callback: a callback that changes between renders is attached again, which
+ * replayed the slide on every tab switch.
+ */
+function SlideIn({
+	enabled,
+	children,
+}: {
+	enabled: boolean
+	children: ReactNode
+}): React.JSX.Element {
+	const rootContext = useRootContext()
+	const slide = useAnimationControls({ translateY: 0 })
+	const { ref } = slide
+
+	useLayoutEffect(() => {
+		if (!enabled || !slide.view) return
+		slide.set({
+			translateY: slide.view.getFrame().height || rootContext.view.getFrame().height,
+		})
+		slide.animateTo({ translateY: 0 }, transitions.spring)
+	}, [enabled, rootContext, slide])
+
+	return (
+		<View ref={ref} layout={enabled ? undefined : { flex: 1 }}>
+			{children}
 		</View>
 	)
 }

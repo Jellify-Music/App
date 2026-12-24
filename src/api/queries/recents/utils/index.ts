@@ -143,6 +143,8 @@ export async function fetchRecentlyPlayed(
 								Type: BaseItemKind.MusicAlbum,
 								Name: track.Album,
 								Id: albumId,
+								// The track's own duration, not the album's
+								RunTimeTicks: undefined,
 							})
 							// Mark all tracks from this album as processed
 							albumTracks.forEach(({ index: trackIndex }) => {

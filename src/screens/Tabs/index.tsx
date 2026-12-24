@@ -41,13 +41,9 @@ export function useTabScreenOptions(): TabNavigationOptions {
 }
 
 export default function Tabs() {
-	const theme = useTheme()
 	const isMiniPlayerActive = useIsMiniPlayerActive()
 	const screenOptions = useTabScreenOptions()
 	useNetworkWatcher()
-
-	// Key forces mini-player to remount when theme changes so colors update
-	const themeKey = `${theme.background}-${theme.primary}`
 
 	return (
 		<Tab.Navigator
@@ -68,7 +64,7 @@ export default function Tabs() {
 			})}
 			bottomAccessory={
 				isMiniPlayerActive
-					? ({ placement }) => <Miniplayer key={themeKey} placement={placement} />
+					? ({ placement }) => <Miniplayer placement={placement} />
 					: undefined
 			}>
 			<Tab.Screen
