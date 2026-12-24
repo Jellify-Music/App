@@ -38,8 +38,11 @@ export const useArtistDetails = (artist: BaseItemDto) => {
 	return data ?? artist
 }
 
-/** Every track by the artist, for downloading them all. */
-export const useEveryArtistTrack = (artistId: string) => {
+/**
+ * Every track by the artist, for downloading them all. It can run to thousands of tracks, so it's
+ * fetched only when needed and dropped on leaving the page rather than persisted.
+ */
+export const useEveryArtistTrack = (artistId: string, enabled: boolean) => {
 	const api = getApi()
 	const user = getUser()
 	const [library] = useJellifyLibrary()
@@ -60,7 +63,8 @@ export const useEveryArtistTrack = (artistId: string) => {
 			)
 			return response.data.Items ?? []
 		},
-		enabled: !!api && !!artistId,
+		enabled: enabled && !!api && !!artistId,
+		gcTime: 0,
 	})
 }
 

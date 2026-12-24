@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useNavigation } from 'nitro-ui-navigation'
 import { useSafeAreaInsets } from 'nitro-ui-renderer'
@@ -10,7 +11,9 @@ import Spinner from '../Global/components/spinner'
 import { usePressable } from '../../theme/pressable'
 import { FULL_RADIUS, themed } from '../../theme/styles'
 import useDownloadTracks, { useDeleteDownloads } from '../../hooks/downloads/mutations'
-import { useAreAllDownloaded } from '../../hooks/downloads'
+import { useAreAllDownloaded, useHasDownloadsByArtist } from '../../hooks/downloads'
+import { handleError } from '../../utils/errors'
+import { LoggingContext } from '../../utils/logging'
 import { useEveryArtistTrack } from './queries'
 
 const CONFIRM_ABOVE = 100
@@ -58,35 +61,53 @@ export default function ArtistHeroBar({ artist, solid }: { artist: BaseItemDto; 
 function DownloadAllButton({ artist }: { artist: BaseItemDto }) {
 	const { t } = useTranslation()
 
-	const { data: tracks } = useEveryArtistTrack(artist.Id!)
+	// The track list is only fetched on page open if some of it may already be downloaded
+	const [requested, setRequested] = useState(false)
+	const hasDownloads = useHasDownloadsByArtist(artist.Id!)
+
+	const {
+		data: tracks,
+		refetch,
+		isFetching,
+	} = useEveryArtistTrack(artist.Id!, hasDownloads || requested)
 
 	const { mutate: download, isPending: downloading } = useDownloadTracks()
 
 	const { mutate: remove, isPending: removing } = useDeleteDownloads()
 
-	const downloaded = useAreAllDownloaded(tracks?.map(({ Id }) => Id) ?? [])
+	const allDownloaded = useAreAllDownloaded(tracks?.map(({ Id }) => Id) ?? [])
+	const downloaded = !!tracks?.length && allDownloaded
 
-	if (!tracks?.length) return null
-
-	const confirm = (title: string, action: string, onPress: () => void) =>
-		Alert.alert(title, t('common.trackCount', { count: tracks.length }), [
+	const confirm = (title: string, count: number, action: string, onPress: () => void) =>
+		Alert.alert(title, t('common.trackCount', { count }), [
 			{ text: t('common.cancel'), style: 'cancel' },
 			{ text: action, onPress },
 		])
 
-	const onPress = () => {
+	const onPress = async () => {
+		setRequested(true)
+
+		let every = tracks
+		if (!every) {
+			const result = await refetch()
+			if (result.error) handleError(result.error, LoggingContext.Downloads, 'download')
+			every = result.data
+		}
+		if (!every?.length) return
+
+		const items = every
 		if (downloaded) {
-			confirm(t('artist.removeDownloads'), t('common.delete'), () =>
-				remove(tracks.map(({ Id }) => Id!)),
+			confirm(t('artist.removeDownloads'), items.length, t('common.delete'), () =>
+				remove(items.map(({ Id }) => Id!)),
 			)
-		} else if (tracks.length > CONFIRM_ABOVE) {
-			confirm(t('artist.downloadAll'), t('common.ok'), () => download(tracks))
+		} else if (items.length > CONFIRM_ABOVE) {
+			confirm(t('artist.downloadAll'), items.length, t('common.ok'), () => download(items))
 		} else {
-			download(tracks)
+			download(items)
 		}
 	}
 
-	const busy = downloading || removing
+	const busy = downloading || removing || (requested && isFetching)
 
 	return (
 		<CircleButton

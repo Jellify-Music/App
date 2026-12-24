@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { DownloadedTrack } from 'nitro-ui-player'
 import ALL_DOWNLOADS_QUERY from './queries'
+import type { TrackExtraPayload } from '../../types/JellifyTrack'
 
 const useDownloads = () => useQuery(ALL_DOWNLOADS_QUERY)
 
@@ -26,6 +27,22 @@ export const useAreAllDownloaded = (trackIds: (string | null | undefined)[]): bo
 	const { data: downloadedIds } = useQuery(DOWNLOADED_IDS_QUERY)
 
 	return trackIds.every((id) => (id ? (downloadedIds?.has(id) ?? false) : false))
+}
+
+/** Whether any downloaded track is by the artist, without needing the artist's track list. */
+export const useHasDownloadsByArtist = (artistId: string): boolean => {
+	const { data } = useQuery({
+		...ALL_DOWNLOADS_QUERY,
+		// Searching the stored JSON avoids parsing every downloaded track
+		select: (downloads: DownloadedTrack[]) =>
+			downloads.some((download) =>
+				(
+					download.originalTrack.extraPayload as TrackExtraPayload | undefined
+				)?.item?.includes(artistId),
+			),
+	})
+
+	return data ?? false
 }
 
 export default useDownloads
