@@ -1,4 +1,4 @@
-import type { SpringConfig } from './easing'
+type SpringConfig = { mass?: number; damping?: number; stiffness?: number }
 
 const DEFAULT_SPRING = { mass: 4, damping: 120, stiffness: 900 }
 const STEP_SECONDS = 0.001

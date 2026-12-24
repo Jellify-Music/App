@@ -1,6 +1,7 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useNavigation } from 'nitro-ui-navigation'
-import { View, type ViewSpec } from 'nitro-ui-renderer'
+import { Animated, fadeIn, transitions } from 'app-animations'
+import { View } from 'nitro-ui-renderer'
 import React, { useLayoutEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import Track from '../Global/components/Track'
@@ -8,7 +9,6 @@ import FavoriteButton from '../Global/components/favorite-button'
 import Icon from '../Global/components/icon'
 import JText from '../Global/components/text'
 import SectionList from '../Global/components/Lists/section-list'
-import type { SpringPreset } from '../Global/utils/sheet'
 import type { BaseStackParamList, NativeStackNavigationProp } from '../../screens/types'
 import { closeAllSwipeableRows } from '../Global/components/SwipeableRow/registery'
 import AlbumTrackListFooter from './footer'
@@ -19,17 +19,6 @@ import { ItemKeyExtractor } from '../../utils/parsing/key-extractor'
 import AlbumSectionHeader from './section-header'
 import { useTheme } from '../../theme'
 import { sizableTextMetrics } from '../../theme/tokens'
-
-/** `quick` {duration: 220, bounce: 0.3} from `@tamagui/animation-helpers@3.3.3`, converted like the Card's `bouncy`. */
-const QUICK: SpringPreset = { duration: 0.23, dampingRatio: 0.7 }
-
-const enterQuick = (view: ViewSpec | null) => {
-	if (!view) return
-	view.opacity = 0
-	view.animateSpring(QUICK.duration, QUICK.dampingRatio, () => {
-		view.opacity = 1
-	}).startAnimation()
-}
 
 /**
  * The header-right controls of the Album screen: download or remove downloads, and favourite.
@@ -56,17 +45,17 @@ export function AlbumHeaderRight({
 			}}>
 			{albumTrackList &&
 				(isDownloaded ? (
-					<View key='broom' ref={enterQuick}>
+					<Animated.View key='broom' {...fadeIn} transition={transitions.quick}>
 						<Icon color='warning' name='broom' onPress={handleDeleteDownload} />
-					</View>
+					</Animated.View>
 				) : (
-					<View key='download' ref={enterQuick}>
+					<Animated.View key='download' {...fadeIn} transition={transitions.quick}>
 						<Icon
 							color='success'
 							name='download-circle-outline'
 							onPress={handleDownload}
 						/>
-					</View>
+					</Animated.View>
 				))}
 			<FavoriteButton item={album} />
 		</View>

@@ -1,4 +1,4 @@
-import { interpolateColor } from '../Global/utils/Animated/color'
+import { interpolateColor } from 'app-animations'
 
 export const LOGO_SIZE = 200
 export const COLOR_CYCLE_MS = 10000

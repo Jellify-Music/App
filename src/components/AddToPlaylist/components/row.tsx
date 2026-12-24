@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Animated, fadeIn, transitions } from 'app-animations'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
@@ -8,17 +8,9 @@ import Icon from '../../Global/components/icon'
 import ItemImage from '../../Global/components/image'
 import Spinner from '../../Global/components/spinner'
 import JText from '../../Global/components/text'
-import { Ticker } from '../../Global/utils/Animated/text'
-import { applyOpacity, useAnimatedValue, useBoundRef } from '../../Global/utils/Animated'
-import type { SpringPreset } from '../../Global/utils/sheet'
+import { Ticker } from '../../Global/components/ticker'
 import { usePressable } from '../../../theme/pressable'
 import { sizableTextMetrics } from '../../../theme/tokens'
-
-/** `quick` {duration: 220, bounce: 0.3} from `@tamagui/animation-helpers@3.3.3`, converted like `bouncy` in Card. */
-const QUICK: SpringPreset = { duration: 0.23, dampingRatio: 0.7 }
-
-/** `bouncy` {duration: 400, bounce: 0.5} from `@tamagui/animation-helpers@3.3.3`, converted like `bouncy` in Card. */
-const BOUNCY: SpringPreset = { duration: 0.586, dampingRatio: 0.5 }
 
 /**
  * Props for the AddToPlaylistRow component
@@ -64,7 +56,7 @@ export default function AddToPlaylistRow({
 					playlist,
 				})
 
-	const pressable = usePressable({ onPress, opacity: 0.6, spring: QUICK })
+	const pressable = usePressable({ onPress, opacity: 0.6, spring: transitions.quick })
 
 	return (
 		<View
@@ -124,21 +116,10 @@ function AddToPlaylistRowEndAccessory({
 			{isFetching ? (
 				<Spinner color='primary' />
 			) : (
-				<FadeIn>
+				<Animated.View {...fadeIn} transition={transitions.bouncy}>
 					<Icon name={iconName} color={iconColor} />
-				</FadeIn>
+				</Animated.View>
 			)}
 		</View>
 	)
-}
-
-function FadeIn({ children }: { children: React.ReactNode }): React.JSX.Element {
-	const opacity = useAnimatedValue(0)
-	const ref = useBoundRef(opacity, applyOpacity)
-
-	useEffect(() => {
-		opacity.springFor(1, BOUNCY.duration, BOUNCY.dampingRatio)
-	}, [opacity])
-
-	return <View ref={ref}>{children}</View>
 }

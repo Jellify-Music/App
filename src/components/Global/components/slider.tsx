@@ -1,14 +1,13 @@
 import { useEffect, useInsertionEffect, useRef, type RefObject } from 'react'
+import { Animated, useAnimatedStyle, useAnimatedValue } from 'app-animations'
 import {
 	GestureRecognizerState,
 	LongPressGestureRecognizer,
 	processColor,
 	View,
 	type ViewRef,
-	type ViewSpec,
 } from 'nitro-ui-renderer'
 import { Platform } from 'nitro-ui-core'
-import { AnimatedValue, useAnimatedValue, type Apply, type SpringConfig } from '../utils/Animated'
 import { clamp, sliderPositionFromX, snapToStep } from '../utils/slider'
 import { supportedShadow } from '../../../utils/shadows'
 import { useMeasureOnLayout } from '../../../hooks/use-measure-on-layout'
@@ -16,7 +15,7 @@ import { guarded } from '../../../utils/logging/globalErrorHandler'
 
 export const SLIDER_HIT_SLOP = 20
 const STEP_RESISTANCE = 0.3
-const STEP_SPRING: SpringConfig = { stiffness: 400, damping: 22, mass: 0.8 }
+const STEP_SPRING = { duration: 0.433, dampingRatio: 0.615 }
 const GESTURE_RELEASE_DELAY_MS = 100
 const UNBOUNDED_MOVEMENT = 100000
 const THUMB_SHADOW_OPACITY = 0.75
@@ -39,8 +38,8 @@ export interface SliderProps {
 	 * Defaults to 0.3
 	 */
 	stepResistance?: number | undefined
-	/** A number is synced to the slider whenever it changes, except mid-gesture. An AnimatedValue is driven by the caller. */
-	value: number | AnimatedValue
+	/** A number is synced to the slider whenever it changes, except mid-gesture. An Animated.Value is driven by the caller. */
+	value: number | Animated.Value
 	thumbWidth: number
 	thumbShadowColor?: string | undefined
 	trackHeight: number
@@ -49,14 +48,6 @@ export interface SliderProps {
 	gestureActiveRef?: RefObject<boolean> | undefined
 	hitSlop?: number | undefined
 	testID?: string | undefined
-}
-
-function useBind(value: AnimatedValue, apply: Apply) {
-	const unbind = useRef<(() => void) | undefined>(undefined)
-	return (view: ViewSpec | null) => {
-		unbind.current?.()
-		unbind.current = view ? value.bind(view, apply) : undefined
-	}
 }
 
 export default function Slider({
@@ -91,17 +82,12 @@ export default function Slider({
 	const fraction = (displayed: number) =>
 		clamp(displayed, 0, latest.current.maxValue) / latest.current.maxValue
 
-	const applyThumb: Apply = (view, displayed) =>
-		view.setTranslation(
-			fraction(displayed) * (state.current.width - thumbWidth),
-			view.translation.y,
-			0,
-		)
-	const applyProgress: Apply = (view, displayed) =>
-		view.setTranslation((fraction(displayed) - 1) * state.current.width, view.translation.y, 0)
-
-	const thumbRef = useBind(display, applyThumb)
-	const progressRef = useBind(display, applyProgress)
+	const thumb = useAnimatedStyle(display, (displayed) => ({
+		translateX: fraction(displayed) * (state.current.width - thumbWidth),
+	}))
+	const progress = useAnimatedStyle(display, (displayed) => ({
+		translateX: (fraction(displayed) - 1) * state.current.width,
+	}))
 
 	const measure = () => {
 		const width = track.current?.getFrame().width ?? 0
@@ -125,7 +111,7 @@ export default function Slider({
 		const pull = released ? 0 : (position - snapped) * resistance
 		const previous = state.current.value
 		state.current.value = snapped
-		if (snapped !== previous || released) display.spring(snapped + pull, STEP_SPRING)
+		if (snapped !== previous || released) display.animateTo(snapped + pull, STEP_SPRING)
 		else display.set(snapped + pull)
 		return snapped
 	}
@@ -218,14 +204,12 @@ export default function Slider({
 					overflow: 'hidden',
 				}}
 				style={{ background: backgroundColor, cornerRadius: radius }}>
-				<View
-					ref={progressRef}
+				<Animated.View
 					layout={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
-					style={{ background: color, cornerRadius: radius }}
+					style={[{ background: color, cornerRadius: radius }, progress]}
 				/>
 			</View>
-			<View
-				ref={thumbRef}
+			<Animated.View
 				layout={{
 					position: 'absolute',
 					left: hitSlop,
@@ -233,11 +217,14 @@ export default function Slider({
 					width: thumbWidth,
 					height: thumbWidth,
 				}}
-				style={{
-					background: color,
-					cornerRadius: thumbWidth / 2,
-					boxShadow: supportedShadow(shadow),
-				}}
+				style={[
+					{
+						background: color,
+						cornerRadius: thumbWidth / 2,
+						boxShadow: supportedShadow(shadow),
+					},
+					thumb,
+				]}
 			/>
 		</View>
 	)

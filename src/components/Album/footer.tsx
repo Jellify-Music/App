@@ -1,6 +1,7 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { useNavigation } from 'nitro-ui-navigation'
-import { View, type ViewSpec } from 'nitro-ui-renderer'
+import { Animated, fadeIn } from 'app-animations'
+import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import type { BaseStackParamList, NativeStackNavigationProp } from '../../screens/types'
 import ItemCard from '../Global/components/Card'
@@ -8,16 +9,11 @@ import ItemRow from '../Global/components/item-row'
 import JText from '../Global/components/text'
 import Spinner from '../Global/components/spinner'
 import { AnimatedList } from '../Global/components/Lists/utils'
-import { fadeIn } from '../Global/utils/Animated'
 import { useSimilarItems } from '../../api/queries/suggestions'
 import { formatArtistNames } from '../../utils/formatting/artist-names'
 import { sizableTextLineBox, sizableTextMetrics } from '../../theme/tokens'
 
 const CARD_HEIGHT = 7 + 84 + 2 + sizableTextLineBox * 2
-
-const fadeInOnMount = (view: ViewSpec | null) => {
-	if (view) fadeIn(view)
-}
 
 export default function AlbumTrackListFooter({
 	album,
@@ -60,7 +56,7 @@ export default function AlbumTrackListFooter({
 			)}
 
 			{suggestions && suggestions.length > 0 && (
-				<View ref={fadeInOnMount}>
+				<Animated.View {...fadeIn}>
 					<View layout={{ marginHorizontal: 7 }}>
 						<JText fontWeight='6' {...sizableTextMetrics('3')}>
 							{t('album.similarAlbums')}
@@ -99,7 +95,7 @@ export default function AlbumTrackListFooter({
 							</View>
 						}
 					/>
-				</View>
+				</Animated.View>
 			)}
 		</View>
 	)

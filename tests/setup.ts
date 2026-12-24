@@ -4,6 +4,7 @@ import * as backHandler from './mocks/app-backhandler'
 import * as deviceInfo from './mocks/app-deviceinfo'
 import * as imageCache from './mocks/app-imagecache'
 import * as memoryWarning from './mocks/app-memorywarning'
+import * as reducedMotion from './mocks/app-reducedmotion'
 import * as sentryNative from './mocks/app-sentrynative'
 import * as appState from './mocks/nitro-ui-app-state'
 import netInfo from 'app-netinfo/mock'
@@ -22,6 +23,7 @@ mock.module('app-backhandler', () => backHandler)
 mock.module('app-deviceinfo', () => deviceInfo)
 mock.module('app-imagecache', () => imageCache)
 mock.module('app-memorywarning', () => memoryWarning)
+mock.module('app-reducedmotion', () => reducedMotion)
 mock.module('app-sentrynative', () => sentryNative)
 mock.module('nitro-ui-app-state', () => appState)
 mock.module('app-netinfo', () => ({ default: netInfo }))
