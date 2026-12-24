@@ -14,6 +14,7 @@ import {
 	recordPresses,
 	stopRecordingPresses,
 } from '../../../__tests__/support/press'
+import { recordViewRefs } from '../../../__tests__/support/view-refs'
 
 const SENTINEL_HEIGHT = 10
 
@@ -37,23 +38,25 @@ const track = (id: string, title: string | undefined, artist: string | undefined
 
 let column: ViewRef | null = null
 
+const miniplayer = (client: QueryClient) => (
+	<QueryClientProvider client={client}>
+		<ThemeProvider>
+			<View layout={{ width: 400, height: 800, justifyContent: 'flex-end' }}>
+				<View
+					ref={(view) => {
+						column = view
+					}}>
+					<Miniplayer />
+					<View layout={{ height: SENTINEL_HEIGHT }} />
+				</View>
+			</View>
+		</ThemeProvider>
+	</QueryClientProvider>
+)
+
 async function renderMiniplayer() {
 	column = null
-	await render(
-		<QueryClientProvider client={new QueryClient()}>
-			<ThemeProvider>
-				<View layout={{ width: 400, height: 800, justifyContent: 'flex-end' }}>
-					<View
-						ref={(view) => {
-							column = view
-						}}>
-						<Miniplayer />
-						<View layout={{ height: SENTINEL_HEIGHT }} />
-					</View>
-				</View>
-			</ThemeProvider>
-		</QueryClientProvider>,
-	)
+	await render(miniplayer(new QueryClient()))
 	await waitFor(() => expect(column?.getFrame().height ?? 0).toBeGreaterThan(0))
 	return column!
 }
@@ -116,5 +119,40 @@ describe('Miniplayer', () => {
 		await renderMiniplayer()
 		const fallback = `${i18n.t('player.nothingPlaying')}${i18n.t('placeholders.unknownArtist')}`
 		await waitFor(() => expect(hasPress(fallback)).toBe(true))
+	})
+
+	it('slides in once, not again when it re-renders', async () => {
+		let slides = 0
+		const recorder = recordViewRefs(
+			({ layout, style }) => layout === undefined && style === undefined,
+			(view) =>
+				new Proxy(view, {
+					get(target, key) {
+						if (key === 'setTranslation')
+							return (x: number, y: number, z: number) => {
+								if (y > 0) slides += 1
+								target.setTranslation(x, y, z)
+							}
+						const value = Reflect.get(target, key, target) as unknown
+						return typeof value === 'function'
+							? (value as (...args: unknown[]) => unknown).bind(target)
+							: value
+					},
+				}),
+		)
+		try {
+			usePlayerQueueStore.setState({
+				queue: [track('t1', 'Title', 'Artist')],
+				currentIndex: 0,
+			})
+			const client = new QueryClient()
+			const { rerender } = await render(miniplayer(client))
+			await waitFor(() => expect(slides).toBe(1))
+			// The tab bar renders its accessory again on every tab switch
+			for (let i = 0; i < 3; i++) await rerender(miniplayer(client))
+			expect(slides).toBe(1)
+		} finally {
+			recorder.stop()
+		}
 	})
 })
