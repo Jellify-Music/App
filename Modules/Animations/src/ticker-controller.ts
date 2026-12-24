@@ -1,5 +1,5 @@
-import { AnimatedValue } from './animated-value'
-import { Easing } from './easing'
+import type { AnimatedValue } from './value'
+import { transitions } from './transition'
 
 export type TickerAnimationType = 'auto' | 'scroll' | 'bounce'
 
@@ -55,7 +55,6 @@ const MAX_EMPTY_MEASUREMENTS = 10
 const FITS_TOLERANCE = 1
 const BOUNCE_DISTANCE_DIVISOR = 8
 const FALLBACK_SCROLL_END_DELAY = 3000
-const EASING = Easing.in(Easing.ease)
 
 /** State machine of react-native-text-ticker 1.16.0, driving `value` as the text's translateX. */
 export class TickerController {
@@ -235,8 +234,8 @@ export class TickerController {
 	private run(token: number, to: number, durationMs: number) {
 		return new Promise<boolean>((resolve) => {
 			if (token !== this.runToken || this.disposed) return resolve(false)
-			const ms = this.value.timing(to, { duration: durationMs, easing: EASING })
-			setTimeout(() => resolve(token === this.runToken && !this.disposed), ms)
+			this.value.animateTo(to, { ...transitions.fade, duration: durationMs / 1000 })
+			setTimeout(() => resolve(token === this.runToken && !this.disposed), durationMs)
 		})
 	}
 

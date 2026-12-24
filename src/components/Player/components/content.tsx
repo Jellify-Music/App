@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { View, type ViewRef } from 'nitro-ui-renderer'
+import React, { useRef } from 'react'
+import { Animated } from 'app-animations'
+import { AnimationCurve, View, type ViewRef } from 'nitro-ui-renderer'
 import usePlayerStore from '../../../stores/player'
 import { useCurrentTrack } from '../../../stores/player/queue'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
@@ -8,13 +9,13 @@ import { supportedShadow } from '../../../utils/shadows'
 import { useTheme } from '../../../theme/ThemeProvider'
 import Lyrics from '../../Lyrics/lyrics'
 import ItemImage from '../../Global/components/image'
-import FadeInView from '../../Miniplayer/fade-in-view'
-import { applyScale, useAnimatedValue, useBoundRef } from '../../Global/utils/Animated'
-import { useMeasureOnLayout } from '../../../hooks/use-measure-on-layout'
+import useSettledHeight from '../../../hooks/use-settled-height'
+import { usePlayerContext } from '../../../providers/Player'
 import { PLAYER_HORIZONTAL_INSET } from '../../../configs/styling/dimensions'
 
-const INITIAL_ARTWORK_SIZE = 200
-const SNAPPY_SPRING = { damping: 110, mass: 4, stiffness: 900 }
+const HIDDEN = { opacity: 0, scale: 0.8 }
+const SHOWN = { opacity: 1, scale: 1 }
+const EXPAND = { duration: 0.3, curve: AnimationCurve.EaseOut }
 
 export default function PlayerContent(): React.JSX.Element {
 	const displayLyrics = usePlayerStore((state) => state.displayLyrics)
@@ -47,34 +48,18 @@ export default function PlayerContent(): React.JSX.Element {
 function PlayerArtwork(): React.JSX.Element {
 	const nowPlaying = useCurrentTrack()
 
+	const { pageHeight } = usePlayerContext()
+
 	const albumCoverGesture = useAlbumCoverGesture()
 
 	const { shadowColor } = useTheme()
 
 	const item = getTrackDto(nowPlaying)
 
+	// The layout sizes the artwork, so a late measurement can't leave it covering the controls.
+	// The measured height only sets its corner radius and shadow.
 	const container = useRef<ViewRef>(null)
-	const shownSize = useRef(INITIAL_ARTWORK_SIZE)
-	const [size, setSize] = useState(INITIAL_ARTWORK_SIZE)
-
-	const scale = useAnimatedValue(1)
-	const bindScale = useBoundRef(scale, applyScale)
-
-	const measure = () => {
-		const measured = container.current?.getFrame().height ?? 0
-		if (measured > 0 && measured !== shownSize.current) {
-			scale.set(shownSize.current / measured)
-			shownSize.current = measured
-			setSize(measured)
-		}
-		return measured
-	}
-
-	useMeasureOnLayout(measure)
-
-	useEffect(() => {
-		if (scale.value !== 1) scale.spring(1, SNAPPY_SPRING)
-	}, [size, scale])
+	const { height, settled } = useSettledHeight(container, pageHeight)
 
 	return (
 		<View
@@ -98,30 +83,32 @@ function PlayerArtwork(): React.JSX.Element {
 				}}
 				gestureRecognizers={albumCoverGesture.recognizers}>
 				{nowPlaying && item && (
-					<FadeInView>
-						<View ref={bindScale}>
-							<View
-								layout={{ width: size, height: size }}
-								style={{
-									cornerRadius: Math.log(size),
-									boxShadow: supportedShadow([
-										{
-											offsetX: 0,
-											offsetY: 2,
-											blurRadius: size / 10,
-											spreadDistance: size / 25,
-											color: shadowColor,
-										},
-									]),
-								}}>
-								<ItemImage
-									item={item}
-									testID='player-image-test-id'
-									imageOptions={{ maxWidth: 800, maxHeight: 800 }}
-								/>
-							</View>
+					<Animated.View
+						initial={HIDDEN}
+						animate={settled ? SHOWN : HIDDEN}
+						transition={EXPAND}
+						layout={{ height: '100%', aspectRatio: 1 }}>
+						<View
+							layout={{ flex: 1 }}
+							style={{
+								cornerRadius: Math.log(height || 1),
+								boxShadow: supportedShadow([
+									{
+										offsetX: 0,
+										offsetY: 2,
+										blurRadius: height / 10,
+										spreadDistance: height / 25,
+										color: shadowColor,
+									},
+								]),
+							}}>
+							<ItemImage
+								item={item}
+								testID='player-image-test-id'
+								imageOptions={{ maxWidth: 800, maxHeight: 800 }}
+							/>
 						</View>
-					</FadeInView>
+					</Animated.View>
 				)}
 			</View>
 		</View>

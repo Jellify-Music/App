@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
-import { AnimatedValue } from '../../../../Global/utils/Animated/animated-value'
+import { AnimatedValue } from '../src/value'
 import {
 	TICKER_DEFAULTS,
 	TickerController,
 	type TickerOptions,
 	type TickerState,
-} from '../../../../Global/utils/Animated/ticker-controller'
+} from '../src/ticker-controller'
 
 const options = (overrides: Partial<TickerOptions> = {}): TickerOptions => ({
 	...TICKER_DEFAULTS,
@@ -17,10 +17,10 @@ const options = (overrides: Partial<TickerOptions> = {}): TickerOptions => ({
 function setup(widths: { containerWidth: number; textWidth: number }, overrides = {}) {
 	const value = new AnimatedValue(0)
 	const targets: number[] = []
-	const timing = value.timing.bind(value)
-	value.timing = (to, config) => {
+	const animateTo = value.animateTo.bind(value)
+	value.animateTo = (to, transition) => {
 		targets.push(to)
-		return timing(to, config)
+		animateTo(to, transition)
 	}
 	const states: TickerState[] = []
 	const controller = new TickerController(

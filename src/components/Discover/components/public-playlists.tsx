@@ -4,7 +4,7 @@ import { useNavigation } from 'nitro-ui-navigation'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
 import HorizontalCardList from '../../Global/components/horizontal-list'
 import ItemCard from '../../Global/components/Card'
-import AnimatedRow from '../../Global/utils/Animated/row'
+import { Animated, fadeIn } from 'app-animations'
 import DiscoverSectionHeader from './section-header'
 import type DiscoverStackParamList from '../../../screens/Discover/types'
 import type { NativeStackNavigationProp } from '../../../screens/types'
@@ -36,7 +36,7 @@ export default function PublicPlaylists(): React.JSX.Element {
 	)
 
 	return publicPlaylistsExist ? (
-		<AnimatedRow testID='discover-public-playlists'>
+		<Animated.View {...fadeIn} testID='discover-public-playlists'>
 			<DiscoverSectionHeader
 				title={t('discover.playlistsOn', { server: server?.ServerName ?? 'Jellyfin' })}
 				numberOfLines={1}
@@ -46,7 +46,7 @@ export default function PublicPlaylists(): React.JSX.Element {
 			/>
 
 			<HorizontalCardList data={result.data} renderItem={renderItem} estimatedItemSize={88} />
-		</AnimatedRow>
+		</Animated.View>
 	) : (
 		<></>
 	)

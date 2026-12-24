@@ -1,19 +1,12 @@
 import { use, useEffect, useRef, useState, type RefObject } from 'react'
 import { Platform } from 'nitro-ui-core'
+import { transitions, useAnimationControls, VelocitySpring } from 'app-animations'
 import { BottomTabBarHeightContext } from 'nitro-ui-navigation'
 import { type ViewRef } from 'nitro-ui-renderer'
 import type { UseInfiniteQueryResult } from '@tanstack/react-query'
 import { applyHapticFeedback } from '../../../../utils/haptics'
 import { useLongPressGesture, type GestureEvent } from '../../../../hooks/gestures'
 import type { LibrarySectionListData } from '../../types'
-import {
-	applyOpacity,
-	applyScale,
-	applyTranslateY,
-	useAnimatedValue,
-	type Apply,
-} from '../../utils/Animated'
-import { VelocitySpring } from '../../utils/Animated/velocity-spring'
 import type { SectionListRef } from '../Lists/section-list'
 import JText from '../text'
 import Spinner from '../spinner'
@@ -31,10 +24,8 @@ const TAP_MAX_DURATION_MS = 500
 const OVERLAY_OFFSET = 50
 const OVERLAY_CORNER_RADIUS = 9
 
-const applyOpacityAndScale: Apply = (view, value) => {
-	applyOpacity(view, value)
-	applyScale(view, value)
-}
+const OVERLAY_SHOWN = { opacity: 1, scale: 1 }
+const OVERLAY_HIDDEN = { opacity: 0, scale: 0 }
 
 interface AZScrollerProps {
 	sectionListRef: RefObject<SectionListRef | null>
@@ -70,23 +61,18 @@ export default function AZScroller({
 	// The letter a jump is waiting to scroll to, once the page that holds it has loaded.
 	const [pendingJump, setPendingJump] = useState<string | null>(null)
 
-	const overlayOpacity = useAnimatedValue(0)
+	const overlay = useAnimationControls(OVERLAY_HIDDEN)
 
 	const alphabetSelectorRef = useRef<ViewRef>(null)
-
-	const overlayRef = useRef<ViewRef>(null)
 
 	// Reanimated's withSpring keeps its velocity when the finger moves on; a native spring restarts from rest.
 	const [gesturePositionY] = useState(
 		() =>
-			new VelocitySpring(
-				0,
-				(y) => {
-					const overlay = overlayRef.current
-					if (overlay) applyTranslateY(overlay, y)
-				},
-				{ mass: 4, damping: 120, stiffness: 1050 },
-			),
+			new VelocitySpring(0, (y) => overlay.view?.setTranslation(0, y, 0), {
+				mass: 4,
+				damping: 120,
+				stiffness: 1050,
+			}),
 	)
 
 	// On iOS the tab bar and the mini player cover the bottom of the list, so the letters stop above them.
@@ -101,23 +87,14 @@ export default function AZScroller({
 
 	const touch = useRef({ x: 0, y: 0, startedAt: 0, panActive: false })
 
-	useEffect(() => {
-		const overlay = overlayRef.current
-		if (!overlay) return
-		const unbindOpacity = overlayOpacity.bind(overlay, applyOpacityAndScale)
-		applyTranslateY(overlay, gesturePositionY.value)
-		return () => {
-			unbindOpacity()
-			gesturePositionY.stop()
-		}
-	}, [overlayOpacity, gesturePositionY])
+	useEffect(() => () => gesturePositionY.stop(), [gesturePositionY])
 
 	const showOverlay = () => {
-		if (overlayOpacity.value !== 1) overlayOpacity.spring(1)
+		overlay.animateTo(OVERLAY_SHOWN, transitions.spring)
 	}
 
 	const hideOverlay = () => {
-		overlayOpacity.spring(0)
+		overlay.animateTo(OVERLAY_HIDDEN, transitions.spring)
 	}
 
 	/**
@@ -267,7 +244,7 @@ export default function AZScroller({
 			</View>
 
 			<View
-				ref={overlayRef}
+				ref={overlay.ref}
 				isUserInteractionEnabled={false}
 				layout={{
 					position: 'absolute',

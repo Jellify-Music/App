@@ -37,7 +37,7 @@ export default function Queue(): React.JSX.Element {
 		<View
 			style={themed.background('background')}
 			layout={{
-				height: pageHeight,
+				flex: 1,
 				paddingTop: top,
 				paddingHorizontal: PLAYER_HORIZONTAL_INSET,
 			}}>

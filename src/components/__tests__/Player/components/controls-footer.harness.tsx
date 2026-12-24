@@ -41,7 +41,7 @@ function FooterPage() {
 		context = value
 	})
 	return (
-		<View layout={{ height: value.pageHeight }}>
+		<View layout={{ flex: 1 }}>
 			<Footer />
 		</View>
 	)

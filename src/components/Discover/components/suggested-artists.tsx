@@ -4,7 +4,7 @@ import { useNavigation } from 'nitro-ui-navigation'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
 import HorizontalCardList from '../../Global/components/horizontal-list'
 import ItemCard from '../../Global/components/Card'
-import AnimatedRow from '../../Global/utils/Animated/row'
+import { Animated, fadeIn } from 'app-animations'
 import DiscoverSectionHeader from './section-header'
 import type DiscoverStackParamList from '../../../screens/Discover/types'
 import type { NativeStackNavigationProp } from '../../../screens/types'
@@ -35,14 +35,14 @@ export default function SuggestedArtists(): React.JSX.Element {
 	)
 
 	return suggestedArtistsExist ? (
-		<AnimatedRow testID='discover-suggested-artists'>
+		<Animated.View {...fadeIn} testID='discover-suggested-artists'>
 			<DiscoverSectionHeader
 				title={t('discover.artistsForYou')}
 				onPress={() => navigation.navigate('SuggestedArtists')}
 			/>
 
 			<HorizontalCardList data={suggestedArtistsInfiniteQuery.data} renderItem={renderItem} />
-		</AnimatedRow>
+		</Animated.View>
 	) : (
 		<></>
 	)

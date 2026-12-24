@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Animated, fadeIn, transitions } from 'app-animations'
 import { View } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
 import { Clipboard } from 'nitro-ui-clipboard'
@@ -14,10 +15,8 @@ import Icon, { type MaterialDesignIconsIconName } from '../Global/components/ico
 import Spinner from '../Global/components/spinner'
 import JText from '../Global/components/text'
 import Button from '../Global/utils/button'
-import { applyOpacity, useAnimatedValue, useBoundRef } from '../Global/utils/Animated'
 import AnimatedJellifyLogo from '../Branding/animated-logo'
 import { BUTTON_PRESS_STYLES } from '../../configs/styling/elements'
-import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { applyHapticFeedback } from '../../utils/haptics'
 import { usePressable } from '../../theme/pressable'
 import { lineBoxMetrics } from '../../theme/tokens'
@@ -139,16 +138,6 @@ export default function QuickConnectInitiator() {
 		beginQuickConnect()
 	}, [])
 
-	const reducedMotion = useReducedMotion()
-	const headerOpacity = useAnimatedValue(reducedMotion ? 1 : 0)
-	const headerRef = useBoundRef(headerOpacity, applyOpacity)
-
-	useEffect(() => {
-		if (reducedMotion) return
-		headerOpacity.spring(1)
-		return () => headerOpacity.cancel()
-	}, [headerOpacity, reducedMotion])
-
 	return (
 		<View layout={{ flex: 1 }}>
 			<View
@@ -159,8 +148,9 @@ export default function QuickConnectInitiator() {
 					justifyContent: 'center',
 				}}>
 				<AnimatedJellifyLogo rotateColor />
-				<View
-					ref={headerRef}
+				<Animated.View
+					{...fadeIn}
+					transition={transitions.spring}
 					layout={{ flex: 1, gap: 15, justifyContent: 'center', alignItems: 'center' }}>
 					<JText
 						fontSize={28}
@@ -179,7 +169,7 @@ export default function QuickConnectInitiator() {
 						textAlign='center'>
 						{t('login.quickConnectHint')}
 					</JText>
-				</View>
+				</Animated.View>
 
 				<View layout={{ flex: 2, justifyContent: 'center', gap: 18 }}>
 					{isInitiating ? (

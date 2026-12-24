@@ -1,14 +1,14 @@
 import React from 'react'
+import { Animated, fadeIn } from 'app-animations'
 import { View } from 'nitro-ui-renderer'
 import { StackActions } from '@react-navigation/core'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useTranslation } from 'react-i18next'
-import { Ticker } from '../../Global/utils/Animated/text'
+import { Ticker } from '../../Global/components/ticker'
 import FavoriteButton from '../../Global/components/favorite-button'
 import Icon, { ICON_HIT_SLOP } from '../../Global/components/icon'
 import ItemContextMenu from '../../Context/item-menu'
 import JText from '../../Global/components/text'
-import FadeInView from '../../Miniplayer/fade-in-view'
 import { useCurrentTrack } from '../../../stores/player/queue'
 import { isExplicit } from '../../../utils/audio/explicit'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
@@ -76,7 +76,9 @@ export default function SongInfo(): React.JSX.Element {
 		<View layout={{ flexDirection: 'row' }}>
 			<View layout={{ justifyContent: 'flex-start', flex: 1 }}>
 				<View layout={{ gap: 2 }}>
-					<FadeInView key={`${currentTrack?.id ?? 'unknown-track'}-song-info`}>
+					<Animated.View
+						{...fadeIn}
+						key={`${currentTrack?.id ?? 'unknown-track'}-song-info`}>
 						<Ticker key={`${currentTrack?.id ?? 'no-track'}-title`}>
 							<View gestureRecognizers={titlePressable}>
 								<JText fontSize='4' fontWeight='6' {...textMetrics}>
@@ -84,9 +86,9 @@ export default function SongInfo(): React.JSX.Element {
 								</JText>
 							</View>
 						</Ticker>
-					</FadeInView>
+					</Animated.View>
 
-					<FadeInView key={`${artistKey}-artist-info`}>
+					<Animated.View {...fadeIn} key={`${artistKey}-artist-info`}>
 						<Ticker key={`${artistKey}-artist`}>
 							<View gestureRecognizers={artistPressable}>
 								<JText
@@ -108,7 +110,7 @@ export default function SongInfo(): React.JSX.Element {
 								</View>
 							)}
 						</Ticker>
-					</FadeInView>
+					</Animated.View>
 				</View>
 			</View>
 
