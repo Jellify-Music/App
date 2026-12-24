@@ -275,6 +275,7 @@ export const useDownloadStorage = returns(
 )
 export const useOnNotificationButtonPress = noop()
 export const useTimedMetadata = returns(undefined)
+export const useAudioOutputs = returns({ outputs: [], isReady: true })
 export const useAudioDevices = returns(Object.freeze({ devices: [] }))
 export const usePlaylist = returns(
 	Object.freeze({
