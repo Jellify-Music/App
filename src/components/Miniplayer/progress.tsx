@@ -1,10 +1,16 @@
 import { useEffect, useRef } from 'react'
-import { processColor, View, type ColorValue, type ViewRef } from 'nitro-ui-renderer'
+import { Animated, useAnimatedStyle, useAnimatedValue } from 'app-animations'
+import {
+	AnimationCurve,
+	processColor,
+	View,
+	type ColorValue,
+	type ViewRef,
+} from 'nitro-ui-renderer'
 import { useMeasureOnLayout } from '../../hooks/use-measure-on-layout'
 import { useProgress } from '../../player'
 import { useTheme } from '../../theme/ThemeProvider'
 import { supportedShadow } from '../../utils/shadows'
-import { Easing, useAnimatedValue, useBoundRef, type Apply } from '../Global/utils/Animated'
 
 const FILL_RADIUS = 8
 const SHADOW_OPACITY = 0.75
@@ -27,12 +33,11 @@ export default function MiniPlayerProgress(): React.JSX.Element {
 	const track = useRef<ViewRef | null>(null)
 
 	const handleDisplayPositionChange = (newPosition: number, prevPosition: number) => {
-		const timingDuration =
-			Math.round(Math.abs(newPosition - (prevPosition ?? 0))) === 1 ? 1000 : 200
+		const duration = Math.round(Math.abs(newPosition - (prevPosition ?? 0))) === 1 ? 1 : 0.2
 
-		progressValue.timing(totalDuration === 0 ? 0 : (newPosition / totalDuration) * 100, {
-			duration: timingDuration,
-			easing: Easing.linear,
+		progressValue.animateTo(totalDuration === 0 ? 0 : (newPosition / totalDuration) * 100, {
+			duration,
+			curve: AnimationCurve.Linear,
 		})
 
 		previousPosition.current = newPosition
@@ -53,28 +58,29 @@ export default function MiniPlayerProgress(): React.JSX.Element {
 
 	useMeasureOnLayout(measure)
 
-	const applyProgress: Apply = (view, percent) =>
-		view.setTranslation((percent / 100 - 1) * width.current, 0, 0)
-
-	const bindFill = useBoundRef(progressValue, applyProgress)
+	const fill = useAnimatedStyle(progressValue, (percent) => ({
+		translateX: (percent / 100 - 1) * width.current,
+	}))
 
 	return (
 		<View ref={track} layout={{ height: 2 }} style={{ background: borderColor }}>
-			<View
-				ref={bindFill}
+			<Animated.View
 				layout={{ height: '100%' }}
-				style={{
-					background: primary,
-					cornerRadius: FILL_RADIUS,
-					boxShadow: supportedShadow([
-						{
-							offsetX: 4,
-							offsetY: 0,
-							blurRadius: 2,
-							color: withOpacity(shadowColor, SHADOW_OPACITY),
-						},
-					]),
-				}}
+				style={[
+					{
+						background: primary,
+						cornerRadius: FILL_RADIUS,
+						boxShadow: supportedShadow([
+							{
+								offsetX: 4,
+								offsetY: 0,
+								blurRadius: 2,
+								color: withOpacity(shadowColor, SHADOW_OPACITY),
+							},
+						]),
+					},
+					fill,
+				]}
 			/>
 		</View>
 	)

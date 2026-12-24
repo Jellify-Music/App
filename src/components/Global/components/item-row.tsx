@@ -1,5 +1,5 @@
-import React, { useRef } from 'react'
-import { type ViewSpec } from 'nitro-ui-renderer'
+import React from 'react'
+import { transitions, useAnimationControls, useAnimatedValueEvent } from 'app-animations'
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { StackActions } from '@react-navigation/core'
 import { useTranslation } from 'react-i18next'
@@ -12,8 +12,6 @@ import HideableArtwork from './SwipeableRow/hideable-artwork'
 import { useSwipeableRowContext } from './SwipeableRow/context'
 import { RunTimeTicks } from '../utils/time-codes'
 import { buildSwipeConfig } from '../utils/swipe-actions'
-import { useFollowingRef } from '../utils/Animated'
-import { springParams } from '../utils/Animated/easing'
 import { QueuingType } from '../../../enums/queuing-type'
 import navigationRef from '../../../screens/navigation'
 import warmItemContext from '../../../utils/fetching/item-context'
@@ -43,7 +41,6 @@ interface ItemRowProps {
 
 const MENU_BUTTON_LAYOUT = { padding: ICON_HIT_SLOP, margin: -ICON_HIT_SLOP } as const
 const ARTWORK_AREA_WIDTH = 44 + 7
-const slideSpring = springParams()
 const readSwipeSettings = () => useSwipeSettingsStore.getState()
 const textMetrics = sizableTextMetrics('2')
 
@@ -246,9 +243,9 @@ function SlidingTextArea({
 }): React.JSX.Element {
 	const { tx, rightWidth } = useSwipeableRowContext()
 	const spacing = 7
-	const last = useRef(0)
+	const text = useAnimationControls({ translateX: 0 })
 
-	const slide = (view: ViewSpec, value: number) => {
+	useAnimatedValueEvent(tx, (value) => {
 		let offset = 0
 		if (value > 0 && leftGapWidth > 0) {
 			offset = -Math.min(value, leftGapWidth)
@@ -258,16 +255,11 @@ function SlidingTextArea({
 			const progress = rightSpace > 0 ? compensate / rightSpace : 1
 			offset = compensate * 0.7 + spacing * progress
 		}
-		if (offset === last.current) return
-		last.current = offset
-		view.animateSpring(slideSpring.duration, slideSpring.dampingRatio, () => {
-			view.setTranslation(offset, 0, 0)
-		}).startAnimation()
-	}
-	const slideRef = useFollowingRef(tx, slide)
+		text.animateTo({ translateX: offset }, transitions.spring)
+	})
 
 	return (
-		<View ref={slideRef} layout={{ flex: 5, flexShrink: 1, paddingRight: spacing }}>
+		<View ref={text.ref} layout={{ flex: 5, flexShrink: 1, paddingRight: spacing }}>
 			{children}
 		</View>
 	)

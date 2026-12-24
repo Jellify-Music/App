@@ -1,10 +1,6 @@
 import React from 'react'
-import {
-	AnimationCurve,
-	ContextMenu,
-	type ContextMenuProps,
-	type ViewSpec,
-} from 'nitro-ui-renderer'
+import { transitions, useAnimationControls, useAnimatedValueEvent } from 'app-animations'
+import { ContextMenu, type ContextMenuProps } from 'nitro-ui-renderer'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import type { EventHandler } from '../../../../types/Events'
 import Icon, { ICON_HIT_SLOP } from '../icon'
@@ -14,7 +10,6 @@ import DownloadIndicator from '../DownloadIndicator'
 import { useSwipeableRowContext } from '../SwipeableRow/context'
 import HideableArtwork from '../SwipeableRow/hideable-artwork'
 import { isExplicit } from '../../../../utils/audio/explicit'
-import { useFollowingRef } from '../../utils/Animated'
 import { usePressable } from '../../../../theme/pressable'
 import type { ThemeKey } from '../../../../theme/resolve'
 import { sizableTextMetrics } from '../../../../theme/tokens'
@@ -38,7 +33,6 @@ export interface TrackRowContentProps {
 }
 
 const ARTWORK_AREA_WIDTH = 44
-const SLIDE_SECONDS = 0.3
 const numberMetrics = sizableTextMetrics('3')
 const nameMetrics = sizableTextMetrics('2', { flexShrink: 1 })
 const artistsMetrics = sizableTextMetrics('2', { flexShrink: 1 })
@@ -83,7 +77,9 @@ function SlidingTextArea({
 }) {
 	const { tx, rightWidth } = useSwipeableRowContext()
 
-	const slide = (view: ViewSpec, t: number) => {
+	const text = useAnimationControls({ translateX: 0 })
+
+	useAnimatedValueEvent(tx, (t) => {
 		let offset = 0
 		if (t > 0 && hasArtwork) {
 			offset = -Math.min(t, Math.max(0, leftGapWidth))
@@ -91,14 +87,11 @@ function SlidingTextArea({
 			const compensate = Math.min(-t, Math.max(0, rightWidth))
 			offset = compensate * 0.7
 		}
-		view.animate(SLIDE_SECONDS, AnimationCurve.EaseInOut, () => {
-			view.setTranslation(offset, 0, 0)
-		}).startAnimation()
-	}
-	const slideRef = useFollowingRef(tx, slide)
+		text.animateTo({ translateX: offset }, transitions.ease)
+	})
 
 	return (
-		<View ref={slideRef} layout={SLIDING_LAYOUT}>
+		<View ref={text.ref} layout={SLIDING_LAYOUT}>
 			{children}
 		</View>
 	)

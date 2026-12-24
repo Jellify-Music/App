@@ -8,7 +8,7 @@ import type HomeStackParamList from '../../../screens/Home/types'
 import type { NativeStackNavigationProp } from '../../../screens/types'
 import { useRecentArtists } from '../../../api/queries/recents'
 import { pickFirstGenre } from '../../../utils/formatting/genres'
-import AnimatedRow from '../../Global/utils/Animated/row'
+import { Animated, fadeIn } from 'app-animations'
 import HomeSectionHeader from './section-header'
 
 export default function RecentArtists(): React.JSX.Element {
@@ -36,11 +36,11 @@ export default function RecentArtists(): React.JSX.Element {
 	)
 
 	return recentArtistsInfiniteQuery.data ? (
-		<AnimatedRow testID='home-recent-artists'>
+		<Animated.View {...fadeIn} testID='home-recent-artists'>
 			<HomeSectionHeader title={t('home.recentArtists')} onPress={handleHeaderPress} />
 
 			<HorizontalCardList data={recentArtistsInfiniteQuery.data} renderItem={renderItem} />
-		</AnimatedRow>
+		</Animated.View>
 	) : (
 		<></>
 	)

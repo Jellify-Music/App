@@ -1,9 +1,9 @@
 import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { useEffect, useState } from 'react'
 import { View, type ViewRef } from 'nitro-ui-renderer'
-import { ThemeProvider } from '../../../../../theme/ThemeProvider'
-import JText from '../../../../Global/components/text'
-import { Ticker } from '../../../../Global/utils/Animated/text'
+import { ThemeProvider } from '../../../../theme/ThemeProvider'
+import JText from '../../../Global/components/text'
+import { Ticker } from '../../../Global/components/ticker'
 
 const LONG_TITLE = 'A very long track title that cannot possibly fit inside this narrow container'
 const CONTAINER_WIDTH = 200

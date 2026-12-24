@@ -1,9 +1,7 @@
-import { useEffect } from 'react'
-import { type ViewSpec } from 'nitro-ui-renderer'
+import { useAnimation } from 'app-animations'
 import { applyHapticFeedback } from '../../../utils/haptics'
 import { usePressable } from '../../../theme/pressable'
 import { type FontSizeToken } from '../../../theme/tokens'
-import { applyTranslateX, useAnimatedValue } from './Animated'
 import JText from '../components/text'
 import { View } from 'unistyles'
 import { themed } from '../../../theme/styles'
@@ -38,7 +36,7 @@ const SWITCH_TRACK_HEIGHT_PX: Record<string, number> = {
 const DEFAULT_TRACK_HEIGHT_PX = 24
 const THUMB_INSET_PX = 2
 const TRACK_ASPECT = 1.8
-const QUICK_SPRING = { damping: 20, mass: 1.2, stiffness: 250 }
+const THUMB_SPRING = { duration: 0.669, dampingRatio: 0.577 }
 
 export function SwitchWithLabel(props: SwitchWithLabelProps) {
 	const { label, checked } = props
@@ -48,13 +46,10 @@ export function SwitchWithLabel(props: SwitchWithLabelProps) {
 	const thumbSize = trackHeight - THUMB_INSET_PX * 2
 	const travel = trackWidth - thumbSize - THUMB_INSET_PX * 2
 
-	const thumbX = useAnimatedValue(checked ? travel : 0)
-	const bindThumb = (view: ViewSpec | null) =>
-		view ? thumbX.bind(view, applyTranslateX) : undefined
-
-	useEffect(() => {
-		thumbX.spring(checked ? travel : 0, QUICK_SPRING)
-	}, [checked, travel, thumbX])
+	const thumbRef = useAnimation({
+		animate: { translateX: checked ? travel : 0 },
+		transition: THUMB_SPRING,
+	})
 
 	const handleCheckedChange = (value: boolean) => {
 		applyHapticFeedback('info')
@@ -74,7 +69,7 @@ export function SwitchWithLabel(props: SwitchWithLabelProps) {
 				gestureRecognizers={pressable}
 				testID={props.testID}>
 				<View
-					ref={bindThumb}
+					ref={thumbRef}
 					layout={{ width: thumbSize, height: thumbSize }}
 					style={[themed.background('color'), { cornerRadius: thumbSize / 2 }]}
 				/>

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { View } from 'nitro-ui-renderer'
+import { useAnimatedValue, useAnimatedValueEvent } from 'app-animations'
+import { AnimationCurve, View } from 'nitro-ui-renderer'
 import { Platform } from 'nitro-ui-core'
 import { Presets } from 'app-hapticpresets'
 import { calculateRunTimeFromSeconds, RunTimeSeconds } from '../../Global/utils/time-codes'
@@ -8,7 +9,6 @@ import QualityBadge from './quality-badge'
 import { useDisplayAudioQualityBadge } from '../../../stores/settings/player'
 import { useCurrentTrack } from '../../../stores/player/queue'
 import Slider, { SLIDER_HIT_SLOP } from '../../Global/components/slider'
-import { Easing, useAnimatedValue } from '../../Global/utils/Animated'
 import getTrackDto, { getTrackMediaSourceInfo } from '../../../utils/mapping/track-extra-payload'
 import seekTo from '../../../player/controls/seek'
 import JText from '../../Global/components/text'
@@ -53,19 +53,16 @@ export default function Scrubber({ onSeekComplete }: ScrubberProps = {}): React.
 		if (isSeeking.current) Presets.wisp()
 	}
 
-	useEffect(
-		() => displayPosition.subscribe((value) => handleDisplaySecondChange(Math.round(value))),
-		[displayPosition],
-	)
+	useAnimatedValueEvent(displayPosition, (value) => handleDisplaySecondChange(Math.round(value)))
 
 	useEffect(() => {
 		if (!isSeeking.current) {
 			lastDisplaySecond.current = Math.round(position)
 			setPositionRunTimeText(calculateRunTimeFromSeconds(position))
 
-			displayPosition.timing(position, {
-				duration: Math.round(Math.abs(displayPosition.value - position)) === 1 ? 1000 : 100,
-				easing: Easing.linear,
+			displayPosition.animateTo(position, {
+				duration: Math.round(Math.abs(displayPosition.value - position)) === 1 ? 1 : 0.1,
+				curve: AnimationCurve.Linear,
 			})
 		}
 	}, [position])

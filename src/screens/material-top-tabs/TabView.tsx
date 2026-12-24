@@ -5,12 +5,7 @@ import {
 	View,
 	type ViewSpec,
 } from 'nitro-ui-renderer'
-import {
-	AnimatedValue,
-	applyTranslateX,
-	useAnimatedValue,
-	useBoundRef,
-} from '../../components/Global/utils/Animated'
+import { Animated, useAnimatedStyle, useAnimatedValue } from 'app-animations'
 import { canDragFrom, clampPosition, pageAnimation, settleIndex } from './pager-math'
 import { guarded } from '../../utils/logging/globalErrorHandler'
 
@@ -19,7 +14,7 @@ export type TabViewRoute = { key: string }
 export type TabViewState = { index: number; routes: TabViewRoute[] }
 
 export type SceneRendererProps = {
-	position: AnimatedValue
+	position: Animated.Value
 	jumpTo: (key: string) => void
 }
 
@@ -115,7 +110,7 @@ export function TabView({
 	})
 
 	const move = (to: number) => {
-		if (animationRef.current) position.timing(to, pageAnimation(to - position.value))
+		if (animationRef.current) position.animateTo(to, pageAnimation(to - position.value))
 		else position.set(to)
 	}
 
@@ -193,14 +188,14 @@ export function TabView({
 					total,
 				)
 				const animation = pageAnimation(target - position.value)
-				position.timing(target, animation)
+				position.animateTo(target, animation)
 				if (target !== indexRef.current) {
 					indexRef.current = target
 					stateRef.current.onIndexChange(target)
 				}
 				swipeEndTimer = setTimeout(
 					() => stateRef.current.onSwipeEnd?.(),
-					animation.duration,
+					animation.duration * 1000,
 				)
 				return
 			}
@@ -210,9 +205,9 @@ export function TabView({
 
 	useEffect(() => () => gesture.dispose(), [gesture])
 
-	const applyStrip = (view: ViewSpec, value: number) =>
-		applyTranslateX(view, -(value - initialIndex) * (view.getFrame().width / count))
-	const stripRef = useBoundRef(position, applyStrip)
+	const strip = useAnimatedStyle(position, (value, view) => ({
+		translateX: -(value - initialIndex) * (view.getFrame().width / count),
+	}))
 
 	const sceneProps = { position, jumpTo: stableJumpTo }
 	const pageWidth = `${100 / count}%` as const
@@ -221,8 +216,8 @@ export function TabView({
 		<View layout={{ flex: 1, overflow: 'hidden' }}>
 			{renderTabBar(sceneProps)}
 			<View layout={{ flex: 1, overflow: 'hidden' }} gestureRecognizers={[gesture]}>
-				<View
-					ref={stripRef}
+				<Animated.View
+					style={strip}
 					layout={{
 						flexDirection: 'row',
 						flexShrink: 0,
@@ -247,7 +242,7 @@ export function TabView({
 							}
 						</SceneView>
 					))}
-				</View>
+				</Animated.View>
 			</View>
 		</View>
 	)

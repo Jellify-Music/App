@@ -7,7 +7,7 @@ import ItemCard from '../../Global/components/Card'
 import type HomeStackParamList from '../../../screens/Home/types'
 import type { NativeStackNavigationProp } from '../../../screens/types'
 import { useRecentlyPlayedTracks } from '../../../api/queries/recents'
-import AnimatedRow from '../../Global/utils/Animated/row'
+import { Animated, fadeIn } from 'app-animations'
 import { loadNewQueue } from '../../../player/queuing'
 import HomeSectionHeader from './section-header'
 
@@ -48,7 +48,7 @@ export default function RecentlyPlayed(): React.JSX.Element {
 	)
 
 	return tracksInfiniteQuery.data ? (
-		<AnimatedRow testID='home-recently-played'>
+		<Animated.View {...fadeIn} testID='home-recently-played'>
 			<HomeSectionHeader
 				title={t('home.playItAgain')}
 				onPress={() => {
@@ -57,7 +57,7 @@ export default function RecentlyPlayed(): React.JSX.Element {
 			/>
 
 			<HorizontalCardList data={tracksInfiniteQuery.data} renderItem={renderItem} />
-		</AnimatedRow>
+		</Animated.View>
 	) : (
 		<></>
 	)
