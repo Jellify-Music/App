@@ -17,6 +17,7 @@ export const BaseStackOptions = {
 		theme: ReactNavigation.Theme
 	}) => ({
 		title: route.params.artist.Name ?? i18n.t('placeholders.unknownArtist'),
+		headerShown: false,
 		headerTitleStyle: {
 			color: theme.colors.background,
 		},

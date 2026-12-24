@@ -1,107 +1,262 @@
-import React from 'react'
-import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import React, { useState } from 'react'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import { ItemSortBy, SortOrder } from '@jellyfin/sdk/lib/generated-client/models'
+import { StackActions } from '@react-navigation/core'
+import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import { useArtistContext } from '../../providers/Artist'
-import SectionList, {
-	type SectionListRenderItemInfo,
-} from '../Global/components/Lists/section-list'
+import { useArtistTracks } from '../../api/queries/track'
+import { useArtistPlaylists } from '../../api/queries/better-jellify'
+import { usePublicPlaylists, useUserPlaylists } from '../../api/queries/playlist'
+import RecycledList from '../Global/components/Lists/recycled-list'
+import Track from '../Global/components/Track'
 import ItemRow from '../Global/components/item-row'
+import ItemCard from '../Global/components/Card'
+import HorizontalCardList from '../Global/components/horizontal-list'
 import JText from '../Global/components/text'
 import Spinner from '../Global/components/spinner'
-import ArtistHeader from './header'
-import SimilarArtists from './similar'
-import {
-	filterForAlbums,
-	filterForEPs,
-	filterForSingles,
-	filterForUnknown,
-} from '../../configs/categorizing/albums.config'
+import { closeAllSwipeableRows } from '../Global/components/SwipeableRow/registery'
+import InternetConnectionWatcher from '../Network/internetConnectionWatcher'
+import { useFrameSize } from '../../hooks/use-frame-size'
 import { useTheme } from '../../theme'
-import { bodyLineHeights, sizableTextMetrics } from '../../theme/tokens'
-import { View } from 'unistyles'
-import { themed } from '../../theme/styles'
-
-type ArtistSection = { title: string; data: BaseItemDto[] }
-
-const sectionHeaderMetrics = sizableTextMetrics('3', undefined, bodyLineHeights['3'])
+import { sizableTextMetrics } from '../../theme/tokens'
+import navigationRef from '../../screens/navigation'
+import ArtistHero, { useHeroHeight } from './hero'
+import ArtistHeroBar from './hero-bar'
+import ArtistTabs, { type ArtistTab } from './tabs'
+import ArtistSectionHeader from './section-header'
+import ShowMoreButton from './show-more'
+import ReleaseCard from './release-card'
+import ArtistInfo from './info'
+import { AlbumGridRow, RadioCard, RadioRow } from './cards'
+import { useArtistDetails, useArtistMix } from './queries'
+import { buildArtistRows, type ArtistRow } from './rows'
 
 export default function Artist(): React.JSX.Element {
 	const { t } = useTranslation()
 
-	const { featuredOn, albums, fetchingAlbums, refresh } = useArtistContext()
-
 	const theme = useTheme()
 
-	const sections: ArtistSection[] = albums
-		? [
-				{
-					title: t('artist.sections.albums'),
-					data: albums.filter(filterForAlbums) ?? [],
-				},
-				{
-					title: t('artist.sections.eps'),
-					data: albums.filter(filterForEPs) ?? [],
-				},
-				{
-					title: t('artist.sections.singles'),
-					data: albums.filter(filterForSingles) ?? [],
-				},
-				{
-					title: t('artist.sections.other'),
-					data: albums.filter(filterForUnknown) ?? [],
-				},
-				{
-					title: t('artist.sections.featuredOn'),
-					data: featuredOn ?? [],
-				},
-			]
-		: []
+	const {
+		artist: routeArtist,
+		albums,
+		featuredOn,
+		similarArtists,
+		fetchingAlbums,
+		refresh,
+	} = useArtistContext()
 
-	const renderSectionHeader = ({ section }: { section: ArtistSection }) =>
-		section.data.length > 0 ? (
-			<View style={themed.background('background')} layout={{ padding: 7 }}>
-				<JText
-					fontSize='3'
-					fontWeight='6'
-					lineHeight={sectionHeaderMetrics.lineHeight}
-					layout={sectionHeaderMetrics.layout}>
-					{section.title}
-				</JText>
-			</View>
-		) : null
+	const artist = useArtistDetails(routeArtist)
 
-	const renderItem = ({ item }: SectionListRenderItemInfo<BaseItemDto, ArtistSection>) => (
-		<ItemRow item={item} />
+	const [tab, setTab] = useState<ArtistTab>('home')
+	const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
+	const [scrolled, setScrolled] = useState(false)
+
+	const favoritesQuery = useArtistTracks(
+		routeArtist.Id!,
+		ItemSortBy.SortName,
+		SortOrder.Ascending,
+		true,
+	)
+	const tracksQuery = useArtistTracks(routeArtist.Id!)
+	const artistPlaylists = useArtistPlaylists(routeArtist.Id!)
+	const { data: userPlaylists } = useUserPlaylists()
+	const { data: publicPlaylists } = usePublicPlaylists()
+	const mix = useArtistMix(routeArtist, tab === 'mix')
+
+	const knownPlaylists = new Map(
+		[...(publicPlaylists ?? []), ...(userPlaylists ?? [])].map((p) => [p.Id, p]),
+	)
+	const playlists = (artistPlaylists.playlists ?? []).map(
+		(match): BaseItemDto =>
+			knownPlaylists.get(match.Id) ?? {
+				Id: match.Id,
+				Name: match.Name,
+				Type: 'Playlist',
+				ChildCount: match.MatchCount,
+			},
 	)
 
-	const ListEmptyComponent = (
-		<View layout={{ justifyContent: 'center' }}>
-			{fetchingAlbums ? (
-				<View layout={{ alignItems: 'center' }}>
-					<Spinner color='primary' />
-				</View>
-			) : (
-				<JText fontSize='3' color='neutral' {...sizableTextMetrics('3')}>
-					{t('artist.noAlbums')}
-				</JText>
-			)}
+	const rows = buildArtistRows({
+		tab,
+		expanded,
+		favorites: (favoritesQuery.data ?? []).flatMap((section) => section.data),
+		tracks: (tracksQuery.data ?? []).flatMap((section) => section.data),
+		albums: albums ?? [],
+		featuredOn: featuredOn ?? [],
+		playlists,
+		similar: similarArtists ?? [],
+		mix: mix.data ?? [],
+	})
+
+	const width = useFrameSize().width
+	const gridSize = Math.floor((width - 10 - 2 * 3 - 3 * 4) / 3)
+
+	const heroHeight = useHeroHeight()
+
+	const openRadio = () =>
+		navigationRef.dispatch(StackActions.push('InstantMix', { item: artist }))
+
+	const radioCaption = t('artist.radio', {
+		name: artist.Name ?? t('placeholders.unknownArtist'),
+	})
+
+	const expand = (section: string) => setExpanded(new Set([...expanded, section]))
+
+	const renderItem = ({ item: row }: { item: ArtistRow }) => {
+		switch (row.type) {
+			case 'header':
+				return (
+					<ArtistSectionHeader
+						title={t(`artist.sections.${row.section}`, {
+							name: artist.Name ?? t('placeholders.unknownArtist'),
+						})}
+						onPress={row.tab ? () => setTab(row.tab!) : undefined}
+					/>
+				)
+			case 'track':
+				return (
+					<Track
+						showArtwork
+						track={row.track}
+						index={row.index}
+						tracklist={row.tracklist}
+						queue={artist}
+					/>
+				)
+			case 'release':
+				return <ReleaseCard album={row.album} />
+			case 'albums':
+				return <AlbumGridRow albums={row.albums} size={gridSize} />
+			case 'more':
+				return <ShowMoreButton onPress={() => expand(row.section)} />
+			case 'playlist':
+				return <ItemRow item={row.playlist} />
+			case 'radio':
+				return <RadioRow artist={artist} caption={radioCaption} onPress={openRadio} />
+			case 'playlists':
+				return (
+					<HorizontalCardList
+						// The artist stands in for the radio card, which leads the row
+						data={[artist, ...row.playlists]}
+						renderItem={({ item, index }) =>
+							index === 0 ? (
+								<RadioCard
+									artist={artist}
+									caption={radioCaption}
+									onPress={openRadio}
+								/>
+							) : (
+								<ItemCard
+									item={item}
+									caption={item.Name}
+									subCaption={t('common.trackCount', {
+										count: item.ChildCount ?? 0,
+									})}
+									captionAlign='left'
+									onPress={() =>
+										navigationRef.dispatch(
+											StackActions.push('Playlist', { playlist: item }),
+										)
+									}
+								/>
+							)
+						}
+					/>
+				)
+			case 'similar':
+				return (
+					<HorizontalCardList
+						data={row.artists}
+						renderItem={({ item }) => (
+							<ItemCard
+								item={item}
+								caption={item.Name ?? t('placeholders.unknownArtist')}
+								onPress={() =>
+									navigationRef.dispatch(
+										StackActions.push('Artist', { artist: item }),
+									)
+								}
+							/>
+						)}
+					/>
+				)
+			case 'info':
+				return <ArtistInfo artist={artist} />
+		}
+	}
+
+	const tabs: { key: ArtistTab; title: string }[] = (
+		['home', 'discography', 'tracks', 'playlists', 'mix', 'info'] as const
+	).map((key) => ({ key, title: t(`artist.tabs.${key}`) }))
+
+	const loading =
+		(tab === 'tracks' && tracksQuery.isPending) ||
+		(tab === 'mix' && mix.isFetching) ||
+		(tab === 'playlists' && artistPlaylists.isPending) ||
+		((tab === 'home' || tab === 'discography') && fetchingAlbums)
+
+	const emptyText =
+		tab === 'playlists'
+			? artistPlaylists.unsupported
+				? t('artist.playlistsNeedPlugin')
+				: artistPlaylists.isError
+					? t('artist.playlistsFailed')
+					: playlists.length === 0
+						? t('artist.noPlaylists')
+						: undefined
+			: rows.length === 0
+				? t('common.noItems')
+				: undefined
+
+	const footer = loading ? (
+		<View layout={{ alignItems: 'center', padding: 20 }}>
+			<Spinner color='primary' />
 		</View>
+	) : emptyText ? (
+		<View layout={{ alignItems: 'center', padding: 20 }}>
+			<JText fontSize='3' color='neutral' textAlign='center' {...sizableTextMetrics('3')}>
+				{emptyText}
+			</JText>
+		</View>
+	) : (
+		<View layout={{ height: 16 }} />
 	)
 
 	return (
-		<SectionList
-			sections={sections}
-			ListHeaderComponent={ArtistHeader}
-			renderSectionHeader={renderSectionHeader}
-			renderItem={renderItem}
-			refreshControl={{
-				refreshing: fetchingAlbums,
-				onRefresh: refresh,
-				tintColor: theme.primary,
-			}}
-			ListFooterComponent={SimilarArtists}
-			ListEmptyComponent={ListEmptyComponent}
-			layout={{ flex: 1 }}
-		/>
+		<View layout={{ flex: 1 }}>
+			<RecycledList<ArtistRow>
+				testID='artist-list'
+				data={rows}
+				keyExtractor={(row) => `${tab}-${row.key}`}
+				getItemType={(row) => row.type}
+				renderItem={renderItem}
+				ListHeaderComponent={
+					<View>
+						<ArtistHero artist={artist} />
+						<InternetConnectionWatcher />
+						<ArtistTabs tabs={tabs} selected={tab} onSelect={setTab} />
+					</View>
+				}
+				ListFooterComponent={footer}
+				onScroll={({ offset }) => setScrolled(offset > heroHeight - 120)}
+				onScrollBeginDrag={closeAllSwipeableRows}
+				onEndReached={() => {
+					if (tab === 'tracks' && tracksQuery.hasNextPage) tracksQuery.fetchNextPage()
+				}}
+				refreshControl={{
+					refreshing: false,
+					onRefresh: () => {
+						refresh()
+						favoritesQuery.refetch()
+						tracksQuery.refetch()
+						artistPlaylists.refetch()
+					},
+					tintColor: theme.primary,
+				}}
+				layout={{ flex: 1 }}
+			/>
+			<ArtistHeroBar artist={artist} solid={scrolled} />
+		</View>
 	)
 }

@@ -74,12 +74,36 @@
 			"eps": "EPs",
 			"singles": "Singles",
 			"other": "Other",
-			"featuredOn": "Featured On"
+			"featuredOn": "Featured On",
+			"favoriteTracks": "Favorite Tracks",
+			"discography": "Discography",
+			"appearsOn": "Appears On",
+			"playlists": "Playlists",
+			"similar": "Similar to {{name}}"
 		},
-		"noAlbums": "No albums",
-		"similarTo": "Similar to {{name}}",
-		"noSimilarArtists": "No similar artists",
-		"viewTracks": "View Tracks"
+		"tabs": {
+			"home": "Home",
+			"discography": "Discography",
+			"tracks": "Tracks",
+			"playlists": "Playlists",
+			"mix": "Mix",
+			"info": "Info"
+		},
+		"releaseTypes": {
+			"album": "Album",
+			"ep": "EP",
+			"single": "Single",
+			"other": "Other"
+		},
+		"newRelease": "New Release",
+		"showMore": "Show more",
+		"radio": "{{name}} radio",
+		"downloadAll": "Download all",
+		"removeDownloads": "Remove downloads",
+		"noPlaylists": "No playlists",
+		"playlistsNeedPlugin": "Artist playlists need the Better Jellify plugin on your server",
+		"playlistsFailed": "Couldn't load playlists. Pull down to retry.",
+		"openLinkFailed": "Couldn't open the link"
 	},
 	"cast": {
 		"noDevices": "Use the Cast button to pick a device"
