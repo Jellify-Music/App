@@ -2,6 +2,7 @@ import { ImageType, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/
 import { useNavigation } from 'nitro-ui-navigation'
 import { useSafeAreaInsets } from 'nitro-ui-renderer'
 import { withAlpha } from 'dorisha/color'
+import { paragraphMetrics } from 'dorisha/fonts'
 import { useTranslation } from 'react-i18next'
 import { View } from 'unistyles'
 import ItemImage from '../Global/components/image'
@@ -10,7 +11,7 @@ import JText from '../Global/components/text'
 import { RemoteImage } from '../Global/utils/remote-image'
 import { usePressable } from '../../theme/pressable'
 import { FULL_RADIUS, themed } from '../../theme/styles'
-import { sizableTextMetrics } from '../../theme/tokens'
+import { bodyLineHeights, fontSizeTokens } from '../../theme/tokens'
 import { useTheme } from '../../theme'
 import { getItemImageUrl, type ImageUrlOptions } from '../../api/queries/image/utils'
 import { fetchAlbumDiscs } from '../../api/queries/item'
@@ -74,36 +75,50 @@ export default function ArtistHero({ artist }: { artist: BaseItemDto }) {
 					},
 				}}
 			/>
-			<View
-				isUserInteractionEnabled={false}
-				layout={{
-					position: 'absolute',
-					left: 16,
-					right: 16,
-					bottom: 80,
-					height: 96,
-					alignItems: 'center',
-					justifyContent: 'center',
-				}}>
-				{logo ? (
+			{logo && (
+				<View
+					isUserInteractionEnabled={false}
+					layout={{
+						position: 'absolute',
+						left: 16,
+						right: 16,
+						bottom: 104,
+						height: 96,
+						alignItems: 'center',
+						justifyContent: 'center',
+					}}>
 					<RemoteImage
 						url={logo}
 						testID='artist-logo'
 						resizeMode='contain'
 						layout={{ width: '75%', height: '100%' }}
 					/>
-				) : (
+				</View>
+			)}
+			{/* Without a logo the name sits bottom left, beside the pill */}
+			<View
+				layout={{
+					position: 'absolute',
+					left: 16,
+					right: 16,
+					bottom: 8,
+					flexDirection: 'row',
+					alignItems: 'center',
+					justifyContent: 'flex-end',
+					gap: 12,
+				}}>
+				{!logo && (
 					<JText
-						fontSize='8'
+						testID='artist-name'
+						fontSize='6'
 						fontWeight='8'
-						textAlign='center'
 						numberOfLines={2}
-						{...sizableTextMetrics('8')}>
+						{...paragraphMetrics(fontSizeTokens['6'], bodyLineHeights['8'], {
+							flex: 1,
+						})}>
 						{artist.Name ?? t('placeholders.unknownArtist')}
 					</JText>
 				)}
-			</View>
-			<View layout={{ position: 'absolute', right: 16, bottom: 8 }}>
 				<PlayPill artist={artist} />
 			</View>
 		</View>
