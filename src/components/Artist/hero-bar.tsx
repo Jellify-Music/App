@@ -18,6 +18,9 @@ import { useEveryArtistTrack } from './queries'
 
 const CONFIRM_ABOVE = 100
 
+/** The bar's height below the status bar. */
+export const HERO_BAR_HEIGHT = 56
+
 /** Back, download and favourite. Stays put while the page scrolls under it. */
 export default function ArtistHeroBar({ artist, solid }: { artist: BaseItemDto; solid: boolean }) {
 	const { t } = useTranslation()
@@ -36,7 +39,7 @@ export default function ArtistHeroBar({ artist, solid }: { artist: BaseItemDto; 
 				right: 0,
 				paddingTop: top,
 				paddingHorizontal: 12,
-				height: top + 56,
+				height: top + HERO_BAR_HEIGHT,
 				flexDirection: 'row',
 				alignItems: 'center',
 				justifyContent: 'space-between',

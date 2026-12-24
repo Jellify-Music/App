@@ -1,4 +1,4 @@
-import { use, useEffect, useRef, useState, type RefObject } from 'react'
+import { use, useEffect, useRef, useState } from 'react'
 import { Platform } from 'nitro-ui-core'
 import { BottomTabBarHeightContext } from 'nitro-ui-navigation'
 import { type ViewRef } from 'nitro-ui-renderer'
@@ -14,7 +14,6 @@ import {
 	type Apply,
 } from '../../utils/Animated'
 import { VelocitySpring } from '../../utils/Animated/velocity-spring'
-import type { SectionListRef } from '../Lists/section-list'
 import JText from '../text'
 import Spinner from '../spinner'
 import onLetterPaginateQuery from './utils'
@@ -36,8 +35,12 @@ const applyOpacityAndScale: Apply = (view, value) => {
 	applyScale(view, value)
 }
 
+/** How much of a list the letters cover when they float over it. */
+export const AZ_SCROLLER_WIDTH = 28
+
 interface AZScrollerProps {
-	sectionListRef: RefObject<SectionListRef | null>
+	/** Scrolls the list to the section at this index of the query's data. */
+	onScrollToSection: (sectionIndex: number) => void
 	query: UseInfiniteQueryResult<LibrarySectionListData[], Error>
 	alphabet?: string[]
 	reverseOrder?: boolean
@@ -52,7 +55,7 @@ interface AZScrollerProps {
  * @returns A component that displays a list of letters and a selected letter overlay
  */
 export default function AZScroller({
-	sectionListRef,
+	onScrollToSection,
 	query,
 	alphabet: customAlphabet,
 	reverseOrder,
@@ -130,25 +133,21 @@ export default function AZScroller({
 		await onLetterPaginateQuery(letter, query)
 	}
 
-	const scrollToLetter = (selectedLetter: string) => {
-		if (query.data) {
-			const upperLetters = query.data
-				.map((section) => section.title)
-				.map((letter) => letter.toUpperCase())
-				.sort()
+	// The letter still to be scrolled to. Pages fetched to reach it arrive on a later render, so the
+	// scroll happens from an effect that sees them, not from the gesture's closure.
+	const pendingLetter = useRef('')
+	const [selection, setSelection] = useState(0)
 
-			const index = upperLetters.findIndex((letter) => letter >= selectedLetter)
+	useEffect(() => {
+		const letter = pendingLetter.current
+		if (!letter || !query.data) return
 
-			if (index !== -1) {
-				sectionListRef.current?.scrollToLocation({
-					sectionIndex: index,
-					itemIndex: 0,
-					viewPosition: 0.1,
-					animated: true,
-				})
-			}
-		}
-	}
+		const titles = query.data.map((section) => section.title.toUpperCase())
+		const target = [...titles].sort().find((title) => title >= letter)
+
+		if (target !== undefined) onScrollToSection(titles.indexOf(target))
+		if (target !== undefined || !query.hasNextPage) pendingLetter.current = ''
+	}, [selection, query.data, query.hasNextPage, onScrollToSection])
 
 	const handleGestureBeginOrUpdate = (e: { y: number }) => {
 		const relativeY = e.y
@@ -168,7 +167,8 @@ export default function AZScroller({
 			onLetterSelect(selectedLetter.current.toLowerCase()).then(() => {
 				hideOverlay()
 				setOperationPending(false)
-				scrollToLetter(selectedLetter.current)
+				pendingLetter.current = selectedLetter.current
+				setSelection((count) => count + 1)
 			})
 		} else {
 			hideOverlay()
@@ -228,7 +228,7 @@ export default function AZScroller({
 		<View layout={{ paddingBottom: tabBarHeight }}>
 			<View
 				ref={alphabetSelectorRef}
-				layout={{ minWidth: 28, maxWidth: 36, flex: 1 }}
+				layout={{ minWidth: AZ_SCROLLER_WIDTH, maxWidth: 36, flex: 1 }}
 				gestureRecognizers={gesture.recognizers}>
 				{alphabetElements}
 			</View>

@@ -25,7 +25,7 @@ export type ArtistRow = { key: string } & (
 	| { type: 'track'; track: BaseItemDto; index: number; tracklist: BaseItemDto[]; rank?: number }
 	| { type: 'release'; album: BaseItemDto }
 	| { type: 'albums'; albums: BaseItemDto[] }
-	| { type: 'more'; section: ArtistSection }
+	| { type: 'more'; section: ArtistSection; expanded: boolean }
 	| { type: 'playlist'; playlist: BaseItemDto }
 	| { type: 'playlists'; playlists: BaseItemDto[] }
 	| { type: 'similar'; artists: BaseItemDto[] }
@@ -35,7 +35,7 @@ export type ArtistRow = { key: string } & (
 
 export interface ArtistRowsInput {
 	tab: ArtistTab
-	/** Home sections whose "Show more" has been pressed. */
+	/** Home sections showing everything, after "Show more". */
 	expanded: ReadonlySet<string>
 	favorites: BaseItemDto[]
 	popular: BaseItemDto[]
@@ -72,7 +72,7 @@ const gridRows = (section: ArtistSection, albums: BaseItemDto[]): ArtistRow[] =>
 		albums: row,
 	}))
 
-/** A home section cut to `limit` items, with a "Show more" button when there are more. */
+/** A home section cut to `limit` items, with a button to show the rest or cut it again. */
 function limited<T>(
 	items: T[],
 	limit: number,
@@ -80,8 +80,12 @@ function limited<T>(
 	expanded: ReadonlySet<string>,
 	toRows: (items: T[]) => ArtistRow[],
 ): ArtistRow[] {
-	if (expanded.has(section) || items.length <= limit) return toRows(items)
-	return [...toRows(items.slice(0, limit)), { key: `more-${section}`, type: 'more', section }]
+	if (items.length <= limit) return toRows(items)
+	const open = expanded.has(section)
+	return [
+		...toRows(open ? items : items.slice(0, limit)),
+		{ key: `more-${section}`, type: 'more', section, expanded: open },
+	]
 }
 
 function homeRows({

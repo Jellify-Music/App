@@ -1,13 +1,14 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { StackActions } from '@react-navigation/core'
-import { View } from 'nitro-ui-renderer'
+import { useSafeAreaInsets, View, type ViewRef } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import { useArtistContext } from '../../providers/Artist'
 import { useArtistTracks } from '../../api/queries/track'
 import { useArtistPlaylists, useArtistPopularTracks } from '../../api/queries/better-jellify'
 import { usePublicPlaylists, useUserPlaylists } from '../../api/queries/playlist'
-import RecycledList from '../Global/components/Lists/recycled-list'
+import RecycledList, { type RecycledListRef } from '../Global/components/Lists/recycled-list'
+import { AZ_SCROLLER_WIDTH } from '../Global/components/AZScroller'
 import Track from '../Global/components/Track'
 import ItemRow from '../Global/components/item-row'
 import ItemCard from '../Global/components/Card'
@@ -24,14 +25,16 @@ import { useTheme } from '../../theme'
 import { sizableTextMetrics } from '../../theme/tokens'
 import navigationRef from '../../screens/navigation'
 import ArtistHero, { useHeroHeight } from './hero'
-import ArtistHeroBar from './hero-bar'
-import ArtistTabs, { type ArtistTab } from './tabs'
+import ArtistHeroBar, { HERO_BAR_HEIGHT } from './hero-bar'
+import ArtistLetterScroller, { type LetterScrollerRef } from './letter-scroller'
+import ArtistTabs, { ARTIST_TABS_HEIGHT, type ArtistTab } from './tabs'
 import ReleaseCard from './release-card'
 import ArtistInfo from './info'
 import { AlbumGridRow } from './cards'
 import RankedRow from './ranked-row'
 import { useArtistDetails, useArtistFavoriteTracks, useArtistMix } from './queries'
-import { buildArtistRows, type ArtistRow } from './rows'
+import { buildArtistRows, type ArtistRow, type ArtistSection } from './rows'
+import { sectionStart, trackHeader } from './utils'
 
 export default function Artist(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -91,14 +94,69 @@ export default function Artist(): React.JSX.Element {
 	const width = useFrameSize().width
 	const gridSize = Math.floor((width - 10 - 2 * 3 - 3 * 4) / 3)
 
-	const heroHeight = useHeroHeight()
-
 	const openFavorites = () =>
 		navigationRef.dispatch(StackActions.push('ArtistFavorites', { artist }))
 
 	const openPopular = () => navigationRef.dispatch(StackActions.push('ArtistPopular', { artist }))
 
-	const expand = (section: string) => setExpanded(new Set([...expanded, section]))
+	const heroHeight = useHeroHeight()
+	const barHeight = useSafeAreaInsets().top + HERO_BAR_HEIGHT
+
+	const list = useRef<RecycledListRef>(null)
+	const letterScroller = useRef<LetterScrollerRef>(null)
+
+	const page = useRef<ViewRef>(null)
+	const header = useRef<ViewRef>(null)
+	const headerPosition = useRef({ y: 0, bottom: heroHeight + ARTIST_TABS_HEIGHT })
+	// Set when the app scrolls down the list itself, which can recycle the header unmoved
+	const jumped = useRef(false)
+
+	const jumpTo = (index: number) => {
+		jumped.current = true
+		list.current?.scrollToIndex({ index, viewOffset: barHeight })
+	}
+
+	const followHeader = () => {
+		if (!header.current || !page.current) return
+		const { y, height } = header.current.getFrameInWindow()
+		const top = y - page.current.getFrameInWindow().y
+		// Views that haven't been laid out measure as NaN
+		if (!Number.isFinite(top) || !Number.isFinite(height)) return
+		headerPosition.current = trackHeader(
+			headerPosition.current,
+			{ y: top, height },
+			jumped.current,
+		)
+		jumped.current = false
+
+		const { bottom } = headerPosition.current
+		setScrolled(bottom < ARTIST_TABS_HEIGHT + 120)
+		letterScroller.current?.setHeaderBottom(bottom)
+	}
+
+	// A section that has just been cut down, to be scrolled back to
+	const collapsed = useRef<ArtistSection>(undefined)
+
+	const toggleSection = (section: ArtistSection) => {
+		const next = new Set(expanded)
+		if (!next.delete(section)) next.add(section)
+		else collapsed.current = section
+		setExpanded(next)
+	}
+
+	// The button sits below everything it hides, so go back to the section it belongs to
+	useEffect(() => {
+		const section = collapsed.current
+		if (!section) return
+		collapsed.current = undefined
+		const index = rows.findIndex((row) => row.key === `header-${section}`)
+		if (index === -1) return
+		jumped.current = true
+		list.current?.scrollToIndex({ index, viewOffset: barHeight })
+	}, [rows, barHeight])
+
+	const scrollToLetterSection = (sectionIndex: number) =>
+		jumpTo(sectionStart(tracksQuery.data ?? [], sectionIndex))
 
 	const renderItem = ({ item: row }: { item: ArtistRow }) => {
 		switch (row.type) {
@@ -132,6 +190,9 @@ export default function Artist(): React.JSX.Element {
 						queue={artist}
 					/>
 				)
+				// Room for the A-Z letters, which float over the list
+				if (tab === 'tracks')
+					return <View layout={{ paddingRight: AZ_SCROLLER_WIDTH }}>{track}</View>
 				return row.rank ? <RankedRow rank={row.rank}>{track}</RankedRow> : track
 			}
 			case 'loading':
@@ -150,11 +211,11 @@ export default function Artist(): React.JSX.Element {
 						<Button
 							variant='outlined'
 							opacity={0.6}
-							onPress={() => expand(row.section)}>
+							onPress={() => toggleSection(row.section)}>
 							<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2')}>
-								{t('artist.showMore')}
+								{t(row.expanded ? 'artist.showLess' : 'artist.showMore')}
 							</JText>
-							<Icon name='chevron-down' />
+							<Icon name={row.expanded ? 'chevron-up' : 'chevron-down'} />
 						</Button>
 					</View>
 				)
@@ -239,22 +300,23 @@ export default function Artist(): React.JSX.Element {
 	)
 
 	return (
-		<View layout={{ flex: 1 }}>
+		<View ref={page} layout={{ flex: 1 }}>
 			<RecycledList<ArtistRow>
+				ref={list}
 				testID='artist-list'
 				data={rows}
 				keyExtractor={(row) => `${tab}-${row.key}`}
 				getItemType={(row) => row.type}
 				renderItem={renderItem}
 				ListHeaderComponent={
-					<View>
+					<View ref={header}>
 						<ArtistHero artist={artist} />
 						<InternetConnectionWatcher />
 						<ArtistTabs tabs={tabs} selected={tab} onSelect={setTab} />
 					</View>
 				}
 				ListFooterComponent={footer}
-				onScroll={({ offset }) => setScrolled(offset > heroHeight - 120)}
+				onScroll={followHeader}
 				onScrollBeginDrag={closeAllSwipeableRows}
 				onEndReached={() => {
 					if (
@@ -278,6 +340,14 @@ export default function Artist(): React.JSX.Element {
 					tintColor: theme.primary,
 				}}
 				layout={{ flex: 1 }}
+			/>
+			<ArtistLetterScroller
+				ref={letterScroller}
+				visible={tab === 'tracks' && rows.length > 0}
+				headerHeight={heroHeight + ARTIST_TABS_HEIGHT}
+				minTop={barHeight}
+				query={tracksQuery}
+				onScrollToSection={scrollToLetterSection}
 			/>
 			<ArtistHeroBar artist={artist} solid={scrolled} />
 		</View>

@@ -62,7 +62,18 @@ export default function ItemSectionList({
 				}
 			/>
 
-			<AZScroller query={query} reverseOrder={sortDescending} sectionListRef={ref} />
+			<AZScroller
+				query={query}
+				reverseOrder={sortDescending}
+				onScrollToSection={(sectionIndex) =>
+					ref.current?.scrollToLocation({
+						sectionIndex,
+						itemIndex: 0,
+						viewPosition: 0.1,
+						animated: true,
+					})
+				}
+			/>
 		</View>
 	)
 }

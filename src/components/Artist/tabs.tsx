@@ -15,6 +15,8 @@ interface ArtistTabsProps {
 /** Wide enough for the longest label; six of these overflow a phone, so the bar scrolls. */
 const TAB_WIDTH = 116
 
+export const ARTIST_TABS_HEIGHT = 48
+
 /** The Library's tab bar, scrolling sideways. */
 export default function ArtistTabs({ tabs, selected, onSelect }: ArtistTabsProps) {
 	const { colors } = useTheme()
@@ -52,7 +54,7 @@ export default function ArtistTabs({ tabs, selected, onSelect }: ArtistTabsProps
 					onPress={(route) => onSelect(tabs.find((tab) => tab.key === route.key)!.key)}
 				/>
 			)}
-			layout={{ height: 48, flex: 0 }}
+			layout={{ height: ARTIST_TABS_HEIGHT, flex: 0 }}
 		/>
 	)
 }

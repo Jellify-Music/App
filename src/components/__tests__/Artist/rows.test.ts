@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { buildArtistRows, type ArtistRowsInput } from '../../Artist/rows'
-import { findNewRelease, sortDiscography } from '../../Artist/utils'
+import { findNewRelease, sectionStart, sortDiscography, trackHeader } from '../../Artist/utils'
 
 const minutes = (n: number) => n * 60 * 10_000_000
 
@@ -31,7 +31,7 @@ const input = (overrides: Partial<ArtistRowsInput>): ArtistRowsInput => ({
 const tracks = (count: number) => Array.from({ length: count }, (_, i) => ({ Id: `t${i}` }))
 
 describe('artist page rows', () => {
-	it('shows four favourites on Home until Show more is pressed', () => {
+	it('shows four favourites on Home until Show more is pressed, then offers Show less', () => {
 		const favorites = tracks(6)
 
 		const cut = buildArtistRows(input({ favorites }))
@@ -40,7 +40,7 @@ describe('artist page rows', () => {
 
 		const all = buildArtistRows(input({ favorites, expanded: new Set(['favoriteTracks']) }))
 		expect(all.filter((row) => row.type === 'track')).toHaveLength(6)
-		expect(all.some((row) => row.type === 'more')).toBe(false)
+		expect(all.find((row) => row.type === 'more')).toMatchObject({ expanded: true })
 	})
 
 	it('ranks the three most popular tracks on Home, keyed apart from the favourites', () => {
@@ -59,6 +59,11 @@ describe('artist page rows', () => {
 		const rows = buildArtistRows(input({ favorites: tracks(6) }))
 		const first = rows.find((row) => row.type === 'track')
 		expect(first?.type === 'track' && first.tracklist).toHaveLength(6)
+	})
+
+	it('has no button when everything already fits', () => {
+		const rows = buildArtistRows(input({ favorites: tracks(4) }))
+		expect(rows.some((row) => row.type === 'more')).toBe(false)
 	})
 
 	it('leaves out empty sections', () => {
@@ -103,5 +108,30 @@ describe('artist releases', () => {
 	it('has no new release when the latest is over a year old or undated', () => {
 		expect(findNewRelease([album('old', 40, '2021-08-27')], now)).toBeUndefined()
 		expect(findNewRelease([album('undated', 40)], now)).toBeUndefined()
+	})
+})
+
+describe('artist track letters', () => {
+	it('finds the row where a letter section starts', () => {
+		const sections = [{ data: tracks(2) }, { data: tracks(3) }, { data: tracks(1) }]
+		expect([0, 1, 2].map((index) => sectionStart(sections, index))).toEqual([0, 2, 5])
+	})
+})
+
+describe('artist header position', () => {
+	const top = { y: 0, bottom: 400 }
+
+	it('follows a header that moves', () => {
+		expect(trackHeader(top, { y: -100, height: 400 }, false)).toEqual({ y: -100, bottom: 300 })
+		expect(trackHeader(top, { y: -100, height: 400 }, true)).toEqual({ y: -100, bottom: 300 })
+	})
+
+	it('knows a header left unmoved by a jump has been recycled', () => {
+		expect(trackHeader(top, { y: 0, height: 400 }, true).bottom).toBe(0)
+	})
+
+	it('keeps what it knew when nothing moved', () => {
+		const gone = { y: 0, bottom: 0 }
+		expect(trackHeader(gone, { y: 0, height: 400 }, false)).toBe(gone)
 	})
 })
