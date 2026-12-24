@@ -18,6 +18,7 @@ import { PLAYER_HORIZONTAL_INSET } from '../../../configs/styling/dimensions'
 const INITIAL_ARTWORK_SIZE = 200
 const EXPAND_FROM_SCALE = 0.8
 const EXPAND_MS = 300
+const SETTLE_MS = 100
 
 export default function PlayerContent(): React.JSX.Element {
 	const displayLyrics = usePlayerStore((state) => state.displayLyrics)
@@ -63,16 +64,26 @@ function PlayerArtwork(): React.JSX.Element {
 	const container = useRef<ViewRef>(null)
 	const [size, setSize] = useState(INITIAL_ARTWORK_SIZE)
 
+	// An iPad's sheet is as big as the screen until it is presented, so the artwork stays hidden
+	// until its size stops changing
+	const [settled, setSettled] = useState(false)
+
+	useEffect(() => {
+		if (settled) return
+		const timer = setTimeout(() => setSettled(true), SETTLE_MS)
+		return () => clearTimeout(timer)
+	}, [size, settled])
+
 	// Only ever grows into its space, so an interrupted animation can't leave it oversized either
 	const reducedMotion = useReducedMotion()
 	const scale = useAnimatedValue(reducedMotion ? 1 : EXPAND_FROM_SCALE)
 	const bindScale = useBoundRef(scale, applyScale)
 
 	useEffect(() => {
-		if (reducedMotion) return
+		if (reducedMotion || !settled) return
 		scale.timing(1, { duration: EXPAND_MS, easing: Easing.out(Easing.ease) })
 		return () => scale.cancel()
-	}, [scale, reducedMotion])
+	}, [scale, reducedMotion, settled])
 
 	const measure = () => {
 		const measured = container.current?.getFrame().height ?? 0
@@ -105,7 +116,7 @@ function PlayerArtwork(): React.JSX.Element {
 				}}
 				gestureRecognizers={albumCoverGesture.recognizers}>
 				{nowPlaying && item && (
-					<FadeInView layout={{ height: '100%', aspectRatio: 1 }}>
+					<FadeInView layout={{ height: '100%', aspectRatio: 1 }} visible={settled}>
 						<View ref={bindScale} layout={{ flex: 1 }}>
 							<View
 								layout={{ flex: 1 }}

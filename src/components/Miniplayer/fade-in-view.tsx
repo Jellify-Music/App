@@ -8,20 +8,27 @@ const FADE_MS = 300
 // Upstream's exiting FadeOut is not ported: NitroUI has no exit transitions (margelo/nitro-ui#1047)
 export default function FadeInView({
 	layout,
+	visible = true,
 	children,
 }: {
 	layout?: ViewProps['layout']
+	/** The fade waits until this is true. */
+	visible?: boolean
 	children: ReactNode
 }) {
 	const reducedMotion = useReducedMotion()
-	const opacity = useAnimatedValue(reducedMotion ? 1 : 0)
+	const opacity = useAnimatedValue(reducedMotion && visible ? 1 : 0)
 	const fade = useBoundRef(opacity, applyOpacity)
 
 	useEffect(() => {
-		if (reducedMotion) return
+		if (!visible) return
+		if (reducedMotion) {
+			opacity.set(1)
+			return
+		}
 		opacity.timing(1, { duration: FADE_MS, easing: Easing.in(Easing.ease) })
 		return () => opacity.cancel()
-	}, [opacity, reducedMotion])
+	}, [opacity, reducedMotion, visible])
 
 	return (
 		<View ref={fade} layout={layout}>

@@ -39,6 +39,9 @@ function frameHeight(view: ViewRef | null) {
 /**
  * Full-height vertical pages. A downward drag on the first page is left to the native sheet
  * around it, so it dismisses the sheet. `onPageChange` reports the page the pager settles on.
+ *
+ * The layout sizes the pages, so they follow a resizing sheet at once. The measured height, which
+ * lags behind it, is only for scrolling.
  */
 export default function PagingView({
 	ref,
@@ -124,8 +127,16 @@ export default function PagingView({
 			gestureRecognizers={pan.recognizers}>
 			<View
 				ref={bindContent}
-				layout={{ flexShrink: 0, height: frameSize > 0 ? pages * frameSize : undefined }}>
-				{children}
+				layout={{
+					position: 'absolute',
+					top: 0,
+					left: 0,
+					right: 0,
+					height: `${pages * 100}%`,
+				}}>
+				{React.Children.map(children, (child) => (
+					<View layout={{ height: `${100 / pages}%` }}>{child}</View>
+				))}
 			</View>
 		</View>
 	)
