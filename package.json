@@ -72,7 +72,7 @@
 		"nitro-ui-core": "0.7.0",
 		"nitro-ui-glass": "0.7.0",
 		"nitro-ui-navigation": "0.7.0",
-		"nitro-ui-player": "0.1.0",
+		"nitro-ui-player": "0.2.0",
 		"nitro-ui-renderer": "0.7.0",
 		"nitro-ui-toasts": "0.5.0",
 		"react": "19.3.0",
@@ -112,7 +112,7 @@
 		"nitro-ui-renderer": "0.7.0"
 	},
 	"patchedDependencies": {
-		"nitro-ui-player@0.1.0": "patches/nitro-ui-player@0.1.0.patch",
+		"nitro-ui-player@0.2.0": "patches/nitro-ui-player@0.2.0.patch",
 		"unistyles@0.1.0": "patches/unistyles@0.1.0.patch",
 		"nitro-ui-bundler@0.7.0": "patches/nitro-ui-bundler@0.7.0.patch",
 		"nitro-ui-cli@0.7.0": "patches/nitro-ui-cli@0.7.0.patch",

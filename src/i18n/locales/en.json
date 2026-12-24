@@ -400,6 +400,7 @@
 		"overview": "Storage overview",
 		"refreshOverview": "Refresh storage overview",
 		"usage": "Used by offline music · {{free}} free on device",
+		"usageSdCard": "Used by offline music · {{free}} free on SD card",
 		"downloadCount_one": "{{count}} download",
 		"downloadCount_other": "{{count}} downloads",
 		"calculating": "Calculating storage usage…",
@@ -419,6 +420,10 @@
 		"autoDownloadDescription": "Download tracks as they are played",
 		"downloadQuality": "Download Quality",
 		"downloadQualityDescription": "Quality used when downloading tracks",
+		"downloadLocation": "Download Location",
+		"downloadLocationDescription": "Where new downloads are saved. Existing downloads stay where they are.",
+		"locationDevice": "Device",
+		"locationSdCard": "SD card",
 		"freed": "Freed {{size}}",
 		"suggestions": {
 			"staleTitle": "Unused in 30+ days",

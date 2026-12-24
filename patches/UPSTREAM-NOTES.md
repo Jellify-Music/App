@@ -297,9 +297,9 @@ Not patched, worked around in `src/components/Global/components/sheet.tsx`. Unde
 
 NitroUI 0.7.0 lets the app choose the bundle it starts: `NitroUIAppDelegate.otaBundleProvider` on iOS and `NitroActivity.otaBundleProvider` on Android take an `OTABundleProvider`, whose `resolveBundle` returns the stored update. The patched `bundledJavaScriptURL`, `bundleFile` and `NitroApplication` are gone: `AppDelegate` and `MainApplication` register a `StoredOtaBundle` provider that returns `OtaBundle.storedBundleURL()` / `storedBundleFile()`, with the same source URL as before so crash reports symbolicate the same way. NitroUI also starts the embedded bundle when an update fails to evaluate, instead of crashing.
 
-## nitro-ui-player@0.1.0 (Google Cast on iOS)
+## nitro-ui-player@0.2.0 (Google Cast on iOS)
 
-Patch file: `nitro-ui-player@0.1.0.patch`
+Patch file: `nitro-ui-player@0.2.0.patch`
 
 Gap: the package builds on iOS with Swift Package Manager and ships without the Google Cast SDK (a CocoaPod upstream), so `canImport(GoogleCast)` is false, the Cast code compiles to no-ops and `Cast` reports `no_devices_available`.
 
@@ -311,55 +311,30 @@ Remove: once nitro-ui-player links the Google Cast SDK itself, drop the patch an
 
 Tracking issue: #304 (`upstream:nitro-ui`).
 
-## nitro-ui-player@0.1.0 (playback fixes from react-native-nitro-player 1.11.1)
+## nitro-ui-player@0.2.0 (what 0.2.0 ships, and API Jellify doesn't use)
 
-Patch file: `nitro-ui-player@0.1.0.patch` (same file as above)
+nitro-ui-player 0.2.0 is built from the same `nitro-player-core` as react-native-nitro-player 1.11.1 (its `core/` folder), so the engine fixes the 0.1.0 patch copied from 1.11.1 are gone from the patch: the playback, notification, playlist and download fixes (#332), the Cast URL hooks (#100) and playback resumption after the process was killed (#516). The entries below are what 0.2.0 still lacks.
 
-Gap: nitro-ui-player 0.1.0 was ported from an older react-native-nitro-player than the 1.11.1 upstream Jellify uses, so it lacks these engine fixes. Each is copied from 1.11.1's native sources; the NitroUI-specific code around them is unchanged.
+0.2.0 also saves Android downloads to a folder the app chooses (`customDownloadPath`), which the SD card download location uses.
 
-- Skip to previous (Android, iOS): past 2 s it restarts the item only when the item can go back to its start. A live stream (or an unseekable stream with no duration) goes to the previous track instead of reconnecting; an unseekable transcode with a known track duration still restarts (`canRestartCurrentItem`).
-- `play()` on an idle player (Android): a media-session stop or a failed load leaves ExoPlayer idle with its queue; `play()` now prepares it again instead of doing nothing.
-- Saved playlist artwork (Android): `PlaylistManager.kt` saved the artwork variant's `toString()` (`Second(value=<url>)`), so saved playlists, Library Shuffle included, showed broken artwork after a cold start. It now saves the URL (`asSecondOrNull()`) and unwraps values saved by the old code when loading (`savedArtworkUrl`).
-- Playback state (Android): after each batch of player events the state is re-emitted when it no longer matches what JS was last told (`reconcileStateChange`).
-- Notification, Android Auto and WearOS buttons (Android): previous / next are left out when they would do nothing (a live stream alone, the last track without playlist repeat), and the ±N skip buttons when the item can't seek. They refresh on queue, timeline, command and repeat changes.
-- Lock screen and Control Center commands (iOS): next stays enabled on the last track under playlist repeat, previous is disabled only for a live stream with nothing before it, and with `preferRemoteSkipIntervals` headphone, car and Siri next/previous skip by the interval on a seekable item.
-- Track change reason (iOS): a track that finishes by itself is reported as `end` (was `skip`), and a temporary (play next / up next) track is announced once per item.
-- Downloads (Android): each download writes `.partial/<downloadId>.part` and is renamed into place only when finished, so a partial file never counts as the track's file; resume and retry only act on a paused or failed download; a worker stopped by a pause no longer marks it failed or downloading; stale partial files are cleaned up.
-- Downloads (iOS): `maxConcurrentDownloads` is kept after the app returns from the background (iOS starts queued background tasks by itself); pause and cancel start the next queued download; resume and retry only act on a paused or failed download and wait for a free slot; pending downloads start oldest first; an automatic retry respects a pause; a track shared by several downloads keeps its metadata until the last one finishes.
-- Playback resumption (Android): when a resumption request (car auto-play, a headset button) gives up because nothing was loaded, the pending request is dropped, so a handler that registers later doesn't load a queue nobody asked to play.
-- Playlist edits (iOS): the URL check after editing the current playlist runs on the player queue.
-- Android Auto connection listeners (Android): `TrackPlayer.onAndroidAutoConnectionChange` adds a listener like the other callbacks; 0.1.0 replaced the previous one, so a second registration (the `useAndroidAutoConnection` hook's shared listener, for one) silently dropped Jellify's listener in `services/auto/android-auto`.
-- media3 1.9.3 (Android): `nitro-ui.gradle` builds against media3 1.9.3, the version 1.11.1 uses (0.1.0: 1.9.0). It brings the 1.9.1–1.9.3 fixes, among them no gaps in the system media notification when `COMMAND_SEEK_NEXT` / `COMMAND_SEEK_BACK` is missing (the buttons above leave them out), no repeated retries of a `FileNotFoundException` load, and loading stops after playback ends when the current item is removed.
+- `Cast.onCastStateChange` adds a listener; 0.1.0 replaced the previous one. The hooks and `CastButton` share one registration through `castCallbackManager`, so nothing changes for Jellify.
+- API Jellify doesn't use: `androidStopOnTaskRemoved`, `androidShowRemoteSkipButtons`, and the audio output monitor (`AudioDevices.getCurrentOutputs` / `onOutputsChange`, `useAudioOutputs`).
 
-Not ported (react-native-nitro-player 1.11.1 has them, nitro-ui-player 0.1.0 does not):
+## nitro-ui-player@0.2.0 (Android build without Google Cast, #232)
 
-- Google Cast: the Cast URL hooks and the receiver load tracking that goes with them are ported (see the "Cast URL hooks, #100" entry). Deliberately not ported:
-  - The Android Cast route watcher (`MediaRouter` callback that treats a route gaining the receiver category late as an available device). It only changes when `Cast` leaves `no_devices_available`; Jellify's Cast button is shown in every state (`hideWhenNoDevices={false}`) and the native chooser runs its own discovery, so nothing visible changes. Verifying it needs a real receiver (#305).
-  - The additive `Cast.onCastStateChange`. Jellify never calls it; the hooks and `CastButton` share one registration through `castCallbackManager`, so replacing and adding behave the same.
-  - Not carrying a live stream's position across a hand-off (iOS). It applies only to items with no duration; every Jellify track has one.
-- API Jellify doesn't use: `androidStopOnTaskRemoved` (with the service's re-add-session listener) and `androidShowRemoteSkipButtons` (Jellify sets neither; the defaults behave like 0.1.0), and the audio output monitor (`AudioDevices.getCurrentOutputs` / `onOutputsChange`, `useAudioOutputs`).
-- Build only: the Room keep rule in `consumer-rules.pro` (only R8 under AGP 9 needs it; the app builds with AGP 8.13).
-- Not applicable on NitroUI: React Native's headless keep-alive task (NitroUI has no headless tasks), `JNIOnLoad.initializeNativeNitro()` before `AnyMap` (0.1.0 stores `extraPayload` as `AnyJSON`, which round-trips nested objects, arrays, nulls and booleans like 1.11.1's `AnyMap.fromJSON`), and `startJsRuntimeIfNeeded` (#130 starts the NitroUI runtime instead).
+Patch file: `nitro-ui-player@0.2.0.patch` (same file as above)
 
-Remove: once nitro-ui-player ships these fixes, drop this part of the patch.
+Gap: `android/nitro-ui.gradle` always adds `media3-cast`, `play-services-cast-framework` and `mediarouter` and compiles the `core/android/src/cast` sources, so a FOSS build (`-Pfoss=true`) still ships Google Play services Cast classes. 0.2.0 includes the Cast-free sources (`core/android/src/nocast`) but has no switch for them.
 
-Tracking issue: #332 (`upstream:nitro-ui`).
-
-## nitro-ui-player@0.1.0 (Android build without Google Cast, #232)
-
-Patch file: `nitro-ui-player@0.1.0.patch` (same file as above)
-
-Gap: `android/nitro-ui.gradle` always added `media3-cast`, `play-services-cast-framework` and `mediarouter`, and `PlaybackService` referenced `CastContext` and `CastPlayer` directly, so a FOSS build (`-Pfoss=true`) still shipped Google Play services Cast classes. react-native-nitro-player 1.10.0+ compiles Cast out when `nitroPlayerCastEnabled` is false; 0.1.0 had no such switch.
-
-Fix: `nitro-ui.gradle` reads `nitroPlayerCastEnabled` (default: `!foss`). Only when it is true are `media3-cast`, `play-services-cast-framework` and `mediarouter` added, and the Cast sources compiled: `CastSessionController`, `NitroCastConfig`, `NitroCastOptionsProvider`, `NitroMediaItemConverter` and the new `CastBackend`, which holds what `PlaybackService.initCast` did. Otherwise the Kotlin compile tasks exclude those files and compile the new `CastUnavailable.kt` (no-op `CastSessionController` and `NitroCastConfig`, and a `CastBackend` that reports Cast unavailable). `PlaybackService` calls `CastBackend.init` and no longer imports a Cast class. The sources stay in one directory because `bun patch` cannot create new directories. The default build behaves as before; without Cast, `Cast` reports `no_devices_available` and the picker does nothing. The app's FOSS manifest already removes the options-provider meta-data, and the footer hides `CastButton` when `IS_FOSS_BUILD`.
+Fix: `nitro-ui.gradle` reads `nitroPlayerCastEnabled` (default: `!foss`). It adds the Cast libraries only when that is true, and compiles the `cast` or the `nocast` source set. Without Cast, `Cast` reports `no_devices_available` and the picker does nothing. The app's FOSS manifest already removes the options-provider meta-data, and the footer hides `CastButton` when `IS_FOSS_BUILD`.
 
 Remove: once nitro-ui-player ships a Cast-free build option.
 
 Tracking issue: #232 (`upstream:nitro-ui`).
 
-## nitro-ui-player@0.1.0 (iOS queue read after a playlist edit, #508)
+## nitro-ui-player@0.2.0 (iOS queue read after a playlist edit, #508)
 
-Patch file: `nitro-ui-player@0.1.0.patch` (same file as above)
+Patch file: `nitro-ui-player@0.2.0.patch` (same file as above)
 
 Gap: on iOS an edit to the current playlist syncs the player at the tail of `playerQueue` (`updatePlaylist` queues the sync from a block it queues itself), and the edit's promise resolves before that sync is queued. A `getActualQueue()` right after `addTracksToPlaylist` reads the old queue, so Play Later stored a queue without the tracks it had just added.
 
@@ -369,23 +344,13 @@ Remove: once nitro-ui-player applies playlist edits before their promise resolve
 
 Tracking issue: #508 (`upstream:nitro-ui`).
 
-## nitro-ui-player@0.1.0 (Cast URL hooks, #100)
+## nitro-ui-player@0.2.0 (Cast button label and touch area, #100)
 
-Patch file: `nitro-ui-player@0.1.0.patch` (same file as above)
+Patch file: `nitro-ui-player@0.2.0.patch` (same file as above)
 
-Gap: nitro-ui-player 0.1.0 has no `Cast.onTracksNeedCastUrls` / `Cast.setCastUrls`, so the receiver is handed the phone's stream URL (the streaming device profile, no `api_key`, and a file path for downloaded tracks). Upstream's `src/services/cast` answers these with URLs built from the Cast device profile.
+`CastButton` (TS): like react-native-nitro-player's `Pressable` version it has the accessibility label `Cast` / `Casting` and 8 pt of extra touch area on every side (`hitSlop={8}`). The extra area is an outer view with padding and a negative margin, so the layout is unchanged and `layout` and `style` apply to the inner view. NitroUI only hit-tests inside every ancestor's bounds (#575), so the area is reachable only where the button's ancestors contain it. Jellify's player footer does that (see the footer entry below). `accessibilityState={{ selected: isCasting }}` is left out because NitroUI views have no accessibility state (#196).
 
-Fix (spec changed, nitrogen regenerated with nitrogen `1.0.0-alpha.nightly.137.gd4793c40b8b8`): `Cast.onTracksNeedCastUrls(callback)` and `Cast.setCastUrls(urls)`, copied from react-native-nitro-player 1.11.1 with its doc comments.
-
-- iOS: `CastSessionManager` keeps the supplied URLs per session and loads only tracks that have one once a callback is registered; `TrackPlayerCore` asks for the current and lookahead tracks while casting (each id at most every 5 s, retried while the receiver waits); `setCastUrlsInternal` loads a waiting receiver at the hand-off position, reloads upcoming items whose URL changed, else extends the queue. Same code as 1.11.1 (`TrackPlayerCast.swift`, `TrackPlayerUrlLoader.swift`, `TrackPlayerCore.swift`, `HybridCast.swift`).
-- Android: the same, with 1.11.1's receiver load tracking that goes with it (a queue change sent to the `CastPlayer` stays in flight until the receiver reports it, so URL answers, edits and skips meanwhile wait for that report instead of acting on media3's stale timeline; a 15 s timeout resends once), the connect-time pending queue and play state, and the live-stream hand-off position. `TrackPlayerCast.kt`, `TrackPlayerQueueBuild.kt`, `TrackPlayerUrlLoader.kt`, `TrackPlayerListener.kt` and `TrackPlayerTempQueue.kt` are 1.11.1's files; `TrackPlayerCore.kt`, `TrackPlayerPlayback.kt` and `HybridCast.kt` get the Cast hunks only.
-- Both: `stopReceiverApplicationWhenEndingSession` is on (1.11.1 sets it), so Stop Casting in the Cast dialog also stops the receiver app.
-- `onCastStateChange` keeps nitro-ui-player's replacing behaviour (the hooks register once through `castCallbackManager`).
-- `CastButton` (TS): like 1.11.1's `Pressable` version it has the accessibility label `Cast` / `Casting` and 8 pt of extra touch area on every side (`hitSlop={8}`). The extra area is an outer view with padding and a negative margin, so the layout is unchanged and `layout` and `style` apply to the inner view. NitroUI only hit-tests inside every ancestor's bounds (#575), so the area is reachable only where the button's ancestors contain it. Jellify's player footer does that (see the footer entry below). 1.11.1's `accessibilityState={{ selected: isCasting }}` is left out because NitroUI views have no accessibility state (#196). Jellify draws its own icon through `renderIcon`, so the visible button is unchanged.
-
-Not verified on hardware: no Chromecast is available; physical-device verification is #305.
-
-Remove: once nitro-ui-player ships the Cast URL hooks, drop these hunks.
+Remove: once nitro-ui-player's `CastButton` has both.
 
 Tracking issue: #332 (`upstream:nitro-ui`).
 
@@ -561,9 +526,9 @@ Remove: once NitroUI rounds Android font sizes to whole pixels, sets these paint
 
 Tracking issue: pending (upstream:nitro-ui; to be filed by the maintainer — gh issue create was refused for the coder).
 
-## nitro-ui-runtime@0.7.0, nitro-ui-renderer@0.7.0, nitro-ui-player@0.1.0 (JavaScript without the Activity, #130)
+## nitro-ui-runtime@0.7.0, nitro-ui-renderer@0.7.0, nitro-ui-player@0.2.0 (JavaScript without the Activity, #130)
 
-Patch files: `nitro-ui-runtime@0.7.0.patch`, `nitro-ui-renderer@0.7.0.patch`, `nitro-ui-player@0.1.0.patch` (same files as above)
+Patch files: `nitro-ui-runtime@0.7.0.patch`, `nitro-ui-renderer@0.7.0.patch`, `nitro-ui-player@0.2.0.patch` (same files as above)
 
 Gap: on Android, JavaScript runs only inside `NitroActivity`, so when Android Auto or a media controller binds `NitroPlayerMediaBrowserService` with the app closed, nothing registers the browse tree, search or resumption handlers. React Native starts its runtime from the service (`react-native-nitro-player`'s `startJsRuntimeIfNeeded` calls `ReactHost.start()`), and the Activity later attaches to the same runtime; nitro-ui-player made that call a no-op.
 
@@ -571,7 +536,7 @@ Fix:
 
 - `nitro-ui-runtime` (Android): `HeadlessRuntime.start(context)` creates the Hermes runtime with the application context and runs the bundle the OTA provider resolves (`OTABootCoordinator.provider`, set in `MainApplication.onCreate`) when no runtime is running (Release builds; a Debug build's JavaScript comes from the dev server through the Activity). The next `NitroActivity` takes that runtime, with the bundle it runs, and only creates its window, so the process keeps one runtime.
 - `nitro-ui-renderer` (Android): `AndroidHost.attachApplication(context)` gives `AndroidHost.context` the application context until an Activity attaches, so modules that read it work in a runtime a service started.
-- `nitro-ui-player` (Android): `TrackPlayerCore.startJsRuntimeIfNeeded()` calls `HeadlessRuntime.start`, at the call sites react-native-nitro-player 1.11.1 uses (browse and search requests that are not SystemUI's recent-media probe, playback resumption, `playFromMediaId`, lazy URL requests). README notes updated.
+- `nitro-ui-player` (Android): `NitroPlayerHost.startJsRuntimeIfNeeded()` calls `HeadlessRuntime.start`, at the call sites react-native-nitro-player 1.11.1 uses (browse and search requests that are not SystemUI's recent-media probe, playback resumption, `playFromMediaId`, lazy URL requests).
 - iOS needs no patch: `NitroUIAppDelegate` runs the bundle from `application(_:didFinishLaunchingWithOptions:)` in Release builds, before any scene connects, so a CarPlay-only launch has JavaScript. Debug builds wait for the dev launcher in a phone window.
 
 App side: `MainApplication.onCreate` sets `NitroActivity.otaBundleProvider` before anything starts JavaScript, as upstream's `MainApplication` passes `jsBundleFilePath` to its `ReactHost`. `MainApplication.onCreate` calls `StorageModule.initialize`, because a headless start runs no `NitroActivityInitializer`.
@@ -579,24 +544,6 @@ App side: `MainApplication.onCreate` sets `NitroActivity.otaBundleProvider` befo
 Remove: once NitroUI starts JavaScript for services itself, call its API from nitro-ui-player and drop these hunks.
 
 Tracking issue: #507 (upstream:nitro-ui).
-
-## nitro-ui-player@0.1.0 (playback resumption after the process was killed, #516)
-
-Patch file: `nitro-ui-player@0.1.0.patch` (same file as above)
-
-Gap: on Android, a headset or Bluetooth Play (`KEYCODE_MEDIA_PLAY`) or the phone's media resume card can start the app's process for the media session alone. Media3 then calls `onPlaybackResumption`, which in nitro-ui-player 0.1.0 only called `service.trackPlayerCore?.startJsRuntimeIfNeeded()`. A process the system started has no player core, so no JavaScript ran, nothing registered the resumption handler and nothing played. react-native-nitro-player 1.11.1 creates the core there first, and also gives SystemUI a resume card for the last played track.
-
-Fix (Android), copied from 1.11.1:
-
-- `MediaSessionCallbackFactory.onPlaybackResumption` creates the player core with `TrackPlayerCore.getInstance` when none exists and the app handles resumption, then starts JavaScript through #130's `HeadlessRuntime` (Release builds). The app's handler restores the saved queue and the session plays it.
-- `NitroPlayerMediaBrowserService` persists whether the app handles resumption: `HybridAndroidAutoMediaLibrary` clears it when JavaScript starts and sets it in `onPlaybackResumption`, so the gate also works before JavaScript runs.
-- Resume card: the browser service answers SystemUI's recent-media probe (`BrowserRoot.EXTRA_RECENT`) with a reserved root whose one child is the last played track (title, artist, artwork), saved on each track change by `rememberRecentTrack`. Its play button reaches `onPlaybackResumption` like a headset Play.
-
-iOS is unaffected.
-
-Remove: once nitro-ui-player ships 1.11.1's playback resumption, drop these hunks.
-
-Tracking issue: #332 (`upstream:nitro-ui`).
 
 ## nitro-ui-layout-starlight@0.7.0, nitro-ui-renderer@0.7.0 (Android border width and text insets, #502)
 
@@ -862,13 +809,13 @@ Remove: once NitroUI's default root follows the system color scheme.
 
 Tracking issue: #634 (`upstream:nitro-ui`).
 
-## nitro-ui-player@0.1.0 (Android Cast setup blocks JavaScript at startup, #650)
+## nitro-ui-player@0.2.0 (Android Cast setup blocks JavaScript at startup, #650)
 
-Patch file: `nitro-ui-player@0.1.0.patch` (same file as above)
+Patch file: `nitro-ui-player@0.2.0.patch` (same file as above)
 
 Bug: `NitroPlayerPlaybackService.onCreate` builds ExoPlayer and the MediaSession, then calls `CastContext.getSharedInstance(context)`, which loads the Cast framework from Google Play services (a Dynamite module) and builds the `CastPlayer`, all on the main thread. react-native-nitro-player 1.11.1 does the same, but there the main thread is only React Native's UI thread. In NitroUI the main Looper also runs JavaScript, so importing the player stalled JavaScript for the whole service setup, about 1 s of it Cast (#633's logcat).
 
-Fix (Android): `initCast` calls `CastContext.getSharedInstance(context, Dispatchers.IO.asExecutor())`. The Cast framework's options and `MediaRouter` are still read on the main thread inside that call; the `CastContext` itself is built on the executor. When the task completes, its main-thread listener builds the `CastPlayer` and `CastSessionController` (not after `onDestroy`). ExoPlayer and the MediaSession are still built first, in upstream's order.
+Fix (Android): `CastSessionFactory.create` calls `CastContext.getSharedInstance(context, Dispatchers.IO.asExecutor())` and reports the controller through a callback. The Cast framework's options and `MediaRouter` are still read on the main thread inside that call; the `CastContext` itself is built on the executor. When the task completes, its main-thread listener builds the `CastPlayer` and `CastSessionController` (not after `onDestroy`). ExoPlayer and the MediaSession are still built first, in upstream's order.
 
 - The player core no longer reads the controller from the binder in `initFromService`; it registers `NitroPlayerPlaybackService.whenCastReady`, which runs at once when Cast is ready or when it becomes ready, and never when Cast is unavailable. `attachCast` then wires the controller as before (`attachCore` adopts a live session and emits the current Cast state to JavaScript).
 - Until then the Cast getters return what they returned before the service bound (`no_devices_available`, not casting, no device name), and `useCastState` gets the real state from the event `attachCore` emits.
@@ -1087,9 +1034,9 @@ Remove: once `loadTabBarIcon` doesn't touch the `UITabBarItem` after its tab bar
 
 Tracking issue: #728.
 
-## nitro-ui-player@0.1.0 (iOS start-up work off the launch path, #735)
+## nitro-ui-player@0.2.0 (iOS start-up work off the launch path, #735)
 
-Patch file: `nitro-ui-player@0.1.0.patch` (same file as the entries above)
+Patch file: `nitro-ui-player@0.2.0.patch` (same file as the entries above)
 
 Gap: NitroUI runs the app's JavaScript on the main thread during launch, and loading `nitro-ui-player` constructs `TrackPlayerCore` and `DownloadManagerCore` right there. `TrackPlayerCore.init` called `AVAudioSession.setCategory` synchronously and `DownloadManagerCore.init` created the background `URLSession` (a round trip to nsurlsessiond) synchronously: about 10 ms of the main thread before the first frame.
 

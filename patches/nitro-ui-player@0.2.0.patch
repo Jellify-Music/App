@@ -1,0 +1,469 @@
+diff --git a/Package.swift b/Package.swift
+index b02df5b..aab9a21 100644
+--- a/Package.swift
++++ b/Package.swift
+@@ -8,6 +8,8 @@ let generated = "nitrogen/generated"
+ let nitroDependencies: [Target.Dependency] = [
+   .product(name: "NitroModules", package: "nitro-core")
+ ]
++let googleCastVersion = "4.8.4"
++let googleCastDependency: Target.Dependency = .target(name: "GoogleCast", condition: .when(platforms: [.iOS]))
+ let cxxSettings: [CXXSetting] = [
+   .define("DEBUG", .when(configuration: .debug)),
+   .define("NDEBUG", .when(configuration: .release)),
+@@ -47,6 +49,11 @@ let package = Package(
+     .package(path: "../nitro-core")
+   ],
+   targets: [
++    .binaryTarget(
++      name: "GoogleCast",
++      url: "https://dl.google.com/dl/chromecast/sdk/ios/GoogleCastSDK-ios-\(googleCastVersion)_dynamic.zip",
++      checksum: "c9c3a794e8585198b59c6bb7da5418a3194ffa1ffa6f9a1cbdf4dc0ea26dc6cf"
++    ),
+     .target(
+       name: "\(name)Cxx",
+       dependencies: nitroDependencies,
+@@ -64,7 +71,7 @@ let package = Package(
+     ),
+     .target(
+       name: name,
+-      dependencies: [.target(name: "\(name)AppleCxx")] + nitroDependencies,
++      dependencies: [.target(name: "\(name)AppleCxx"), googleCastDependency] + nitroDependencies,
+       path: ".",
+       exclude: excludes(in: ".", keeping: swiftSources),
+       sources: swiftSources,
+diff --git a/android/nitro-ui.gradle b/android/nitro-ui.gradle
+index c58a9b3..bf60286 100644
+--- a/android/nitro-ui.gradle
++++ b/android/nitro-ui.gradle
+@@ -5,13 +5,19 @@
+ def packageDirectory = buildscript.sourceFile.parent
+ def media3Version = "1.9.3"
+ 
++// Google Cast (proprietary Google Play services) is linked unless nitroPlayerCastEnabled=false.
++// Without -PnitroPlayerCastEnabled, -Pfoss=true turns it off, like Jellify's own FOSS flavour.
++def castEnabled = project.findProperty("nitroPlayerCastEnabled") != null
++  ? project.findProperty("nitroPlayerCastEnabled").toString().toBoolean()
++  : !(project.findProperty("foss") ?: "false").toString().toBoolean()
++
+ android.defaultConfig {
+   consumerProguardFiles "${packageDirectory}/consumer-rules.pro"
+ }
+ // nitro-player-core, synced into core/ by scripts/sync-core.mjs: the shared player code, its
+ // Google Cast sources and the notification strings, compiled into com.margelo.nitroui.runtime.R.
+ android.sourceSets.main.java.srcDir("${packageDirectory}/../core/android/src/main/java")
+-android.sourceSets.main.java.srcDir("${packageDirectory}/../core/android/src/cast/java")
++android.sourceSets.main.java.srcDir("${packageDirectory}/../core/android/src/${castEnabled ? "cast" : "nocast"}/java")
+ android.sourceSets.main.res.srcDir("${packageDirectory}/../core/android/src/main/res")
+ 
+ dependencies {
+@@ -23,11 +29,13 @@ dependencies {
+   implementation "androidx.media3:media3-common:$media3Version"
+   implementation "androidx.media:media:1.7.0"
+ 
+-  // Google Cast: CastPlayer (drop-in Media3 Player), the Cast framework and the
+-  // MediaRouter chooser/controller dialogs used by Cast.showCastPicker().
+-  implementation "androidx.media3:media3-cast:$media3Version"
+-  implementation "com.google.android.gms:play-services-cast-framework:21.5.0"
+-  implementation "androidx.mediarouter:mediarouter:1.7.0"
++  if (castEnabled) {
++    // Google Cast: CastPlayer (drop-in Media3 Player), the Cast framework and the
++    // MediaRouter chooser/controller dialogs used by Cast.showCastPicker().
++    implementation "androidx.media3:media3-cast:$media3Version"
++    implementation "com.google.android.gms:play-services-cast-framework:21.5.0"
++    implementation "androidx.mediarouter:mediarouter:1.7.0"
++  }
+ 
+   // WorkManager for background downloads.
+   implementation "androidx.work:work-runtime-ktx:2.10.5"
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/NitroPlayerHost.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/NitroPlayerHost.kt
+index 264e5ea..b4c70e0 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/NitroPlayerHost.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/NitroPlayerHost.kt
+@@ -4,6 +4,7 @@ import android.app.Activity
+ import android.content.Context
+ import com.margelo.nitro.renderer.AndroidHost
+ import com.margelo.nitroui.runtime.BuildConfig
++import com.margelo.nitroui.runtime.HeadlessRuntime
+ import com.margelo.nitroui.runtime.R
+ 
+ /**
+@@ -35,8 +36,8 @@ internal object NitroPlayerHost {
+     /** Nitro 1.0's structs and AnyJSON are plain Kotlin, and NitroUI loads its runtime library itself. */
+     fun prepareNitro() = Unit
+ 
+-    /** NitroUI starts JavaScript only with its Activity, so there is nothing to start for the car. */
+-    fun startJsRuntimeIfNeeded(context: Context) = Unit
++    /** Runs the app's bundle in a process the car or a controller started; the Activity later takes that runtime. */
++    fun startJsRuntimeIfNeeded(context: Context) = HeadlessRuntime.start(context)
+ 
+     /** NitroUI has no headless tasks to keep JavaScript running without its Activity. */
+     fun updateJsKeepAlive(
+diff --git a/core/android/src/cast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt b/core/android/src/cast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt
+index 97c4311..b2be696 100644
+--- a/core/android/src/cast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt
++++ b/core/android/src/cast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt
+@@ -9,20 +9,25 @@ import androidx.media3.session.MediaSession
+ import androidx.mediarouter.media.MediaRouter
+ import com.google.android.gms.cast.framework.CastContext
+ import com.margelo.nitro.nitroplayer.core.NitroPlayerLogger
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.asExecutor
+ 
+ /**
+  * Builds the [CastSessionController] for [NitroPlayerPlaybackService].
+  *
+  * Lives in the `cast` source set so the Google Cast SDK is only referenced when
+  * `nitroPlayerCastEnabled` is true; the `nocast` source set provides a stub that
+- * always returns null.
++ * always reports null.
+  */
+ @UnstableApi
+ internal object CastSessionFactory {
+     /**
+      * Best-effort: when Google Play services or the Cast framework are unavailable
+-     * (older devices, no Play services), returns null and all Cast features become
+-     * inert no-ops.
++     * (older devices, no Play services), [onResult] gets null and all Cast features
++     * become inert no-ops.
++     *
++     * The Cast framework loads off the main thread, which in NitroUI is also the
++     * JavaScript thread; the controller is built on the main thread once it is ready.
+      */
+     fun create(
+         context: Context,
+@@ -30,27 +35,47 @@ internal object CastSessionFactory {
+         localSessionPlayer: Player,
+         mediaSession: MediaSession,
+         mainHandler: Handler,
+-    ): CastSessionController? =
++        isDestroyed: () -> Boolean,
++        onResult: (CastSessionController?) -> Unit,
++    ) {
++        fun unavailable(e: Exception) {
++            NitroPlayerLogger.log("PlaybackService") { "Cast unavailable: ${e.message}" }
++            onResult(null)
++        }
++
++        fun onCastContext(castContext: CastContext) {
++            val controller =
++                try {
++                    val castPlayer =
++                        CastPlayer(
++                            castContext,
++                            NitroMediaItemConverter(),
++                            ExoPlayerBuilder.DEFAULT_REMOTE_SKIP_INTERVAL_MS,
++                            ExoPlayerBuilder.DEFAULT_REMOTE_SKIP_INTERVAL_MS,
++                        )
++                    CastSessionController(
++                        castContext = castContext,
++                        castPlayer = castPlayer,
++                        localPlayer = localPlayer,
++                        localSessionPlayer = localSessionPlayer,
++                        mediaSession = mediaSession,
++                        mainHandler = mainHandler,
++                        mediaRouter = MediaRouter.getInstance(context.applicationContext),
++                    )
++                } catch (e: Exception) {
++                    unavailable(e)
++                    return
++                }
++            onResult(controller)
++        }
++
+         try {
+-            val castContext = CastContext.getSharedInstance(context)
+-            val castPlayer =
+-                CastPlayer(
+-                    castContext,
+-                    NitroMediaItemConverter(),
+-                    ExoPlayerBuilder.DEFAULT_REMOTE_SKIP_INTERVAL_MS,
+-                    ExoPlayerBuilder.DEFAULT_REMOTE_SKIP_INTERVAL_MS,
+-                )
+-            CastSessionController(
+-                castContext = castContext,
+-                castPlayer = castPlayer,
+-                localPlayer = localPlayer,
+-                localSessionPlayer = localSessionPlayer,
+-                mediaSession = mediaSession,
+-                mainHandler = mainHandler,
+-                mediaRouter = MediaRouter.getInstance(context.applicationContext),
+-            )
++            CastContext
++                .getSharedInstance(context, Dispatchers.IO.asExecutor())
++                .addOnSuccessListener { castContext -> if (!isDestroyed()) onCastContext(castContext) }
++                .addOnFailureListener { e -> unavailable(e) }
+         } catch (e: Exception) {
+-            NitroPlayerLogger.log("PlaybackService") { "Cast unavailable: ${e.message}" }
+-            null
++            unavailable(e)
+         }
++    }
+ }
+diff --git a/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCast.kt b/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCast.kt
+index 3b00b84..24b82c4 100644
+--- a/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCast.kt
++++ b/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCast.kt
+@@ -9,7 +9,9 @@ import androidx.media3.common.Player
+ import androidx.media3.common.Timeline
+ import com.margelo.nitro.nitroplayer.CastState
+ import com.margelo.nitro.nitroplayer.TrackItem
++import com.margelo.nitro.nitroplayer.media.CastSessionController
+ import com.margelo.nitro.nitroplayer.media.NitroCastConfig
++import java.lang.ref.WeakReference
+ 
+ /**
+  * Google Cast backend integration for [TrackPlayerCore].
+@@ -384,10 +386,19 @@ internal fun TrackPlayerCore.endCastSession() {
+     castSessionController?.endCurrentSession()
+ }
+ 
++internal fun TrackPlayerCore.attachCast(controller: CastSessionController) {
++    castSessionController = controller
++    controller.attachCore(this)
++    val activity = pendingCastPicker?.get()
++    pendingCastPicker = null
++    if (activity != null && !activity.isFinishing && !activity.isDestroyed) controller.showCastPicker(activity)
++}
++
+ internal fun TrackPlayerCore.showCastPicker(activity: Activity) {
+     val controller = castSessionController
+     if (controller == null) {
+-        NitroPlayerLogger.log("TrackPlayerCast") { "showCastPicker ignored — Cast unavailable" }
++        NitroPlayerLogger.log("TrackPlayerCast") { "showCastPicker waits for Cast to be set up" }
++        pendingCastPicker = WeakReference(activity)
+         return
+     }
+     controller.showCastPicker(activity)
+diff --git a/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt b/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
+index 1f61039..cbf8425 100644
+--- a/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
++++ b/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
+@@ -130,6 +130,9 @@ class TrackPlayerCore private constructor(
+     /** Set once the playback service has a usable CastContext; null when Cast is unavailable. */
+     internal var castSessionController: com.margelo.nitro.nitroplayer.media.CastSessionController? = null
+ 
++    /** A picker asked for before Cast was set up, shown once it is (never when Cast is unavailable). */
++    internal var pendingCastPicker: java.lang.ref.WeakReference<android.app.Activity>? = null
++
+     /** True while the active backend is the CastPlayer (audio routed to a remote device). */
+     @Volatile internal var isCastingField: Boolean = false
+ 
+diff --git a/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerSetup.kt b/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerSetup.kt
+index 1005e94..0499e71 100644
+--- a/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerSetup.kt
++++ b/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerSetup.kt
+@@ -24,11 +24,8 @@ internal fun TrackPlayerCore.initFromService(binder: NitroPlayerPlaybackService.
+     exo.addListener(listener)
+ 
+     // Wire Google Cast (if available on this device) so sessions can swap the
+-    // active player to/from the CastPlayer.
+-    binder.castController?.let { controller ->
+-        castSessionController = controller
+-        controller.attachCore(this)
+-    }
++    // active player to/from the CastPlayer. The service sets it up asynchronously.
++    binder.service.whenCastReady { controller -> attachCast(controller) }
+ 
+     // The audio session ID is assigned during ExoPlayer construction (in
+     // PlaybackService.onCreate), before our listener is attached.
+diff --git a/core/android/src/main/java/com/margelo/nitro/nitroplayer/media/PlaybackService.kt b/core/android/src/main/java/com/margelo/nitro/nitroplayer/media/PlaybackService.kt
+index 382280c..76e0cd0 100644
+--- a/core/android/src/main/java/com/margelo/nitro/nitroplayer/media/PlaybackService.kt
++++ b/core/android/src/main/java/com/margelo/nitro/nitroplayer/media/PlaybackService.kt
+@@ -94,9 +94,14 @@ class NitroPlayerPlaybackService : MediaSessionService() {
+             }
+         }
+ 
+-    /** Owns the CastPlayer + Cast session lifecycle; null when Cast is unavailable. */
++    /** Owns the CastPlayer + Cast session lifecycle; null until Cast is set up, or when it is unavailable. */
+     private var castSessionController: CastSessionController? = null
+ 
++    /** Waiting for [castSessionController]; null once Cast is set up or unavailable. */
++    private var castReadyCallbacks: MutableList<(CastSessionController) -> Unit>? = ArrayList()
++
++    private var destroyed = false
++
+     @Volatile
+     var trackPlayerCore: TrackPlayerCore? = null
+ 
+@@ -106,7 +111,6 @@ class NitroPlayerPlaybackService : MediaSessionService() {
+         val exoPlayer: ExoPlayer get() = player
+         val session: MediaSession get() = mediaSession!!
+         val handler: Handler get() = mainHandler
+-        val castController: CastSessionController? get() = castSessionController
+     }
+ 
+     private val localBinder = lazy { LocalBinder() }
+@@ -211,15 +215,29 @@ class NitroPlayerPlaybackService : MediaSessionService() {
+ 
+     /** Initialize Google Cast; see [CastSessionFactory] (null when Cast is unavailable or not compiled in). */
+     private fun initCast() {
+-        castSessionController =
+-            CastSessionFactory.create(
+-                context = this,
+-                localPlayer = player,
+-                localSessionPlayer = sessionPlayer,
+-                mediaSession = mediaSession!!,
+-                mainHandler = mainHandler,
+-            )
+-        castSessionController?.castPlayer?.addListener(readdSessionListener)
++        CastSessionFactory.create(
++            context = this,
++            localPlayer = player,
++            localSessionPlayer = sessionPlayer,
++            mediaSession = mediaSession!!,
++            mainHandler = mainHandler,
++            isDestroyed = { destroyed },
++            onResult = ::onCastResult,
++        )
++    }
++
++    private fun onCastResult(controller: CastSessionController?) {
++        castSessionController = controller
++        val callbacks = castReadyCallbacks
++        castReadyCallbacks = null
++        if (controller == null) return
++        controller.castPlayer.addListener(readdSessionListener)
++        callbacks?.forEach { it(controller) }
++    }
++
++    /** Runs [callback] on the main thread once Cast is set up; never when Cast is unavailable. */
++    fun whenCastReady(callback: (CastSessionController) -> Unit) {
++        castSessionController?.let(callback) ?: castReadyCallbacks?.add(callback)
+     }
+ 
+     // Content intent for the notification tap — newer Android has no fallback without it
+@@ -294,6 +312,8 @@ class NitroPlayerPlaybackService : MediaSessionService() {
+         NitroPlayerLogger.log("PlaybackService") { "onDestroy" }
+         if (instance === this) instance = null
+         notificationProvider = null
++        destroyed = true
++        castReadyCallbacks = null
+         castSessionController?.release()
+         castSessionController = null
+         mediaSession?.release()
+diff --git a/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionController.kt b/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionController.kt
+index f9f8f76..4f8b48d 100644
+--- a/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionController.kt
++++ b/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionController.kt
+@@ -10,7 +10,7 @@ import com.margelo.nitro.nitroplayer.core.TrackPlayerCore
+ /**
+  * Cast-free stand-in for the Google Cast controller, keeping the core's Cast
+  * plumbing compiling without the Cast SDK. Never instantiated —
+- * [CastSessionFactory.create] always returns null in this build.
++ * [CastSessionFactory.create] always reports null in this build.
+  */
+ @UnstableApi
+ class CastSessionController private constructor(
+diff --git a/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt b/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt
+index 17570aa..babb0e5 100644
+--- a/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt
++++ b/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt
+@@ -19,5 +19,7 @@ internal object CastSessionFactory {
+         localSessionPlayer: Player,
+         mediaSession: MediaSession,
+         mainHandler: Handler,
+-    ): CastSessionController? = null
++        isDestroyed: () -> Boolean,
++        onResult: (CastSessionController?) -> Unit,
++    ) = onResult(null)
+ }
+diff --git a/core/ios/core/TrackPlayerCore.swift b/core/ios/core/TrackPlayerCore.swift
+index 6f03f10..8476117 100644
+--- a/core/ios/core/TrackPlayerCore.swift
++++ b/core/ios/core/TrackPlayerCore.swift
+@@ -167,8 +167,8 @@ class TrackPlayerCore: NSObject {
+   private override init() {
+     super.init()
+     playerQueue.setSpecific(key: playerQueueKey, value: true)
+-    setupAudioSession()
+     playerQueue.async { [weak self] in
++      self?.setupAudioSession()
+       self?.setupPlayer()
+     }
+     DispatchQueue.main.async { [weak self] in
+diff --git a/core/ios/core/TrackPlayerQueue.swift b/core/ios/core/TrackPlayerQueue.swift
+index b0121f4..714c3fe 100644
+--- a/core/ios/core/TrackPlayerQueue.swift
++++ b/core/ios/core/TrackPlayerQueue.swift
+@@ -15,7 +15,9 @@ extension TrackPlayerCore {
+   }
+ 
+   func getActualQueue() async -> [TrackItem] {
+-    await withPlayerQueueNoThrow { self.getActualQueueInternal() }
++    // A playlist edit applies at the tail of the player queue (updatePlaylist); let it land first
++    await withPlayerQueueNoThrow {}
++    return await withPlayerQueueNoThrow { self.getActualQueueInternal() }
+   }
+ 
+   @discardableResult
+diff --git a/core/ios/download/DownloadManagerCore.swift b/core/ios/download/DownloadManagerCore.swift
+index 5a11e17..e59dfaf 100644
+--- a/core/ios/download/DownloadManagerCore.swift
++++ b/core/ios/download/DownloadManagerCore.swift
+@@ -92,8 +92,10 @@ final class DownloadManagerCore: NSObject {
+     super.init()
+     // Load persisted metadata first (before restoring downloads)
+     loadPersistedMetadata()
+-    // Restore any pending downloads
+-    restorePendingDownloads()
++    // Restore any pending downloads (creates the background session) off the loading thread
++    queue.async(flags: .barrier) { [weak self] in
++      self?.restorePendingDownloads()
++    }
+     observeAppLifecycle()
+   }
+ 
+diff --git a/ios/HybridTrackPlayer.swift b/ios/HybridTrackPlayer.swift
+index a167d38..e4710b7 100644
+--- a/ios/HybridTrackPlayer.swift
++++ b/ios/HybridTrackPlayer.swift
+@@ -117,7 +117,7 @@ final class HybridTrackPlayer: HybridTrackPlayerSpec {
+   // MARK: - Queue / State reads
+ 
+   func getActualQueue() throws -> any Promise<[TrackItem]> {
+-    .parallel(core.playerQueue) { self.core.getActualQueueInternal() }
++    .async { await self.core.getActualQueue() }
+   }
+ 
+   func getState() throws -> any Promise<PlayerState> {
+diff --git a/src/components/CastButton.tsx b/src/components/CastButton.tsx
+index 2a64599..14fea56 100644
+--- a/src/components/CastButton.tsx
++++ b/src/components/CastButton.tsx
+@@ -39,6 +39,9 @@ export interface CastButtonProps {
+   onPress?: () => void
+ }
+ 
++/** Extra touch area around the button on every side, like react-native-nitro-player's `hitSlop={8}`. */
++const HIT_SLOP = 8
++
+ /**
+  * A ready-to-use Google Cast button.
+  *
+@@ -94,12 +97,18 @@ export function CastButton({
+   const glyphColor = active ? activeColor : color
+ 
+   return (
+-    <View layout={layout} style={style} gestureRecognizers={[tap]}>
+-      {renderIcon ? (
+-        renderIcon({ state, isCasting, size, color: glyphColor })
+-      ) : (
+-        <CastGlyph size={size} color={glyphColor} />
+-      )}
++    <View
++      layout={{ padding: HIT_SLOP, margin: -HIT_SLOP }}
++      gestureRecognizers={[tap]}
++      accessibilityLabel={isCasting ? 'Casting' : 'Cast'}
++    >
++      <View layout={layout} style={style}>
++        {renderIcon ? (
++          renderIcon({ state, isCasting, size, color: glyphColor })
++        ) : (
++          <CastGlyph size={size} color={glyphColor} />
++        )}
++      </View>
+     </View>
+   )
+ }

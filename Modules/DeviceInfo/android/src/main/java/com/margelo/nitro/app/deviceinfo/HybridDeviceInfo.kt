@@ -2,6 +2,7 @@ package com.margelo.nitro.app.deviceinfo
 
 import android.annotation.SuppressLint
 import android.os.Build
+import android.os.Environment
 import android.provider.Settings
 import com.margelo.nitro.renderer.AndroidHost
 
@@ -30,6 +31,15 @@ class HybridDeviceInfo : HybridDeviceInfoSpec() {
     AndroidHost.context.resources.displayMetrics.density.toDouble()
 
   override fun getBundleId(): String = AndroidHost.context.packageName
+
+  override fun getSdCardDirectory(): String? =
+    AndroidHost.context
+      .getExternalFilesDirs(null)
+      .filterNotNull()
+      .firstOrNull {
+        Environment.isExternalStorageRemovable(it) &&
+          Environment.getExternalStorageState(it) == Environment.MEDIA_MOUNTED
+      }?.path
 
   companion object : HybridDeviceInfoSpec.Companion {
     override fun constructor() = HybridDeviceInfo()
