@@ -1,10 +1,6 @@
 import { describe, expect, mock, test } from 'bun:test'
 
 mock.module('../../gestures/pan', () => ({ usePanGesture: () => ({ recognizers: [], node: {} }) }))
-mock.module('../../../components/Global/utils/Animated', () => ({
-	AnimatedValue: class {},
-	Easing: { bounce: 0, out: () => 0, cubic: 0 },
-}))
 mock.module('../../../utils/haptics', () => ({ applyHapticFeedback: () => {} }))
 
 const { leftUnderlayOpacity, rightUnderlayOpacity, useSwipeableRowGesture } =

@@ -1,12 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import type { ViewRef } from 'nitro-ui-renderer'
-import type { SpringPreset } from '../utils/sheet'
+import { transitions, useAnimation } from 'app-animations'
 import { useIsFavorite } from '../../../api/queries/user-data'
 import Icon from './icon'
-
-/** `bouncy` {duration: 400, bounce: 0.5} from `@tamagui/animation-helpers@3.3.3`; the duration puts the undamped period at 0.4 s with NitroUI's omega = 4.6 / (dampingRatio * duration). */
-const BOUNCY: SpringPreset = { duration: 0.586, dampingRatio: 0.5 }
 
 /**
  * This component is used to display a favorite icon for a given item.
@@ -28,57 +24,37 @@ export function FavoriteIconView({
 	isFavorite: boolean | undefined
 }) {
 	const [mounted, setMounted] = useState(Boolean(isFavorite))
-	const viewRef = useRef<ViewRef | null>(null)
-	const ready = useRef(false)
-	const exiting = useRef(false)
-	const initial = useRef(true)
+	// A favorite that shows with its row doesn't bounce in; one added later does
+	const [bouncesIn, setBouncesIn] = useState(!isFavorite)
 
 	if (isFavorite && !mounted) setMounted(true)
 
 	useEffect(() => {
-		ready.current = true
-	}, [])
-
-	const bounceIn = (view: ViewRef) => {
-		view.setScale(0, 0, 1)
-		view.animateSpring(BOUNCY.duration, BOUNCY.dampingRatio, () =>
-			view.setScale(1, 1, 1),
-		).startAnimation()
-	}
-
-	const enter = (view: ViewRef | null) => {
-		viewRef.current = view
-		if (view && ready.current) bounceIn(view)
-	}
-
-	useEffect(() => {
-		if (initial.current) {
-			initial.current = false
-			return
-		}
-		const view = viewRef.current
-		if (!view) return
-
-		if (isFavorite) {
-			if (exiting.current) bounceIn(view)
-			exiting.current = false
-			return
-		}
-
-		exiting.current = true
-		view.animateSpring(BOUNCY.duration, BOUNCY.dampingRatio, () =>
-			view.setScale(0, 0, 1),
-		).startAnimation()
+		if (isFavorite || !mounted) return
 		const timer = setTimeout(() => {
-			exiting.current = false
 			setMounted(false)
-		}, BOUNCY.duration * 1000)
+			setBouncesIn(true)
+		}, transitions.bouncy.duration * 1000)
 		return () => clearTimeout(timer)
-	}, [isFavorite])
+	}, [isFavorite, mounted])
 
 	if (!mounted) return null
 
 	return (
-		<Icon key={`favorite-icon-${item.Id}`} ref={enter} size='4' name='heart' color='primary' />
+		<BouncingHeart
+			key={`favorite-icon-${item.Id}`}
+			shown={Boolean(isFavorite)}
+			bouncesIn={bouncesIn}
+		/>
 	)
+}
+
+function BouncingHeart({ shown, bouncesIn }: { shown: boolean; bouncesIn: boolean }) {
+	const ref = useAnimation({
+		initial: bouncesIn ? { scale: 0 } : undefined,
+		animate: { scale: shown ? 1 : 0 },
+		transition: transitions.bouncy,
+	})
+
+	return <Icon ref={ref} size='4' name='heart' color='primary' />
 }

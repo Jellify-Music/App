@@ -1,5 +1,6 @@
 import { useNavigation } from 'nitro-ui-navigation'
-import { View, type ViewSpec } from 'nitro-ui-renderer'
+import { Animated, fadeIn } from 'app-animations'
+import { View } from 'nitro-ui-renderer'
 import { useLayoutEffect } from 'react'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import Icon from '../Global/components/icon'
@@ -13,14 +14,9 @@ import { itemDraxViewProps } from '../../configs/styling/drax'
 import PlaylistTracklistHeader from './components/header'
 import { ITEM_ROW_HEIGHT } from '../../configs/styling/dimensions'
 import { ItemKeyExtractor } from '../../utils/parsing/key-extractor'
-import { fadeIn } from '../Global/utils/Animated'
 import navigationRef from '../../screens/navigation'
 import type { PlaylistProps } from '../../screens/types'
 import { useConfirmDeletePlaylist } from '../../api/mutations/playlist'
-
-const enterFadeIn = (view: ViewSpec | null) => {
-	if (view) fadeIn(view)
-}
 
 /**
  * The header-right controls of the Playlist screen: download or remove downloads, and edit.
@@ -33,10 +29,10 @@ function PlaylistEditActions(): React.JSX.Element {
 	const onDelete = () => confirmDeletePlaylist(playlist, navigationRef.goBack)
 
 	return (
-		<View ref={enterFadeIn} layout={{ flexDirection: 'row', gap: 7 }}>
+		<Animated.View {...fadeIn} layout={{ flexDirection: 'row', gap: 7 }}>
 			<Icon color='warning' name='delete-sweep-outline' onPress={onDelete} />
 			<Icon color='neutral' name='close-circle-outline' onPress={onCancelEditing} />
-		</View>
+		</Animated.View>
 	)
 }
 
@@ -68,17 +64,17 @@ export function PlaylistHeaderRight(): React.JSX.Element {
 		<View layout={{ flexDirection: 'row', gap: 7 }}>
 			{playlistTracks &&
 				(isDownloaded ? (
-					<View key='broom' ref={enterFadeIn}>
+					<Animated.View key='broom' {...fadeIn}>
 						<Icon color='warning' name='broom' onPress={handleDeleteDownload} />
-					</View>
+					</Animated.View>
 				) : (
-					<View key='download' ref={enterFadeIn}>
+					<Animated.View key='download' {...fadeIn}>
 						<Icon
 							color='success'
 							name='download-circle-outline'
 							onPress={handleDownload}
 						/>
-					</View>
+					</Animated.View>
 				))}
 		</View>
 	)
@@ -93,13 +89,13 @@ export function PlaylistHeaderRight(): React.JSX.Element {
 					) : isUpdatingPlaylist ? (
 						<Spinner color='primary' />
 					) : null}
-					<View ref={enterFadeIn}>
+					<Animated.View {...fadeIn}>
 						<Icon
 							name={editing ? 'floppy' : 'pencil'}
 							color={editing ? 'success' : 'color'}
 							onPress={handleEdit}
 						/>
-					</View>
+					</Animated.View>
 				</View>
 			)}
 		</View>

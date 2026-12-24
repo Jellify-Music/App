@@ -1,4 +1,5 @@
 import React from 'react'
+import { Animated, fadeIn, transitions, useAnimationControls } from 'app-animations'
 import { View, useRootContext, type ViewRef } from 'nitro-ui-renderer'
 import { useNowPlaying } from 'nitro-ui-player'
 import type { BottomAccessoryPlacement } from 'nitro-ui-navigation'
@@ -15,21 +16,13 @@ import {
 	usePressGesture,
 	type Gesture,
 } from '../../hooks/gestures'
-import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { useTheme } from '../../theme/ThemeProvider'
 import { fontSizeTokens, sizableTextMetrics } from '../../theme/tokens'
 import { PlayPauseIcon } from '../Player/components/buttons'
 import ItemImage from '../Global/components/image'
 import { ICON_HIT_SLOP } from '../Global/components/icon'
 import JText from '../Global/components/text'
-import { Ticker } from '../Global/utils/Animated/text'
-import {
-	applyOpacity,
-	applyTranslateY,
-	useAnimatedValue,
-	useBoundRef,
-} from '../Global/utils/Animated'
-import FadeInView from './fade-in-view'
+import { Ticker } from '../Global/components/ticker'
 import MiniPlayerProgress from './progress'
 import { Platform } from 'nitro-ui-core'
 
@@ -61,29 +54,25 @@ export default function Miniplayer({
 
 	const setPlayerOpen = usePlayerStore((state) => state.setPlayerOpen)
 
-	const reducedMotion = useReducedMotion()
 	const rootContext = useRootContext()
-	const slide = useAnimatedValue(0)
-	const bindSlide = useBoundRef(slide, applyTranslateY)
+	const slide = useAnimationControls({ translateY: 0 })
 	/**
 	 * Above the tab bar (Android and iOS before 26) the accessory is layered over the tab bar, so the slide-in is
 	 * clipped to the mini player's own bounds (see the `overflow: 'hidden'` wrapper below) to make it rise out of
 	 * the tab bar's top edge rather than sweep across it.
 	 */
 	const slideIn = (view: ViewRef | null) => {
-		bindSlide(view)
-		if (!view || reducedMotion || inTabBar) return
-		slide.set(view.getFrame().height || rootContext.view.getFrame().height)
-		slide.spring(0)
+		slide.ref(view)
+		if (!view || inTabBar) return
+		slide.set({ translateY: view.getFrame().height || rootContext.view.getFrame().height })
+		slide.animateTo({ translateY: 0 }, transitions.spring)
 	}
 
-	const opacity = useAnimatedValue(ICON_PRESS_STYLES.rest)
-	const opacityRef = useBoundRef(opacity, applyOpacity)
+	const pressFeedback = useAnimationControls({ opacity: ICON_PRESS_STYLES.rest })
 	const setPressed = (pressed: boolean) =>
-		opacity.springFor(
-			pressed ? ICON_PRESS_STYLES.press : ICON_PRESS_STYLES.rest,
-			PRESS_SPRING.duration,
-			PRESS_SPRING.dampingRatio,
+		pressFeedback.animateTo(
+			{ opacity: pressed ? ICON_PRESS_STYLES.press : ICON_PRESS_STYLES.rest },
+			PRESS_SPRING,
 		)
 
 	const handleSwipe = (direction: string) => {
@@ -137,7 +126,7 @@ export default function Miniplayer({
 			layout={inTabBar ? { flex: 1 } : { overflow: 'hidden' }}>
 			<View ref={slideIn} layout={inTabBar ? { flex: 1 } : undefined}>
 				<View
-					ref={opacityRef}
+					ref={pressFeedback.ref}
 					style={inTabBar ? undefined : { background: theme.background }}
 					layout={inTabBar ? { flex: 1, justifyContent: 'center' } : undefined}>
 					{inTabBar ? null : <MiniPlayerProgress />}
@@ -152,7 +141,7 @@ export default function Miniplayer({
 							}),
 						}}>
 						<View layout={{ justifyContent: 'center', alignItems: 'center' }}>
-							<FadeInView>
+							<Animated.View {...fadeIn}>
 								<ItemImage
 									key={item.AlbumId}
 									item={item}
@@ -163,7 +152,7 @@ export default function Miniplayer({
 									imageOptions={{ maxWidth: 120, maxHeight: 120 }}
 									elevate
 								/>
-							</FadeInView>
+							</Animated.View>
 						</View>
 
 						<View
@@ -172,7 +161,9 @@ export default function Miniplayer({
 								marginHorizontal: 7,
 								flex: 1,
 							}}>
-							<FadeInView key={`${nowPlaying.id}-mini-player-song-info`}>
+							<Animated.View
+								{...fadeIn}
+								key={`${nowPlaying.id}-mini-player-song-info`}>
 								<Ticker>
 									<JText fontWeight='6' fontSize='2' {...songInfoMetrics}>
 										{nowPlaying.title ?? t('player.nothingPlaying')}
@@ -190,7 +181,7 @@ export default function Miniplayer({
 										</JText>
 									</Ticker>
 								)}
-							</FadeInView>
+							</Animated.View>
 						</View>
 
 						<View

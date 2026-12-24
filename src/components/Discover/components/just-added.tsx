@@ -4,7 +4,7 @@ import { useNavigation } from 'nitro-ui-navigation'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto'
 import HorizontalCardList from '../../Global/components/horizontal-list'
 import ItemCard from '../../Global/components/Card'
-import AnimatedRow from '../../Global/utils/Animated/row'
+import { Animated, fadeIn } from 'app-animations'
 import DiscoverSectionHeader from './section-header'
 import { DiscoverAlbumScreenType } from '../../../screens/Discover/types'
 import type DiscoverStackParamList from '../../../screens/Discover/types'
@@ -35,7 +35,7 @@ export default function RecentlyAdded(): React.JSX.Element {
 	)
 
 	return recentlyAddedExists ? (
-		<AnimatedRow testID='discover-recently-added'>
+		<Animated.View {...fadeIn} testID='discover-recently-added'>
 			<DiscoverSectionHeader
 				title={t('discover.recentlyAdded')}
 				onPress={() => {
@@ -47,7 +47,7 @@ export default function RecentlyAdded(): React.JSX.Element {
 				data={recentlyAddedAlbumsInfinityQuery.data}
 				renderItem={renderItem}
 			/>
-		</AnimatedRow>
+		</Animated.View>
 	) : (
 		<></>
 	)

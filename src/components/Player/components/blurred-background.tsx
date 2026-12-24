@@ -13,13 +13,7 @@ import { useTheme } from '../../../theme/ThemeProvider'
 
 const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const
 
-interface BlurredBackgroundProps {
-	pageHeight: number
-}
-
-export default function BlurredBackground({
-	pageHeight,
-}: BlurredBackgroundProps): React.JSX.Element {
+export default function BlurredBackground(): React.JSX.Element {
 	const currentTrack = useCurrentTrack()
 	const item = currentTrack && getTrackDto(currentTrack)
 	const glass = useMaterial('backdrop').kind === 'glass'
@@ -33,7 +27,7 @@ export default function BlurredBackground({
 					<BlurhashBackground item={item} />
 				))}
 
-			<BackgroundOverlay pageHeight={pageHeight} />
+			<BackgroundOverlay />
 		</View>
 	)
 }
@@ -57,16 +51,12 @@ function BlurhashBackground({ item }: BackgroundProps): React.JSX.Element {
 	return blurhash ? <Blurhash blurhash={blurhash} layout={FILL} decodeAsync /> : <></>
 }
 
-interface BackgroundOverlayProps {
-	pageHeight: number
-}
-
 // Black, not the theme background: Dark mode's grey background disappears against the dark
 // artwork backdrop, so the gradient and the dimming behind lyrics no longer show
 const BLACK = '#000000'
 const BLACK_75 = 'rgba(0, 0, 0, 0.75)'
 
-function BackgroundOverlay({ pageHeight }: BackgroundOverlayProps): React.JSX.Element {
+function BackgroundOverlay(): React.JSX.Element {
 	const { background } = useTheme()
 
 	const isLightMode = useIsLightMode()
@@ -83,7 +73,7 @@ function BackgroundOverlay({ pageHeight }: BackgroundOverlayProps): React.JSX.El
 	]
 
 	return isLightMode ? (
-		<View layout={{ ...FILL, height: pageHeight }} style={{ background, opacity: 0.5 }} />
+		<View layout={FILL} style={{ background, opacity: 0.5 }} />
 	) : (
 		<View
 			layout={FILL}

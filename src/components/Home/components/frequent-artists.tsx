@@ -8,7 +8,7 @@ import type HomeStackParamList from '../../../screens/Home/types'
 import type { NativeStackNavigationProp } from '../../../screens/types'
 import { useFrequentlyPlayedArtists } from '../../../api/queries/frequents'
 import { pickFirstGenre } from '../../../utils/formatting/genres'
-import AnimatedRow from '../../Global/utils/Animated/row'
+import { Animated, fadeIn } from 'app-animations'
 import HomeSectionHeader from './section-header'
 
 export default function FrequentArtists(): React.JSX.Element {
@@ -36,11 +36,11 @@ export default function FrequentArtists(): React.JSX.Element {
 	)
 
 	return frequentArtistsInfiniteQuery.data ? (
-		<AnimatedRow testID='home-frequent-artists'>
+		<Animated.View {...fadeIn} testID='home-frequent-artists'>
 			<HomeSectionHeader title={t('home.mostPlayed')} onPress={handleHeaderPress} />
 
 			<HorizontalCardList data={frequentArtistsInfiniteQuery.data} renderItem={renderItem} />
-		</AnimatedRow>
+		</Animated.View>
 	) : (
 		<></>
 	)

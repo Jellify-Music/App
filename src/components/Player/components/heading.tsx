@@ -1,7 +1,7 @@
 import React from 'react'
 import { View } from 'nitro-ui-renderer'
 import { useQueueRef } from '../../../stores/player/queue'
-import { Ticker } from '../../Global/utils/Animated/text'
+import { Ticker } from '../../Global/components/ticker'
 import { IconGlyph } from '../../Global/components/icon'
 import JText from '../../Global/components/text'
 import navigationRef from '../../../screens/navigation'

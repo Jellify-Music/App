@@ -8,7 +8,7 @@ import type {
 	TabNavigationState,
 } from '@react-navigation/core'
 import type { TabActionHelpers } from '@react-navigation/core'
-import type { AnimatedValue } from '../../components/Global/utils/Animated'
+import type { Animated } from 'app-animations'
 import type { IndicatorStyle } from './pager-math'
 
 export type MaterialTopTabNavigationOptions = {
@@ -64,6 +64,6 @@ export type MaterialTopTabBarProps<ParamList extends ParamListBase = ParamListBa
 	state: TabNavigationState<ParamList>
 	navigation: NavigationHelpers<ParamList, MaterialTopTabEventMap>
 	descriptors: Record<string, MaterialTopTabDescriptor>
-	position: AnimatedValue
+	position: Animated.Value
 	jumpTo: (key: string) => void
 }

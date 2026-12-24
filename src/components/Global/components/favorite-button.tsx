@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import { View, type ViewSpec } from 'nitro-ui-renderer'
-import type { SpringPreset } from '../utils/sheet'
+import { Animated, transitions } from 'app-animations'
+import { View } from 'nitro-ui-renderer'
 import type { EventHandler } from '../../../types/Events'
 import { useToggleFavorite } from '../../../api/mutations/favorite/toggle'
 import Icon from './icon'
@@ -12,24 +12,12 @@ interface FavoriteButtonProps {
 	onToggle?: EventHandler
 }
 
-/** `bouncy` {duration: 400, bounce: 0.5} from `@tamagui/animation-helpers@3.3.3`; the duration puts the undamped period at 0.4 s with NitroUI's omega = 4.6 / (dampingRatio * duration). */
-const BOUNCY: SpringPreset = { duration: 0.586, dampingRatio: 0.5 }
-
 export default function FavoriteButton({ item, onToggle }: FavoriteButtonProps): React.JSX.Element {
 	const { isFavorite, isPending, toggleFavorite } = useToggleFavorite(item)
-	const mounted = useRef(false)
+	// Bounces when the heart changes, but not when the button first shows
+	const [mounted, setMounted] = useState(false)
 
-	useEffect(() => {
-		mounted.current = true
-	}, [])
-
-	const enter = (view: ViewSpec | null) => {
-		if (!view || !mounted.current) return
-		view.setScale(0, 0, 1)
-		view.animateSpring(BOUNCY.duration, BOUNCY.dampingRatio, () =>
-			view.setScale(1, 1, 1),
-		).startAnimation()
-	}
+	useEffect(() => setMounted(true), [])
 
 	const onPress = () => {
 		toggleFavorite({
@@ -51,8 +39,12 @@ export default function FavoriteButton({ item, onToggle }: FavoriteButtonProps):
 			<Spinner color='primary' />
 		</View>
 	) : (
-		<View key={iconName} ref={enter}>
+		<Animated.View
+			key={iconName}
+			initial={mounted ? { scale: 0 } : undefined}
+			animate={{ scale: 1 }}
+			transition={transitions.bouncy}>
 			<Icon size='8' name={iconName} color='primary' onPress={onPress} />
-		</View>
+		</Animated.View>
 	)
 }

@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { Animated, fadeIn } from 'app-animations'
 import { View } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
 import { isEmpty, isUndefined } from 'lodash'
 import { useTranslation } from 'react-i18next'
 import { IS_MAESTRO_BUILD } from '../../configs/config'
 import { ICON_PRESS_STYLES } from '../../configs/styling/elements'
-import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import useAuthenticateUserByName from '../../api/mutations/authentication'
 import { usePublicServerInfo } from '../../api/queries/public-server-info'
 import type { NativeStackNavigationProp, RootStackParamList } from '../../screens/types'
@@ -15,11 +15,8 @@ import Separator from '../Global/components/separator'
 import Icon from '../Global/components/icon'
 import Spinner from '../Global/components/spinner'
 import JText from '../Global/components/text'
-import { applyOpacity, Easing, useAnimatedValue, useBoundRef } from '../Global/utils/Animated'
 import Button from '../Global/utils/button'
 import Input from '../Global/utils/Input'
-
-const FADE_MS = 300
 
 const inputStyle = {
 	backgroundColor: IS_MAESTRO_BUILD ? '#000' : undefined,
@@ -54,17 +51,6 @@ export default function ServerAuthentication(): React.JSX.Element {
 
 	const { username, setUsername, password, setPassword, isPending, onSubmitEditing } = useSignIn()
 
-	// Upstream's exiting FadeOut is not ported: NitroUI has no exit transitions (margelo/nitro-ui#1047)
-	const reducedMotion = useReducedMotion()
-	const opacity = useAnimatedValue(reducedMotion ? 1 : 0)
-	const fade = useBoundRef(opacity, applyOpacity)
-
-	useEffect(() => {
-		if (reducedMotion) return
-		opacity.timing(1, { duration: FADE_MS, easing: Easing.in(Easing.ease) })
-		return () => opacity.cancel()
-	}, [opacity, reducedMotion])
-
 	return (
 		<View
 			layout={{
@@ -74,7 +60,7 @@ export default function ServerAuthentication(): React.JSX.Element {
 			}}
 			testID='server_authentication_screen'>
 			<View layout={{ gap: 7, flex: 1, justifyContent: 'flex-start' }}>
-				<View ref={fade}>
+				<Animated.View {...fadeIn}>
 					<JText
 						fontSize={28}
 						{...lineBoxMetrics(28, 34)}
@@ -90,7 +76,7 @@ export default function ServerAuthentication(): React.JSX.Element {
 						textAlign='center'>
 						{serverInfo?.Version ?? t('login.unknownVersion')}
 					</JText>
-				</View>
+				</Animated.View>
 			</View>
 
 			<View layout={{ gap: 18, flex: 1, justifyContent: 'flex-end' }}>

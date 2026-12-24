@@ -5,18 +5,19 @@ import {
 	View,
 	type ViewProps,
 	type ViewRef,
-	type ViewSpec,
 } from 'nitro-ui-renderer'
-import { TEXT_TICKER_CONFIG } from '../../../../configs/animating/text-ticker'
-import { DecorativeTextContext } from '../../components/text'
-import { applyTranslateX, useAnimatedValue } from './animated-value'
+import { TEXT_TICKER_CONFIG } from '../../../configs/animating/text-ticker'
+import { DecorativeTextContext } from './text'
 import {
+	Animated,
 	TICKER_DEFAULTS,
 	TickerController,
+	useAnimatedStyle,
+	useAnimatedValue,
 	type TickerOptions,
 	type TickerState,
-} from './ticker-controller'
-import { guarded } from '../../../../utils/logging/globalErrorHandler'
+} from 'app-animations'
+import { guarded } from '../../../utils/logging/globalErrorHandler'
 
 export interface TextTickerProps extends Partial<
 	Omit<TickerOptions, 'onMarqueeComplete' | 'onScrollStart'>
@@ -94,18 +95,7 @@ export function TextTicker({ children, layout, testID, centered, ...props }: Tex
 		controller.current?.childrenChanged()
 	}, [children])
 
-	const bound = useRef<(() => void) | undefined>(undefined)
-	useEffect(
-		() => () => {
-			bound.current?.()
-		},
-		[],
-	)
-	const bindText = (view: ViewRef | null) => {
-		text.current = view
-		bound.current?.()
-		bound.current = view ? value.bind(view as ViewSpec, applyTranslateX) : undefined
-	}
+	const offset = useAnimatedStyle(value, (x) => ({ translateX: x }))
 
 	const pan = guarded(new PanGestureRecognizer())
 	pan.gestureRecognizerShouldBegin = (self, view) => {
@@ -143,8 +133,9 @@ export function TextTicker({ children, layout, testID, centered, ...props }: Tex
 			layout={{ flexDirection: 'row', overflow: 'hidden', justifyContent, ...layout }}
 			gestureRecognizers={[pan]}>
 			<View layout={{ flexDirection: 'row', width: UNBOUNDED_WIDTH, justifyContent }}>
-				<View
-					ref={bindText}
+				<Animated.View
+					ref={text}
+					style={offset}
 					{...(testID === undefined ? {} : { testID })}
 					layout={{ flexDirection: 'row', flexShrink: 0 }}>
 					{children}
@@ -162,7 +153,7 @@ export function TextTicker({ children, layout, testID, centered, ...props }: Tex
 							</View>
 						</DecorativeTextContext.Provider>
 					) : null}
-				</View>
+				</Animated.View>
 			</View>
 		</View>
 	)
