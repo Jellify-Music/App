@@ -28,7 +28,7 @@ mock.module('nitro-ui-player', () => ({
 	useDownloadedTracks: () => ({ downloadedTracks: mockDownloadedTracks() }),
 }))
 
-mock.module('../../../queries/track/letter-index', () => ({
+mock.module('../../../queries/better-jellify/letter-index', () => ({
 	useStartPageOf: () => 0,
 }))
 

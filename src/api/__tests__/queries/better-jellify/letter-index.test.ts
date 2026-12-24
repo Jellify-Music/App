@@ -3,12 +3,12 @@ import type { Api } from '@jellyfin/sdk'
 import { ApiLimits } from '../../../../configs/querying/index.config'
 import type { JellifyUser } from '../../../../types/JellifyUser'
 import {
-	fetchTracksLetterIndex,
+	fetchLetterIndex,
+	libraryListId,
 	pageOfLetter,
-	tracksListId,
-	useTracksStartPage,
+	useLibraryStartPage,
 	type LetterIndexEntry,
-} from '../../../queries/track/letter-index'
+} from '../../../queries/better-jellify/letter-index'
 
 // Letters as GET /BetterJellify/LetterIndex returns them for 4,000 tracks sorted by Name.
 const index: LetterIndexEntry[] = [
@@ -45,7 +45,7 @@ describe('pageOfLetter', () => {
 	})
 })
 
-describe('fetchTracksLetterIndex', () => {
+describe('fetchLetterIndex', () => {
 	const user = { id: 'user-1' } as JellifyUser
 	const apiAnswering = (get: (url: string, config: unknown) => Promise<unknown>) => {
 		const fetch = mock(get)
@@ -59,9 +59,9 @@ describe('fetchTracksLetterIndex', () => {
 
 	it('asks the plugin for the tracks sorted by Name in the chosen library', async () => {
 		const { api, fetch } = apiAnswering(() => Promise.resolve({ data: { Letters: index } }))
-		expect(await fetchTracksLetterIndex(api, user, { musicLibraryId: 'lib' }, false)).toEqual(
-			index,
-		)
+		expect(
+			await fetchLetterIndex(api, user, { musicLibraryId: 'lib' }, 'tracks', 'Name', false),
+		).toEqual(index)
 		const [url, config] = fetch.mock.calls[0] as [string, { params: unknown; headers: unknown }]
 		expect(url).toBe('http://server:8096/BetterJellify/LetterIndex')
 		expect(config.headers).toEqual({ Authorization: 'MediaBrowser Token="t"' })
@@ -75,13 +75,32 @@ describe('fetchTracksLetterIndex', () => {
 
 	it('covers every library without a chosen one, and only favourites when filtered', async () => {
 		const { api, fetch } = apiAnswering(() => Promise.resolve({ data: { Letters: [] } }))
-		await fetchTracksLetterIndex(api, user, undefined, true)
+		await fetchLetterIndex(api, user, undefined, 'tracks', 'Name', true)
 		expect((fetch.mock.calls[0] as [string, { params: unknown }])[1].params).toEqual({
 			userId: 'user-1',
 			includeItemTypes: 'Audio',
 			sortBy: 'Name',
 			isFavorite: true,
 		})
+	})
+
+	it('asks for albums in the list’s order, and for album artists by SortName', async () => {
+		const { api, fetch } = apiAnswering(() => Promise.resolve({ data: { Letters: [] } }))
+		await fetchLetterIndex(api, user, { musicLibraryId: 'lib' }, 'albums', 'SortName', true)
+		await fetchLetterIndex(api, user, undefined, 'artists', 'SortName', false)
+		const params = fetch.mock.calls.map(
+			(call) => (call as [string, { params: unknown }])[1].params,
+		)
+		expect(params).toEqual([
+			{
+				userId: 'user-1',
+				parentId: 'lib',
+				includeItemTypes: 'MusicAlbum',
+				sortBy: 'SortName',
+				isFavorite: true,
+			},
+			{ userId: 'user-1', includeItemTypes: 'MusicArtist', sortBy: 'SortName' },
+		])
 	})
 
 	it('fails when the request fails, so the failure is not kept as an answer', async () => {
@@ -92,12 +111,14 @@ describe('fetchTracksLetterIndex', () => {
 				}),
 			),
 		)
-		await expect(fetchTracksLetterIndex(api, user, undefined, false)).rejects.toThrow('500')
+		await expect(
+			fetchLetterIndex(api, user, undefined, 'tracks', 'Name', false),
+		).rejects.toThrow('500')
 	})
 
 	it('returns null for an answer without letters, and drops malformed entries', async () => {
 		const { api: html } = apiAnswering(() => Promise.resolve({ data: '<html>' }))
-		expect(await fetchTracksLetterIndex(html, user, undefined, false)).toBeNull()
+		expect(await fetchLetterIndex(html, user, undefined, 'tracks', 'Name', false)).toBeNull()
 
 		const { api } = apiAnswering(() =>
 			Promise.resolve({
@@ -113,32 +134,56 @@ describe('fetchTracksLetterIndex', () => {
 				},
 			}),
 		)
-		expect(await fetchTracksLetterIndex(api, user, undefined, false)).toEqual([
+		expect(await fetchLetterIndex(api, user, undefined, 'tracks', 'Name', false)).toEqual([
 			{ Letter: 'A', StartIndex: 0, Count: 2 },
 		])
 	})
 })
 
-describe('useTracksStartPage', () => {
+describe('useLibraryStartPage', () => {
 	it('remembers the page of a jump with the list it was made on, until reset', () => {
-		const store = useTracksStartPage.getState()
-		store.jump('list-a', 6)
-		expect(useTracksStartPage.getState()).toMatchObject({ listId: 'list-a', startPage: 6 })
-		useTracksStartPage.getState().reset()
-		expect(useTracksStartPage.getState()).toMatchObject({ listId: undefined, startPage: 0 })
+		useLibraryStartPage.getState().jump('tracks', 'list-a', 6)
+		expect(useLibraryStartPage.getState().jumps.tracks).toEqual({
+			listId: 'list-a',
+			startPage: 6,
+		})
+		useLibraryStartPage.getState().reset('tracks')
+		expect(useLibraryStartPage.getState().jumps.tracks).toBeUndefined()
+	})
+
+	it('keeps a jump on each list, so a jump on one tab leaves the others where they were', () => {
+		useLibraryStartPage.getState().jump('tracks', 'tracks-list', 6)
+		useLibraryStartPage.getState().jump('albums', 'albums-list', 2)
+		useLibraryStartPage.getState().jump('artists', 'artists-list', 1)
+		useLibraryStartPage.getState().reset('albums')
+		expect(useLibraryStartPage.getState().jumps).toEqual({
+			tracks: { listId: 'tracks-list', startPage: 6 },
+			artists: { listId: 'artists-list', startPage: 1 },
+		})
+		useLibraryStartPage.getState().reset('tracks')
+		useLibraryStartPage.getState().reset('artists')
 	})
 })
 
-describe('tracksListId', () => {
-	it('differs whenever the library, order or a filter differs', () => {
-		const base = tracksListId('lib', 'Name', false, { isFavorites: undefined })
-		expect(tracksListId('lib', 'Name', false, { isFavorites: undefined })).toBe(base)
-		expect(tracksListId('other', 'Name', false, { isFavorites: undefined })).not.toBe(base)
-		expect(tracksListId('lib', 'SortName', false, { isFavorites: undefined })).not.toBe(base)
-		expect(tracksListId('lib', 'Name', true, { isFavorites: undefined })).not.toBe(base)
-		expect(tracksListId('lib', 'Name', false, { isFavorites: true })).not.toBe(base)
-		expect(tracksListId(undefined, 'Name', false, {})).not.toBe(
-			tracksListId('lib', 'Name', false, {}),
+describe('libraryListId', () => {
+	it('differs whenever the list, library, order or a filter differs', () => {
+		const base = libraryListId('tracks', 'lib', 'Name', false, { isFavorites: undefined })
+		expect(libraryListId('tracks', 'lib', 'Name', false, { isFavorites: undefined })).toBe(base)
+		expect(libraryListId('albums', 'lib', 'Name', false, { isFavorites: undefined })).not.toBe(
+			base,
+		)
+		expect(
+			libraryListId('tracks', 'other', 'Name', false, { isFavorites: undefined }),
+		).not.toBe(base)
+		expect(
+			libraryListId('tracks', 'lib', 'SortName', false, { isFavorites: undefined }),
+		).not.toBe(base)
+		expect(libraryListId('tracks', 'lib', 'Name', true, { isFavorites: undefined })).not.toBe(
+			base,
+		)
+		expect(libraryListId('tracks', 'lib', 'Name', false, { isFavorites: true })).not.toBe(base)
+		expect(libraryListId('tracks', undefined, 'Name', false, {})).not.toBe(
+			libraryListId('tracks', 'lib', 'Name', false, {}),
 		)
 	})
 })

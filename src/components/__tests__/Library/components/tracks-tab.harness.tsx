@@ -10,7 +10,10 @@ import AXIOS_INSTANCE from '../../../../configs/networking/axios.config'
 import { ThemeProvider } from '../../../../theme/ThemeProvider'
 import useJellifyStore from '../../../../stores/auth'
 import useLibraryStore from '../../../../stores/library'
-import { tracksListId, useTracksStartPage } from '../../../../api/queries/track/letter-index'
+import {
+	libraryListId,
+	useLibraryStartPage,
+} from '../../../../api/queries/better-jellify/letter-index'
 
 const SERVER = 'https://jellyfin.example'
 
@@ -58,7 +61,7 @@ beforeEach(() => {
 afterEach(() => {
 	infoDelayMs = 0
 	AXIOS_INSTANCE.defaults.adapter = defaultAdapter
-	useTracksStartPage.getState().reset()
+	useLibraryStartPage.getState().reset('tracks')
 	useJellifyStore.setState({ server: undefined, user: undefined, library: undefined })
 	useLibraryStore.getState().setSortBy('tracks', ItemSortBy.Name)
 	useLibraryStore.getState().setSortDescending('tracks', false)
@@ -137,13 +140,14 @@ async function renderTab() {
 // Jumps the way the tab does, for the list it shows now.
 function jumpToPage(page: number) {
 	const library = useLibraryStore.getState()
-	const listId = tracksListId(
+	const listId = libraryListId(
+		'tracks',
 		undefined,
 		library.sortBy.tracks,
 		library.sortDescending.tracks,
 		library.filters.tracks,
 	)
-	useTracksStartPage.getState().jump(listId, page)
+	useLibraryStartPage.getState().jump('tracks', listId, page)
 }
 
 const lastRequest = () =>
