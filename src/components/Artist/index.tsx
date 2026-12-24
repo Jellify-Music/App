@@ -13,6 +13,9 @@ import ItemRow from '../Global/components/item-row'
 import ItemCard from '../Global/components/Card'
 import HorizontalCardList from '../Global/components/horizontal-list'
 import JText from '../Global/components/text'
+import Icon from '../Global/components/icon'
+import Button from '../Global/utils/button'
+import HomeSectionHeader from '../Home/components/section-header'
 import Spinner from '../Global/components/spinner'
 import { closeAllSwipeableRows } from '../Global/components/SwipeableRow/registery'
 import InternetConnectionWatcher from '../Network/internetConnectionWatcher'
@@ -23,8 +26,6 @@ import navigationRef from '../../screens/navigation'
 import ArtistHero, { useHeroHeight } from './hero'
 import ArtistHeroBar from './hero-bar'
 import ArtistTabs, { type ArtistTab } from './tabs'
-import ArtistSectionHeader from './section-header'
-import ShowMoreButton from './show-more'
 import ReleaseCard from './release-card'
 import ArtistInfo from './info'
 import { AlbumGridRow } from './cards'
@@ -103,20 +104,23 @@ export default function Artist(): React.JSX.Element {
 		switch (row.type) {
 			case 'header':
 				return (
-					<ArtistSectionHeader
-						title={t(`artist.sections.${row.section}`, {
-							name: artist.Name ?? t('placeholders.unknownArtist'),
-						})}
-						onPress={
-							row.section === 'favoriteTracks'
-								? openFavorites
-								: row.section === 'popular'
-									? openPopular
-									: row.tab
-										? () => setTab(row.tab!)
-										: undefined
-						}
-					/>
+					<View layout={{ paddingTop: 14, paddingBottom: 6 }}>
+						<HomeSectionHeader
+							title={t(`artist.sections.${row.section}`, {
+								name: artist.Name ?? t('placeholders.unknownArtist'),
+							})}
+							numberOfLines={1}
+							onPress={
+								row.section === 'favoriteTracks'
+									? openFavorites
+									: row.section === 'popular'
+										? openPopular
+										: row.tab
+											? () => setTab(row.tab!)
+											: undefined
+							}
+						/>
+					</View>
 				)
 			case 'track': {
 				const track = (
@@ -141,7 +145,19 @@ export default function Artist(): React.JSX.Element {
 			case 'albums':
 				return <AlbumGridRow albums={row.albums} size={gridSize} />
 			case 'more':
-				return <ShowMoreButton onPress={() => expand(row.section)} />
+				return (
+					<View layout={{ paddingHorizontal: 7, paddingVertical: 10 }}>
+						<Button
+							variant='outlined'
+							opacity={0.6}
+							onPress={() => expand(row.section)}>
+							<JText fontSize='2' fontWeight='6' {...sizableTextMetrics('2')}>
+								{t('artist.showMore')}
+							</JText>
+							<Icon name='chevron-down' />
+						</Button>
+					</View>
+				)
 			case 'playlist':
 				return <ItemRow item={row.playlist} />
 			case 'playlists':
@@ -241,7 +257,12 @@ export default function Artist(): React.JSX.Element {
 				onScroll={({ offset }) => setScrolled(offset > heroHeight - 120)}
 				onScrollBeginDrag={closeAllSwipeableRows}
 				onEndReached={() => {
-					if (tab === 'tracks' && tracksQuery.hasNextPage) tracksQuery.fetchNextPage()
+					if (
+						tab === 'tracks' &&
+						tracksQuery.hasNextPage &&
+						!tracksQuery.isFetchingNextPage
+					)
+						tracksQuery.fetchNextPage()
 				}}
 				refreshControl={{
 					refreshing: false,
@@ -249,8 +270,10 @@ export default function Artist(): React.JSX.Element {
 						refresh()
 						favoritesQuery.refetch()
 						tracksQuery.refetch()
-						popularQuery.refetch()
+						// refetch ignores `enabled`, so ask only where the plugin is
+						if (popularQuery.isEnabled) popularQuery.refetch()
 						artistPlaylists.refetch()
+						if (tab === 'mix') mix.refetch()
 					},
 					tintColor: theme.primary,
 				}}

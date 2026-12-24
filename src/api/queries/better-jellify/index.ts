@@ -68,16 +68,19 @@ export async function fetchPopularTracks(
 /**
  * The artist's popular tracks. Needs the Better Jellify plugin. It isn't gated on the plugin's
  * `PopularTracks` feature, as artists it has cached answer without a ListenBrainz token. Any
- * error (no plugin, no token, ListenBrainz unreachable) just leaves the list empty.
+ * error (no token, ListenBrainz unreachable) just leaves the list empty.
  */
 export const useArtistPopularTracks = (artistId: string) => {
 	const api = getApi()
 	const user = getUser()
 
+	// Without the plugin, asking would flash the Popular section on every artist
+	const installed = useIsBetterJellifyInstalled()
+
 	return useQuery({
 		queryKey: ['BETTER_JELLIFY_POPULAR_TRACKS', api?.basePath, user?.id, artistId],
 		queryFn: ({ signal }) => fetchPopularTracks(api!, artistId, user!.id, signal),
-		enabled: !!api && !!user && !!artistId,
+		enabled: installed && !!api && !!user && !!artistId,
 		staleTime: QueryAges.OneDay,
 		retry: false,
 	})

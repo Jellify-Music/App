@@ -1,11 +1,12 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { Linking } from 'app-linking'
-import { useTranslation } from 'react-i18next'
 import { View } from 'unistyles'
 import Icon, { type MaterialDesignIconsIconName } from '../Global/components/icon'
 import JText from '../Global/components/text'
 import { usePressable } from '../../theme/pressable'
 import { sizableTextMetrics } from '../../theme/tokens'
+import { handleError } from '../../utils/errors'
+import { LoggingContext } from '../../utils/logging'
 
 export function artistLinks(artist: BaseItemDto) {
 	const name = encodeURIComponent(artist.Name ?? '')
@@ -61,11 +62,9 @@ export default function ArtistInfo({ artist }: { artist: BaseItemDto }) {
 }
 
 function LinkRow({ label, icon, url }: ReturnType<typeof artistLinks>[number]) {
-	const { t } = useTranslation()
-
 	const press = usePressable({
 		onPress: () => {
-			Linking.openURL(url).catch(() => console.warn(t('artist.openLinkFailed')))
+			Linking.openURL(url).catch((error) => handleError(error, LoggingContext.UI, 'openLink'))
 		},
 		opacity: 0.5,
 	})

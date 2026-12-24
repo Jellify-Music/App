@@ -9,14 +9,17 @@ const TITLE_LINE_HEIGHT = 29
 
 interface HomeSectionHeaderProps {
 	title: string
-	onPress: () => void
+	/** Without it the header is a plain title, with no arrow. */
+	onPress?: (() => void) | undefined
+	numberOfLines?: number
 }
 
 export default function HomeSectionHeader({
 	title,
 	onPress,
+	numberOfLines,
 }: HomeSectionHeaderProps): React.JSX.Element {
-	const press = usePressable({ onPress, opacity: 0.6 })
+	const press = usePressable(onPress ? { onPress, opacity: 0.6 } : {})
 
 	return (
 		<View
@@ -29,10 +32,11 @@ export default function HomeSectionHeader({
 			<JText
 				fontSize={TITLE_FONT_SIZE}
 				{...lineBoxMetrics(TITLE_FONT_SIZE, TITLE_LINE_HEIGHT)}
-				fontWeight={600}>
+				fontWeight={600}
+				numberOfLines={numberOfLines}>
 				{title}
 			</JText>
-			<Icon name='arrow-right' />
+			{onPress ? <Icon name='arrow-right' /> : null}
 		</View>
 	)
 }
