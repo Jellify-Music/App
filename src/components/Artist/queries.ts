@@ -1,7 +1,9 @@
 import {
 	BaseItemKind,
 	ItemFields,
+	ItemFilter,
 	ItemSortBy,
+	SortOrder,
 	type BaseItemDto,
 } from '@jellyfin/sdk/lib/generated-client/models'
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api'
@@ -9,6 +11,7 @@ import { useQuery } from '@tanstack/react-query'
 import { getApi, getUser } from '../../stores/auth/utils'
 import { useJellifyLibrary } from '../../stores/auth'
 import { fetchInstantMixFromItem } from '../../api/queries/instant-mix/utils'
+import { TracksQueryKey } from '../../api/queries/track/keys'
 
 /** The artist with its biography and provider IDs, which list responses leave out. */
 export const useArtistDetails = (artist: BaseItemDto) => {
@@ -57,6 +60,41 @@ export const useEveryArtistTrack = (artistId: string) => {
 			)
 			return response.data.Items ?? []
 		},
+		enabled: !!api && !!artistId,
+	})
+}
+
+/** All of the user's favorite tracks by the artist, most played first. */
+export const useArtistFavoriteTracks = (artistId: string) => {
+	const api = getApi()
+	const user = getUser()
+	const [library] = useJellifyLibrary()
+
+	return useQuery({
+		// Starts like the other favorite track keys, so changing a favorite refetches it
+		queryKey: [
+			...TracksQueryKey(true, false, false, true, library, undefined, artistId, 'PlayCount'),
+			'every',
+		],
+		queryFn: async ({ signal }) => {
+			const response = await getLibraryApi(api!).getItems(
+				{
+					artistIds: [artistId],
+					includeItemTypes: [BaseItemKind.Audio],
+					filters: [ItemFilter.IsFavorite],
+					parentId: library?.musicLibraryId,
+					userId: user?.id,
+					recursive: true,
+					sortBy: [ItemSortBy.PlayCount, ItemSortBy.Name],
+					sortOrder: [SortOrder.Descending, SortOrder.Ascending],
+					enableUserData: true,
+				},
+				{ signal },
+			)
+			return response.data.Items ?? []
+		},
+		// Play counts move on while the app is open
+		refetchOnMount: 'always',
 		enabled: !!api && !!artistId,
 	})
 }

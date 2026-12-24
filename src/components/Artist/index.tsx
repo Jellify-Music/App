@@ -1,6 +1,5 @@
 import React, { useState } from 'react'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import { ItemSortBy, SortOrder } from '@jellyfin/sdk/lib/generated-client/models'
 import { StackActions } from '@react-navigation/core'
 import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
@@ -29,7 +28,7 @@ import ShowMoreButton from './show-more'
 import ReleaseCard from './release-card'
 import ArtistInfo from './info'
 import { AlbumGridRow, RadioCard, RadioRow } from './cards'
-import { useArtistDetails, useArtistMix } from './queries'
+import { useArtistDetails, useArtistFavoriteTracks, useArtistMix } from './queries'
 import { buildArtistRows, type ArtistRow } from './rows'
 
 export default function Artist(): React.JSX.Element {
@@ -52,12 +51,7 @@ export default function Artist(): React.JSX.Element {
 	const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
 	const [scrolled, setScrolled] = useState(false)
 
-	const favoritesQuery = useArtistTracks(
-		routeArtist.Id!,
-		ItemSortBy.SortName,
-		SortOrder.Ascending,
-		true,
-	)
+	const favoritesQuery = useArtistFavoriteTracks(routeArtist.Id!)
 	const tracksQuery = useArtistTracks(routeArtist.Id!)
 	const artistPlaylists = useArtistPlaylists(routeArtist.Id!)
 	const { data: userPlaylists } = useUserPlaylists()
@@ -80,7 +74,7 @@ export default function Artist(): React.JSX.Element {
 	const rows = buildArtistRows({
 		tab,
 		expanded,
-		favorites: (favoritesQuery.data ?? []).flatMap((section) => section.data),
+		favorites: favoritesQuery.data ?? [],
 		tracks: (tracksQuery.data ?? []).flatMap((section) => section.data),
 		albums: albums ?? [],
 		featuredOn: featuredOn ?? [],
