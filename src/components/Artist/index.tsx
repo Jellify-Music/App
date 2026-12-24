@@ -198,8 +198,10 @@ export default function Artist(): React.JSX.Element {
 			}
 			case 'loading':
 				return (
-					<View layout={{ alignItems: 'center', padding: 20 }}>
-						<Spinner color='primary' />
+					<View layout={{ paddingVertical: 20 }}>
+						<View layout={{ alignItems: 'center' }}>
+							<Spinner color='primary' />
+						</View>
 					</View>
 				)
 			case 'release':
