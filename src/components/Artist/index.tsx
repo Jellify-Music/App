@@ -27,7 +27,7 @@ import ArtistSectionHeader from './section-header'
 import ShowMoreButton from './show-more'
 import ReleaseCard from './release-card'
 import ArtistInfo from './info'
-import { AlbumGridRow, RadioCard, RadioRow } from './cards'
+import { AlbumGridRow } from './cards'
 import RankedRow from './ranked-row'
 import { useArtistDetails, useArtistFavoriteTracks, useArtistMix } from './queries'
 import { buildArtistRows, type ArtistRow } from './rows'
@@ -92,17 +92,10 @@ export default function Artist(): React.JSX.Element {
 
 	const heroHeight = useHeroHeight()
 
-	const openRadio = () =>
-		navigationRef.dispatch(StackActions.push('InstantMix', { item: artist }))
-
 	const openFavorites = () =>
 		navigationRef.dispatch(StackActions.push('ArtistFavorites', { artist }))
 
 	const openPopular = () => navigationRef.dispatch(StackActions.push('ArtistPopular', { artist }))
-
-	const radioCaption = t('artist.radio', {
-		name: artist.Name ?? t('placeholders.unknownArtist'),
-	})
 
 	const expand = (section: string) => setExpanded(new Set([...expanded, section]))
 
@@ -151,36 +144,23 @@ export default function Artist(): React.JSX.Element {
 				return <ShowMoreButton onPress={() => expand(row.section)} />
 			case 'playlist':
 				return <ItemRow item={row.playlist} />
-			case 'radio':
-				return <RadioRow artist={artist} caption={radioCaption} onPress={openRadio} />
 			case 'playlists':
 				return (
 					<HorizontalCardList
-						// The artist stands in for the radio card, which leads the row
-						data={[artist, ...row.playlists]}
-						renderItem={({ item, index }) =>
-							index === 0 ? (
-								<RadioCard
-									artist={artist}
-									caption={radioCaption}
-									onPress={openRadio}
-								/>
-							) : (
-								<ItemCard
-									item={item}
-									caption={item.Name}
-									subCaption={t('common.trackCount', {
-										count: item.ChildCount ?? 0,
-									})}
-									captionAlign='left'
-									onPress={() =>
-										navigationRef.dispatch(
-											StackActions.push('Playlist', { playlist: item }),
-										)
-									}
-								/>
-							)
-						}
+						data={row.playlists}
+						renderItem={({ item }) => (
+							<ItemCard
+								item={item}
+								caption={item.Name}
+								subCaption={t('common.trackCount', { count: item.ChildCount ?? 0 })}
+								captionAlign='left'
+								onPress={() =>
+									navigationRef.dispatch(
+										StackActions.push('Playlist', { playlist: item }),
+									)
+								}
+							/>
+						)}
 					/>
 				)
 			case 'similar':

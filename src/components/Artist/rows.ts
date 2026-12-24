@@ -28,7 +28,6 @@ export type ArtistRow = { key: string } & (
 	| { type: 'more'; section: ArtistSection }
 	| { type: 'playlist'; playlist: BaseItemDto }
 	| { type: 'playlists'; playlists: BaseItemDto[] }
-	| { type: 'radio' }
 	| { type: 'similar'; artists: BaseItemDto[] }
 	| { type: 'info' }
 	| { type: 'loading' }
@@ -142,7 +141,12 @@ function homeRows({
 			),
 		)
 
-	rows.push(header('playlists', 'playlists'), { key: 'playlists', type: 'playlists', playlists })
+	if (playlists.length > 0)
+		rows.push(header('playlists', 'playlists'), {
+			key: 'playlists',
+			type: 'playlists',
+			playlists,
+		})
 
 	if (similar.length > 0)
 		rows.push(header('similar'), { key: 'similar', type: 'similar', artists: similar })
@@ -174,14 +178,11 @@ export function buildArtistRows(input: ArtistRowsInput): ArtistRow[] {
 		case 'mix':
 			return trackRows(input.mix)
 		case 'playlists':
-			return [
-				{ key: 'radio', type: 'radio' },
-				...input.playlists.map((playlist): ArtistRow => ({
-					key: `playlist-${playlist.Id}`,
-					type: 'playlist',
-					playlist,
-				})),
-			]
+			return input.playlists.map((playlist): ArtistRow => ({
+				key: `playlist-${playlist.Id}`,
+				type: 'playlist',
+				playlist,
+			}))
 		case 'info':
 			return [{ key: 'info', type: 'info' }]
 	}

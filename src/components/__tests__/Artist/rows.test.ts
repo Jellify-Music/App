@@ -61,11 +61,9 @@ describe('artist page rows', () => {
 		expect(first?.type === 'track' && first.tracklist).toHaveLength(6)
 	})
 
-	it('leaves out empty sections, but keeps the playlists row for the radio card', () => {
-		expect(buildArtistRows(input({})).map((row) => row.key)).toEqual([
-			'header-playlists',
-			'playlists',
-		])
+	it('leaves out empty sections', () => {
+		expect(buildArtistRows(input({}))).toEqual([])
+		expect(buildArtistRows(input({ tab: 'playlists' }))).toEqual([])
 	})
 
 	it('lays the discography out three to a row', () => {
