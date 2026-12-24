@@ -24,7 +24,7 @@ import {
 } from './pager-math'
 import { resolveFigtreeFamily } from './fonts'
 import { useFontFamily } from 'dorisha/theme'
-import type { MaterialTopTabBarProps } from './types'
+import type { MaterialTopTabBarProps, MaterialTopTabNavigationOptions } from './types'
 import { supportedShadow } from '../../utils/shadows'
 import { guarded } from '../../utils/logging/globalErrorHandler'
 
@@ -163,25 +163,38 @@ function TabItem({
 	)
 }
 
-export function MaterialTopTabBar({
-	state,
-	navigation,
-	descriptors,
+export type TopTabRoute = {
+	key: string
+	name: string
+	options: MaterialTopTabNavigationOptions
+}
+
+/** The top tab bar itself, for screens that switch their content without a tab navigator. */
+export function TopTabBar({
+	routes,
+	index: selected,
 	position,
-	jumpTo,
+	onPress,
+	tabWidth,
 	testID,
-}: MaterialTopTabBarProps & { testID?: string }) {
+}: {
+	routes: TopTabRoute[]
+	index: number
+	position: AnimatedValue
+	onPress: (route: TopTabRoute, focused: boolean) => void
+	/** Gives every tab this width, instead of an equal share of the bar. */
+	tabWidth?: number
+	testID?: string
+}) {
 	const { colors } = useTheme()
-	const count = state.routes.length
-	const focusedRoute = state.routes[state.index]
-	const focusedOptions =
-		focusedRoute === undefined ? {} : (descriptors[focusedRoute.key]?.options ?? {})
+	const count = routes.length
+	const focusedOptions = routes[selected]?.options ?? {}
 	const activeColor = focusedOptions.tabBarActiveTintColor ?? colors.text
 	const explicitInactive = focusedOptions.tabBarInactiveTintColor
 	const inactiveColor = explicitInactive ?? activeColor
 	const inactiveFade = explicitInactive === undefined ? INACTIVE_ALPHA : 1
 	const indicator = resolveIndicator(focusedOptions.tabBarIndicatorStyle, colors.primary)
-	const [initialIndex] = useState(state.index)
+	const [initialIndex] = useState(selected)
 
 	const applyIndicator = (view: ViewSpec, value: number) =>
 		view.setTranslation((value - initialIndex) * view.getFrame().width, 0, 0)
@@ -193,7 +206,8 @@ export function MaterialTopTabBar({
 			style={{
 				background: focusedOptions.tabBarStyle?.backgroundColor ?? colors.card,
 				...SHADOW,
-			}}>
+			}}
+			{...(tabWidth === undefined ? {} : { layout: { width: tabWidth * count } })}>
 			<View layout={FILL} isUserInteractionEnabled={false}>
 				<View
 					ref={indicatorRef}
@@ -208,9 +222,9 @@ export function MaterialTopTabBar({
 				/>
 			</View>
 			<View layout={{ flexDirection: 'row' }}>
-				{state.routes.map((route, index) => {
-					const { options } = descriptors[route.key] ?? { options: {} }
-					const focused = state.index === index
+				{routes.map((route, index) => {
+					const { options } = route
+					const focused = selected === index
 					const labelOption = options.tabBarLabel
 					const text =
 						typeof labelOption === 'string'
@@ -244,19 +258,44 @@ export function MaterialTopTabBar({
 							pressOpacity={
 								focusedOptions.tabBarPressOpacity ?? DEFAULT_PRESS_OPACITY
 							}
-							onPress={() => {
-								const event = navigation.emit({
-									type: 'tabPress',
-									target: route.key,
-									canPreventDefault: true,
-									data: { behavior: { scrollToTop: focused, popToTop: focused } },
-								})
-								if (!event.defaultPrevented) jumpTo(route.key)
-							}}
+							onPress={() => onPress(route, focused)}
 						/>
 					)
 				})}
 			</View>
 		</View>
+	)
+}
+
+export function MaterialTopTabBar({
+	state,
+	navigation,
+	descriptors,
+	position,
+	jumpTo,
+	testID,
+}: MaterialTopTabBarProps & { testID?: string }) {
+	const routes = state.routes.map((route) => ({
+		key: route.key,
+		name: route.name,
+		options: descriptors[route.key]?.options ?? {},
+	}))
+
+	return (
+		<TopTabBar
+			routes={routes}
+			index={state.index}
+			position={position}
+			testID={testID}
+			onPress={(route, focused) => {
+				const event = navigation.emit({
+					type: 'tabPress',
+					target: route.key,
+					canPreventDefault: true,
+					data: { behavior: { scrollToTop: focused, popToTop: focused } },
+				})
+				if (!event.defaultPrevented) jumpTo(route.key)
+			}}
+		/>
 	)
 }
