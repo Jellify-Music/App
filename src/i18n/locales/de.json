@@ -36,19 +36,19 @@
 		"connection": "Verbindung",
 		"secure": "gesichert (HTTPS)",
 		"insecure": "ungesichert (HTTP)",
-		"detected": "Entdeckt"
+		"detected": "Erkannt"
 	},
 	"common": {
 		"change": "Anpassen",
 		"unknown": "Unbekannt",
 		"play": "Abspielen",
-		"shuffle": "Shuffle",
+		"shuffle": "Zufällige Wiedergabe",
 		"retry": "Erneut versuchen",
 		"noItems": "Keine Einträge",
 		"mix": "Mix",
 		"seeMore": "Mehr ansehen",
-		"trackCount_one": "{{count}} Track",
-		"trackCount_other": "{{count}} Tracks",
+		"trackCount_one": "{{count}} Titel",
+		"trackCount_other": "{{count}} Titel",
 		"all": "Alles",
 		"clear": "Löschen",
 		"cancel": "Abbrechen",
@@ -63,10 +63,10 @@
 		"ok": "OK"
 	},
 	"album": {
-		"featuring": "",
+		"featuring": "Featuring",
 		"similarAlbums": "Ähnliche Alben",
 		"noSimilarAlbums": "Keine ähnlichen Alben gefunden",
-		"noTracks": "Keine Album-Tracks"
+		"noTracks": "Keine Album-Titel"
 	},
 	"artist": {
 		"sections": {
@@ -74,12 +74,12 @@
 			"eps": "EPs",
 			"singles": "Singles",
 			"other": "Andere",
-			"featuredOn": ""
+			"featuredOn": "Gefeatured auf"
 		},
 		"noAlbums": "Keine Alben",
 		"similarTo": "Ähnlich zu {{name}}",
 		"noSimilarArtists": "Keine ähnlichen Künstler",
-		"viewTracks": "Tracks anzeigen"
+		"viewTracks": "Titel anzeigen"
 	},
 	"cast": {
 		"noDevices": "Wähle ein Gerät mit dem Cast Button"
@@ -90,378 +90,413 @@
 		"downloadQueued": "Download zur Warteschlange hinzugefügt",
 		"download": "Download",
 		"goToMix": "Gehe zum Mix",
-		"addToPlaylist": "",
-		"deletePlaylist": "",
-		"removeFromPlaylist": "",
-		"playNext": "",
-		"playLater": "",
-		"openAudioSpecs": "",
-		"addToFavorites": "",
-		"removeFromFavorites": ""
+		"addToPlaylist": "Zu Playlist hinzufügen",
+		"deletePlaylist": "Lösche Playlist",
+		"removeFromPlaylist": "Aus Playlist entfernen",
+		"playNext": "Als nächstes spielen",
+		"playLater": "Später spielen",
+		"openAudioSpecs": "Audio-Specs öffnen",
+		"addToFavorites": "Zu Favoriten hinzufügen",
+		"removeFromFavorites": "Aus Favoriten entfernen"
 	},
 	"discover": {
-		"recentlyAdded": "",
-		"moreFromTheVault": "",
-		"artistsForYou": "",
-		"playlistsOn": "",
-		"albumsOn": ""
+		"recentlyAdded": "Kürzlich hinzugefügt",
+		"moreFromTheVault": "Mehr aus dem Vault",
+		"artistsForYou": "Künstler für dich",
+		"playlistsOn": "Playlists auf {{server}}",
+		"albumsOn": "Alben auf {{server}}"
 	},
 	"errorBoundary": {
-		"title": "",
-		"message": ""
+		"title": "Huch! Da war ein falscher Ton.",
+		"message": "Jellify wurde überraschend unterbrochen. Drehen wir auf und versuchen‘s nochmal!"
 	},
 	"filters": {
-		"favorites": "",
-		"downloaded": "",
-		"unplayed": "",
-		"yearRange": "",
-		"yearRangeWithValue": ""
+		"favorites": "Favoriten",
+		"downloaded": "Heruntergeladen",
+		"unplayed": "Ungespielt",
+		"yearRange": "Jahr von/bis",
+		"yearRangeWithValue": "Jahre {{range}}"
 	},
 	"swipe": {
-		"hint": "",
-		"playLater": "",
-		"toggleFavorite": "",
-		"playNext": "",
-		"addToPlaylist": ""
+		"hint": "Wischen für Aktionen",
+		"playLater": "Später spielen",
+		"toggleFavorite": "Favoritenstatus umschalten",
+		"playNext": "Als nächstes spielen",
+		"addToPlaylist": "Zur Playlist hinzufügen"
 	},
 	"input": {
-		"clear": "",
-		"clearHint": ""
+		"clear": "Text löschen",
+		"clearHint": "Löscht den Inhalt des Textfeldes"
 	},
 	"instantMix": {
-		"noTracks": "",
-		"title": ""
+		"noTracks": "Keine Mix-Titel",
+		"title": "{{name}} Mix"
 	},
 	"library": {
-		"createPlaylist": "",
-		"sort": "",
-		"filter": ""
+		"createPlaylist": "Erstelle Playlist",
+		"sort": "Sortierung",
+		"filter": "Filter",
+		"generatePlaylist": "Erzeuge Playlist",
+		"add": "Hinzufügen",
+		"generate": "Generiere",
+		"tabs": {
+			"artists": "Künstler",
+			"albums": "Alben",
+			"tracks": "Titel",
+			"playlists": "Playlisten"
+		}
 	},
 	"librarySelector": {
-		"title": "",
-		"showingAll": "",
-		"tapForAll": "",
-		"loadError": "",
-		"noLibraries": "",
-		"noLibrariesHint": "",
-		"oneLibrary": ""
+		"title": "Musikbibliothek wählen",
+		"showingAll": "Zeige Musik aus allen Bibliotheken",
+		"tapForAll": "Gewählte Bibliothek nochmals antippen, um alle Bibliotheken anzuzeigen",
+		"loadError": "Bibliotheken können nicht geladen werden",
+		"noLibraries": "Keine Musikbibliotheken gefunden",
+		"noLibrariesHint": "Erstelle eine Musikbibliothek in Jellyfin um weiterzumachen",
+		"oneLibrary": "Es gibt nur eine Musikbibliothek"
 	},
 	"login": {
-		"copiedToClipboard": "",
-		"signInManually": "",
-		"quickConnect": "",
-		"quickConnectHint": "",
-		"serverAddress": "",
-		"welcome": "",
-		"welcomeSubtitle": "",
-		"connect": "",
-		"signInTo": "",
-		"unknownVersion": "",
-		"username": "",
-		"password": "",
-		"signIn": "",
-		"useQuickConnect": "",
-		"noResponse": "",
-		"notSetUp": "",
-		"unableToConnect": ""
+		"copiedToClipboard": "Zu Clipboard kopiert",
+		"signInManually": "Manuell einloggen",
+		"quickConnect": "Quick Connect",
+		"quickConnectHint": "Gib den Code in einer anderen Session ein",
+		"serverAddress": "Adresse des Jellyfin Servers",
+		"welcome": "Willkommen!",
+		"welcomeSubtitle": "Verbinden wir uns mit Jellyfin",
+		"connect": "Verbinden",
+		"signInTo": "Bei {{server}} anmelden",
+		"unknownVersion": "Unbekannte Jellyfin Version",
+		"username": "Benutzername",
+		"password": "Passwort",
+		"signIn": "Einloggen",
+		"useQuickConnect": "Mit Quick Connect einloggen",
+		"noResponse": "Jellyfin Server antwortet nicht",
+		"notSetUp": "Server ist noch nicht eingerichtet",
+		"unableToConnect": "Keine Verbindung zu Jellyfin",
+		"selectServer": "Server auswählen"
 	},
 	"lyrics": {
-		"none": ""
+		"none": "Keine Songtexte verfügbar"
 	},
 	"player": {
-		"nothingPlaying": "",
-		"close": "",
-		"playingFrom": ""
+		"nothingPlaying": "Es wird nichts abgespielt",
+		"close": "Player schließen",
+		"playingFrom": "Spiele ab"
 	},
 	"network": {
-		"backOnline": "",
-		"offline": ""
+		"backOnline": "Wir sind zurück!",
+		"offline": "Du bist offline"
 	},
 	"audioSpecs": {
-		"downloadedFile": "",
-		"transcodedStream": "",
-		"directStream": ""
+		"downloadedFile": "Heruntergeladene Datei",
+		"transcodedStream": "Transkodierter Stream",
+		"directStream": "Direkter Stream"
 	},
 	"playlist": {
-		"namePlaceholder": "",
-		"none": "",
-		"name": "",
-		"deleteConfirm": "",
-		"created": "",
-		"createdMessage": ""
+		"namePlaceholder": "Playlist-Name",
+		"none": "Keine Playlisten",
+		"name": "Name",
+		"deleteConfirm": "Playlist {{name}} löschen?",
+		"created": "Playlist erstellt",
+		"createdMessage": "Playlist {{name}} erstellt"
 	},
 	"queue": {
-		"nowPlaying": "",
-		"playingNext": "",
-		"playingLater": ""
+		"nowPlaying": "Aktuelle Wiedergabe",
+		"playingNext": "Als nächstes",
+		"playingLater": "Für später"
 	},
 	"search": {
-		"inputLabel": "",
-		"inputHint": "",
-		"artistResults": "",
-		"results": "",
-		"noResults": "",
-		"suggestedArtists": "",
-		"suggestions": ""
+		"inputLabel": "Durchsuche deine Bibliothek",
+		"inputHint": "Tippen um Künstler, Alben, Playlists oder Titel zu suchen",
+		"artistResults": "Ergebnisse für Künstler",
+		"results": "Ergebnisse",
+		"noResults": "Keine Ergebnisse",
+		"suggestedArtists": "Vorgeschlagene Künstler",
+		"suggestions": "Vorschläge",
+		"placeholders": {
+			"wander": "Nicht alle Wanderer verlaufen sich…",
+			"seek": "Suche und du wirst finden…",
+			"eggman": "Klingeling hier kommt der Eiermann, klingeling hier kommt die Qualle…",
+			"explorer": "Im Land der Musik bin ich der Entdecker…"
+		}
 	},
 	"settings": {
 		"appIcon": {
-			"updated": "",
-			"title": "",
-			"description": ""
+			"updated": "App-Icon auf {{name}} geändert",
+			"title": "App-Icon",
+			"description": "Das neue Icon wird nach beenden der App angezeigt"
 		},
 		"lookahead": {
-			"title": "",
-			"description": ""
+			"title": "Titel-Vorschau",
+			"description": "Anzahl zukünftiger Titel zum Vorabladen"
 		},
 		"analytics": {
-			"title": "",
-			"learnMore": ""
+			"title": "Analysedaten senden",
+			"learnMore": "Mehr erfahren"
 		},
 		"sections": {
-			"appearance": "",
-			"gestures": "",
-			"playback": "",
-			"storage": "",
-			"privacyDeveloper": "",
-			"about": ""
+			"appearance": "Aussehen",
+			"gestures": "Gesten",
+			"playback": "Wiedergabe",
+			"storage": "Speicher",
+			"privacyDeveloper": "Privatsphäre & Entwickler",
+			"about": "Über"
 		},
-		"signOut": "",
+		"signOut": "Abmelden",
 		"appearance": {
 			"themes": {
-				"system": "",
-				"light": "",
-				"dark": "",
-				"oled": ""
+				"system": "An Gerät anpassen",
+				"light": "Hell",
+				"dark": "Dunkel",
+				"oled": "OLED Schwarz"
 			},
 			"colorPresets": {
-				"haze": "",
-				"ocean": "",
-				"forest": "",
-				"sunset": "",
-				"peanut": ""
+				"haze": "Dunst",
+				"ocean": "Ozean",
+				"forest": "Wald",
+				"sunset": "Sonnenuntergang",
+				"peanut": "Erdnuss",
+				"cyberpunk": "Cyberpunk"
 			},
-			"theme": "",
-			"colorScheme": "",
-			"hideRuntimes": "",
-			"hideRuntimesDescription": "",
-			"hideCardIndicators": "",
-			"hideCardIndicatorsDescription": ""
+			"theme": "Farbschema",
+			"colorScheme": "Farbschema",
+			"hideRuntimes": "Laufzeiten ausblenden",
+			"hideRuntimesDescription": "Länge der Titel ausblenden",
+			"hideCardIndicators": "Karten-Anzeigen ausblended",
+			"hideCardIndicatorsDescription": "Anzeigen an den Ecken der Karten ausblenden",
+			"fonts": {
+				"allo": "Allo",
+				"figtree": "Figtree"
+			},
+			"font": "Zeichensatz",
+			"language": "Sprache",
+			"deviceLanguage": "Gerätesprache"
 		},
 		"gestures": {
-			"description": "",
-			"swipeLeft": "",
-			"swipeRight": "",
-			"favorite": ""
+			"description": "Auswahl nur einer Aktion löst sofort aus; mehrere Aktionen zeigen ein Menü an.",
+			"swipeLeft": "Wischen nach links",
+			"swipeRight": "Wischen nach rechts",
+			"favorite": "Favorit"
 		},
 		"playback": {
-			"streamingQuality": "",
-			"streamingQualityDescription": "",
-			"normalization": "",
-			"normalizationDescription": "",
-			"qualityBadge": "",
-			"qualityBadgeDescription": ""
+			"streamingQuality": "Streaming-Qualität",
+			"streamingQualityDescription": "Änderungen gelten für neue Titel",
+			"normalization": "Audio-Normalisierung",
+			"normalizationDescription": "Lautstärke zwischen Titeln ausgleichen",
+			"qualityBadge": "Qualitäts-Kennzeichen",
+			"qualityBadgeDescription": "Audio-Qualität im Player anzeigen"
 		},
 		"quality": {
-			"original": "",
-			"high": "",
-			"medium": "",
-			"low": ""
+			"original": "Original-Qualität",
+			"high": "Hoch (320kbps)",
+			"medium": "Mittel (256kbps)",
+			"low": "Gering (192kbps)"
 		},
 		"developer": {
-			"invalidPrId": "",
-			"title": "",
-			"options": "",
-			"optionsDescription": "",
-			"prIdDescription": "",
-			"prIdPlaceholder": "",
-			"currentPrId": ""
+			"invalidPrId": "Bitte eine gültige PR ID (positive Ganzzahl) eingeben",
+			"title": "Entwickler",
+			"options": "Entwickler-Optionen",
+			"optionsDescription": "Fortgeschrittene Entwickler-Features aktivieren",
+			"prIdDescription": "PR ID eingeben, um Pull Request Builds zu testen",
+			"prIdPlaceholder": "PR ID eingeben",
+			"currentPrId": "Aktuelle PR ID:"
 		},
 		"privacy": {
-			"title": "",
-			"reduceHaptics": "",
-			"reduceHapticsDescription": ""
+			"title": "Privatsphäre",
+			"reduceHaptics": "Haptisches Feedback verringern",
+			"reduceHapticsDescription": "Intensität des haptischen Feedbacks verringern"
 		},
 		"library": {
-			"changed": "",
-			"nowUsing": "",
-			"nowUsingAll": "",
-			"apply": ""
-		}
+			"changed": "Bibliothek geändert",
+			"nowUsing": "{{name}} wird jetzt verwendet",
+			"nowUsingAll": "Alle Musik-Bibliotheken werden jetzt verwendet",
+			"apply": "Änderungen anwenden"
+		},
+		"signOutConfirm": "Von Server {{server}} abmelden?"
 	},
 	"sort": {
 		"by": {
-			"track": "",
-			"album": "",
-			"artist": "",
-			"dateAdded": "",
-			"playCount": "",
-			"releaseDate": "",
-			"runtime": ""
+			"track": "Titel",
+			"album": "Album",
+			"artist": "Künstler",
+			"dateAdded": "Hinzugefügt",
+			"playCount": "Anzahl Wiedergaben",
+			"releaseDate": "Erscheinungsdatum",
+			"runtime": "Laufzeit"
 		},
 		"order": {
-			"oldest": "",
-			"newest": "",
-			"lowest": "",
-			"highest": "",
-			"ascending": "",
-			"descending": ""
+			"oldest": "Am ältesten",
+			"newest": "Am neuesten",
+			"lowest": "Am geringsten",
+			"highest": "Am höchsten",
+			"ascending": "Aufsteigend",
+			"descending": "Absteigend"
 		},
-		"sortBy": "",
-		"sortOrder": ""
+		"sortBy": "Sortieren nach",
+		"sortOrder": "Sortierreihenfolge"
 	},
 	"navigation": {
-		"tracks": "",
-		"library": "",
-		"filters": "",
-		"player": "",
-		"audioDevices": "",
-		"search": "",
-		"selectLibrary": "",
-		"storageManagement": "",
-		"account": "",
-		"home": "",
-		"discover": "",
-		"settings": ""
+		"tracks": "Titel",
+		"library": "Bibliothek",
+		"filters": "Filter",
+		"player": "Player",
+		"audioDevices": "Audio-Geräte",
+		"search": "Suchen",
+		"selectLibrary": "Bibliothek auswählen",
+		"storageManagement": "Speicherverwaltung",
+		"account": "Konto",
+		"home": "Home",
+		"discover": "Entdecken",
+		"settings": "Einstellungen"
 	},
 	"genres": {
-		"title": "",
-		"selectAll": "",
-		"none": ""
+		"title": "Genre wählen",
+		"selectAll": "All wählen",
+		"none": "Keine Genres gefunden"
 	},
 	"years": {
-		"loadError": "",
-		"min": "",
-		"max": "",
-		"selectMin": "",
-		"selectMax": ""
+		"loadError": "Jahre konnten nicht geladen werden",
+		"min": "Min Jahr",
+		"max": "Max Jahr",
+		"selectMin": "Ältestes Jahr auswählen",
+		"selectMax": "Neuestes Jahr auswählen"
 	},
 	"privacy": {
-		"intro": "",
-		"purpose": "",
-		"optional": "",
-		"readMore": ""
+		"intro": "Jellify verwendet GlitchTip für Fehlertracking und -reporting.",
+		"purpose": "Dadurch kann Jellify Issues automatisch sammeln und melden.",
+		"optional": "Dies ist komplett optional, standardmäßig aus, und kann jederzeit umgeschaltet werden.",
+		"readMore": "Du kannst in unserer <link>Datenschutzerklärung</link> mehr darüber erfahren, wie diese Daten verarbeitet werden."
 	},
 	"storage": {
-		"unknownSaveDate": "",
-		"deletedDownloads_one": "",
-		"deletedDownloads_other": "",
-		"reviewSelection": "",
-		"readyToRemove_one": "",
-		"readyToRemove_other": "",
-		"savedAt": "",
-		"deleteDownloads": "",
-		"noneSelected": "",
-		"noneSelectedHint": "",
-		"removedDownloads_one": "",
-		"removedDownloads_other": "",
-		"removedTrack": "",
-		"track": "",
-		"clearAllTitle": "",
-		"clearAllMessage": "",
-		"clearAll": "",
-		"clearSelectedTitle": "",
-		"clearSelectedMessage_one": "",
-		"clearSelectedMessage_other": "",
-		"selectedCount": "",
-		"overview": "",
-		"refreshOverview": "",
-		"usage": "",
-		"downloadCount_one": "",
-		"downloadCount_other": "",
-		"calculating": "",
-		"clearDownload": "",
-		"empty": "",
-		"emptyHint": "",
-		"readyToCleanUp": "",
-		"selectionSummary_one": "",
-		"selectionSummary_other": "",
-		"clearSize": "",
-		"offlineLibrary": "",
-		"cachedCount_one": "",
-		"cachedCount_other": "",
-		"audioFiles": "",
-		"downloadSettings": "",
-		"autoDownload": "",
-		"autoDownloadDescription": "",
-		"downloadQuality": "",
-		"downloadQualityDescription": "",
-		"freed": "",
+		"unknownSaveDate": "Unbekanntes Speicherdatum",
+		"deletedDownloads_one": "{{count}} heruntergeladene Datei gelöscht",
+		"deletedDownloads_other": "{{count}} heruntergeladene Dateien gelöscht",
+		"reviewSelection": "Auswahl überprüfen",
+		"readyToRemove_one": "{{count}} Titel kann entfernt werden",
+		"readyToRemove_other": "{{count}} Titel können entfernt werden",
+		"savedAt": "Gespeichert am {{date}}",
+		"deleteDownloads": "Heruntergeladene Dateien löschen",
+		"noneSelected": "Keine Titel ausgewählt",
+		"noneSelectedHint": "Wähle einzelne heruntergeladene Dateien, um Speicher freizugeben.",
+		"removedDownloads_one": "{{count}} heruntergeladene Datei entfernt",
+		"removedDownloads_other": "{{count}} heruntergeladene Dateien entfernt",
+		"removedTrack": "{{name}} entfernt",
+		"track": "Titel",
+		"clearAllTitle": "Alle heruntergeladenen Dateien entfernen?",
+		"clearAllMessage": "Dadurch wird die gesamte heruntergeladene Musik von deinem Gerät gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
+		"clearAll": "Alles löschen",
+		"clearSelectedTitle": "Ausgewählte Dateien entfernen?",
+		"clearSelectedMessage_one": "Willst du wirklich {{count}} heruntergeladene Datei entfernen?",
+		"clearSelectedMessage_other": "Willst du wirklich {{count}} heruntergeladene Dateien entfernen?",
+		"selectedCount": "{{count}} ausgewählt",
+		"overview": "Speicherüberblick",
+		"refreshOverview": "Speicherüberblick aktualisieren",
+		"usage": "Verwendet von offline Musik · {{free}} auf dem Gerät verfügbar",
+		"downloadCount_one": "{{count}} heruntergeladene Datei",
+		"downloadCount_other": "{{count}} heruntergeladene Dateien",
+		"calculating": "Speicherverwendung wird berechnet…",
+		"clearDownload": "Heruntergeladene Dateien entfernen",
+		"empty": "Bisher keine offline Musik",
+		"emptyHint": "Heruntergeladene Titel werden hier angezeigt, so dass Speicher jederzeit freigegeben werden kann.",
+		"readyToCleanUp": "Fertig zum Aufräumen?",
+		"selectionSummary_one": "{{count}} Titel · {{size}}",
+		"selectionSummary_other": "{{count}} Titel · {{size}}",
+		"clearSize": "{{size}} freigeben",
+		"offlineLibrary": "Offline Bibliothek",
+		"cachedCount_one": "{{count}} Eintrag zwischengespeichert",
+		"cachedCount_other": "{{count}} Einträge zwischengespeichert",
+		"audioFiles": "Audiodateien",
+		"downloadSettings": "Download-Einstellungen",
+		"autoDownload": "Titel automatisch herunterladen",
+		"autoDownloadDescription": "Titel herunterladen wenn sie gespielt werden",
+		"downloadQuality": "Download-Qualität",
+		"downloadQualityDescription": "Qualität wenn Titel heruntergeladen werden",
+		"freed": "{{size}} freigegeben",
 		"suggestions": {
-			"staleTitle": "",
-			"staleDescription": "",
-			"largeTitle": "",
-			"largeDescription": ""
+			"staleTitle": "Mehr als 30 Tage nicht genutzt",
+			"staleDescription": "Titel, die letztens nicht genutzt wurden, entfernen.",
+			"largeTitle": "Große Dateien",
+			"largeDescription": "Alben mit hoher Bitrate, die den meisten Platz beanspruchen."
 		}
 	},
 	"shuffle": {
-		"fetchFailed": "",
-		"noDownloads": "",
-		"noTracks": "",
-		"nothing": "",
-		"nothingPlaying": ""
+		"fetchFailed": "Kann keine zufälligen Titel holen",
+		"noDownloads": "Keine heruntergeladenen Titel verfügbar",
+		"noTracks": "Keine Titel für zufällige Wiedergabe",
+		"nothing": "Nichts für zufällige Wiedergabe",
+		"nothingPlaying": "Aktuell wird kein Titel abgespielt"
 	},
 	"ota": {
-		"updated": "",
-		"restart": "",
-		"restartInstructions": "",
-		"notAvailable": "",
-		"prUpdated": "",
-		"prNotAvailable": ""
+		"updated": "Jellify wurde aktualisiert!",
+		"restart": "Neustart",
+		"restartInstructions": "Neu starten, um Änderungen anzuwenden",
+		"notAvailable": "Aktualisierung nicht verfügbar",
+		"prUpdated": "Jellify wurde mit dem PR aktualisiert",
+		"prNotAvailable": "Für diesen PR ist kein Build verfügbar"
 	},
 	"car": {
-		"artists": "",
-		"albums": "",
-		"playlists": "",
-		"empty": "",
-		"more": "",
-		"signIn": "",
-		"signInAgain": "",
-		"unreachable": "",
-		"tapToRetry": "",
-		"recentlyAdded": "",
-		"quickPicks": "",
-		"songs": "",
-		"downloads": "",
-		"yourLibrary": "",
-		"queue": "",
-		"songCount_one": "",
-		"songCount_other": ""
+		"artists": "Künstler",
+		"albums": "Alben",
+		"playlists": "Playlists",
+		"empty": "Hier gibt‘s noch nichts zu sehen",
+		"more": "Mehr…",
+		"signIn": "Öffne Jellify auf deinem Telefon, um dich anzumelden",
+		"signInAgain": "Melde dich in Jellify auf deinem Telefon nochmal an",
+		"unreachable": "Jellifin-Server konnte nicht erreicht werden",
+		"tapToRetry": "Tippen um nochmal zu versuchen",
+		"recentlyAdded": "Kürzlich hinzugefügt",
+		"quickPicks": "Schnellauswahl",
+		"songs": "Titel",
+		"downloads": "Heruntergeladene Titel",
+		"yourLibrary": "Deine Bibliothek",
+		"queue": "Warteschlange",
+		"songCount_one": "{{count}} Titel",
+		"songCount_other": "{{count}} Titel"
 	},
 	"errors": {
-		"setAppIcon": "",
-		"removeFromPlaylist": "",
-		"shuffleLibrary": "",
-		"playArtist": "",
-		"download": "",
-		"removeDownloads": "",
-		"createPlaylist": "",
-		"deletePlaylist": "",
-		"updatePlaylist": "",
-		"addToPlaylist": "",
-		"removeFromNamedPlaylist": "",
-		"addFavorite": "",
-		"removeFavorite": "",
-		"connect": "",
-		"initiateQuickConnect": "",
-		"quickConnectSignIn": "",
-		"signIn": "",
-		"playNext": "",
-		"playLater": "",
-		"fetchRandomTracks": "",
-		"shuffleQueue": "",
-		"unshuffleQueue": ""
+		"setAppIcon": "App-Icon kann nicht gesetzt werden",
+		"removeFromPlaylist": "Entfernen aus der Playlist fehlgeschlagen",
+		"shuffleLibrary": "Zufällige Wiedergabe der Bibliothek fehlgeschlagen",
+		"playArtist": "Abspielen von {{name}} fehlgeschlagen",
+		"download": "Herunterladen fehlgeschlagen",
+		"removeDownloads": "Entfernen einer heruntergeladenen Datei fehlgeschlagen",
+		"createPlaylist": "Erstellen der Playlist fehlgeschlagen",
+		"deletePlaylist": "Löschen der Playlist fehlgeschlagen",
+		"updatePlaylist": "Aktualisierung der Playlist fehlgeschlagen",
+		"addToPlaylist": "Hinzufügen zu {{name}} fehlgeschlagen",
+		"removeFromNamedPlaylist": "Entfernen aus {{name}} fehlgeschlagen",
+		"addFavorite": "Zu Favoriten hinzufügen fehlgeschlagen",
+		"removeFavorite": "Favorit entfernen fehlgeschlagen",
+		"connect": "Kann nicht mit {{server}} verbinden",
+		"initiateQuickConnect": "Quick Connect kann nicht initiiert werden",
+		"quickConnectSignIn": "Anmeldung mit Quick Connect fehlgeschlagen",
+		"signIn": "Anmeldung bei {{server}} fehlgeschlagen",
+		"playNext": "Als nächstes abspielen fehlgeschlagen",
+		"playLater": "Später abspielen fehlgeschlagen",
+		"fetchRandomTracks": "Holen zufälliger Titel fehlgeschlagen",
+		"shuffleQueue": "Zufälliges abspielen der Warteschlange fehlgeschlagen",
+		"unshuffleQueue": "Aufheben der Zufallswiedergabe der Warteschlange fehlgeschlagen",
+		"generatePlaylist": "Erzeugen der Playlist fehlgeschlagen",
+		"saveGeneratedPlaylist": "Speichern der erzeugten Playlist fehlgeschlagen"
 	},
 	"about": {
-		"otaVersion": "",
-		"source": "",
-		"privacyPolicy": "",
-		"update": "",
-		"caughtABug": "",
-		"reportIssue": "",
-		"joinDiscord": "",
-		"wallOfFame": "",
-		"sponsors": "",
-		"specialThanks": ""
+		"otaVersion": "OTA Version: {{version}}",
+		"source": "Quelle",
+		"privacyPolicy": "Datenschutzerklärung",
+		"update": "Aktualisierung",
+		"caughtABug": "Fehler gefunden?",
+		"reportIssue": "Issue melden",
+		"joinDiscord": "Discord beitreten",
+		"wallOfFame": "Ruhmeshalle",
+		"sponsors": "Sponsoren",
+		"specialThanks": "Besonderen Dank an"
+	},
+	"generatePlaylist": {
+		"prompt": "Was willst du anhören?",
+		"promptPlaceholder": "Songs für einen regnerischen Nachmittag",
+		"tracksGenerated_one": "{{count}} Titel erzeugt",
+		"tracksGenerated_other": "{{count}} Titel erzeugt",
+		"noTracks": "Keine Titel passen auf diese Anfrage. Beschreib‘ es anders.",
+		"generate": "Erzeuge"
 	}
 }
