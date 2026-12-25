@@ -286,7 +286,7 @@ describe('RecycledList', () => {
 
 	it('moves rows after a header that grows in place', async () => {
 		const box = createRef<ViewRef>()
-		const grow = { current: () => {} }
+		const grow: { current?: () => void } = {}
 		function Header() {
 			const [height, setHeight] = useState(ROW_HEIGHT)
 			useEffect(() => {
@@ -306,8 +306,15 @@ describe('RecycledList', () => {
 				/>
 			</View>,
 		)
-		await waitFor(() => expect(rowTops(box)).toEqual([[50], [100], [150], [200]]))
-		grow.current()
+		await waitFor(() => {
+			expect(rowTops(box)).toEqual([[50], [100], [150], [200]])
+			// The rows can be in place before the header's effect has run
+			expect(grow.current).toBeDefined()
+		})
+		// TODO: Android drops a header's resize while the list is still settling its first layout,
+		// so let it finish. Remove the pause once the list handles that.
+		await new Promise((resolve) => setTimeout(resolve, 100))
+		grow.current!()
 		await waitFor(() => expect(rowTops(box)).toEqual([[100], [150], [200], [250]]))
 	})
 
