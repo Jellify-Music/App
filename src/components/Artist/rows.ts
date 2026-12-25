@@ -1,10 +1,8 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
+import type { ArtistPageSettings, HideableSection } from '../../configs/artist-page'
 import type { ArtistTab } from './tabs'
 import { chunk, findNewRelease, releaseType, sortDiscography } from './utils'
 
-export const HOME_FAVORITES = 4
-export const HOME_POPULAR = 3
-export const HOME_DISCOGRAPHY = 6
 const GRID_COLUMNS = 3
 
 export type ArtistSection =
@@ -25,6 +23,8 @@ export type ArtistRow = { key: string } & (
 	| { type: 'track'; track: BaseItemDto; index: number; tracklist: BaseItemDto[]; rank?: number }
 	| { type: 'release'; album: BaseItemDto }
 	| { type: 'albums'; albums: BaseItemDto[] }
+	| { type: 'album'; album: BaseItemDto }
+	| { type: 'carousel'; albums: BaseItemDto[] }
 	| { type: 'more'; section: ArtistSection; expanded: boolean }
 	| { type: 'playlist'; playlist: BaseItemDto }
 	| { type: 'playlists'; playlists: BaseItemDto[] }
@@ -35,6 +35,7 @@ export type ArtistRow = { key: string } & (
 
 export interface ArtistRowsInput {
 	tab: ArtistTab
+	settings: ArtistPageSettings
 	/** Home sections showing everything, after "Show more". */
 	expanded: ReadonlySet<string>
 	favorites: BaseItemDto[]
@@ -71,6 +72,22 @@ const gridRows = (section: ArtistSection, albums: BaseItemDto[]): ArtistRow[] =>
 		albums: row,
 	}))
 
+const listRows = (section: ArtistSection, albums: BaseItemDto[]): ArtistRow[] =>
+	albums.map((album) => ({ key: `${section}-${album.Id}`, type: 'album', album }))
+
+/** A Home section of releases. A carousel scrolls sideways, so it's never cut short. */
+function releaseRows(
+	section: ArtistSection,
+	albums: BaseItemDto[],
+	{ releaseLayout, releasesLimit }: ArtistPageSettings,
+	expanded: ReadonlySet<string>,
+): ArtistRow[] {
+	if (releaseLayout === 'carousel')
+		return [{ key: `${section}-carousel`, type: 'carousel', albums }]
+	const toRows = releaseLayout === 'list' ? listRows : gridRows
+	return limited(albums, releasesLimit, section, expanded, (shown) => toRows(section, shown))
+}
+
 /** A home section cut to `limit` items, with a button to show the rest or cut it again. */
 function limited<T>(
 	items: T[],
@@ -88,6 +105,7 @@ function limited<T>(
 }
 
 function homeRows({
+	settings,
 	expanded,
 	favorites,
 	popular,
@@ -99,24 +117,28 @@ function homeRows({
 	now,
 }: ArtistRowsInput): ArtistRow[] {
 	const rows: ArtistRow[] = []
+	const shows = (section: HideableSection) => !settings.hiddenSections.includes(section)
 
-	if (favorites.length > 0)
+	if (shows('favoriteTracks') && favorites.length > 0)
 		rows.push(
 			header('favoriteTracks'),
-			...limited(favorites, HOME_FAVORITES, 'favoriteTracks', expanded, (shown) =>
+			...limited(favorites, settings.favoritesLimit, 'favoriteTracks', expanded, (shown) =>
 				trackRows(shown, favorites),
 			),
 		)
 
-	const release = findNewRelease(albums, now)
+	const release = shows('newRelease')
+		? findNewRelease(albums, settings.newReleaseDays, now)
+		: undefined
 	if (release) rows.push({ key: 'release', type: 'release', album: release })
 
 	// The first answer for an artist can take a few seconds
-	if (popularLoading) rows.push(header('popular'), { key: 'popular-loading', type: 'loading' })
-	else if (popular.length > 0)
+	if (shows('popular') && popularLoading)
+		rows.push(header('popular'), { key: 'popular-loading', type: 'loading' })
+	else if (shows('popular') && popular.length > 0)
 		rows.push(
 			header('popular'),
-			...limited(popular, HOME_POPULAR, 'popular', expanded, (shown) =>
+			...limited(popular, settings.popularLimit, 'popular', expanded, (shown) =>
 				trackRows(shown, popular).map(
 					(row, index) =>
 						({ ...row, key: `popular-${row.key}`, rank: index + 1 }) as ArtistRow,
@@ -127,37 +149,34 @@ function homeRows({
 	if (albums.length > 0)
 		rows.push(
 			header('discography', 'discography'),
-			...limited(
-				sortDiscography(albums),
-				HOME_DISCOGRAPHY,
+			...releaseRows(
 				'discography',
+				settings.discographyOrder === 'albumsFirst' ? sortDiscography(albums) : albums,
+				settings,
 				expanded,
-				(shown) => gridRows('discography', shown),
 			),
 		)
 
-	if (featuredOn.length > 0)
+	if (shows('appearsOn') && featuredOn.length > 0)
 		rows.push(
 			header('appearsOn', 'discography'),
-			...limited(featuredOn, HOME_DISCOGRAPHY, 'appearsOn', expanded, (shown) =>
-				gridRows('appearsOn', shown),
-			),
+			...releaseRows('appearsOn', featuredOn, settings, expanded),
 		)
 
-	if (playlists.length > 0)
+	if (shows('playlists') && playlists.length > 0)
 		rows.push(header('playlists', 'playlists'), {
 			key: 'playlists',
 			type: 'playlists',
 			playlists,
 		})
 
-	if (similar.length > 0)
+	if (shows('similar') && similar.length > 0)
 		rows.push(header('similar'), { key: 'similar', type: 'similar', artists: similar })
 
 	return rows
 }
 
-function discographyRows({ albums, featuredOn }: ArtistRowsInput): ArtistRow[] {
+function discographyRows({ settings, albums, featuredOn }: ArtistRowsInput): ArtistRow[] {
 	const sections: [ArtistSection, BaseItemDto[]][] = [
 		['albums', albums.filter((album) => releaseType(album) === 'album')],
 		['eps', albums.filter((album) => releaseType(album) === 'ep')],
@@ -165,8 +184,10 @@ function discographyRows({ albums, featuredOn }: ArtistRowsInput): ArtistRow[] {
 		['other', albums.filter((album) => releaseType(album) === 'other')],
 		['featuredOn', featuredOn],
 	]
+	// This tab shows everything, which is slow to browse sideways, so a carousel is a grid here
+	const toRows = settings.releaseLayout === 'list' ? listRows : gridRows
 	return sections.flatMap(([section, items]) =>
-		items.length > 0 ? [header(section), ...gridRows(section, items)] : [],
+		items.length > 0 ? [header(section), ...toRows(section, items)] : [],
 	)
 }
 

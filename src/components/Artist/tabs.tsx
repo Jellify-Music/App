@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTheme } from '@react-navigation/core'
-import RecycledList from '../Global/components/Lists/recycled-list'
+import RecycledList, { type RecycledListRef } from '../Global/components/Lists/recycled-list'
+import { useFrameSize } from '../../hooks/use-frame-size'
 import { useAnimatedValue } from 'app-animations'
 import { appTabBarOptions, pageAnimation, TopTabBar } from '../../screens/material-top-tabs'
 
@@ -23,6 +24,25 @@ export default function ArtistTabs({ tabs, selected, onSelect }: ArtistTabsProps
 	const index = tabs.findIndex((tab) => tab.key === selected)
 	const position = useAnimatedValue(index)
 
+	const list = useRef<RecycledListRef>(null)
+	const { width } = useFrameSize()
+
+	// The default tab can be past the edge of the screen, so start with it in view
+	const [initialOffset] = useState(() =>
+		(index + 1) * TAB_WIDTH > width
+			? Math.min(index * TAB_WIDTH, tabs.length * TAB_WIDTH - width)
+			: 0,
+	)
+	useEffect(() => {
+		if (initialOffset === 0) return
+		// The list can't scroll until it has been laid out
+		const timer = setTimeout(
+			() => list.current?.scrollToOffset({ offset: initialOffset, animated: false }),
+			100,
+		)
+		return () => clearTimeout(timer)
+	}, [initialOffset])
+
 	// Follows the selection rather than presses, because section arrows change tabs too
 	useEffect(() => {
 		position.animateTo(index, pageAnimation(index - position.value))
@@ -39,6 +59,7 @@ export default function ArtistTabs({ tabs, selected, onSelect }: ArtistTabsProps
 
 	return (
 		<RecycledList
+			ref={list}
 			horizontal
 			// The whole bar is one item, which changes with the selection so that it redraws
 			data={[{ index, routes }]}

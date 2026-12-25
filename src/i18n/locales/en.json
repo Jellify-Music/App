@@ -343,6 +343,33 @@
 			"nowUsing": "Now using {{name}}",
 			"nowUsingAll": "Now using all music libraries",
 			"apply": "Apply Changes"
+		},
+		"artistPage": {
+			"title": "Artist Page",
+			"homeSections": "Home sections",
+			"similarArtists": "Similar artists",
+			"needsPlugin": "Popular and Playlists need the Better Jellify plugin on your server",
+			"showLogo": "Artist logo",
+			"showLogoDescription": "Show the artist's logo in place of their name, if they have one",
+			"newReleaseCutoff": "New release cutoff",
+			"newReleaseCutoffDescription": "How recent the latest release must be to count as new",
+			"days_one": "{{count}} day",
+			"days_other": "{{count}} days",
+			"releases": "Releases",
+			"layout": "Layout",
+			"layoutDescription": "Carousels are used on Home; the Discography tab shows a grid",
+			"layouts": {
+				"grid": "Grid",
+				"list": "List",
+				"carousel": "Carousel"
+			},
+			"order": "Order on Home",
+			"orders": {
+				"albumsFirst": "Albums first",
+				"newest": "Newest first"
+			},
+			"showMore": "Shown before “Show more”",
+			"defaultTab": "Default tab"
 		}
 	},
 	"sort": {

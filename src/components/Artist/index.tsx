@@ -30,11 +30,12 @@ import ArtistLetterScroller, { type LetterScrollerRef } from './letter-scroller'
 import ArtistTabs, { ARTIST_TABS_HEIGHT, type ArtistTab } from './tabs'
 import ReleaseCard from './release-card'
 import ArtistInfo from './info'
-import { AlbumGridRow } from './cards'
+import { albumCard, AlbumGridRow } from './cards'
 import RankedRow from './ranked-row'
 import { useArtistDetails, useArtistFavoriteTracks } from './queries'
 import { buildArtistRows, type ArtistRow, type ArtistSection } from './rows'
 import { sectionStart, trackHeader } from './utils'
+import { useArtistPageSettingsStore } from '../../stores/settings/artist-page'
 
 export default function Artist(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -52,13 +53,18 @@ export default function Artist(): React.JSX.Element {
 
 	const artist = useArtistDetails(routeArtist)
 
-	const [tab, setTab] = useState<ArtistTab>('home')
+	const settings = useArtistPageSettingsStore()
+
+	const [tab, setTab] = useState<ArtistTab>(settings.defaultTab)
 	const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
 	const [scrolled, setScrolled] = useState(false)
 
 	const favoritesQuery = useArtistFavoriteTracks(routeArtist.Id!)
 	const tracksQuery = useArtistTracks(routeArtist.Id!)
-	const popularQuery = useArtistPopularTracks(routeArtist.Id!)
+	const popularQuery = useArtistPopularTracks(
+		routeArtist.Id!,
+		!settings.hiddenSections.includes('popular'),
+	)
 	const artistPlaylists = useArtistPlaylists(routeArtist.Id!)
 	const { data: userPlaylists } = useUserPlaylists()
 	const { data: publicPlaylists } = usePublicPlaylists()
@@ -78,6 +84,7 @@ export default function Artist(): React.JSX.Element {
 
 	const rows = buildArtistRows({
 		tab,
+		settings,
 		expanded,
 		favorites: favoritesQuery.data ?? [],
 		popular: popularQuery.data ?? [],
@@ -209,6 +216,16 @@ export default function Artist(): React.JSX.Element {
 				return <ReleaseCard album={row.album} />
 			case 'albums':
 				return <AlbumGridRow albums={row.albums} size={gridSize} />
+			case 'album':
+				return <ItemRow item={row.album} />
+			case 'carousel':
+				return (
+					<HorizontalCardList
+						data={row.albums}
+						slice={false}
+						renderItem={({ item }) => albumCard(item)}
+					/>
+				)
 			case 'more':
 				return (
 					<View layout={{ paddingHorizontal: 7, paddingVertical: 10 }}>

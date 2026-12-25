@@ -15,6 +15,7 @@ import type { SpringPreset } from '../../components/Global/utils/sheet'
 import { sizableParagraphMetrics, sizableTextMetrics } from '../../theme/tokens'
 import { useTranslation } from 'react-i18next'
 import { LANGUAGE_NAMES, LANGUAGES, type LanguageSetting } from '../../i18n/languages'
+import SettingsNavRow from '../../components/Settings/components/settings-nav-row'
 import AppIconSettings from '../../components/Settings/components/settings/AppIcon'
 import { View } from 'unistyles'
 import { shared, themed } from '../../theme/styles'
@@ -302,6 +303,16 @@ export default function AppearanceScreen(): React.JSX.Element {
 						</View>
 
 						<AppIconSettings />
+
+						{/* The row has its own side margin */}
+						<View layout={{ marginHorizontal: -13 }}>
+							<SettingsNavRow
+								testID='settings-nav-artist-page'
+								title={t('settings.artistPage.title')}
+								icon='account-music'
+								route='ArtistPage'
+							/>
+						</View>
 
 						<View
 							layout={{

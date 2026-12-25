@@ -70,7 +70,7 @@ export async function fetchPopularTracks(
  * `PopularTracks` feature, as artists it has cached answer without a ListenBrainz token. Any
  * error (no token, ListenBrainz unreachable) just leaves the list empty.
  */
-export const useArtistPopularTracks = (artistId: string) => {
+export const useArtistPopularTracks = (artistId: string, wanted = true) => {
 	const api = getApi()
 	const user = getUser()
 
@@ -80,7 +80,7 @@ export const useArtistPopularTracks = (artistId: string) => {
 	return useQuery({
 		queryKey: ['BETTER_JELLIFY_POPULAR_TRACKS', api?.basePath, user?.id, artistId],
 		queryFn: ({ signal }) => fetchPopularTracks(api!, artistId, user!.id, signal),
-		enabled: installed && !!api && !!user && !!artistId,
+		enabled: wanted && installed && !!api && !!user && !!artistId,
 		staleTime: QueryAges.OneDay,
 		retry: false,
 	})

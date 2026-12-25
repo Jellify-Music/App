@@ -21,6 +21,7 @@ import { handleError } from '../../utils/errors'
 import { LoggingContext } from '../../utils/logging'
 import { useArtistContext } from '../../providers/Artist'
 import type { BaseStackParamList, NativeStackNavigationProp } from '../../screens/types'
+import { useArtistPageSettingsStore } from '../../stores/settings/artist-page'
 
 const HERO_HEIGHT = 296
 
@@ -36,9 +37,12 @@ export default function ArtistHero({ artist }: { artist: BaseItemDto }) {
 
 	const { background } = useTheme()
 
-	const logo = artist.ImageTags?.Logo
-		? getItemImageUrl(artist, ImageType.Logo, logoOptions)
-		: undefined
+	const showLogo = useArtistPageSettingsStore((state) => state.showLogo)
+
+	const logo =
+		showLogo && artist.ImageTags?.Logo
+			? getItemImageUrl(artist, ImageType.Logo, logoOptions)
+			: undefined
 
 	return (
 		<View layout={{ height, overflow: 'hidden' }}>

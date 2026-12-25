@@ -8,6 +8,7 @@ export type SettingsStackParamList = {
 
 	Account: undefined
 	Appearance: undefined
+	ArtistPage: undefined
 	Gestures: undefined
 	Playback: undefined
 	PrivacyDeveloper: undefined
