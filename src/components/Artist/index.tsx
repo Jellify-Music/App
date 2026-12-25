@@ -159,6 +159,15 @@ export default function Artist(): React.JSX.Element {
 	const scrollToLetterSection = (sectionIndex: number) =>
 		jumpTo(sectionStart(tracksQuery.data ?? [], sectionIndex))
 
+	// The padding is on an outer view, so the spinner's own row is as tall as the spinner
+	const loadingRow = (
+		<View layout={{ paddingVertical: 20 }}>
+			<View layout={{ alignItems: 'center' }}>
+				<Spinner color='primary' />
+			</View>
+		</View>
+	)
+
 	const renderItem = ({ item: row }: { item: ArtistRow }) => {
 		switch (row.type) {
 			case 'header':
@@ -197,13 +206,7 @@ export default function Artist(): React.JSX.Element {
 				return row.rank ? <RankedRow rank={row.rank}>{track}</RankedRow> : track
 			}
 			case 'loading':
-				return (
-					<View layout={{ paddingVertical: 20 }}>
-						<View layout={{ alignItems: 'center' }}>
-							<Spinner color='primary' />
-						</View>
-					</View>
-				)
+				return loadingRow
 			case 'release':
 				return <ReleaseCard album={row.album} />
 			case 'albums':
@@ -289,9 +292,7 @@ export default function Artist(): React.JSX.Element {
 				: undefined
 
 	const footer = loading ? (
-		<View layout={{ alignItems: 'center', padding: 20 }}>
-			<Spinner color='primary' />
-		</View>
+		loadingRow
 	) : emptyText ? (
 		<View layout={{ alignItems: 'center', padding: 20 }}>
 			<JText fontSize='3' color='neutral' textAlign='center' {...sizableTextMetrics('3')}>
