@@ -9,11 +9,13 @@ import { BaseStackScreens } from '../base-stack'
 import { useStackScreenOptions } from '../navigation'
 import { tabStackScreenLayout } from '../screen-layout'
 import { getPublicServerInfo } from '../../api/queries/public-server-info'
-import i18n from '../../i18n'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 
 const Stack = createStackNavigator<DiscoverStackParamList>()
 
 export default function DiscoverStack() {
+	const { t } = useTranslation()
 	const stackScreenOptions = useStackScreenOptions()
 
 	return (
@@ -24,19 +26,19 @@ export default function DiscoverStack() {
 			<Stack.Screen
 				name='Discover'
 				component={Index}
-				options={{ title: i18n.t('navigation.discover') }}
+				options={{ title: t('navigation.discover') }}
 			/>
 			{BaseStackScreens(Stack)}
 			<Stack.Screen
 				name='Albums'
 				component={DiscoverAlbums}
-				options={({ route }) => ({ title: getAlbumScreenTitle(route.params.type) })}
+				options={({ route }) => ({ title: getAlbumScreenTitle(route.params.type, t) })}
 			/>
 			<Stack.Screen
 				name='PublicPlaylists'
 				component={PublicPlaylists}
 				options={() => ({
-					title: i18n.t('discover.playlistsOn', {
+					title: t('discover.playlistsOn', {
 						server: getPublicServerInfo()?.ServerName ?? 'Jellyfin',
 					}),
 				})}
@@ -44,20 +46,20 @@ export default function DiscoverStack() {
 			<Stack.Screen
 				name='SuggestedArtists'
 				component={SuggestedArtists}
-				options={{ title: i18n.t('discover.artistsForYou') }}
+				options={{ title: t('discover.artistsForYou') }}
 			/>
 		</Stack.Navigator>
 	)
 }
 
-function getAlbumScreenTitle(type: DiscoverAlbumScreenType) {
+function getAlbumScreenTitle(type: DiscoverAlbumScreenType, t: TFunction) {
 	switch (type) {
 		case DiscoverAlbumScreenType.RecentlyAdded:
-			return i18n.t('discover.recentlyAdded')
+			return t('discover.recentlyAdded')
 		case DiscoverAlbumScreenType.Suggested:
-			return i18n.t('discover.moreFromTheVault')
+			return t('discover.moreFromTheVault')
 		default:
-			return i18n.t('discover.albumsOn', {
+			return t('discover.albumsOn', {
 				server: getPublicServerInfo()?.ServerName ?? 'Jellyfin',
 			})
 	}

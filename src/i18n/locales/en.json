@@ -298,6 +298,8 @@
 			},
 			"colorScheme": "Color Scheme",
 			"font": "Font",
+			"language": "Language",
+			"deviceLanguage": "Device Language",
 			"hideRuntimes": "Hide Runtimes",
 			"hideRuntimesDescription": "Hide track duration lengths",
 			"hideCardIndicators": "Hide Card Indicators",

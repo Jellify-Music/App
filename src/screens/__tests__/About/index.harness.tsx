@@ -160,18 +160,16 @@ describe('About screen', () => {
 	it("ends the first box one separator short of its content, as upstream's Separator", async () => {
 		stubPatronsApi(serveLists)
 		await openAbout()
-
-		// The caption arrives late, and the box is resized before the links in it have moved
-		await waitFor(() => {
-			const link = viewOfTestID('jellify-join-discord')!.getFrameInWindow()
-			const box = viewsColored('borderColor', 'borderColor')
-				.map((view) => view.getFrameInWindow())
-				.find((frame) => frame.y < link.y && frame.y + frame.height > link.y + link.height)!
-
-			const below = box.y + box.height - (link.y + link.height)
-			const upstream = 18 + 2 - SEPARATOR_HEIGHT
-			expect(Math.abs(below - upstream) * displayScale).toBeLessThanOrEqual(1)
-		})
+		const link = viewOfTestID('jellify-join-discord')!.getFrameInWindow()
+		const screen = viewOfTestID('settings-screen-about')!.getFrameInWindow()
+		// The Settings screen below stays mounted and its cards share this border colour, so take the
+		// box that starts the About screen
+		const box = viewsColored('borderColor', 'borderColor')
+			.map((view) => view.getFrameInWindow())
+			.find((frame) => frame.x === screen.x && frame.y === screen.y)!
+		const below = box.y + box.height - (link.y + link.height)
+		const upstream = 18 + 2 - SEPARATOR_HEIGHT
+		expect(Math.abs(below - upstream) * displayScale).toBeLessThanOrEqual(1)
 	})
 
 	it('lists patrons sorted by name and swaps the bundled special thanks for the server list', async () => {

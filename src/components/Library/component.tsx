@@ -5,11 +5,13 @@ import AlbumsTab from './components/albums-tab'
 import ArtistsTab from './components/artists-tab'
 import PlaylistsTab from './components/playlists-tab'
 import TracksTab from './components/tracks-tab'
-import i18n from '../../i18n'
+import { useTranslation } from 'react-i18next'
 
 const Tab = createMaterialTopTabNavigator()
 
 export default function LibraryTabs() {
+	const { t } = useTranslation()
+
 	return (
 		<Tab.Navigator
 			tabBar={(props) => (
@@ -27,7 +29,7 @@ export default function LibraryTabs() {
 				name='Artists'
 				component={ArtistsTab}
 				options={{
-					title: i18n.t('library.tabs.artists'),
+					title: t('library.tabs.artists'),
 					tabBarButtonTestID: 'library-artists-tab-button',
 				}}
 			/>
@@ -35,7 +37,7 @@ export default function LibraryTabs() {
 				name='Albums'
 				component={AlbumsTab}
 				options={{
-					title: i18n.t('library.tabs.albums'),
+					title: t('library.tabs.albums'),
 					tabBarButtonTestID: 'library-albums-tab-button',
 				}}
 			/>
@@ -43,7 +45,7 @@ export default function LibraryTabs() {
 				name='Tracks'
 				component={TracksTab}
 				options={{
-					title: i18n.t('library.tabs.tracks'),
+					title: t('library.tabs.tracks'),
 					tabBarButtonTestID: 'library-tracks-tab-button',
 				}}
 			/>
@@ -51,7 +53,7 @@ export default function LibraryTabs() {
 				name='Playlists'
 				component={PlaylistsTab}
 				options={{
-					title: i18n.t('library.tabs.playlists'),
+					title: t('library.tabs.playlists'),
 					tabBarButtonTestID: 'library-playlists-tab-button',
 				}}
 			/>

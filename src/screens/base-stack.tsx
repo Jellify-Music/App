@@ -70,9 +70,10 @@ export const BaseStackOptions = {
 				i18n.t('placeholders.untitled'),
 		}),
 	}),
-	Tracks: {
+	// A function, so the title is read again when the language changes
+	Tracks: () => ({
 		title: i18n.t('navigation.tracks'),
-	},
+	}),
 }
 
 /** The detail screens every tab stack can push, rendered inside that tab's `Stack.Navigator`. */

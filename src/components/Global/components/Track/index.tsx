@@ -146,6 +146,7 @@ export default function Track({
 		left: leftSettings,
 		right: rightSettings,
 		handlers: swipeHandlers,
+		t,
 	})
 
 	const runtimeComponent = hideRunTimes ? null : (

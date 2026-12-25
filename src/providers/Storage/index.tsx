@@ -6,6 +6,8 @@ import {
 	useDownloadStorage,
 } from 'nitro-ui-player'
 import useDownloads from '../../hooks/downloads'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import i18n from '../../i18n'
 
 export type StorageSummary = {
@@ -71,6 +73,7 @@ export const computeSummary = (
 export const computeSuggestions = (
 	downloads: DownloadedTrack[] | undefined,
 	now: number = Date.now(),
+	t: TFunction = i18n.t,
 ): CleanupSuggestion[] => {
 	if (!downloads || downloads.length === 0) return []
 
@@ -88,8 +91,8 @@ export const computeSuggestions = (
 	if (staleDownloads.length)
 		list.push({
 			id: 'stale-downloads',
-			title: i18n.t('storage.suggestions.staleTitle'),
-			description: i18n.t('storage.suggestions.staleDescription'),
+			title: t('storage.suggestions.staleTitle'),
+			description: t('storage.suggestions.staleDescription'),
 			itemIds: staleDownloads.map((download) => download.trackId),
 			freedBytes: staleDownloads.reduce(
 				(acc, download) => acc + sumDownloadBytes(download),
@@ -101,8 +104,8 @@ export const computeSuggestions = (
 	if (largeDownloads.length)
 		list.push({
 			id: 'large-downloads',
-			title: i18n.t('storage.suggestions.largeTitle'),
-			description: i18n.t('storage.suggestions.largeDescription'),
+			title: t('storage.suggestions.largeTitle'),
+			description: t('storage.suggestions.largeDescription'),
 			itemIds: largeDownloads.map((download) => download.trackId),
 			freedBytes: largeDownloads.reduce(
 				(acc, download) => acc + sumDownloadBytes(download),
@@ -115,6 +118,7 @@ export const computeSuggestions = (
 }
 
 export function StorageProvider({ children }: PropsWithChildren): React.JSX.Element {
+	const { t } = useTranslation()
 	const { data: downloads, refetch: refetchDownloads } = useDownloads()
 	const { storageInfo, refresh: refetchStorageInfo } = useDownloadStorage()
 
@@ -124,7 +128,7 @@ export function StorageProvider({ children }: PropsWithChildren): React.JSX.Elem
 
 	const summary = computeSummary(downloads, storageInfo)
 
-	const suggestions = computeSuggestions(downloads)
+	const suggestions = computeSuggestions(downloads, undefined, t)
 
 	const toggleSelection = (itemId: string) => {
 		setSelection((prev) => ({
