@@ -269,7 +269,9 @@
 			"fonts": {
 				"figtree": "Figtree",
 				"allo": "Allo"
-			}
+			},
+			"language": "Jazyk",
+			"deviceLanguage": "Jazyk zariadenia"
 		},
 		"gestures": {
 			"description": "Jeden výber sa spustí pri odhalení; viacnásobný výber zobrazí ponuku.",
