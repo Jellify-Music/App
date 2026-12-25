@@ -32,7 +32,7 @@ import ReleaseCard from './release-card'
 import ArtistInfo from './info'
 import { AlbumGridRow } from './cards'
 import RankedRow from './ranked-row'
-import { useArtistDetails, useArtistFavoriteTracks, useArtistMix } from './queries'
+import { useArtistDetails, useArtistFavoriteTracks } from './queries'
 import { buildArtistRows, type ArtistRow, type ArtistSection } from './rows'
 import { sectionStart, trackHeader } from './utils'
 
@@ -62,7 +62,6 @@ export default function Artist(): React.JSX.Element {
 	const artistPlaylists = useArtistPlaylists(routeArtist.Id!)
 	const { data: userPlaylists } = useUserPlaylists()
 	const { data: publicPlaylists } = usePublicPlaylists()
-	const mix = useArtistMix(routeArtist, tab === 'mix')
 
 	const knownPlaylists = new Map(
 		[...(publicPlaylists ?? []), ...(userPlaylists ?? [])].map((p) => [p.Id, p]),
@@ -88,7 +87,6 @@ export default function Artist(): React.JSX.Element {
 		featuredOn: featuredOn ?? [],
 		playlists,
 		similar: similarArtists ?? [],
-		mix: mix.data ?? [],
 	})
 
 	const width = useFrameSize().width
@@ -269,12 +267,11 @@ export default function Artist(): React.JSX.Element {
 	}
 
 	const tabs: { key: ArtistTab; title: string }[] = (
-		['home', 'discography', 'tracks', 'playlists', 'mix', 'info'] as const
+		['home', 'discography', 'tracks', 'playlists', 'info'] as const
 	).map((key) => ({ key, title: t(`artist.tabs.${key}`) }))
 
 	const loading =
 		(tab === 'tracks' && tracksQuery.isPending) ||
-		(tab === 'mix' && mix.isFetching) ||
 		(tab === 'playlists' && artistPlaylists.isPending) ||
 		((tab === 'home' || tab === 'discography') && fetchingAlbums)
 
@@ -339,7 +336,6 @@ export default function Artist(): React.JSX.Element {
 						// refetch ignores `enabled`, so ask only where the plugin is
 						if (popularQuery.isEnabled) popularQuery.refetch()
 						artistPlaylists.refetch()
-						if (tab === 'mix') mix.refetch()
 					},
 					tintColor: theme.primary,
 				}}

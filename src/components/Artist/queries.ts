@@ -10,7 +10,6 @@ import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api'
 import { useQuery } from '@tanstack/react-query'
 import { getApi, getUser } from '../../stores/auth/utils'
 import { useJellifyLibrary } from '../../stores/auth'
-import { fetchInstantMixFromItem } from '../../api/queries/instant-mix/utils'
 import { TracksQueryKey } from '../../api/queries/track/keys'
 
 /** The artist with its biography and provider IDs, which list responses leave out. */
@@ -100,16 +99,5 @@ export const useArtistFavoriteTracks = (artistId: string) => {
 		// Play counts move on while the app is open
 		refetchOnMount: 'always',
 		enabled: !!api && !!artistId,
-	})
-}
-
-export const useArtistMix = (artist: BaseItemDto, enabled: boolean) => {
-	const api = getApi()
-	const user = getUser()
-
-	return useQuery({
-		queryKey: ['ARTIST_MIX', artist.Id],
-		queryFn: ({ signal }) => fetchInstantMixFromItem(api, user, artist, signal),
-		enabled,
 	})
 }

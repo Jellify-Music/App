@@ -4,7 +4,7 @@ import RecycledList from '../Global/components/Lists/recycled-list'
 import { useAnimatedValue } from 'app-animations'
 import { appTabBarOptions, pageAnimation, TopTabBar } from '../../screens/material-top-tabs'
 
-export type ArtistTab = 'home' | 'discography' | 'tracks' | 'playlists' | 'mix' | 'info'
+export type ArtistTab = 'home' | 'discography' | 'tracks' | 'playlists' | 'info'
 
 interface ArtistTabsProps {
 	tabs: { key: ArtistTab; title: string }[]
@@ -12,7 +12,7 @@ interface ArtistTabsProps {
 	onSelect: (tab: ArtistTab) => void
 }
 
-/** Wide enough for the longest label; six of these overflow a phone, so the bar scrolls. */
+/** Wide enough for the longest label; five of these overflow a phone, so the bar scrolls. */
 const TAB_WIDTH = 116
 
 export const ARTIST_TABS_HEIGHT = 48

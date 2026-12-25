@@ -45,7 +45,6 @@ export interface ArtistRowsInput {
 	featuredOn: BaseItemDto[]
 	playlists: BaseItemDto[]
 	similar: BaseItemDto[]
-	mix: BaseItemDto[]
 	now?: Date
 }
 
@@ -179,8 +178,6 @@ export function buildArtistRows(input: ArtistRowsInput): ArtistRow[] {
 			return discographyRows(input)
 		case 'tracks':
 			return trackRows(input.tracks)
-		case 'mix':
-			return trackRows(input.mix)
 		case 'playlists':
 			return input.playlists.map((playlist): ArtistRow => ({
 				key: `playlist-${playlist.Id}`,

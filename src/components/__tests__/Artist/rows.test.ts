@@ -23,7 +23,6 @@ const input = (overrides: Partial<ArtistRowsInput>): ArtistRowsInput => ({
 	featuredOn: [],
 	playlists: [],
 	similar: [],
-	mix: [],
 	now,
 	...overrides,
 })
