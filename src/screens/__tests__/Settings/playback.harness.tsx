@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { CommonActions } from '@react-navigation/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { NavigationContainer } from 'nitro-ui-navigation'
 import { GestureRecognizerState, View, type ViewRef } from 'nitro-ui-renderer'
 import Root from '../../index'
 import navigationRef from '../../navigation'
@@ -57,7 +58,10 @@ async function renderScreen() {
 					root = view
 				}}
 				layout={{ width: WIDTH, height: 800 }}>
-				<PlaybackScreen />
+				{/* The equalizer row navigates */}
+				<NavigationContainer>
+					<PlaybackScreen />
+				</NavigationContainer>
 			</View>
 		</ThemeProvider>,
 	)
