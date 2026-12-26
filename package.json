@@ -97,7 +97,7 @@
 		"eslint-plugin-unused-imports": "4.4.1",
 		"globals": "17.15.0",
 		"husky": "9.1.7",
-		"lint-staged": "17.7.0",
+		"lint-staged": "17.7.1",
 		"nitro-ui-harness": "0.7.0",
 		"openai": "7.82.0",
 		"pixelmatch": "8.0.0",
