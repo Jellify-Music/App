@@ -3,6 +3,7 @@ import Settings from '../../components/Settings/component'
 import AppearanceScreen from './appearance'
 import ArtistPageScreen from './artist-page'
 import PlaybackScreen from './playback'
+import EqualizerScreen from '../../components/Equalizer'
 import AboutScreen from '../About'
 import StorageManagementScreen from '../Storage'
 import AccountScreen from './account'
@@ -71,6 +72,11 @@ export default function SettingsStack() {
 				name='Playback'
 				component={PlaybackScreen}
 				options={{ title: t('settings.sections.playback') }}
+			/>
+			<Stack.Screen
+				name='Equalizer'
+				component={EqualizerScreen}
+				options={{ title: t('settings.sections.equalizer') }}
 			/>
 			<Stack.Screen
 				name='PrivacyDeveloper'

@@ -3,7 +3,7 @@
 		"onRepeat": "Auf Dauerschleife",
 		"recentArtists": "Kürzlich gehörte Künstler",
 		"yourPlaylists": "Deine Playlists",
-		"playItAgain": "Erneut anhören",
+		"playItAgain": "Erneut abspielen",
 		"mostPlayed": "Meistgespielt",
 		"recentlyPlayed": "Zuletzt gehört"
 	},
@@ -35,7 +35,8 @@
 		"version": "Version",
 		"connection": "Verbindung",
 		"secure": "gesichert (HTTPS)",
-		"insecure": "ungesichert (HTTP)"
+		"insecure": "ungesichert (HTTP)",
+		"detected": "Entdeckt"
 	},
 	"common": {
 		"change": "Anpassen",
@@ -54,7 +55,7 @@
 		"save": "Speichern",
 		"delete": "Löschen",
 		"apply": "Anwenden",
-		"any": "",
+		"any": "Beliebig",
 		"goBack": "Zurück",
 		"error": "Fehler",
 		"close": "Schließen",
@@ -63,32 +64,32 @@
 	},
 	"album": {
 		"featuring": "",
-		"similarAlbums": "",
-		"noSimilarAlbums": "",
-		"noTracks": ""
+		"similarAlbums": "Ähnliche Alben",
+		"noSimilarAlbums": "Keine ähnlichen Alben gefunden",
+		"noTracks": "Keine Album-Tracks"
 	},
 	"artist": {
 		"sections": {
-			"albums": "",
-			"eps": "",
-			"singles": "",
-			"other": "",
+			"albums": "Alben",
+			"eps": "EPs",
+			"singles": "Singles",
+			"other": "Andere",
 			"featuredOn": ""
 		},
-		"noAlbums": "",
-		"similarTo": "",
-		"noSimilarArtists": "",
-		"viewTracks": ""
+		"noAlbums": "Keine Alben",
+		"similarTo": "Ähnlich zu {{name}}",
+		"noSimilarArtists": "Keine ähnlichen Künstler",
+		"viewTracks": "Tracks anzeigen"
 	},
 	"cast": {
-		"noDevices": ""
+		"noDevices": "Wähle ein Gerät mit dem Cast Button"
 	},
 	"context": {
-		"goTo": "",
-		"removeDownload": "",
-		"downloadQueued": "",
-		"download": "",
-		"goToMix": "",
+		"goTo": "Gehe zu {{name}}",
+		"removeDownload": "Download entfernen",
+		"downloadQueued": "Download zur Warteschlange hinzugefügt",
+		"download": "Download",
+		"goToMix": "Gehe zum Mix",
 		"addToPlaylist": "",
 		"deletePlaylist": "",
 		"removeFromPlaylist": "",
