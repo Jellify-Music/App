@@ -1621,10 +1621,10 @@ index 28091f5..499e9da 100644
    }
  
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 2416276..d771b77 100644
+index e3f49a7..7b33f8a 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-@@ -395,9 +395,7 @@ private constructor(
+@@ -396,9 +396,7 @@ private constructor(
      val surface = screen.fragment.view as? NavigationStackScreenView ?: return
      val canGoBack = index >= minimumScreens
      val action = if (canGoBack && active) onToolbarBack else null
@@ -1635,16 +1635,16 @@ index 2416276..d771b77 100644
      val gesture = backGesture
      if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
        (gesture.outgoing === screen || gesture.incoming === screen)) {
-@@ -452,7 +450,7 @@ private constructor(
+@@ -462,7 +460,7 @@ private constructor(
        } else {
          null
        }
--    if (animated && content.isAttachedToWindow)
-+    if (animated && previous != null && content.isAttachedToWindow)
-       transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
-     for (fragment in manager.fragments) {
-       if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
-@@ -472,6 +470,7 @@ private constructor(
+-    if (animated && content.isAttachedToWindow) {
++    if (animated && previous != null && content.isAttachedToWindow) {
+       val exit = if (animateExit) android.R.anim.fade_out else 0
+       transaction.setCustomAnimations(android.R.anim.fade_in, exit)
+     }
+@@ -484,6 +482,7 @@ private constructor(
      }
      transaction.setPrimaryNavigationFragment(active)
      active?.sharedElementEnterTransition = sharedTransition
@@ -1653,7 +1653,7 @@ index 2416276..d771b77 100644
        transaction.commitNow()
        displayedScreen = next
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-index 66aa25e..ec08035 100644
+index 0bf855e..7e62f8d 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 @@ -1,15 +1,25 @@
@@ -1776,7 +1776,7 @@ index 66aa25e..ec08035 100644
      updateMenu()
      bindFragment()
    }
-@@ -192,6 +229,7 @@ private constructor(
+@@ -191,6 +228,7 @@ private constructor(
    }
  
    override fun appendChild(child: HybridViewSpec) {
@@ -1784,7 +1784,7 @@ index 66aa25e..ec08035 100644
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
-@@ -206,12 +244,13 @@ private constructor(
+@@ -205,12 +243,13 @@ private constructor(
  
    override fun insertBefore(child: HybridViewSpec, beforeChild: HybridViewSpec) {
      if (child === beforeChild) return
@@ -1800,7 +1800,7 @@ index 66aa25e..ec08035 100644
      screens.add(index, child)
      child.nativeState.parentReference = this
      child.onOptionsChanged = ::updateMenu
-@@ -221,6 +260,13 @@ private constructor(
+@@ -220,6 +259,13 @@ private constructor(
    }
  
    override fun removeChild(child: HybridViewSpec) {
@@ -1814,7 +1814,7 @@ index 66aa25e..ec08035 100644
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
-@@ -232,7 +278,24 @@ private constructor(
+@@ -231,7 +277,24 @@ private constructor(
      updateScreens()
    }
  
@@ -1840,7 +1840,7 @@ index 66aa25e..ec08035 100644
      listeners.add(listener)
      val remove: Callback<() -> Unit> =
        Callback.native {
-@@ -242,19 +305,76 @@ private constructor(
+@@ -241,19 +304,76 @@ private constructor(
      return ListenerSubscription(remove)
    }
  
@@ -1926,7 +1926,7 @@ index 66aa25e..ec08035 100644
    }
  
    private fun updateBadge(itemId: Int, badge: String?) {
-@@ -273,9 +393,14 @@ private constructor(
+@@ -272,9 +392,14 @@ private constructor(
      if (!parent.fragment.isAdded) return
      val manager = parent.fragment.childFragmentManager
      if (manager.isStateSaved) return
@@ -1941,7 +1941,7 @@ index 66aa25e..ec08035 100644
      val transaction = manager.beginTransaction()
      transaction.setReorderingAllowed(true)
      for (fragment in manager.fragments) {
-@@ -287,15 +412,79 @@ private constructor(
+@@ -286,15 +411,79 @@ private constructor(
          transaction.show(fragment)
          transaction.setMaxLifecycle(fragment, Lifecycle.State.RESUMED)
        } else {
