@@ -240,7 +240,8 @@
 			"playback": "Wiedergabe",
 			"storage": "Speicher",
 			"privacyDeveloper": "Privatsphäre & Entwickler",
-			"about": "Über"
+			"about": "Über",
+			"equalizer": "Equalizer"
 		},
 		"signOut": "Abmelden",
 		"appearance": {
@@ -312,7 +313,17 @@
 			"nowUsingAll": "Alle Musik-Bibliotheken werden jetzt verwendet",
 			"apply": "Änderungen anwenden"
 		},
-		"signOutConfirm": "Von Server {{server}} abmelden?"
+		"signOutConfirm": "Von Server {{server}} abmelden?",
+		"equalizer": {
+			"enable": "Equalizer aktivieren",
+			"enableDescription": "Verstärkung einzelner Frequenzbänder anpassen",
+			"castHint": "Der Equalizer beeinflußt die Wiedergabe über Google Cast nicht",
+			"presets": "Voreinstellungen",
+			"currentPreset": "Aktuell: {{preset}}",
+			"custom": "Eigene",
+			"bands": "Bänder",
+			"reset": "Equalizer zurücksetzen"
+		}
 	},
 	"sort": {
 		"by": {
