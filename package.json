@@ -77,7 +77,7 @@
 		"nitro-ui-toasts": "0.5.0",
 		"react": "19.3.0",
 		"react-i18next": "18.0.4",
-		"react-native-uuid": "3.0.0",
+		"react-native-uuid": "4.0.1",
 		"unistyles": "0.1.0",
 		"zustand": "5.1.1"
 	},

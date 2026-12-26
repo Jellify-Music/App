@@ -48,7 +48,7 @@
         "nitro-ui-toasts": "0.5.0",
         "react": "19.3.0",
         "react-i18next": "18.0.4",
-        "react-native-uuid": "3.0.0",
+        "react-native-uuid": "4.0.1",
         "unistyles": "0.1.0",
         "zustand": "5.1.1",
       },
@@ -998,7 +998,7 @@
 
     "react-is": ["react-is@19.3.1", "", {}, "sha512-RRieF6IyxQBkcK6pP8xOHprLTPW6QjRkbGdImtqNme+/hYVwCZkLQLdlZGOhUqXwkS9IEynaGvPJtv6XB/cz0Q=="],
 
-    "react-native-uuid": ["react-native-uuid@3.0.0", "", { "peerDependencies": { "react-native": ">=0.74.0" }, "optionalPeers": ["react-native"] }, "sha512-J5jyKGazGBU4hL64oBudCObLGtvGWB49cq7FeKOKo2S5CuDQv1ojVvPyPGXCL9Wd4kkflUq3VAPa3pABVQPNGw=="],
+    "react-native-uuid": ["react-native-uuid@4.0.1", "", { "peerDependencies": { "react-native": ">=0.74.0" }, "optionalPeers": ["react-native"] }, "sha512-ZJnEyWjeRwd/NDveZLHP2/SvnEAuXWznTUZvC0jy+rgU2TEpCjOa++UOcPQlG9gqbojUeVVKaP9RsH1PMkFEeQ=="],
 
     "react-reconciler": ["react-reconciler@0.34.0", "", { "dependencies": { "scheduler": "^0.28.0" }, "peerDependencies": { "react": "^19.3.0" } }, "sha512-eVibvB1fc9j5Qf1KRkiM3GzRPBdjg2P6G6QV2f3P6Eb3OGMxRBhdg2rrUwjbV5JrQaJj8nOa8uajmmJA5tJWjQ=="],
 
