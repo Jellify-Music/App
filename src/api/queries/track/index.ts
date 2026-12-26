@@ -10,12 +10,15 @@ import { getApi, getUser } from '../../../stores/auth/utils'
 import useLibraryStore from '../../../stores/library'
 import getTrackDto from '../../../utils/mapping/track-extra-payload'
 import { useDownloadedTracks } from 'nitro-ui-player'
+import { useStartPageOf } from '../better-jellify/letter-index'
+import { startPageOptions } from '../better-jellify/start-page'
 
 const useTracks = (
 	sortBy: ItemSortBy,
 	sortOrder: SortOrder,
 	isFavoritesParam: boolean | undefined,
 	isUnplayedParam: boolean | undefined,
+	listId?: string,
 ) => {
 	const api = getApi()
 	const user = getUser()
@@ -41,6 +44,10 @@ const useTracks = (
 
 	const { downloadedTracks } = useDownloadedTracks()
 
+	// A letter jump starts this list at a later page; earlier pages load when scrolling up.
+	const jumpedPage = useStartPageOf('tracks', listId)
+	const startPage = isDownloaded ? 0 : jumpedPage
+
 	const selectTracks = (data: InfiniteData<BaseItemDto[], unknown>) => {
 		if (finalSortBy === ItemSortBy.SortName || finalSortBy === ItemSortBy.Name) {
 			return flattenInfiniteQueryPages(data)
@@ -48,21 +55,24 @@ const useTracks = (
 		return data.pages.flatMap((page) => page)
 	}
 
+	const queryKey = TracksQueryKey(
+		isFavorites === true,
+		isDownloaded,
+		isUnplayed === true,
+		finalSortOrder === SortOrder.Descending,
+		library,
+		downloadedTracks?.length,
+		undefined,
+		finalSortBy,
+		finalSortOrder,
+		isDownloaded ? undefined : libraryGenreIds,
+		libraryYearMin,
+		libraryYearMax,
+		startPage,
+	)
+
 	return useInfiniteQuery({
-		queryKey: TracksQueryKey(
-			isFavorites === true,
-			isDownloaded,
-			isUnplayed === true,
-			finalSortOrder === SortOrder.Descending,
-			library,
-			downloadedTracks?.length,
-			undefined,
-			finalSortBy,
-			finalSortOrder,
-			isDownloaded ? undefined : libraryGenreIds,
-			libraryYearMin,
-			libraryYearMax,
-		),
+		queryKey,
 		queryFn: ({ pageParam, signal }) => {
 			if (!isDownloaded) {
 				return fetchTracks(
@@ -114,11 +124,13 @@ const useTracks = (
 					})
 			}
 		},
-		initialPageParam: 0,
 		getNextPageParam: (lastPage, allPages, lastPageParam, allPageParams) => {
 			if (isDownloaded) return undefined
 			else return lastPage.length === ApiLimits.Library ? lastPageParam + 1 : undefined
 		},
+		getPreviousPageParam: (firstPage, allPages, firstPageParam) =>
+			firstPageParam > 0 ? firstPageParam - 1 : undefined,
+		...startPageOptions(startPage, queryKey),
 		select: selectTracks,
 	})
 }
