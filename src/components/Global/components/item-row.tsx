@@ -7,6 +7,7 @@ import Icon, { ICON_HIT_SLOP } from './icon'
 import ItemContextMenu from '../../Context/item-menu'
 import JText from './text'
 import FavoriteIcon from './favorite-icon'
+import AlbumDownloadIndicator from './DownloadIndicator/album'
 import SwipeableRow from './SwipeableRow'
 import HideableArtwork from './SwipeableRow/hideable-artwork'
 import { useSwipeableRowContext } from './SwipeableRow/context'
@@ -159,6 +160,7 @@ export default function ItemRow({
 						{t('common.trackCount', { count: playlistTrackCount })}
 					</JText>
 				) : null}
+				{item.Type === BaseItemKind.MusicAlbum && <AlbumDownloadIndicator album={item} />}
 				<FavoriteIcon item={item} />
 
 				<ItemContextMenu item={item} trigger='press' layout={MENU_BUTTON_LAYOUT}>

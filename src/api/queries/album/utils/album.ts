@@ -42,7 +42,8 @@ export function fetchAlbums(
 					startIndex: page * ApiLimits.Library,
 					limit: ApiLimits.Library,
 					isFavorite: isFavorite,
-					fields: [ItemFields.SortName],
+					// The count tells whether every track is downloaded
+					fields: [ItemFields.SortName, ItemFields.ChildCount],
 					recursive: true,
 					years: yearsParam,
 					enableUserData: true,

@@ -10,6 +10,7 @@ import ItemContextMenu from '../../../Context/item-menu'
 import ItemCardBackground from './background'
 import ItemCardCaption from './caption'
 import ItemCardFooter from './footer'
+import AlbumDownloadIndicator from '../DownloadIndicator/album'
 import type { CardCaptionAlign, CardSize } from './types'
 import { View } from 'unistyles'
 import { themed } from '../../../../theme/styles'
@@ -93,6 +94,13 @@ export default function ItemCard({
 				]}>
 				<ItemCardBackground item={item} squared={squared} />
 				<ItemCardFooter type={item.Type ?? BaseItemKind.Audio} size={size} />
+				{item.Type === BaseItemKind.MusicAlbum && (
+					<View
+						isUserInteractionEnabled={false}
+						layout={{ position: 'absolute', top: 4, right: 4 }}>
+						<AlbumDownloadIndicator album={item} badge />
+					</View>
+				)}
 			</View>
 			<ItemCardCaption
 				captionAlign={captionAlign}

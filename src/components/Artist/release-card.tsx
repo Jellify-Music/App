@@ -6,6 +6,7 @@ import ItemContextMenu from '../Context/item-menu'
 import ItemImage from '../Global/components/image'
 import JText from '../Global/components/text'
 import Icon from '../Global/components/icon'
+import AlbumDownloadIndicator from '../Global/components/DownloadIndicator/album'
 import { usePressable } from '../../theme/pressable'
 import { FULL_RADIUS, themed } from '../../theme/styles'
 import { sizableTextMetrics } from '../../theme/tokens'
@@ -88,6 +89,7 @@ export default function ReleaseCard({ album }: { album: BaseItemDto }) {
 							</JText>
 						</View>
 					</View>
+					<AlbumDownloadIndicator album={album} />
 					<View
 						testID='artist-new-release-play'
 						accessible
