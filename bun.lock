@@ -36,7 +36,7 @@
         "dorisha": "0.4.2",
         "i18next": "27.2.16",
         "lodash": "4.18.1",
-        "nitro-mmkv": "0.6.0",
+        "nitro-mmkv": "0.8.0",
         "nitro-ui-app-state": "0.1.2",
         "nitro-ui-cli": "0.8.0",
         "nitro-ui-clipboard": "0.1.2",
@@ -884,7 +884,7 @@
 
     "nitro-hermes-windows64": ["nitro-hermes-windows64@0.0.0-g563b73fc868409b3b59ca77278b9fad963e507aa.bf7f5ca8a568c2414", "", { "os": "win32", "cpu": "x64" }, "sha512-E+VayvBrdxWOXy7+bZ1DCM7z/IDLM6qceQH6A+fOfjvz1xLcAGVvRwA6pA8rUHjLUtnl0tyB3P5HpHxjUnUZIg=="],
 
-    "nitro-mmkv": ["nitro-mmkv@0.6.0", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8" } }, "sha512-pUgVNeDKsfCt+1ObCjw0DRePb0ic+/JiN7bo4OSCrdM3+/9VtNI+g3HeScIvx98MRR9cZP6Zfkg05a1TkUd1xA=="],
+    "nitro-mmkv": ["nitro-mmkv@0.8.0", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8" } }, "sha512-Ym5lp+uTRA4UcqtP/Qya/dz8vmAl0CS2yYZu9Y9vFQ1+P0YvB70G9MigQUxjBW3HIIvPmvSwZTnVEMiV9fMEgQ=="],
 
     "nitro-networking": ["nitro-networking@0.8.0", "", { "dependencies": { "event-target-shim": "5.0.1", "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "web-streams-polyfill": "4.2.0" } }, "sha512-p7mruj1gaoOLOQm2wpWVEhCdTchdUHd0QHbh41ko75JRv1WFU0WUlItM0XQ9FpEwOvbH8nFiW5yyaXIfTjx37Q=="],
 
