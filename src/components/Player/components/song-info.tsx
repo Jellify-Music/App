@@ -6,7 +6,7 @@ import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useTranslation } from 'react-i18next'
 import { Ticker } from '../../Global/components/ticker'
 import FavoriteButton from '../../Global/components/favorite-button'
-import Icon, { ICON_HIT_SLOP } from '../../Global/components/icon'
+import Icon from '../../Global/components/icon'
 import ItemContextMenu from '../../Context/item-menu'
 import JText from '../../Global/components/text'
 import { useCurrentTrack } from '../../../stores/player/queue'
@@ -127,12 +127,7 @@ export default function SongInfo(): React.JSX.Element {
 					<>
 						<FavoriteButton item={item} />
 
-						<ItemContextMenu
-							item={item}
-							trigger='press'
-							layout={{ padding: ICON_HIT_SLOP, margin: -ICON_HIT_SLOP }}>
-							<Icon name='dots-horizontal-circle-outline' />
-						</ItemContextMenu>
+						<ItemContextMenu item={item} button='dots-horizontal-circle-outline' />
 					</>
 				)}
 			</View>

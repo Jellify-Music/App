@@ -25,6 +25,8 @@ export interface PressableOptions {
 	onPressIn?: (() => void) | undefined
 	onLongPress?: (() => void) | undefined
 	disabled?: boolean | undefined
+	/** Keeps the touch from the pressables around it, in whichever order they hear of it. */
+	exclusive?: boolean | undefined
 	scale?: number | undefined
 	opacity?: number | undefined
 	spring?: SpringPreset | undefined
@@ -33,6 +35,7 @@ export interface PressableOptions {
 interface TouchedPressable {
 	press: LongPressGestureRecognizer
 	claims: boolean
+	exclusive: boolean
 	unpress: () => void
 	pressIn: () => void
 }
@@ -51,6 +54,11 @@ function settleTouch() {
 }
 
 function touch(pressable: TouchedPressable) {
+	// Android reports a touch to the inner view first, which would leave the outer one responding
+	if (!pressable.exclusive && touched.some(({ exclusive }) => exclusive)) {
+		pressable.unpress()
+		return
+	}
 	if (pressable.claims) {
 		responder = pressable.press
 		for (const { unpress } of touched) unpress()
@@ -158,6 +166,7 @@ export function usePressable(options: PressableOptions): ViewProps['gestureRecog
 			touch({
 				press,
 				claims: onPress != null || onLongPress != null,
+				exclusive: latest.current.exclusive === true,
 				unpress: () => {
 					pressed = false
 					clearTimeout(longPressTimer)
