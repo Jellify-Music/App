@@ -241,7 +241,8 @@
 			"playback": "Prehrávanie",
 			"storage": "Úložisko",
 			"privacyDeveloper": "Súkromie a vývojár",
-			"about": "O aplikácii"
+			"about": "O aplikácii",
+			"equalizer": "Ekvalizér"
 		},
 		"signOut": "Odhlásiť sa",
 		"appearance": {
@@ -269,7 +270,9 @@
 			"fonts": {
 				"figtree": "Figtree",
 				"allo": "Allo"
-			}
+			},
+			"language": "Jazyk",
+			"deviceLanguage": "Jazyk zariadenia"
 		},
 		"gestures": {
 			"description": "Jeden výber sa spustí pri odhalení; viacnásobný výber zobrazí ponuku.",
@@ -311,7 +314,17 @@
 			"nowUsingAll": "Teraz sa používajú všetky hudobné knižnice",
 			"apply": "Použiť zmeny"
 		},
-		"signOutConfirm": "Odhlásiť sa zo servera {{server}}?"
+		"signOutConfirm": "Odhlásiť sa zo servera {{server}}?",
+		"equalizer": {
+			"enable": "Zapnúť ekvalizér",
+			"enableDescription": "Upraviť zosilnenie jednotlivých frekvenčných pásiem",
+			"castHint": "Ekvalizér nemá vplyv na prehrávanie cez Google Cast",
+			"presets": "Predvoľby",
+			"currentPreset": "Aktuálna: {{preset}}",
+			"custom": "Vlastná",
+			"bands": "Pásma",
+			"reset": "Obnoviť ekvalizér"
+		}
 	},
 	"sort": {
 		"by": {
