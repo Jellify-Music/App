@@ -61,7 +61,7 @@
 		"app-spinner": "workspace:*",
 		"app-statusbar": "workspace:*",
 		"app-vectorgraphics": "workspace:*",
-		"axios": "1.22.0",
+		"axios": "1.23.0",
 		"dorisha": "0.4.1",
 		"i18next": "27.2.16",
 		"lodash": "4.18.1",
