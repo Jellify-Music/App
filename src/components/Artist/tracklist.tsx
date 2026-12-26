@@ -6,12 +6,10 @@ import { useTranslation } from 'react-i18next'
 import RecycledList from '../Global/components/Lists/recycled-list'
 import Track from '../Global/components/Track'
 import TracklistHeader from '../Global/components/tracklist-header'
-import Icon from '../Global/components/icon'
+import DownloadButton from '../Global/components/download-button'
 import JText from '../Global/components/text'
 import Spinner from '../Global/components/spinner'
 import { closeAllSwipeableRows } from '../Global/components/SwipeableRow/registery'
-import useDownloadTracks, { useDeleteDownloads } from '../../hooks/downloads/mutations'
-import { useAreAllDownloaded } from '../../hooks/downloads'
 import type { BaseStackParamList, NativeStackNavigationProp } from '../../screens/types'
 import { ITEM_ROW_HEIGHT } from '../../configs/styling/dimensions'
 import { ItemKeyExtractor } from '../../utils/parsing/key-extractor'
@@ -44,7 +42,7 @@ export default function ArtistTracklist({
 
 	useLayoutEffect(() => {
 		navigation.setOptions({
-			headerRight: () => <DownloadControl tracks={data ?? []} />,
+			headerRight: () => <DownloadButton tracks={data} />,
 		})
 	}, [navigation, data])
 
@@ -99,37 +97,5 @@ export default function ArtistTracklist({
 				layout={{ flex: 1 }}
 			/>
 		</View>
-	)
-}
-
-function DownloadControl({ tracks }: { tracks: BaseItemDto[] }) {
-	const { t } = useTranslation()
-
-	const { mutate: download, isPending: downloading } = useDownloadTracks()
-
-	const { mutate: remove } = useDeleteDownloads()
-
-	const ids = tracks.map(({ Id }) => Id!)
-
-	const downloaded = useAreAllDownloaded(ids)
-
-	if (tracks.length === 0) return null
-
-	if (downloading) return <Spinner color='success' />
-
-	return downloaded ? (
-		<Icon
-			name='broom'
-			color='warning'
-			accessibilityLabel={t('artist.removeDownloads')}
-			onPress={() => remove(ids)}
-		/>
-	) : (
-		<Icon
-			name='download-circle-outline'
-			color='success'
-			accessibilityLabel={t('artist.downloadAll')}
-			onPress={() => download(tracks)}
-		/>
 	)
 }

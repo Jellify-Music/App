@@ -1,22 +1,16 @@
-import { useState } from 'react'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useNavigation } from 'nitro-ui-navigation'
 import { useSafeAreaInsets } from 'nitro-ui-renderer'
-import { Alert } from 'app-alert'
 import { useTranslation } from 'react-i18next'
 import { View } from 'unistyles'
 import Icon from '../Global/components/icon'
 import FavoriteButton from '../Global/components/favorite-button'
-import Spinner from '../Global/components/spinner'
+import DownloadButton from '../Global/components/download-button'
 import { usePressable } from '../../theme/pressable'
 import { FULL_RADIUS, themed } from '../../theme/styles'
-import useDownloadTracks, { useDeleteDownloads } from '../../hooks/downloads/mutations'
-import { useAreAllDownloaded, useHasDownloadsByArtist } from '../../hooks/downloads'
-import { handleError } from '../../utils/errors'
-import { LoggingContext } from '../../utils/logging'
+import { useHasDownloadsByArtist } from '../../hooks/downloads'
+import { useDownloadQueueStore } from '../../stores/downloads-queue'
 import { useEveryArtistTrack } from './queries'
-
-const CONFIRM_ABOVE = 100
 
 /** The bar's height below the status bar. */
 export const HERO_BAR_HEIGHT = 56
@@ -62,70 +56,32 @@ export default function ArtistHeroBar({ artist, solid }: { artist: BaseItemDto; 
 }
 
 function DownloadAllButton({ artist }: { artist: BaseItemDto }) {
-	const { t } = useTranslation()
+	const group = `artist:${artist.Id}`
 
-	// The track list is only fetched on page open if some of it may already be downloaded
-	const [requested, setRequested] = useState(false)
+	// The track list is only fetched on page open if some of it may be downloaded or on its way
 	const hasDownloads = useHasDownloadsByArtist(artist.Id!)
+	const downloading = useDownloadQueueStore((state) =>
+		Object.values(state.tracks).some((track) => track.group === group),
+	)
 
-	const {
-		data: tracks,
-		refetch,
-		isFetching,
-	} = useEveryArtistTrack(artist.Id!, hasDownloads || requested)
-
-	const { mutate: download, isPending: downloading } = useDownloadTracks()
-
-	const { mutate: remove, isPending: removing } = useDeleteDownloads()
-
-	const allDownloaded = useAreAllDownloaded(tracks?.map(({ Id }) => Id) ?? [])
-	const downloaded = !!tracks?.length && allDownloaded
-
-	const confirm = (title: string, count: number, action: string, onPress: () => void) =>
-		Alert.alert(title, t('common.trackCount', { count }), [
-			{ text: t('common.cancel'), style: 'cancel' },
-			{ text: action, onPress },
-		])
-
-	const onPress = async () => {
-		setRequested(true)
-
-		let every = tracks
-		if (!every) {
-			const result = await refetch()
-			if (result.error) handleError(result.error, LoggingContext.Downloads, 'download')
-			every = result.data
-		}
-		if (!every?.length) return
-
-		const items = every
-		if (downloaded) {
-			confirm(t('artist.removeDownloads'), items.length, t('common.delete'), () =>
-				remove(items.map(({ Id }) => Id!)),
-			)
-		} else if (items.length > CONFIRM_ABOVE) {
-			confirm(t('artist.downloadAll'), items.length, t('common.ok'), () => download(items))
-		} else {
-			download(items)
-		}
-	}
-
-	const busy = downloading || removing || (requested && isFetching)
+	const { data: tracks, refetch } = useEveryArtistTrack(artist.Id!, hasDownloads || downloading)
 
 	return (
-		<CircleButton
-			testID='artist-download'
-			label={downloaded ? t('artist.removeDownloads') : t('artist.downloadAll')}
-			onPress={busy ? undefined : onPress}>
-			{busy ? (
-				<Spinner color='success' />
-			) : (
-				<Icon
-					name={downloaded ? 'download-circle' : 'download-circle-outline'}
-					color='success'
-				/>
+		<DownloadButton
+			tracks={tracks}
+			group={group}
+			alwaysConfirmRemoval
+			load={async () => {
+				const result = await refetch()
+				if (result.error) throw result.error
+				return result.data
+			}}
+			container={({ testID, label, onPress, children }) => (
+				<CircleButton testID={testID} label={label} onPress={onPress}>
+					{children}
+				</CircleButton>
 			)}
-		</CircleButton>
+		/>
 	)
 }
 
@@ -145,6 +101,7 @@ function CircleButton({
 	return (
 		<View
 			testID={testID}
+			accessible={label !== undefined}
 			accessibilityLabel={label}
 			gestureRecognizers={press}
 			style={[themed.background('background75'), { cornerRadius: FULL_RADIUS }]}

@@ -5,7 +5,7 @@ import { useLayoutEffect } from 'react'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import Icon from '../Global/components/icon'
 import Spinner from '../Global/components/spinner'
-import { useAreAllDownloaded } from '../../hooks/downloads'
+import DownloadButton from '../Global/components/download-button'
 import { PlaylistContext, usePlaylistContext } from '../../providers/Playlist'
 import PlaylistTrack from './components/track'
 import ReorderableList from '../Global/components/Lists/reorderable-list'
@@ -40,7 +40,6 @@ export function PlaylistHeaderRight(): React.JSX.Element {
 	const {
 		playlist,
 		playlistTracks,
-		playlistTrackIds,
 		editing,
 		setEditing,
 		canEdit,
@@ -49,39 +48,14 @@ export function PlaylistHeaderRight(): React.JSX.Element {
 		isUpdatingPlaylist,
 	} = usePlaylistContext()
 
-	const isDownloaded = useAreAllDownloaded(playlistTrackIds.current)
-
-	// TODO(#68): useDeleteDownloads().mutate(playlistTrackIds.current), useDownloadTracks().mutate(playlistTracks) and its pending Spinner
-	const handleDeleteDownload = () => {}
-	const handleDownload = () => {}
-
 	const handleEdit = () =>
 		!editing
 			? setEditing(true)
 			: updatePlaylist({ playlist, tracks: playlistTracks ?? [], newName })
 
-	const downloadActions = (
-		<View layout={{ flexDirection: 'row', gap: 7 }}>
-			{playlistTracks &&
-				(isDownloaded ? (
-					<Animated.View key='broom' {...fadeIn}>
-						<Icon color='warning' name='broom' onPress={handleDeleteDownload} />
-					</Animated.View>
-				) : (
-					<Animated.View key='download' {...fadeIn}>
-						<Icon
-							color='success'
-							name='download-circle-outline'
-							onPress={handleDownload}
-						/>
-					</Animated.View>
-				))}
-		</View>
-	)
-
 	return (
 		<View layout={{ flexDirection: 'row', gap: 7 }}>
-			{playlistTracks && !editing && downloadActions}
+			{!editing && <DownloadButton tracks={playlistTracks} />}
 			{canEdit && (
 				<View layout={{ flexDirection: 'row', gap: 7 }}>
 					{editing ? (

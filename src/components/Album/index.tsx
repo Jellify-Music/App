@@ -1,19 +1,17 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useNavigation } from 'nitro-ui-navigation'
-import { Animated, fadeIn, transitions } from 'app-animations'
 import { View } from 'nitro-ui-renderer'
 import React, { useLayoutEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import Track from '../Global/components/Track'
 import FavoriteButton from '../Global/components/favorite-button'
-import Icon from '../Global/components/icon'
+import DownloadButton from '../Global/components/download-button'
 import JText from '../Global/components/text'
 import SectionList from '../Global/components/Lists/section-list'
 import type { BaseStackParamList, NativeStackNavigationProp } from '../../screens/types'
 import { closeAllSwipeableRows } from '../Global/components/SwipeableRow/registery'
 import AlbumTrackListFooter from './footer'
 import AlbumTrackListHeader from './header'
-import { useAreAllDownloaded } from '../../hooks/downloads'
 import { useAlbumDiscs } from '../../api/queries/album'
 import { ItemKeyExtractor } from '../../utils/parsing/key-extractor'
 import AlbumSectionHeader from './section-header'
@@ -30,33 +28,15 @@ export function AlbumHeaderRight({
 	album: BaseItemDto
 	albumTrackList: BaseItemDto[] | undefined
 }): React.JSX.Element {
-	const isDownloaded = useAreAllDownloaded(albumTrackList?.map(({ Id }) => Id) ?? [])
-
-	// TODO(#68): useDeleteDownloads().mutate(ids), useDownloadTracks().mutate(tracks) and its pending Spinner
-	const handleDeleteDownload = () => {}
-	const handleDownload = () => {}
-
 	return (
 		<View
 			layout={{
 				flexDirection: 'row',
 				gap: 7,
 				justifyContent: 'center',
+				alignItems: 'center',
 			}}>
-			{albumTrackList &&
-				(isDownloaded ? (
-					<Animated.View key='broom' {...fadeIn} transition={transitions.quick}>
-						<Icon color='warning' name='broom' onPress={handleDeleteDownload} />
-					</Animated.View>
-				) : (
-					<Animated.View key='download' {...fadeIn} transition={transitions.quick}>
-						<Icon
-							color='success'
-							name='download-circle-outline'
-							onPress={handleDownload}
-						/>
-					</Animated.View>
-				))}
+			<DownloadButton tracks={albumTrackList} />
 			<FavoriteButton item={album} />
 		</View>
 	)

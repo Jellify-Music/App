@@ -13,6 +13,9 @@ const DOWNLOADED_IDS_QUERY = {
 	select: selectDownloadedIds,
 }
 
+/** The IDs of every downloaded track. */
+export const useDownloadedIds = (): Set<string> | undefined => useQuery(DOWNLOADED_IDS_QUERY).data
+
 /**
  * Returns true if the given track id is currently downloaded. O(1) per call.
  */
