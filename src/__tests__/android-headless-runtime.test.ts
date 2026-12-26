@@ -18,10 +18,12 @@ const runtime = 'android/src/main/java/com/margelo/nitroui/runtime'
 
 describe('Android start without the Activity', () => {
 	it('starts the runtime from the player core when a service asks for JavaScript', () => {
-		const core = read(
-			'node_modules/nitro-ui-player/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt',
+		const host = read(
+			'node_modules/nitro-ui-player/android/src/main/java/com/margelo/nitro/nitroplayer/NitroPlayerHost.kt',
 		)
-		expect(core).toMatch(/fun startJsRuntimeIfNeeded\(\) = HeadlessRuntime\.start\(context\)/)
+		expect(host).toMatch(
+			/fun startJsRuntimeIfNeeded\(context: Context\) = HeadlessRuntime\.start\(context\)/,
+		)
 	})
 
 	it('runs the bundle only when no runtime is running and hands it to the next Activity', () => {

@@ -1,4 +1,4 @@
-import React, { type ReactNode } from 'react'
+import React, { type ReactNode, useEffect } from 'react'
 import { type ViewProps } from 'nitro-ui-renderer'
 import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { Alert } from 'app-alert'
@@ -16,8 +16,15 @@ import { SwitchWithLabel } from '../../components/Global/utils/switch-with-label
 import SettingsSection from '../../components/Settings/components/settings-section'
 import useDownloads from '../../hooks/downloads'
 import { useDeleteDownloads } from '../../hooks/downloads/mutations'
+import useHasSdCard from '../../hooks/downloads/use-has-sd-card'
 import { useStorageContext } from '../../providers/Storage'
-import { useAutoDownload, useDownloadQuality } from '../../stores/settings/usage'
+import { applyDownloadSettings } from '../../services/storage/downloads'
+import {
+	type DownloadLocation,
+	useAutoDownload,
+	useDownloadLocation,
+	useDownloadQuality,
+} from '../../stores/settings/usage'
 import { usePressable } from '../../theme/pressable'
 import { bodyLineHeights, fontSizeTokens, sizableTextMetrics } from '../../theme/tokens'
 import type { DownloadQuality } from '../../enums/audio-quality'
@@ -88,6 +95,14 @@ export default function StorageManagementScreen(): React.JSX.Element {
 
 	const [autoDownload, setAutoDownload] = useAutoDownload()
 	const [downloadQuality, setDownloadQuality] = useDownloadQuality()
+	const [downloadLocation, setDownloadLocation] = useDownloadLocation()
+	const sdCardAvailable = useHasSdCard()
+	const savesToSdCard = sdCardAvailable && downloadLocation === 'sd-card'
+
+	useEffect(() => {
+		applyDownloadSettings()
+		void refresh()
+	}, [savesToSdCard])
 
 	const insets = useWindowSafeAreaInsets()
 
@@ -192,6 +207,7 @@ export default function StorageManagementScreen(): React.JSX.Element {
 			</View>
 			<StorageSummaryCard
 				summary={summary}
+				savesToSdCard={savesToSdCard}
 				onRefresh={() => {
 					void refresh()
 				}}
@@ -204,6 +220,9 @@ export default function StorageManagementScreen(): React.JSX.Element {
 				setAutoDownload={setAutoDownload}
 				downloadQuality={downloadQuality}
 				setDownloadQuality={setDownloadQuality}
+				sdCardAvailable={sdCardAvailable}
+				downloadLocation={downloadLocation}
+				setDownloadLocation={setDownloadLocation}
 			/>
 			<DownloadsSectionHeading count={downloads?.length ?? 0} />
 			{selectedIds.length > 0 && (
@@ -256,10 +275,12 @@ export default function StorageManagementScreen(): React.JSX.Element {
 
 const StorageSummaryCard = ({
 	summary,
+	savesToSdCard,
 	onRefresh,
 	onDeleteAll,
 }: {
 	summary: ReturnType<typeof useStorageContext>['summary']
+	savesToSdCard: boolean
 	onRefresh: EventHandler
 	activeDownloadsCount: number
 	activeDownloads: DownloadProgress[] | undefined
@@ -315,7 +336,9 @@ const StorageSummaryCard = ({
 							{formatBytes(summary.usedByDownloads)}
 						</JText>
 						<JText fontSize='2' color='borderColor' {...sizableTextMetrics('2')}>
-							{t('storage.usage', { free: formatBytes(summary.freeSpace) })}
+							{t(savesToSdCard ? 'storage.usageSdCard' : 'storage.usage', {
+								free: formatBytes(summary.freeSpace),
+							})}
 						</JText>
 					</View>
 					<View layout={{ gap: 7 }}>
@@ -572,11 +595,17 @@ const DownloadSettingsSection = ({
 	setAutoDownload,
 	downloadQuality,
 	setDownloadQuality,
+	sdCardAvailable,
+	downloadLocation,
+	setDownloadLocation,
 }: {
 	autoDownload: boolean
 	setAutoDownload: (value: boolean) => void
 	downloadQuality: DownloadQuality
 	setDownloadQuality: (value: DownloadQuality) => void
+	sdCardAvailable: boolean
+	downloadLocation: DownloadLocation
+	setDownloadLocation: (value: DownloadLocation) => void
 }) => {
 	const { t } = useTranslation()
 
@@ -648,6 +677,42 @@ const DownloadSettingsSection = ({
 					</RadioGroup>
 				</View>
 			</View>
+
+			{sdCardAvailable && (
+				<View testID='download-location'>
+					<JText
+						fontSize='2'
+						fontWeight='6'
+						{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
+						{t('storage.downloadLocation')}
+					</JText>
+					<JText
+						fontSize='2'
+						color='borderColor'
+						{...sizableTextMetrics('2', undefined, bodyLineHeights['2'])}>
+						{t('storage.downloadLocationDescription')}
+					</JText>
+					<View layout={{ marginTop: 7 }}>
+						<RadioGroup
+							gap={13}
+							value={downloadLocation}
+							onValueChange={(value) =>
+								setDownloadLocation(value as DownloadLocation)
+							}>
+							<RadioGroupItemWithLabel
+								size='3'
+								value='device'
+								label={t('storage.locationDevice')}
+							/>
+							<RadioGroupItemWithLabel
+								size='3'
+								value='sd-card'
+								label={t('storage.locationSdCard')}
+							/>
+						</RadioGroup>
+					</View>
+				</View>
+			)}
 		</SettingsSection>
 	)
 }
