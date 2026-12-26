@@ -1,4 +1,5 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
+import { sumBy } from 'lodash'
 import { useNavigation } from 'nitro-ui-navigation'
 import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
@@ -26,6 +27,13 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 	const { t } = useTranslation()
 
 	const { data: discs } = useAlbumDiscs(album)
+
+	// Albums folded from recently played tracks may be missing their duration, or carry a track's
+	const runTimeTicks =
+		sumBy(
+			discs?.flatMap((disc) => disc.data),
+			(track) => track.RunTimeTicks ?? 0,
+		) || album.RunTimeTicks
 
 	const navigation = useNavigation<NativeStackNavigationProp<BaseStackParamList>>()
 
@@ -119,7 +127,7 @@ export default function AlbumTrackListHeader({ album }: { album: BaseItemDto }):
 					<Separator vertical borderColor='borderColor' />
 
 					<RunTimeTicks textAlign='start' layout={{ flex: 1 }}>
-						{album.RunTimeTicks}
+						{runTimeTicks}
 					</RunTimeTicks>
 				</View>
 

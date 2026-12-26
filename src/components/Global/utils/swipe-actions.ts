@@ -1,7 +1,7 @@
 import type { QuickAction, SwipeAction } from '../../../hooks/gestures/types'
 import type { EventHandler } from '../../../types/Events'
 import type { SwipeActionType } from '../../../stores/settings/gestures'
-import i18n from '../../../i18n'
+import type { TFunction } from 'i18next'
 
 export type SwipeHandlers = {
 	addToQueue: EventHandler
@@ -16,25 +16,25 @@ export type SwipeConfig = {
 	rightAction?: SwipeAction
 	rightActions?: QuickAction[]
 }
-function toSwipeAction(type: SwipeActionType, handlers: SwipeHandlers): SwipeAction {
+function toSwipeAction(type: SwipeActionType, handlers: SwipeHandlers, t: TFunction): SwipeAction {
 	switch (type) {
 		case 'AddToQueue':
 			return {
-				label: i18n.t('swipe.playLater'),
+				label: t('swipe.playLater'),
 				icon: 'playlist-play',
 				color: 'success',
 				onTrigger: handlers.addToQueue,
 			}
 		case 'ToggleFavorite':
 			return {
-				label: i18n.t('swipe.toggleFavorite'),
+				label: t('swipe.toggleFavorite'),
 				icon: 'heart',
 				color: 'primary',
 				onTrigger: handlers.toggleFavorite,
 			}
 		case 'PlayNext':
 			return {
-				label: i18n.t('swipe.playNext'),
+				label: t('swipe.playNext'),
 				icon: 'playlist-music',
 				color: 'success',
 				onTrigger: handlers.playNext,
@@ -42,7 +42,7 @@ function toSwipeAction(type: SwipeActionType, handlers: SwipeHandlers): SwipeAct
 		case 'AddToPlaylist':
 		default:
 			return {
-				label: i18n.t('swipe.addToPlaylist'),
+				label: t('swipe.addToPlaylist'),
 				icon: 'plus-circle-outline',
 				color: 'color',
 				onTrigger: handlers.addToPlaylist,
@@ -50,25 +50,25 @@ function toSwipeAction(type: SwipeActionType, handlers: SwipeHandlers): SwipeAct
 	}
 }
 
-function toQuickAction(type: SwipeActionType, handlers: SwipeHandlers): QuickAction {
+function toQuickAction(type: SwipeActionType, handlers: SwipeHandlers, t: TFunction): QuickAction {
 	switch (type) {
 		case 'AddToQueue':
 			return {
-				label: i18n.t('swipe.playLater'),
+				label: t('swipe.playLater'),
 				icon: 'playlist-play',
 				color: 'success',
 				onPress: handlers.addToQueue,
 			}
 		case 'ToggleFavorite':
 			return {
-				label: i18n.t('swipe.toggleFavorite'),
+				label: t('swipe.toggleFavorite'),
 				icon: 'heart',
 				color: 'primary',
 				onPress: handlers.toggleFavorite,
 			}
 		case 'PlayNext':
 			return {
-				label: i18n.t('swipe.playNext'),
+				label: t('swipe.playNext'),
 				icon: 'playlist-music',
 				color: 'success',
 				onPress: handlers.playNext,
@@ -76,7 +76,7 @@ function toQuickAction(type: SwipeActionType, handlers: SwipeHandlers): QuickAct
 		case 'AddToPlaylist':
 		default:
 			return {
-				label: i18n.t('swipe.addToPlaylist'),
+				label: t('swipe.addToPlaylist'),
 				icon: 'playlist-plus',
 				color: 'color',
 				onPress: handlers.addToPlaylist,
@@ -88,19 +88,20 @@ export function buildSwipeConfig(params: {
 	left: SwipeActionType[]
 	right: SwipeActionType[]
 	handlers: SwipeHandlers
+	t: TFunction
 }): SwipeConfig {
-	const { left, right, handlers } = params
+	const { left, right, handlers, t } = params
 
 	const cfg: SwipeConfig = {}
 
 	if (left && left.length > 0) {
-		if (left.length === 1) cfg.leftAction = toSwipeAction(left[0], handlers)
-		else cfg.leftActions = left.map((t) => toQuickAction(t, handlers))
+		if (left.length === 1) cfg.leftAction = toSwipeAction(left[0], handlers, t)
+		else cfg.leftActions = left.map((type) => toQuickAction(type, handlers, t))
 	}
 
 	if (right && right.length > 0) {
-		if (right.length === 1) cfg.rightAction = toSwipeAction(right[0], handlers)
-		else cfg.rightActions = right.map((t) => toQuickAction(t, handlers))
+		if (right.length === 1) cfg.rightAction = toSwipeAction(right[0], handlers, t)
+		else cfg.rightActions = right.map((type) => toQuickAction(type, handlers, t))
 	}
 
 	return cfg

@@ -13,11 +13,12 @@ import type { SettingsStackParamList } from './types'
 import { bottomSheetOptions } from '../../utils/navigating/form-sheet'
 import { useStackScreenOptions } from '../navigation'
 import { tabStackScreenLayout } from '../screen-layout'
-import i18n from '../../i18n'
+import { useTranslation } from 'react-i18next'
 
 const Stack = createStackNavigator<SettingsStackParamList>()
 
 export default function SettingsStack() {
+	const { t } = useTranslation()
 	const stackScreenOptions = useStackScreenOptions()
 
 	return (
@@ -25,16 +26,20 @@ export default function SettingsStack() {
 			initialRouteName='Settings'
 			screenOptions={stackScreenOptions}
 			screenLayout={tabStackScreenLayout}>
-			<Stack.Screen name='Settings' component={Settings} options={{ headerShown: false }} />
+			<Stack.Screen
+				name='Settings'
+				component={Settings}
+				options={{ title: t('navigation.settings'), headerShown: false }}
+			/>
 			<Stack.Screen
 				name='LibrarySelection'
 				component={LibrarySelectionScreen}
-				options={{ title: i18n.t('navigation.selectLibrary') }}
+				options={{ title: t('navigation.selectLibrary') }}
 			/>
 			<Stack.Screen
 				name='StorageManagement'
 				component={StorageManagementScreen}
-				options={{ title: i18n.t('navigation.storageManagement') }}
+				options={{ title: t('navigation.storageManagement') }}
 			/>
 			<Stack.Screen
 				name='StorageSelectionReview'
@@ -44,32 +49,32 @@ export default function SettingsStack() {
 			<Stack.Screen
 				name='Account'
 				component={AccountScreen}
-				options={{ title: i18n.t('navigation.account') }}
+				options={{ title: t('navigation.account') }}
 			/>
 			<Stack.Screen
 				name='Appearance'
 				component={AppearanceScreen}
-				options={{ title: i18n.t('settings.sections.appearance') }}
+				options={{ title: t('settings.sections.appearance') }}
 			/>
 			<Stack.Screen
 				name='Gestures'
 				component={GesturesScreen}
-				options={{ title: i18n.t('settings.sections.gestures') }}
+				options={{ title: t('settings.sections.gestures') }}
 			/>
 			<Stack.Screen
 				name='Playback'
 				component={PlaybackScreen}
-				options={{ title: i18n.t('settings.sections.playback') }}
+				options={{ title: t('settings.sections.playback') }}
 			/>
 			<Stack.Screen
 				name='PrivacyDeveloper'
 				component={PrivacyDeveloperScreen}
-				options={{ title: i18n.t('settings.sections.privacyDeveloper') }}
+				options={{ title: t('settings.sections.privacyDeveloper') }}
 			/>
 			<Stack.Screen
 				name='About'
 				component={AboutScreen}
-				options={{ title: i18n.t('settings.sections.about') }}
+				options={{ title: t('settings.sections.about') }}
 			/>
 		</Stack.Navigator>
 	)

@@ -2,12 +2,17 @@
 
 import { afterEach, describe, expect, test } from 'bun:test'
 import i18n, { resources } from '..'
+import { useAppSettingsStore } from '../../stores/settings/app'
+import { LANGUAGE_NAMES, LANGUAGES } from '../languages'
 import en from '../locales/en.json'
 import fr from '../locales/fr.json'
 import sk from '../locales/sk.json'
 
 describe('i18n', () => {
-	afterEach(() => i18n.changeLanguage('en'))
+	afterEach(async () => {
+		useAppSettingsStore.setState({ language: 'system' })
+		await i18n.changeLanguage('en')
+	})
 
 	test('registers en, de, fr and sk', () => {
 		expect(Object.keys(resources)).toEqual(['en', 'de', 'fr', 'sk'])
@@ -34,6 +39,18 @@ describe('i18n', () => {
 		expect(i18n.t('navigation.home')).toBe(sk.navigation.home)
 		await i18n.changeLanguage('es')
 		expect(i18n.t('navigation.home')).toBe(en.navigation.home)
+	})
+
+	test('names every registered language', () => {
+		expect(Object.keys(LANGUAGE_NAMES)).toEqual(LANGUAGES)
+	})
+
+	test('follows the language setting, and the device again on system', () => {
+		const deviceLanguage = Intl.DateTimeFormat().resolvedOptions().locale.split(/[-_]/)[0]
+		useAppSettingsStore.getState().setLanguage('sk')
+		expect(i18n.t('navigation.home')).toBe(sk.navigation.home)
+		useAppSettingsStore.getState().setLanguage('system')
+		expect(i18n.language).toBe(deviceLanguage)
 	})
 
 	test('falls back to English for strings Weblate has not translated yet', async () => {

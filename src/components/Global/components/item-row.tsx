@@ -99,6 +99,7 @@ export default function ItemRow({
 		? buildSwipeConfig({
 				left: leftSettings,
 				right: rightSettings,
+				t,
 				handlers: {
 					addToQueue: async () =>
 						await addToQueue({

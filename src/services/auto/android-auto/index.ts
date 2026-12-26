@@ -43,7 +43,8 @@ const TRACK_FIELDS = [ItemFields.MediaSources, ItemFields.ParentId, ItemFields.P
 // Grid tiles without an icon render as a broken-image glyph in the car
 const FALLBACK_ICON = `android.resource://${getBundleId()}/drawable/ic_notification`
 
-const ROOT: MediaItem[] = [
+// Built when published, so the titles follow the language setting
+const getRoot = (): MediaItem[] => [
 	folder('home', i18n.t('navigation.home'), { iconUrl: undefined, layoutType: 'grid' }),
 	folder('artists', i18n.t('car.artists'), { iconUrl: undefined, layoutType: 'list' }),
 	folder('albums', i18n.t('car.albums'), { iconUrl: undefined, layoutType: 'list' }),
@@ -353,7 +354,11 @@ let isRegistered = false
 /** Re-publishes the car tree; Android Auto then reloads every folder it has open. */
 export function refreshAndroidAutoLibrary(): void {
 	if (!isRegistered) return
-	AndroidAutoMediaLibraryHelper.set({ layoutType: 'grid', rootItems: ROOT, appName: 'Jellify' })
+	AndroidAutoMediaLibraryHelper.set({
+		layoutType: 'grid',
+		rootItems: getRoot(),
+		appName: 'Jellify',
+	})
 }
 
 export function registerAndroidAutoService(): () => void {
@@ -394,6 +399,7 @@ export function registerAndroidAutoService(): () => void {
 		)
 			refreshAndroidAutoLibrary()
 	})
+	i18n.on('languageChanged', refreshAndroidAutoLibrary)
 
 	deleteStaleAaPlaylists()
 
