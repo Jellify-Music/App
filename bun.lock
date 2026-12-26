@@ -9,7 +9,7 @@
         "@jellyfin/sdk": "1.0.2",
         "@nitro-ui-vector-icons/material-design-icons": "0.3.0",
         "@react-navigation/core": "7.24.0",
-        "@sentry/core": "11.27.0",
+        "@sentry/core": "11.29.0",
         "@tanstack/query-async-storage-persister": "5.108.9",
         "@tanstack/react-query": "5.108.9",
         "@tanstack/react-query-persist-client": "5.108.9",
@@ -54,7 +54,7 @@
       },
       "devDependencies": {
         "@eslint/js": "9.39.4",
-        "@sentry/cli": "4.8.0",
+        "@sentry/cli": "4.9.0",
         "@types/bun": "^1.5.0",
         "@types/lodash": "4.17.28",
         "@types/pngjs": "6.0.5",
@@ -358,13 +358,13 @@
 
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.1.1", "", {}, "sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA=="],
 
-    "@sentry/cli": ["@sentry/cli@4.8.0", "", { "optionalDependencies": { "@sentry/cli-sqlite-wasm": "0.8.59" }, "bin": { "sentry": "dist/bin.cjs", "sentry-cli": "dist/bin.cjs" } }, "sha512-1asM3YziFrAdG/Kc39047U4cELuUFkh9yGu7sY+vGnx3kkliiGchDi6lSVewRBpiJTqImTI7me7uOw5b0tv0Ww=="],
+    "@sentry/cli": ["@sentry/cli@4.9.0", "", { "optionalDependencies": { "@sentry/cli-sqlite-wasm": "0.8.59" }, "bin": { "sentry": "dist/bin.cjs", "sentry-cli": "dist/bin.cjs" } }, "sha512-MSSV7nyi+/Nl6oE6ZVMidqoDGmN0Zvi+wsNs+n9vimboSQciAzjoIWx6BehoMdOlqBXV0H1WCBwZJaCQxo57RQ=="],
 
     "@sentry/cli-sqlite-wasm": ["@sentry/cli-sqlite-wasm@0.8.59", "", { "dependencies": { "node-sqlite3-wasm": "0.8.59" } }, "sha512-HIRpw5de8VcIpySK4nhkYCQgyGG6uT4LFaSLjExffzNS9Zpm8HJMQj7wzrgku6Y4J2fWFxGJeEE1TmLWpxWXiw=="],
 
     "@sentry/conventions": ["@sentry/conventions@0.38.0", "", {}, "sha512-JMjECG8vRRZUffebxoqx9BVorVd0J0u4t9xJGY3E2VAGce47v/C6JutV+5muoEXHgDrx68OnMFaQA8qNeD/0tw=="],
 
-    "@sentry/core": ["@sentry/core@11.27.0", "", { "dependencies": { "@sentry/conventions": "^0.38.0" } }, "sha512-XOWLFj4ffYQTlLTSggrXW4dUgRv8FGvnGgQ2M9NoVw0frdpiXvuugmp3zWzVh3vq2qzE06kPlvFTr9lU2i/K2Q=="],
+    "@sentry/core": ["@sentry/core@11.29.0", "", { "dependencies": { "@sentry/conventions": "^0.38.0" } }, "sha512-+jenCtqbdbBlX8Zhb9TF4ysq3nfUoSj8+afgK3SNqkUY5rlrQcPAHFYlwNCy6+mrheIIlbwMgDa0G3zoQ7xAhQ=="],
 
     "@shikijs/core": ["@shikijs/core@4.6.0", "", { "dependencies": { "@shikijs/primitive": "4.6.0", "@shikijs/types": "4.6.0", "@shikijs/vscode-textmate": "^10.1.0", "@types/hast": "^3.0.5", "hast-util-to-html": "^9.0.6" } }, "sha512-bfd4OKgvoyXYiYmMRuleA656P4V7M/Du9lcTl38Ngm6KszMj7bq4J1IGZwSYR4c95Tv5UQALtYNWUwaI9UT3xw=="],
 
