@@ -1,4 +1,4 @@
-import { createMaterialTopTabNavigator } from '../../screens/material-top-tabs'
+import { appTabBarOptions, createMaterialTopTabNavigator } from '../../screens/material-top-tabs'
 import LibraryTabBar from './tab-bar'
 import InternetConnectionWatcher from '../Network/internetConnectionWatcher'
 import AlbumsTab from './components/albums-tab'
@@ -22,20 +22,7 @@ export default function LibraryTabs() {
 			)}
 			screenOptions={({ theme }) => ({
 				swipeEnabled: false, // Disable tab swiped to prevent conflicts with SwipeableRow gestures
-				tabBarIndicatorStyle: {
-					borderBottomWidth: 4,
-					borderBottomColor: theme.colors.primary,
-				},
-				tabBarActiveTintColor: theme.colors.primary,
-				tabBarInactiveTintColor: theme.colors.border,
-				tabBarStyle: {
-					backgroundColor: theme.colors.background,
-				},
-				tabBarLabelStyle: {
-					fontSize: 14,
-					fontFamily: 'Figtree-Bold',
-				},
-				tabBarPressOpacity: 0.5,
+				...appTabBarOptions(theme.colors),
 				lazy: true, // Enable lazy loading to prevent all tabs from mounting simultaneously
 			})}>
 			<Tab.Screen

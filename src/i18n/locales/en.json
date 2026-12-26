@@ -74,12 +74,36 @@
 			"eps": "EPs",
 			"singles": "Singles",
 			"other": "Other",
-			"featuredOn": "Featured On"
+			"featuredOn": "Featured On",
+			"favoriteTracks": "Favorite Tracks",
+			"popular": "Popular",
+			"discography": "Discography",
+			"appearsOn": "Appears On",
+			"playlists": "Playlists",
+			"similar": "Similar to {{name}}"
 		},
-		"noAlbums": "No albums",
-		"similarTo": "Similar to {{name}}",
-		"noSimilarArtists": "No similar artists",
-		"viewTracks": "View Tracks"
+		"tabs": {
+			"home": "Home",
+			"discography": "Discography",
+			"tracks": "Tracks",
+			"playlists": "Playlists",
+			"info": "Info"
+		},
+		"releaseTypes": {
+			"album": "Album",
+			"ep": "EP",
+			"single": "Single",
+			"other": "Other"
+		},
+		"newRelease": "New Release",
+		"showMore": "Show more",
+		"showLess": "Show less",
+		"downloadAll": "Download all",
+		"removeDownloads": "Remove downloads",
+		"stopDownload": "Stop downloading, {{done}} of {{total}} done",
+		"noPlaylists": "No playlists",
+		"playlistsNeedPlugin": "Artist playlists need the Better Jellify plugin on your server",
+		"playlistsFailed": "Couldn't load playlists. Pull down to retry."
 	},
 	"cast": {
 		"noDevices": "Use the Cast button to pick a device"
@@ -331,6 +355,33 @@
 			"nowUsing": "Now using {{name}}",
 			"nowUsingAll": "Now using all music libraries",
 			"apply": "Apply Changes"
+		},
+		"artistPage": {
+			"title": "Artist Page",
+			"homeSections": "Home sections",
+			"similarArtists": "Similar artists",
+			"needsPlugin": "Popular and Playlists need the Better Jellify plugin on your server",
+			"showLogo": "Artist logo",
+			"showLogoDescription": "Show the artist's logo in place of their name, if they have one",
+			"newReleaseCutoff": "New release cutoff",
+			"newReleaseCutoffDescription": "How recent the latest release must be to count as new",
+			"days_one": "{{count}} day",
+			"days_other": "{{count}} days",
+			"releases": "Releases",
+			"layout": "Layout",
+			"layoutDescription": "Carousels are used on Home; the Discography tab shows a grid",
+			"layouts": {
+				"grid": "Grid",
+				"list": "List",
+				"carousel": "Carousel"
+			},
+			"order": "Order on Home",
+			"orders": {
+				"albumsFirst": "Albums first",
+				"newest": "Newest first"
+			},
+			"showMore": "Shown before “Show more”",
+			"defaultTab": "Default tab"
 		}
 	},
 	"sort": {
@@ -474,6 +525,8 @@
 	},
 	"errors": {
 		"setAppIcon": "Unable to set app icon",
+		"openLink": "Couldn't open the link",
+		"downloadIncomplete": "Some tracks didn't download",
 		"removeFromPlaylist": "Failed to remove from playlist",
 		"shuffleLibrary": "Failed to shuffle library",
 		"playArtist": "Failed to play {{name}}",

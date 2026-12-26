@@ -3,10 +3,10 @@ import { transitions, useAnimationControls, useAnimatedValueEvent } from 'app-an
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { StackActions } from '@react-navigation/core'
 import { useTranslation } from 'react-i18next'
-import Icon, { ICON_HIT_SLOP } from './icon'
 import ItemContextMenu from '../../Context/item-menu'
 import JText from './text'
 import FavoriteIcon from './favorite-icon'
+import AlbumDownloadIndicator from './DownloadIndicator/album'
 import SwipeableRow from './SwipeableRow'
 import HideableArtwork from './SwipeableRow/hideable-artwork'
 import { useSwipeableRowContext } from './SwipeableRow/context'
@@ -39,7 +39,6 @@ interface ItemRowProps {
 	testID?: string
 }
 
-const MENU_BUTTON_LAYOUT = { padding: ICON_HIT_SLOP, margin: -ICON_HIT_SLOP } as const
 const ARTWORK_AREA_WIDTH = 44 + 7
 const readSwipeSettings = () => useSwipeSettingsStore.getState()
 const textMetrics = sizableTextMetrics('2')
@@ -159,11 +158,10 @@ export default function ItemRow({
 						{t('common.trackCount', { count: playlistTrackCount })}
 					</JText>
 				) : null}
+				{item.Type === BaseItemKind.MusicAlbum && <AlbumDownloadIndicator album={item} />}
 				<FavoriteIcon item={item} />
 
-				<ItemContextMenu item={item} trigger='press' layout={MENU_BUTTON_LAYOUT}>
-					<Icon name='dots-horizontal' />
-				</ItemContextMenu>
+				<ItemContextMenu item={item} button='dots-horizontal' />
 			</View>
 		</View>
 	)

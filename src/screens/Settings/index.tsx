@@ -1,6 +1,7 @@
 import { createStackNavigator } from 'nitro-ui-navigation'
 import Settings from '../../components/Settings/component'
 import AppearanceScreen from './appearance'
+import ArtistPageScreen from './artist-page'
 import PlaybackScreen from './playback'
 import EqualizerScreen from '../../components/Equalizer'
 import AboutScreen from '../About'
@@ -56,6 +57,11 @@ export default function SettingsStack() {
 				name='Appearance'
 				component={AppearanceScreen}
 				options={{ title: t('settings.sections.appearance') }}
+			/>
+			<Stack.Screen
+				name='ArtistPage'
+				component={ArtistPageScreen}
+				options={{ title: t('settings.artistPage.title') }}
 			/>
 			<Stack.Screen
 				name='Gestures'

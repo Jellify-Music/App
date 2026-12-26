@@ -6,6 +6,8 @@ import i18n from '../i18n'
 import TracksScreen from './Tracks'
 import { PlaylistScreen } from './Playlist'
 import ArtistScreen from './Artist'
+import ArtistFavoritesScreen from './Artist/favorites'
+import ArtistPopularScreen from './Artist/popular'
 import InstantMixScreen from './InstantMix'
 
 export const BaseStackOptions = {
@@ -17,6 +19,21 @@ export const BaseStackOptions = {
 		theme: ReactNavigation.Theme
 	}) => ({
 		title: route.params.artist.Name ?? i18n.t('placeholders.unknownArtist'),
+		headerShown: false,
+		headerTitleStyle: {
+			color: theme.colors.background,
+		},
+	}),
+	ArtistFavorites: ({ theme }: { theme: ReactNavigation.Theme }) => ({
+		// The screen names itself above the tracks, as playlists do
+		title: i18n.t('artist.sections.favoriteTracks'),
+		headerTitleStyle: {
+			color: theme.colors.background,
+		},
+	}),
+	ArtistPopular: ({ theme }: { theme: ReactNavigation.Theme }) => ({
+		// The screen names itself above the tracks, as playlists do
+		title: i18n.t('artist.sections.popular'),
 		headerTitleStyle: {
 			color: theme.colors.background,
 		},
@@ -70,6 +87,16 @@ export function BaseStackScreens<ParamList extends BaseStackParamList>(
 				name='Artist'
 				component={ArtistScreen}
 				options={BaseStackOptions.Artist}
+			/>
+			<Stack.Screen
+				name='ArtistFavorites'
+				component={ArtistFavoritesScreen}
+				options={BaseStackOptions.ArtistFavorites}
+			/>
+			<Stack.Screen
+				name='ArtistPopular'
+				component={ArtistPopularScreen}
+				options={BaseStackOptions.ArtistPopular}
 			/>
 			<Stack.Screen name='Album' component={AlbumScreen} options={BaseStackOptions.Album} />
 			<Stack.Screen

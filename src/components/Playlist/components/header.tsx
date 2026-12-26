@@ -1,19 +1,7 @@
-import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
-import { useNavigation } from 'nitro-ui-navigation'
-import { Animated, fadeInFromBelow } from 'app-animations'
-import { View } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
-import type { BaseStackParamList, NativeStackNavigationProp } from '../../../screens/types'
-import { InstantMixIconButton } from '../../Global/components/instant-mix-button'
-import Icon from '../../Global/components/icon'
-import ItemImage from '../../Global/components/image'
-import JText from '../../Global/components/text'
-import Button from '../../Global/utils/button'
+import TracklistHeader from '../../Global/components/tracklist-header'
 import Input from '../../Global/utils/Input'
-import { RunTimeTicks } from '../../Global/utils/time-codes'
-import { loadNewQueue } from '../../../player/queuing'
 import { usePlaylistContext } from '../../../providers/Playlist'
-import { lineBoxMetrics } from '../../../theme/tokens'
 
 export default function PlaylistTracklistHeader(): React.JSX.Element {
 	const { t } = useTranslation()
@@ -21,23 +9,14 @@ export default function PlaylistTracklistHeader(): React.JSX.Element {
 	const { playlist, playlistTracks, editing, newName, setNewName } = usePlaylistContext()
 
 	return (
-		<View
-			layout={{
-				paddingTop: 2,
-				margin: 7,
-				gap: 7,
-			}}>
-			<View
-				layout={{
-					flexDirection: 'row',
-					justifyContent: 'center',
-					padding: 7,
-				}}>
-				<ItemImage item={playlist} width='15' height='15' elevate />
-			</View>
-
-			{editing ? (
-				<Animated.View {...fadeInFromBelow}>
+		<TracklistHeader
+			item={playlist}
+			title={newName ?? t('placeholders.untitledPlaylist')}
+			runTimeTicks={playlist.RunTimeTicks}
+			tracks={playlistTracks ?? []}
+			queue={playlist}
+			editor={
+				editing ? (
 					<Input
 						value={newName}
 						onChangeText={setNewName}
@@ -48,91 +27,8 @@ export default function PlaylistTracklistHeader(): React.JSX.Element {
 						clearButtonMode='while-editing'
 						marginHorizontal={18}
 					/>
-				</Animated.View>
-			) : (
-				<Animated.View {...fadeInFromBelow}>
-					<View layout={{ alignItems: 'center', gap: 7 }}>
-						<JText
-							fontSize={22}
-							{...lineBoxMetrics(22, 26)}
-							fontWeight={600}
-							textAlign='center'
-							numberOfLines={5}>
-							{newName ?? t('placeholders.untitledPlaylist')}
-						</JText>
-
-						<RunTimeTicks>{playlist.RunTimeTicks}</RunTimeTicks>
-					</View>
-				</Animated.View>
-			)}
-
-			{!editing ? (
-				<Animated.View {...fadeInFromBelow}>
-					<PlaylistHeaderControls
-						editing={editing}
-						playlist={playlist}
-						playlistTracks={playlistTracks ?? []}
-					/>
-				</Animated.View>
-			) : (
-				<View layout={{ width: 32, height: 32 }} />
-			)}
-		</View>
-	)
-}
-
-function PlaylistHeaderControls({
-	playlist,
-	playlistTracks,
-}: {
-	editing: boolean
-	playlist: BaseItemDto
-	playlistTracks: BaseItemDto[]
-}): React.JSX.Element {
-	const { t } = useTranslation()
-
-	const navigation = useNavigation<NativeStackNavigationProp<BaseStackParamList>>()
-
-	const playPlaylist = async (shuffled: boolean = false) => {
-		if (!playlistTracks || playlistTracks.length === 0) return
-
-		await loadNewQueue({
-			track: playlistTracks[0],
-			index: 0,
-			tracklist: playlistTracks,
-			queue: playlist,
-			shuffled,
-			startPlayback: true,
-		})
-	}
-
-	return (
-		<View layout={{ flexDirection: 'row', justifyContent: 'center', gap: 7 }}>
-			<Icon
-				layout={{ flex: 1 }}
-				onPress={async () => await playPlaylist(true)}
-				name='shuffle'
-				accessibilityLabel={t('common.shuffle')}
-				color='primary'
-				size='7'
-			/>
-
-			<Button
-				layout={{ flex: 3 }}
-				backgroundColor='primary'
-				onPress={async () => await playPlaylist(false)}
-				icon={<Icon name='play' color='background' size='7' />}>
-				<JText fontSize='2' fontWeight='6' color='background'>
-					{t('common.play')}
-				</JText>
-			</Button>
-
-			<InstantMixIconButton
-				item={playlist}
-				navigation={navigation}
-				size='7'
-				layout={{ flex: 1 }}
-			/>
-		</View>
+				) : undefined
+			}
+		/>
 	)
 }

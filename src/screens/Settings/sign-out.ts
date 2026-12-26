@@ -6,6 +6,7 @@ import { usePublicServerInfo } from '../../api/queries/public-server-info'
 import navigationRef from '../navigation'
 import resetQueue from '../../player/queuing/reset'
 import { useSignOut } from '../../stores/auth'
+import { cancelAllQueuedDownloads } from '../../hooks/downloads/queue'
 
 /**
  * Pauses playback, returns to the server address screen, and clears the
@@ -27,6 +28,7 @@ export async function signOutAndReset(signOut: () => void): Promise<void> {
 		}),
 	)
 
+	await cancelAllQueuedDownloads()
 	await DownloadManager.deleteAllDownloads()
 	resetQueue()
 	signOut()

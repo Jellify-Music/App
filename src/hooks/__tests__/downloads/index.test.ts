@@ -3,7 +3,7 @@ import type { DownloadedTrack } from 'nitro-ui-player'
 
 type QueryOptions = {
 	queryKey: readonly string[]
-	select?: (data: DownloadedTrack[]) => Set<string>
+	select?: (data: DownloadedTrack[]) => unknown
 }
 
 const actual = await import('@tanstack/react-query')
@@ -22,6 +22,7 @@ const {
 	default: useDownloads,
 	useIsDownloaded,
 	useAreAllDownloaded,
+	useHasDownloadsByArtist,
 } = await import('../../downloads')
 
 const download = (id: string) => ({ trackId: id, originalTrack: { id } }) as DownloadedTrack
@@ -77,5 +78,20 @@ describe('useAreAllDownloaded', () => {
 		data = undefined
 		expect(useAreAllDownloaded([])).toBe(true)
 		expect(useAreAllDownloaded(['a'])).toBe(false)
+	})
+})
+
+describe('useHasDownloadsByArtist', () => {
+	test('finds the artist in the stored items of downloaded tracks', () => {
+		const item = JSON.stringify({ Id: 'a', ArtistItems: [{ Id: 'artist-1' }] })
+		data = [{ trackId: 'a', originalTrack: { id: 'a', extraPayload: { item } } }] as never
+		expect(useHasDownloadsByArtist('artist-1')).toBe(true)
+		expect(useHasDownloadsByArtist('artist-2')).toBe(false)
+	})
+
+	test('is false for tracks without a stored item, or while the list is not loaded', () => {
+		expect(useHasDownloadsByArtist('artist-1')).toBe(false)
+		data = undefined
+		expect(useHasDownloadsByArtist('artist-1')).toBe(false)
 	})
 })

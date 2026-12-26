@@ -222,9 +222,9 @@ describe('AlbumHeaderRight', () => {
 		expect(withTracks.width).toBeGreaterThan(withoutTracks.width)
 	})
 
-	it('shows the remove-downloads icon for an album without tracks', async () => {
+	it('offers nothing to download for an album without tracks', async () => {
 		const empty = await frameOf([])
-		const withTracks = await frameOf([{ Id: 'track-1' }])
-		expect(empty.width).toBeCloseTo(withTracks.width, 0)
+		const withoutTracks = await frameOf(undefined)
+		expect(empty.width).toBeCloseTo(withoutTracks.width, 0)
 	})
 })

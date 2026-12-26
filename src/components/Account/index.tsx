@@ -13,6 +13,7 @@ import type { NativeStackNavigationProp } from '../../screens/types'
 import { useJellyfinServer } from '../../hooks/auth/server'
 import { usePublicServerInfo } from '../../api/queries/public-server-info'
 import { useIsAudioMuseEnabled } from '../../api/queries/plugins'
+import { useIsBetterJellifyInstalled } from '../../api/queries/better-jellify'
 import { useJellifyLibrary, useJellifyUser } from '../../stores/auth'
 import HTTPS from '../../constants/protocols'
 import getUserImageUrl from '../../api/queries/image/utils/avatar'
@@ -28,6 +29,7 @@ export default function Account(): React.JSX.Element {
 	const [server] = useJellyfinServer()
 	const { data: serverInfo } = usePublicServerInfo()
 	const isAudioMuseEnabled = useIsAudioMuseEnabled()
+	const isBetterJellifyInstalled = useIsBetterJellifyInstalled()
 	const [user] = useJellifyUser()
 	const [library] = useJellifyLibrary()
 
@@ -197,6 +199,14 @@ export default function Account(): React.JSX.Element {
 											label={t('account.detected')}
 											value='AudioMuse AI'
 											icon='creation'
+											color='success'
+										/>
+									)}
+									{isBetterJellifyInstalled && (
+										<ServerInfoChip
+											label={t('account.detected')}
+											value='Better Jellify'
+											icon='puzzle'
 											color='success'
 										/>
 									)}

@@ -1,9 +1,10 @@
 import React from 'react'
 import { transitions, useAnimationControls, useAnimatedValueEvent } from 'app-animations'
-import { ContextMenu, type ContextMenuProps } from 'nitro-ui-renderer'
+import type { ContextMenuProps } from 'nitro-ui-renderer'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import type { EventHandler } from '../../../../types/Events'
-import Icon, { ICON_HIT_SLOP } from '../icon'
+import Icon from '../icon'
+import MenuButton from '../../../Context/menu-button'
 import JText, { type JTextProps } from '../text'
 import { FavoriteIconView } from '../favorite-icon'
 import DownloadIndicator from '../DownloadIndicator'
@@ -54,7 +55,6 @@ const SLIDING_LAYOUT = {
 } as const
 const SUBTITLE_LAYOUT = { flexDirection: 'row', alignItems: 'center', gap: 2 } as const
 const EXPLICIT_LAYOUT = { alignSelf: 'center', paddingTop: 1 } as const
-const MENU_BUTTON_LAYOUT = { padding: ICON_HIT_SLOP, margin: -ICON_HIT_SLOP } as const
 const TRAILING_LAYOUT = {
 	flexDirection: 'row',
 	justifyContent: 'flex-end',
@@ -168,11 +168,7 @@ export default function TrackRowContent({
 			<View layout={TRAILING_LAYOUT}>
 				<FavoriteIconView item={track} isFavorite={isFavorite} />
 				{runtimeComponent}
-				{!editing && (
-					<ContextMenu trigger='press' menu={menu} layout={MENU_BUTTON_LAYOUT}>
-						<Icon name='dots-horizontal' />
-					</ContextMenu>
-				)}
+				{!editing && <MenuButton menu={menu} />}
 			</View>
 		</View>
 	)

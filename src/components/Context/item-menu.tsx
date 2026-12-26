@@ -40,6 +40,7 @@ import { handleError } from '../../utils/errors'
 import { applyHapticFeedback } from '../../utils/haptics'
 import { LoggingContext } from '../../utils/logging'
 import goToScreenFromContextMenu from './utils/navigation'
+import MenuButton from './menu-button'
 
 type ItemMenuOptions = {
 	item: BaseItemDto
@@ -225,10 +226,14 @@ export function useItemMenu({
 	)
 }
 
-type ItemContextMenuProps = Omit<ContextMenuProps, 'menu'> & { item: BaseItemDto }
+type ItemContextMenuProps = Omit<ContextMenuProps, 'menu'> & {
+	item: BaseItemDto
+	/** Shows a button with this icon that opens the menu on tap, in place of the children. */
+	button?: React.ComponentProps<typeof MenuButton>['icon']
+}
 
-/** Opens the item's menu from its children. */
-export default function ItemContextMenu({ item, ...props }: ItemContextMenuProps) {
+/** Opens the item's menu from its children, or from a button. */
+export default function ItemContextMenu({ item, button, ...props }: ItemContextMenuProps) {
 	const { data: isFavorite } = useIsFavorite(item)
 	// Only what is already cached: pressing an item warms its tracks
 	const { data: discs } = useAlbumDiscs(item, false)
@@ -244,6 +249,8 @@ export default function ItemContextMenu({ item, ...props }: ItemContextMenuProps
 		isFavorite,
 		isDownloaded: tracks.length > 0 && areAllDownloaded,
 	})
+
+	if (button) return <MenuButton menu={menu} icon={button} />
 
 	return <ContextMenu {...props} menu={menu} />
 }

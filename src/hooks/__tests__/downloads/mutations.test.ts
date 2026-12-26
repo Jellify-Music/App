@@ -41,7 +41,8 @@ beforeEach(() => {
 describe('useDownloadTracks', () => {
 	test('downloads items and reports errors as a download failure', () => {
 		useDownloadTracks()
-		expect(options?.mutationFn).toBe(downloadItems as never)
+		options!.mutationFn(['item'] as never)
+		expect(downloadItems.mock.calls.at(-1)).toEqual([['item']])
 
 		const error = new Error('nope')
 		options?.onError(error)
