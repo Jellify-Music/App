@@ -83,7 +83,7 @@
 	},
 	"devDependencies": {
 		"@eslint/js": "9.39.4",
-		"@sentry/cli": "4.8.0",
+		"@sentry/cli": "4.9.0",
 		"@types/bun": "^1.5.0",
 		"@types/lodash": "4.17.28",
 		"@types/pngjs": "6.0.5",
