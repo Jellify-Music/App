@@ -246,6 +246,7 @@
 			"appearance": "Appearance",
 			"gestures": "Gestures",
 			"playback": "Playback",
+			"equalizer": "Equalizer",
 			"storage": "Storage",
 			"privacyDeveloper": "Privacy & Developer",
 			"about": "About"
@@ -294,6 +295,16 @@
 			"normalizationDescription": "Normalize volume between tracks",
 			"qualityBadge": "Quality Badge",
 			"qualityBadgeDescription": "Display audio quality in player"
+		},
+		"equalizer": {
+			"enable": "Enable Equalizer",
+			"enableDescription": "Adjust the gain of individual frequency bands",
+			"castHint": "The equalizer doesn't affect Google Cast playback",
+			"presets": "Presets",
+			"currentPreset": "Current: {{preset}}",
+			"custom": "Custom",
+			"bands": "Bands",
+			"reset": "Reset equalizer"
 		},
 		"quality": {
 			"original": "Original Quality",
