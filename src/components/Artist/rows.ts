@@ -1,7 +1,8 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import type { ArtistPageSettings, HideableSection } from '../../configs/artist-page'
 import type { ArtistTab } from './tabs'
-import { chunk, findNewRelease, releaseType, sortDiscography } from './utils'
+import { chunk } from '../../utils/arrays'
+import { findNewRelease, releaseType, sortDiscography } from './utils'
 
 const GRID_COLUMNS = 3
 

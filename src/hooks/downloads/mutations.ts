@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client'
 import { type DownloadedTrack, DownloadManager } from 'nitro-ui-player'
 import { queryClient } from '../../api/client'
 import ALL_DOWNLOADS_KEY from './keys'
@@ -8,7 +9,8 @@ import { LoggingContext } from '../../utils/logging'
 
 const useDownloadTracks = () =>
 	useMutation({
-		mutationFn: downloadItems,
+		// Wrapped, as a mutation function is given more than the tracks
+		mutationFn: (items: BaseItemDto[]) => downloadItems(items),
 		onError: (error) => handleError(error, LoggingContext.Downloads, 'download'),
 	})
 

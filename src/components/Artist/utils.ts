@@ -29,12 +29,6 @@ export function findNewRelease(albums: BaseItemDto[], days: number, now: Date = 
 	return released(latest) && age <= days * 24 * 60 * 60 * 1000 ? latest : undefined
 }
 
-export function chunk<T>(items: T[], size: number): T[][] {
-	const rows: T[][] = []
-	for (let i = 0; i < items.length; i += size) rows.push(items.slice(i, i + size))
-	return rows
-}
-
 /** The index of a section's first item once the sections are joined into one list. */
 export function sectionStart(sections: { data: unknown[] }[], sectionIndex: number) {
 	return sections.slice(0, sectionIndex).reduce((total, { data }) => total + data.length, 0)

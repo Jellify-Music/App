@@ -100,6 +100,7 @@
 		"showLess": "Show less",
 		"downloadAll": "Download all",
 		"removeDownloads": "Remove downloads",
+		"stopDownload": "Stop downloading, {{done}} of {{total}} done",
 		"noPlaylists": "No playlists",
 		"playlistsNeedPlugin": "Artist playlists need the Better Jellify plugin on your server",
 		"playlistsFailed": "Couldn't load playlists. Pull down to retry."
@@ -514,6 +515,7 @@
 	"errors": {
 		"setAppIcon": "Unable to set app icon",
 		"openLink": "Couldn't open the link",
+		"downloadIncomplete": "Some tracks didn't download",
 		"removeFromPlaylist": "Failed to remove from playlist",
 		"shuffleLibrary": "Failed to shuffle library",
 		"playArtist": "Failed to play {{name}}",

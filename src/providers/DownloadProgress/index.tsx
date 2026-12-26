@@ -7,6 +7,7 @@ import React, {
 	useSyncExternalStore,
 } from 'react'
 import { useDownloadProgress, type DownloadProgress } from 'nitro-ui-player'
+import { useDownloadQueueStore } from '../../stores/downloads-queue'
 
 export class ProgressStore {
 	map: Map<string, DownloadProgress> = new Map()
@@ -36,11 +37,27 @@ export function DownloadProgressProvider({ children }: PropsWithChildren) {
 	const [store] = useState(() => new ProgressStore())
 	const { progressMap } = useDownloadProgress({ activeOnly: true })
 
+	// A cancelled download can report once more, which would leave its ring on screen
+	const stopped = useDownloadQueueStore((state) => state.stopped)
+
 	useEffect(() => {
-		store.set(progressMap)
-	}, [store, progressMap])
+		store.set(new Map([...progressMap].filter(([, p]) => !stopped.has(p.downloadId))))
+	}, [store, progressMap, stopped])
 
 	return <ProgressContext value={store}>{children}</ProgressContext>
+}
+
+/** The progress of these tracks' running downloads added up, in tracks. */
+export function useDownloadingProgress(trackIds: string[]): number {
+	const store = use(ProgressContext)
+	return useSyncExternalStore(store.subscribe, () =>
+		// Rounded, so that only a visible change draws again
+		Number(
+			trackIds
+				.reduce((total, id) => total + (store.map.get(id)?.progress ?? 0), 0)
+				.toFixed(2),
+		),
+	)
 }
 
 /** The active download progress of one track, or undefined when it is not downloading. */
