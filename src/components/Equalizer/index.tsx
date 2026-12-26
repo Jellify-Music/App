@@ -16,6 +16,7 @@ import { themed } from '../../theme/styles'
 import { dbToSliderValue, formatGainLabel, sliderValueToDb } from '../../utils/audio/equalizer'
 import { captureWarning, LoggingContext } from '../../utils/logging'
 import { applyHapticFeedback } from '../../utils/haptics'
+import { usePressable } from '../../theme/pressable'
 import {
 	EQ_GAIN_STEP,
 	EQ_SLIDER_MAX,
@@ -34,6 +35,14 @@ export default function EqualizerScreen(): React.JSX.Element {
 	const { isEnabled, bands, setEnabled, setBandGain, reset, isLoading } = useEqualizer()
 
 	const { builtInPresets, applyPreset, currentPreset } = useEqualizerPresets()
+
+	// The preset list is long, so it stays collapsed behind the current preset until opened
+	const [presetsExpanded, setPresetsExpanded] = useState<boolean>(false)
+
+	const presetsPress = usePressable({
+		onPress: () => setPresetsExpanded((expanded) => !expanded),
+		opacity: 0.7,
+	})
 
 	/**
 	 * The equalizer state restores natively while {@link useEqualizer} is
@@ -60,6 +69,7 @@ export default function EqualizerScreen(): React.JSX.Element {
 
 	const handleApplyPreset = (name: string) => {
 		applyHapticFeedback('info')
+		setPresetsExpanded(false)
 		applyPreset(name).catch((error) => {
 			captureWarning(LoggingContext.Equalizer, `Failed to apply preset ${name}`, error)
 		})
@@ -118,32 +128,57 @@ export default function EqualizerScreen(): React.JSX.Element {
 							isUserInteractionEnabled={!sectionsDisabled}
 							testID='equalizer-sections'>
 							<View layout={{ gap: 13 }}>
-								<View layout={{ gap: 2 }}>
-									<JText fontSize='4' {...sizableTextMetrics('4')} fontWeight='6'>
-										{t('settings.equalizer.presets')}
-									</JText>
-									<JText
-										fontSize='2'
-										{...sizableTextMetrics('2')}
-										color='borderColor'>
-										{t('settings.equalizer.currentPreset', {
-											preset: currentPreset ?? t('settings.equalizer.custom'),
-										})}
-									</JText>
+								<View
+									layout={{
+										...ROW,
+										margin: -PRESETS_HIT_SLOP,
+										padding: PRESETS_HIT_SLOP,
+									}}
+									gestureRecognizers={presetsPress}
+									accessible
+									accessibilityRole='button'
+									testID='equalizer-presets-toggle'>
+									<View layout={{ flex: 1, gap: 2 }}>
+										<JText
+											fontSize='4'
+											{...sizableTextMetrics('4')}
+											fontWeight='6'>
+											{t('settings.equalizer.presets')}
+										</JText>
+										<JText
+											fontSize='2'
+											{...sizableTextMetrics('2')}
+											color='borderColor'>
+											{t('settings.equalizer.currentPreset', {
+												preset:
+													currentPreset ?? t('settings.equalizer.custom'),
+											})}
+										</JText>
+									</View>
+
+									<Icon
+										name={presetsExpanded ? 'chevron-up' : 'chevron-down'}
+										color='borderColor'
+										size='7'
+									/>
 								</View>
 
-								<View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-									{builtInPresets.map((preset) => (
-										<ActionChip
-											key={preset.name}
-											testID={`equalizer-preset-${preset.name}`}
-											label={preset.name}
-											active={preset.name === currentPreset}
-											onPress={() => handleApplyPreset(preset.name)}
-											icon='check'
-										/>
-									))}
-								</View>
+								{presetsExpanded && (
+									<View
+										layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}
+										testID='equalizer-preset-list'>
+										{builtInPresets.map((preset) => (
+											<ActionChip
+												key={preset.name}
+												testID={`equalizer-preset-${preset.name}`}
+												label={preset.name}
+												active={preset.name === currentPreset}
+												onPress={() => handleApplyPreset(preset.name)}
+												icon='check'
+											/>
+										))}
+									</View>
+								)}
 							</View>
 
 							<View layout={{ gap: 13 }}>
@@ -263,6 +298,8 @@ function EqualizerBandRow({ band, onGainChange }: EqualizerBandRowProps): React.
 		</View>
 	)
 }
+
+const PRESETS_HIT_SLOP = 8
 
 const EQ_LABEL_WIDTH = 64
 
