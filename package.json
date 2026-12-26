@@ -79,7 +79,7 @@
 		"react-i18next": "18.0.3",
 		"react-native-uuid": "3.0.0",
 		"unistyles": "0.1.0",
-		"zustand": "5.1.0"
+		"zustand": "5.1.1"
 	},
 	"devDependencies": {
 		"@eslint/js": "9.39.4",
