@@ -17,6 +17,7 @@ import { useJellifyLibrary, useJellifyUser } from '../../stores/auth'
 import HTTPS from '../../constants/protocols'
 import getUserImageUrl from '../../api/queries/image/utils/avatar'
 import { sizableTextMetrics } from '../../theme/tokens'
+import { formatServerVersion } from '../../utils/formatting/server-version'
 import { View } from 'unistyles'
 import { themed } from '../../theme/styles'
 
@@ -181,7 +182,11 @@ export default function Account(): React.JSX.Element {
 									}}>
 									<ServerInfoChip
 										label={t('account.version')}
-										value={serverInfo?.Version ?? t('common.unknown')}
+										value={
+											serverInfo?.Version
+												? formatServerVersion(serverInfo.Version)
+												: t('common.unknown')
+										}
 										icon='information'
 									/>
 									<ServerInfoChip
