@@ -22,7 +22,7 @@ Rebased by hand:
 - `nitro-ui-navigation`: 0.8.0 stops Android apps coming back blank after a navigator unmounts in the background (margelo/nitro-ui#1563) and when a stack's screens are replaced while a modal is open (#1562). `HybridNavigationStack.updateScreens` keeps the first-screen guard from #685 (`previous != null`) around upstream's new exit animation choice (`animateExit`). `android-first-frame-layers.test.ts` checks it.
 - `nitro-ui-renderer`: 0.8.0 adds `GestureRecognizer.location(inView)` (#1108), which replaces the patch's (see "Gesture touch location" below). Android uses upstream's `GestureLocation` for the position, while taps and long presses still measure movement on screen. Upstream's tap `ACTION_POINTER_UP` handling resets the start point to the next finger, converted to screen coordinates for the patch. Long presses take upstream's rule that `allowableMovement` applies only before the press begins, as on iOS. On iOS the list holds a data source update that arrives while UIKit places cells (#1599): `layoutSubviews` counts as a cell update around the patch's draw extent, sticky row and scroll target work. `useViewSize` (#1600) merged without conflicts.
 
-`nitro-mmkv` stays at 0.6.0.
+`nitro-mmkv` moves from 0.6.0 to 0.8.0 with the rest of the release; the app calls `MMKV` the same way.
 
 ## NitroUI 0.7.0 upgrade
 
