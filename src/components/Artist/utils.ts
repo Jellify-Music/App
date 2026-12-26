@@ -57,3 +57,17 @@ export function trackHeader(
 	if (y !== last.y) return { y, bottom: y + height }
 	return jumped ? { y, bottom: 0 } : last
 }
+
+/** How far to scroll a tab bar so that a tab is wholly in view, moving no further than needed. */
+export function tabOffset(
+	index: number,
+	offset: number,
+	width: number,
+	count: number,
+	tabWidth: number,
+) {
+	const furthest = Math.max(count * tabWidth - width, 0)
+	const least = Math.max((index + 1) * tabWidth - width, 0)
+	const most = Math.min(index * tabWidth, furthest)
+	return Math.min(Math.max(offset, least), most)
+}

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTheme } from '@react-navigation/core'
 import RecycledList, { type RecycledListRef } from '../Global/components/Lists/recycled-list'
+import { tabOffset } from './utils'
 import { useFrameSize } from '../../hooks/use-frame-size'
 import { useAnimatedValue } from 'app-animations'
 import { appTabBarOptions, pageAnimation, TopTabBar } from '../../screens/material-top-tabs'
@@ -26,22 +27,23 @@ export default function ArtistTabs({ tabs, selected, onSelect }: ArtistTabsProps
 
 	const list = useRef<RecycledListRef>(null)
 	const { width } = useFrameSize()
+	const offset = useRef(0)
+	const laidOut = useRef(false)
 
-	// The default tab can be past the edge of the screen, so start with it in view
-	const [initialOffset] = useState(() =>
-		(index + 1) * TAB_WIDTH > width
-			? Math.min(index * TAB_WIDTH, tabs.length * TAB_WIDTH - width)
-			: 0,
-	)
+	// Section arrows change tabs too, and the tab they pick may be past the edge of the screen
 	useEffect(() => {
-		if (initialOffset === 0) return
+		const target = tabOffset(index, offset.current, width, tabs.length, TAB_WIDTH)
+		const scroll = () => {
+			laidOut.current = true
+			if (target === offset.current) return
+			offset.current = target
+			list.current?.scrollToOffset({ offset: target, animated: true })
+		}
+		if (laidOut.current) return scroll()
 		// The list can't scroll until it has been laid out
-		const timer = setTimeout(
-			() => list.current?.scrollToOffset({ offset: initialOffset, animated: false }),
-			100,
-		)
+		const timer = setTimeout(scroll, 100)
 		return () => clearTimeout(timer)
-	}, [initialOffset])
+	}, [index, width, tabs.length])
 
 	// Follows the selection rather than presses, because section arrows change tabs too
 	useEffect(() => {
@@ -66,6 +68,9 @@ export default function ArtistTabs({ tabs, selected, onSelect }: ArtistTabsProps
 			keyExtractor={() => 'tabs'}
 			estimatedItemSize={TAB_WIDTH * tabs.length}
 			showsHorizontalScrollIndicator={false}
+			onScroll={(event) => {
+				offset.current = event.offset
+			}}
 			renderItem={({ item }) => (
 				<TopTabBar
 					routes={item.routes}

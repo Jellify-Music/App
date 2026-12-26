@@ -161,6 +161,26 @@ export default function Artist(): React.JSX.Element {
 		list.current?.scrollToIndex({ index, viewOffset: barHeight })
 	}, [rows, barHeight])
 
+	// A section's arrow is well down the page, so its tab opens at the top, under the bar. Scrolled
+	// after the tab's rows are in.
+	const [arrowed, setArrowed] = useState(0)
+
+	const openTab = (next: ArtistTab) => {
+		setTab(next)
+		setArrowed((count) => count + 1)
+	}
+
+	useEffect(() => {
+		if (arrowed === 0) return
+		jumped.current = true
+		// Row -1 is the header: leave only its tabs showing below the bar
+		list.current?.scrollToIndex({
+			index: -1,
+			viewOffset: barHeight - heroHeight,
+			animated: false,
+		})
+	}, [arrowed])
+
 	const scrollToLetterSection = (sectionIndex: number) =>
 		jumpTo(sectionStart(tracksQuery.data ?? [], sectionIndex))
 
@@ -189,7 +209,7 @@ export default function Artist(): React.JSX.Element {
 									: row.section === 'popular'
 										? openPopular
 										: row.tab
-											? () => setTab(row.tab!)
+											? () => openTab(row.tab!)
 											: undefined
 							}
 						/>
