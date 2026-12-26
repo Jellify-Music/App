@@ -13,9 +13,15 @@ import { useIsCasting } from '../../stores/player/engine'
 import { useTheme } from '../../theme/ThemeProvider'
 import { sizableTextMetrics } from '../../theme/tokens'
 import { themed } from '../../theme/styles'
-import { dbToSliderValue, formatGainLabel, sliderValueToDb } from '../../utils/audio/equalizer'
+import {
+	dbToSliderValue,
+	formatCompactFrequency,
+	formatGainLabel,
+	sliderValueToDb,
+} from '../../utils/audio/equalizer'
 import { captureWarning, LoggingContext } from '../../utils/logging'
 import { applyHapticFeedback } from '../../utils/haptics'
+import { usePressable } from '../../theme/pressable'
 import {
 	EQ_GAIN_STEP,
 	EQ_SLIDER_MAX,
@@ -34,6 +40,14 @@ export default function EqualizerScreen(): React.JSX.Element {
 	const { isEnabled, bands, setEnabled, setBandGain, reset, isLoading } = useEqualizer()
 
 	const { builtInPresets, applyPreset, currentPreset } = useEqualizerPresets()
+
+	// The preset list is long, so it stays collapsed behind the current preset until opened
+	const [presetsExpanded, setPresetsExpanded] = useState<boolean>(false)
+
+	const presetsPress = usePressable({
+		onPress: () => setPresetsExpanded((expanded) => !expanded),
+		opacity: 0.7,
+	})
 
 	/**
 	 * The equalizer state restores natively while {@link useEqualizer} is
@@ -60,6 +74,7 @@ export default function EqualizerScreen(): React.JSX.Element {
 
 	const handleApplyPreset = (name: string) => {
 		applyHapticFeedback('info')
+		setPresetsExpanded(false)
 		applyPreset(name).catch((error) => {
 			captureWarning(LoggingContext.Equalizer, `Failed to apply preset ${name}`, error)
 		})
@@ -118,32 +133,57 @@ export default function EqualizerScreen(): React.JSX.Element {
 							isUserInteractionEnabled={!sectionsDisabled}
 							testID='equalizer-sections'>
 							<View layout={{ gap: 13 }}>
-								<View layout={{ gap: 2 }}>
-									<JText fontSize='4' {...sizableTextMetrics('4')} fontWeight='6'>
-										{t('settings.equalizer.presets')}
-									</JText>
-									<JText
-										fontSize='2'
-										{...sizableTextMetrics('2')}
-										color='borderColor'>
-										{t('settings.equalizer.currentPreset', {
-											preset: currentPreset ?? t('settings.equalizer.custom'),
-										})}
-									</JText>
+								<View
+									layout={{
+										...ROW,
+										margin: -PRESETS_HIT_SLOP,
+										padding: PRESETS_HIT_SLOP,
+									}}
+									gestureRecognizers={presetsPress}
+									accessible
+									accessibilityRole='button'
+									testID='equalizer-presets-toggle'>
+									<View layout={{ flex: 1, gap: 2 }}>
+										<JText
+											fontSize='4'
+											{...sizableTextMetrics('4')}
+											fontWeight='6'>
+											{t('settings.equalizer.presets')}
+										</JText>
+										<JText
+											fontSize='2'
+											{...sizableTextMetrics('2')}
+											color='borderColor'>
+											{t('settings.equalizer.currentPreset', {
+												preset:
+													currentPreset ?? t('settings.equalizer.custom'),
+											})}
+										</JText>
+									</View>
+
+									<Icon
+										name={presetsExpanded ? 'chevron-up' : 'chevron-down'}
+										color='borderColor'
+										size='7'
+									/>
 								</View>
 
-								<View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-									{builtInPresets.map((preset) => (
-										<ActionChip
-											key={preset.name}
-											testID={`equalizer-preset-${preset.name}`}
-											label={preset.name}
-											active={preset.name === currentPreset}
-											onPress={() => handleApplyPreset(preset.name)}
-											icon='check'
-										/>
-									))}
-								</View>
+								{presetsExpanded && (
+									<View
+										layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}
+										testID='equalizer-preset-list'>
+										{builtInPresets.map((preset) => (
+											<ActionChip
+												key={preset.name}
+												testID={`equalizer-preset-${preset.name}`}
+												label={preset.name}
+												active={preset.name === currentPreset}
+												onPress={() => handleApplyPreset(preset.name)}
+												icon='check'
+											/>
+										))}
+									</View>
+								)}
 							</View>
 
 							<View layout={{ gap: 13 }}>
@@ -162,13 +202,20 @@ export default function EqualizerScreen(): React.JSX.Element {
 									/>
 								</View>
 
-								{bands.map((band) => (
-									<EqualizerBandRow
-										key={band.index}
-										band={band}
-										onGainChange={handleGainChange}
-									/>
-								))}
+								<View
+									layout={{
+										flexDirection: 'row',
+										justifyContent: 'space-between',
+									}}
+									testID='equalizer-bands'>
+									{bands.map((band) => (
+										<EqualizerBandColumn
+											key={band.index}
+											band={band}
+											onGainChange={handleGainChange}
+										/>
+									))}
+								</View>
 							</View>
 						</View>
 					</View>
@@ -178,12 +225,12 @@ export default function EqualizerScreen(): React.JSX.Element {
 	)
 }
 
-interface EqualizerBandRowProps {
+interface EqualizerBandColumnProps {
 	band: EqualizerBand
 	onGainChange: (bandIndex: number, gainDb: number) => void
 }
 
-function EqualizerBandRow({ band, onGainChange }: EqualizerBandRowProps): React.JSX.Element {
+function EqualizerBandColumn({ band, onGainChange }: EqualizerBandColumnProps): React.JSX.Element {
 	const { primary, neutral } = useTheme()
 
 	const gestureActive = useRef<boolean>(false)
@@ -219,21 +266,25 @@ function EqualizerBandRow({ band, onGainChange }: EqualizerBandRowProps): React.
 
 	return (
 		<View
-			layout={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}
-			testID={`equalizer-band-row-${band.index}`}>
+			layout={{ flex: 1, alignItems: 'center', gap: 7 }}
+			testID={`equalizer-band-column-${band.index}`}>
 			<JText
-				fontSize='3'
-				{...sizableTextMetrics('3')}
+				fontSize='1'
+				{...sizableTextMetrics('1')}
+				fontWeight='6'
+				fontVariant={['tabular-nums']}
 				color='borderColor'
-				layout={{ width: EQ_LABEL_WIDTH }}>
-				{band.frequencyLabel}
+				textAlign='center'
+				testID={`equalizer-band-gain-${band.index}`}>
+				{formatGainLabel(displayGainDb)}
 			</JText>
 
-			<View layout={{ flex: 1 }}>
+			<View layout={{ height: EQ_SLIDER_HEIGHT, alignSelf: 'stretch', alignItems: 'center' }}>
 				<SliderNotches />
 
 				<Slider
 					testID={`equalizer-band-slider-${band.index}`}
+					vertical
 					value={sliderValue}
 					onValueUpdate={handleValueUpdate}
 					onValueChange={handleValueChange}
@@ -251,26 +302,26 @@ function EqualizerBandRow({ band, onGainChange }: EqualizerBandRowProps): React.
 			</View>
 
 			<JText
-				fontSize='3'
-				{...sizableTextMetrics('3')}
-				fontWeight='6'
-				fontVariant={['tabular-nums']}
+				fontSize='1'
+				{...sizableTextMetrics('1')}
 				color='borderColor'
-				textAlign='end'
-				layout={{ width: EQ_LABEL_WIDTH }}>
-				{formatGainLabel(displayGainDb)}
+				textAlign='center'
+				accessibilityLabel={band.frequencyLabel}>
+				{formatCompactFrequency(band.centerFrequency)}
 			</JText>
 		</View>
 	)
 }
 
-const EQ_LABEL_WIDTH = 64
+const PRESETS_HIT_SLOP = 8
+
+const EQ_SLIDER_HEIGHT = 200
 
 const EQ_TRACK_HEIGHT = 5
 
 const EQ_THUMB_WIDTH = 8
 
-const EQ_NOTCH_WIDTH = 1
+const EQ_NOTCH_THICKNESS = 1
 
 const EQ_NOTCH_COUNT = EQ_SLIDER_MAX / EQ_NOTCH_INTERVAL + 1
 
@@ -278,7 +329,8 @@ const EQ_NOTCH_COUNT = EQ_SLIDER_MAX / EQ_NOTCH_INTERVAL + 1
  * Draws notches behind a band slider at every {@link EQ_NOTCH_INTERVAL}.
  *
  * The slider travels its thumb's center from half a thumb in from either end,
- * so the notches are inset to match and spaced evenly between those points.
+ * so the notches are inset to match and spaced evenly between those points,
+ * with the top notch at the maximum gain.
  */
 function SliderNotches(): React.JSX.Element {
 	return (
@@ -290,15 +342,14 @@ function SliderNotches(): React.JSX.Element {
 				bottom: 0,
 				left: 0,
 				right: 0,
-				flexDirection: 'row',
 				alignItems: 'center',
 				justifyContent: 'space-between',
-				paddingHorizontal: (EQ_THUMB_WIDTH - EQ_NOTCH_WIDTH) / 2,
+				paddingVertical: (EQ_THUMB_WIDTH - EQ_NOTCH_THICKNESS) / 2,
 			}}>
 			{Array.from({ length: EQ_NOTCH_COUNT }, (_, index) => (
 				<View
 					key={index}
-					layout={{ width: EQ_NOTCH_WIDTH, height: EQ_TRACK_HEIGHT * 2 }}
+					layout={{ height: EQ_NOTCH_THICKNESS, width: EQ_TRACK_HEIGHT * 2 }}
 					style={themed.background('borderColor')}
 				/>
 			))}
