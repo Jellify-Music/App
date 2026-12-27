@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test'
-import { dbToSliderValue, formatGainLabel, sliderValueToDb } from '../../audio/equalizer'
+import {
+	dbToSliderValue,
+	formatCompactFrequency,
+	formatGainLabel,
+	sliderValueToDb,
+} from '../../audio/equalizer'
 import { EQ_SLIDER_MAX, EQ_GAIN_MIN, EQ_GAIN_MAX } from '../../../configs/player/equalizer.config'
 
 describe('Equalizer Mapping Module', () => {
@@ -40,16 +45,24 @@ describe('Equalizer Mapping Module', () => {
 	})
 
 	it('formats gain labels', () => {
-		expect(formatGainLabel(3)).toBe('+3.0 dB')
-		expect(formatGainLabel(-2.5)).toBe('-2.5 dB')
-		expect(formatGainLabel(12)).toBe('+12.0 dB')
-		expect(formatGainLabel(0)).toBe('0 dB')
+		expect(formatGainLabel(3)).toBe('+3.0')
+		expect(formatGainLabel(-2.5)).toBe('-2.5')
+		expect(formatGainLabel(12)).toBe('+12.0')
+		expect(formatGainLabel(0)).toBe('0')
 	})
 
 	it('treats negative zero and float dust as flat', () => {
-		expect(formatGainLabel(-0)).toBe('0 dB')
-		expect(formatGainLabel(0.04)).toBe('0 dB')
+		expect(formatGainLabel(-0)).toBe('0')
+		expect(formatGainLabel(0.04)).toBe('0')
 		expect(sliderValueToDb(12.1)).toBe(0)
 		expect(Object.is(sliderValueToDb(11.9), 0)).toBe(true)
+	})
+
+	it('formats compact frequencies', () => {
+		expect(formatCompactFrequency(31)).toBe('31')
+		expect(formatCompactFrequency(125)).toBe('125')
+		expect(formatCompactFrequency(1000)).toBe('1k')
+		expect(formatCompactFrequency(3600)).toBe('3.6k')
+		expect(formatCompactFrequency(16000)).toBe('16k')
 	})
 })
