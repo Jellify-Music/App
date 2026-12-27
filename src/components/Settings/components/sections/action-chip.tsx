@@ -1,6 +1,5 @@
 import React from 'react'
 import { Platform } from 'nitro-ui-core'
-import { isRippleSupported, Ripple } from 'app-ripple'
 import type { EventHandler } from '../../../../types/Events'
 import Button from '../../../Global/utils/button'
 import Icon, {
@@ -57,9 +56,8 @@ export default function ActionChip({
 	const chipIcon = <Icon name={icon} color={active ? 'background' : 'color'} size='7' />
 
 	if (Platform.OS === 'android') {
-		// A Material 3 filter chip: outlined, filled when selected, and showing presses with a ripple rather than a
-		// scale. Builds from before the ripple existed can get this over the air, so they keep the scale
-		const chip = (
+		// A Material 3 filter chip: outlined, filled when selected. Button shows presses with Dorisha's ripple
+		return (
 			<Button
 				testID={testID}
 				backgroundColor={active ? 'success' : 'transparent'}
@@ -69,17 +67,10 @@ export default function ActionChip({
 				padding={CHIP_PADDING}
 				borderWidth={CHIP_BORDER_WIDTH}
 				layout={CHIP_LAYOUT}
-				scale={isRippleSupported ? 1 : undefined}
 				size='xs'
 				icon={chipIcon}>
 				{content}
 			</Button>
-		)
-
-		return isRippleSupported ? (
-			<Ripple rippleCornerRadius={MATERIAL_CHIP_RADIUS}>{chip}</Ripple>
-		) : (
-			chip
 		)
 	}
 
