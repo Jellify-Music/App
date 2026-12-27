@@ -74,7 +74,6 @@ export default function EqualizerScreen(): React.JSX.Element {
 
 	const handleApplyPreset = (name: string) => {
 		applyHapticFeedback('info')
-		setPresetsExpanded(false)
 		applyPreset(name).catch((error) => {
 			captureWarning(LoggingContext.Equalizer, `Failed to apply preset ${name}`, error)
 		})
