@@ -1,4 +1,4 @@
-import { DownloadManager, TrackPlayer } from 'nitro-ui-player'
+import { DownloadManager, PlayerQueue, TrackPlayer } from 'nitro-ui-player'
 import { copyDownload, getFreeSpaceSync, removeLeftoverCopies } from 'app-downloadstorage'
 import { queryClient } from '../../api/client'
 import ALL_DOWNLOADS_KEY from '../../hooks/downloads/keys'
@@ -60,7 +60,7 @@ export async function saveDownloadLocation(
 
 	try {
 		// The player has to drop the old paths before the originals are deleted
-		await refreshQueue(new Set(tracks.slice(0, moved).map((track) => track.trackId)))
+		await refreshQueue()
 		await removeOldCopies()
 	} catch (error) {
 		// The originals stay until the next clean-up
@@ -76,23 +76,13 @@ export async function saveDownloadLocation(
 }
 
 /**
- * Has the player rebuild its upcoming items, which hold the paths of when they were queued. It
- * only does so for tracks with a URL, so a moved track without one gets its new path.
+ * Makes the player rebuild the upcoming tracks, which it may have prepared from the old files. A
+ * playlist update that changes nothing does that and leaves the playing track alone. Giving queued
+ * downloads a URL with `updateTracks` instead would stop it, as they have none.
  */
-async function refreshQueue(movedIds: Set<string>) {
-	const queue = await TrackPlayer.getActualQueue()
-
-	const tracks = await Promise.all(
-		queue
-			.filter((track) => movedIds.has(track.id))
-			.map(async (track) => {
-				if (track.url) return track
-				const path = await DownloadManager.getLocalPath(track.id)
-				return path ? { ...track, url: `file://${path}` } : track
-			}),
-	)
-
-	if (tracks.length) await TrackPlayer.updateTracks(tracks)
+async function refreshQueue() {
+	const playlistId = PlayerQueue.getCurrentPlaylistId()
+	if (playlistId) await PlayerQueue.updatePlaylist(playlistId)
 }
 
 /**

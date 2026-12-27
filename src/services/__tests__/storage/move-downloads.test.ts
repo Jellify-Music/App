@@ -6,7 +6,7 @@ import {
 	getFreeSpaceSync,
 	removeLeftoverCopies,
 } from '../../../../tests/mocks/app-downloadstorage'
-import { DownloadManager, TrackPlayer } from '../../../../tests/mocks/nitro-ui-player'
+import { DownloadManager, PlayerQueue, TrackPlayer } from '../../../../tests/mocks/nitro-ui-player'
 
 const { downloadsToMove } = await import('../../storage/location')
 const { MOVE_SPACE_MARGIN, removeOldCopies, saveDownloadLocation } =
@@ -35,6 +35,7 @@ beforeEach(() => {
 	copyDownload.mockReset()
 	copyDownload.mockImplementation(async () => {})
 	removeLeftoverCopies.mockClear()
+	mocked(PlayerQueue.updatePlaylist).mockClear()
 	mocked(TrackPlayer.updateTracks).mockClear()
 })
 
@@ -119,28 +120,24 @@ describe('saveDownloadLocation', () => {
 		expect(removeLeftoverCopies).toHaveBeenCalled()
 	})
 
-	test('gives the player the moved tracks before deleting the originals', async () => {
+	test('refreshes the queue without editing tracks, before deleting the originals', async () => {
 		const calls: string[] = []
-		mocked(TrackPlayer.getActualQueue).mockImplementationOnce(async () => [
-			{ id: 'a', url: 'https://server/a' },
-			{ id: 'c', url: 'https://server/c' },
-		])
-		mocked(TrackPlayer.updateTracks).mockImplementationOnce(async () => {
-			calls.push('update')
+		mocked(PlayerQueue.getCurrentPlaylistId).mockImplementationOnce(() => 'queue')
+		mocked(PlayerQueue.updatePlaylist).mockImplementationOnce(async () => {
+			calls.push('refresh')
 		})
 		removeLeftoverCopies.mockImplementationOnce(async () => {
 			calls.push('remove')
 		})
 
 		await saveDownloadLocation('sd-card', true)
-		expect(mocked(TrackPlayer.updateTracks)).toHaveBeenCalledWith([
-			{ id: 'a', url: 'https://server/a' },
-		])
-		expect(calls).toEqual(['update', 'remove'])
+		expect(mocked(PlayerQueue.updatePlaylist)).toHaveBeenCalledWith('queue')
+		expect(mocked(TrackPlayer.updateTracks)).not.toHaveBeenCalled()
+		expect(calls).toEqual(['refresh', 'remove'])
 	})
 
 	test('keeps the originals if the player cannot be updated', async () => {
-		mocked(TrackPlayer.getActualQueue).mockImplementationOnce(async () => {
+		mocked(PlayerQueue.getCurrentPlaylistId).mockImplementationOnce(() => {
 			throw new Error('no player')
 		})
 
