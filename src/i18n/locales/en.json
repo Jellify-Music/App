@@ -81,8 +81,15 @@
 		"noSimilarArtists": "No similar artists",
 		"viewTracks": "View Tracks"
 	},
-	"cast": {
-		"noDevices": "Use the Cast button to pick a device"
+	"audioOutput": {
+		"title": "Play On",
+		"open": "Choose audio output",
+		"thisDevice": "This Device",
+		"airPlayAndBluetooth": "AirPlay & Bluetooth",
+		"googleCast": "Google Cast",
+		"searching": "Looking for devices…",
+		"connecting": "Connecting…",
+		"stopCasting": "Stop Casting"
 	},
 	"context": {
 		"goTo": "Go to {{name}}",
@@ -501,7 +508,9 @@
 		"shuffleQueue": "Failed to shuffle queue",
 		"unshuffleQueue": "Failed to unshuffle queue",
 		"generatePlaylist": "Failed to generate playlist",
-		"saveGeneratedPlaylist": "Failed to save generated playlist"
+		"saveGeneratedPlaylist": "Failed to save generated playlist",
+		"switchOutput": "Failed to switch audio output",
+		"stopCasting": "Failed to stop casting"
 	},
 	"about": {
 		"otaVersion": "OTA Version: {{version}}",

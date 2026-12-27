@@ -321,7 +321,7 @@ nitro-ui-player 0.2.0 is built from the same `nitro-player-core` as react-native
 0.2.0 also saves Android downloads to a folder the app chooses (`customDownloadPath`), which the SD card download location uses.
 
 - `Cast.onCastStateChange` adds a listener; 0.1.0 replaced the previous one. The hooks and `CastButton` share one registration through `castCallbackManager`, so nothing changes for Jellify.
-- API Jellify doesn't use: `androidStopOnTaskRemoved`, `androidShowRemoteSkipButtons`, and the audio output monitor (`AudioDevices.getCurrentOutputs` / `onOutputsChange`, `useAudioOutputs`).
+- API Jellify doesn't use: `androidStopOnTaskRemoved`, `androidShowRemoteSkipButtons` and `AudioDevices.onOutputsChange`.
 
 ## nitro-ui-player@0.2.0 (Android build without Google Cast, #232)
 
@@ -329,7 +329,7 @@ Patch file: `nitro-ui-player@0.2.0.patch` (same file as above)
 
 Gap: `android/nitro-ui.gradle` always adds `media3-cast`, `play-services-cast-framework` and `mediarouter` and compiles the `core/android/src/cast` sources, so a FOSS build (`-Pfoss=true`) still ships Google Play services Cast classes. 0.2.0 includes the Cast-free sources (`core/android/src/nocast`) but has no switch for them.
 
-Fix: `nitro-ui.gradle` reads `nitroPlayerCastEnabled` (default: `!foss`). It adds the Cast libraries only when that is true, and compiles the `cast` or the `nocast` source set. Without Cast, `Cast` reports `no_devices_available` and the picker does nothing. The app's FOSS manifest already removes the options-provider meta-data, and the footer hides `CastButton` when `IS_FOSS_BUILD`.
+Fix: `nitro-ui.gradle` reads `nitroPlayerCastEnabled` (default: `!foss`). It adds the Cast libraries only when that is true, and compiles the `cast` or the `nocast` source set. Without Cast, `Cast` reports `no_devices_available` and the picker does nothing. The app's FOSS manifest already removes the options-provider meta-data, and the output sheet hides its Cast section when `IS_FOSS_BUILD`.
 
 Remove: once nitro-ui-player ships a Cast-free build option.
 
@@ -357,14 +357,29 @@ Remove: once nitro-ui-player's `CastButton` has both.
 
 Tracking issue: #332 (`upstream:nitro-ui`).
 
-## Player footer Cast button (app workaround, #100)
+## nitro-ui-player@0.2.0 (output picker, #626)
+
+Patch file: `nitro-ui-player@0.2.0.patch` (same file as above)
+
+Gap: `Cast` can only open the SDK's own device dialog, `AudioDevices.setAudioDevice` uses `AudioManager.setCommunicationDevice` (for calls: it doesn't move media), and the iOS route picker's view is removed before the picker is up. Jellify's output sheet lists every output itself.
+
+Fix (specs changed, nitrogen regenerated):
+
+- `Cast.startCastDiscovery()`, `stopCastDiscovery()`, `getCastDevices()` and `connectToCastDevice(id)`, with a `useCastDevices` hook that scans while mounted. iOS reads `GCKDiscoveryManager`, which runs from launch; since only one session can exist, switching devices ends the current one and connects in `didEnd`. Android adds a `MediaRouter` callback with an active scan and selects the route, as the system chooser does. The `nocast` sources have the no-op versions.
+- `AudioDevices` (Android) lists the outputs that play music (no earpiece or Bluetooth SCO) and switches with `ExoPlayer.setPreferredAudioDevice`. The choice is dropped when that device disconnects or another connects. `useAudioDevices` also returns `refresh`.
+- `AudioRoutePicker.showRoutePicker()` (iOS) keeps its hidden `AVRoutePickerView` until the picker closes, instead of removing it after 0.1 s. The iOS Simulator never shows the picker, not even for a tapped `AVRoutePickerView`, so check it on a device.
+
+The sheet reads the iOS route from 0.2.0's own `useAudioOutputs`. On Android that hook reports the system's route, not a device chosen here; `useAudioDevices` does.
+
+Remove: once nitro-ui-player lists Cast devices, switches media outputs and keeps the picker view itself.
+
+## Player footer output button (app workaround, #575)
 
 No patch: `src/components/Player/components/footer.tsx` and `src/components/Player/index.tsx`.
 
-- `flex: 1`: upstream gives the `CastButton` `style={{ flex: 1, paddingHorizontal: 4 }}` inside a content-sized column. React Native's Yoga sizes it to its content (36.3×28.3 pt on iOS). NitroUI's layout engine collapses a `flex: 1` child of a parent with no definite height to 0 (#343). The button still draws its icon, but a zero-height view gets no touches, so the Cast button never opened the picker on Android. The footer drops `flex: 1` from the button's `layout`, which gives it its content size as in upstream.
-- Hit slop: the button's 8 pt extra touch area overflows its parents, and NitroUI does not hit-test outside a parent's bounds (#575). Following #574, the footer row and the Cast column take `margin: -8, padding: 8`, and the player's controls column uses `paddingHorizontal` / `paddingBottom` instead of margins. Nothing moves, and every ancestor now contains the touch area.
+The button's extra touch area overflows its parents, and NitroUI does not hit-test outside a parent's bounds. Following #574, the footer row takes `margin: -8, padding: 8`, and the player's controls column uses `paddingHorizontal` / `paddingBottom` instead of margins. Nothing moves, and the ancestors contain the touch area.
 
-Remove: when NitroUI sizes `flex: 1` like Yoga (#343) and hit-tests into overflowing children (#575).
+Remove: when NitroUI hit-tests into overflowing children (#575).
 
 ## nitro-ui-renderer@0.8.0 (TextInput setText during IME composition)
 
