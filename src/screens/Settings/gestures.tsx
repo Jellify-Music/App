@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next'
 import ActionChip from '../../components/Settings/components/sections/action-chip'
 import JText from '../../components/Global/components/text'
 import Separator, { separatorOverflow } from '../../components/Global/components/separator'
+import { SwitchWithLabel } from '../../components/Global/utils/switch-with-label'
+import { useReducedHapticsSetting } from '../../stores/settings/app'
 import { useSwipeSettingsStore } from '../../stores/settings/gestures'
 import { sizableParagraphMetrics, sizableTextMetrics } from '../../theme/tokens'
 import { View } from 'unistyles'
@@ -21,6 +23,7 @@ export default function GesturesScreen(): React.JSX.Element {
 	const right = useSwipeSettingsStore((s) => s.right)
 	const toggleLeft = useSwipeSettingsStore((s) => s.toggleLeft)
 	const toggleRight = useSwipeSettingsStore((s) => s.toggleRight)
+	const [reducedHaptics, setReducedHaptics] = useReducedHapticsSetting()
 
 	return (
 		<View style={themed.screen} testID='settings-screen-gestures'>
@@ -28,12 +31,10 @@ export default function GesturesScreen(): React.JSX.Element {
 				<ScrollViewContent layout={{ paddingBottom: Math.max(bottom, 16) + 16 }}>
 					<View
 						layout={{
-							borderWidth: 2,
 							padding: 18,
 							gap: 18,
 							margin: 7,
-						}}
-						style={[themed.border('borderColor'), { cornerRadius: 9 }]}>
+						}}>
 						<JText fontSize='2' {...sizableParagraphMetrics('2')} color='borderColor'>
 							{t('settings.gestures.description')}
 						</JText>
@@ -76,7 +77,7 @@ export default function GesturesScreen(): React.JSX.Element {
 							</View>
 						</View>
 
-						<View layout={separatorOverflow({ gap: 13 })}>
+						<View layout={{ gap: 13 }}>
 							<JText fontSize='3' {...sizableTextMetrics('3')} fontWeight='6'>
 								{t('settings.gestures.swipeRight')}
 							</JText>
@@ -110,6 +111,32 @@ export default function GesturesScreen(): React.JSX.Element {
 									onPress={() => toggleRight('PlayNext')}
 								/>
 							</View>
+						</View>
+
+						<Separator borderColor='borderColor' />
+
+						<View
+							layout={separatorOverflow({
+								flexDirection: 'row',
+								alignItems: 'center',
+								justifyContent: 'space-between',
+							})}>
+							<View layout={{ flex: 1 }}>
+								<JText fontSize='3' {...sizableTextMetrics('3')} fontWeight='6'>
+									{t('settings.privacy.reduceHaptics')}
+								</JText>
+								<JText
+									fontSize='2'
+									{...sizableTextMetrics('2')}
+									color='borderColor'>
+									{t('settings.privacy.reduceHapticsDescription')}
+								</JText>
+							</View>
+							<SwitchWithLabel
+								checked={reducedHaptics}
+								onCheckedChange={setReducedHaptics}
+								size='2'
+							/>
 						</View>
 					</View>
 				</ScrollViewContent>

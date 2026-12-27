@@ -11,7 +11,6 @@ import Input from '../../components/Global/utils/Input'
 import { SwitchWithLabel } from '../../components/Global/utils/switch-with-label'
 import SettingsSection from '../../components/Settings/components/settings-section'
 import SendMetricsAndCrashDataSetting from '../../components/Settings/components/settings/send-metrics-and-crash-data'
-import { useReducedHapticsSetting } from '../../stores/settings/app'
 import { useDeveloperOptionsEnabled, usePrId } from '../../stores/settings/developer'
 import { downloadPRUpdate } from '../../services/ota/pull-request'
 import { applyHapticFeedback } from '../../utils/haptics'
@@ -26,8 +25,6 @@ export default function PrivacyDeveloperScreen(): React.JSX.Element {
 	const { t } = useTranslation()
 
 	const { bottom } = useWindowSafeAreaInsets()
-
-	const [reducedHaptics, setReducedHaptics] = useReducedHapticsSetting()
 
 	const [developerOptionsEnabled, setDeveloperOptionsEnabled] = useDeveloperOptionsEnabled()
 	const [prId, setPrId] = usePrId()
@@ -66,33 +63,6 @@ export default function PrivacyDeveloperScreen(): React.JSX.Element {
 								defaultExpanded
 								collapsible={false}>
 								<SendMetricsAndCrashDataSetting />
-
-								<View
-									layout={{
-										flexDirection: 'row',
-										alignItems: 'center',
-										justifyContent: 'space-between',
-									}}>
-									<View layout={{ flex: 1 }}>
-										<JText
-											fontSize='3'
-											{...sizableTextMetrics('3')}
-											fontWeight='6'>
-											{t('settings.privacy.reduceHaptics')}
-										</JText>
-										<JText
-											fontSize='2'
-											{...sizableTextMetrics('2')}
-											color='borderColor'>
-											{t('settings.privacy.reduceHapticsDescription')}
-										</JText>
-									</View>
-									<SwitchWithLabel
-										checked={reducedHaptics}
-										onCheckedChange={setReducedHaptics}
-										size='2'
-									/>
-								</View>
 							</SettingsSection>
 
 							{!IS_FOSS_BUILD && (
