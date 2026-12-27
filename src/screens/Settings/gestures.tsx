@@ -28,12 +28,10 @@ export default function GesturesScreen(): React.JSX.Element {
 				<ScrollViewContent layout={{ paddingBottom: Math.max(bottom, 16) + 16 }}>
 					<View
 						layout={{
-							borderWidth: 2,
 							padding: 18,
 							gap: 18,
 							margin: 7,
-						}}
-						style={[themed.border('borderColor'), { cornerRadius: 9 }]}>
+						}}>
 						<JText fontSize='2' {...sizableParagraphMetrics('2')} color='borderColor'>
 							{t('settings.gestures.description')}
 						</JText>

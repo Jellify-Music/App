@@ -33,12 +33,10 @@ export default function PlaybackScreen(): React.JSX.Element {
 				<ScrollViewContent layout={{ paddingBottom: Math.max(bottom, 16) + 16 }}>
 					<View
 						layout={{
-							borderWidth: 2,
 							padding: 18,
 							gap: 18,
 							margin: 7,
-						}}
-						style={[themed.border('borderColor'), { cornerRadius: 9 }]}>
+						}}>
 						<View layout={{ gap: 13 }}>
 							<View layout={{ gap: 2 }}>
 								<JText fontSize='3' {...sizableTextMetrics('3')} fontWeight='6'>
