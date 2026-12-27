@@ -17,6 +17,7 @@ import PlayerRoute from './Player'
 import MultipleArtistsSheet from '../components/Context/multiple-artists'
 import AddToPlaylistSheet from '../components/AddToPlaylist'
 import AudioSpecsSheet from '../components/AudioSpecs'
+import AudioOutputSheet from '../components/AudioOutput'
 import { bindSheetRoutes } from './sheets'
 
 const RootStack = createStackNavigator<RootStackParamList>()
@@ -69,6 +70,12 @@ function RootStackNavigator() {
 				name='AudioSpecs'
 				layout={sheetScreenLayout}
 				component={AudioSpecsSheet}
+				options={nativeSheetOptions()}
+			/>
+			<RootStack.Screen
+				name='AudioOutput'
+				layout={sheetScreenLayout}
+				component={AudioOutputSheet}
 				options={nativeSheetOptions()}
 			/>
 		</RootStack.Navigator>

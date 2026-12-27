@@ -5,10 +5,11 @@ import type { RootStackParamList } from './types'
 import usePlayerStore from '../stores/player'
 import useAddToPlaylistSheetStore from '../stores/add-to-playlist'
 import useAudioSpecsSheetStore from '../stores/audio-specs'
+import useAudioOutputSheetStore, { closeAudioOutputSheet } from '../stores/audio-output'
 
 type SheetRoute = Extract<
 	keyof RootStackParamList,
-	'Player' | 'AddToPlaylist' | 'AudioSpecs' | 'MultipleArtists'
+	'Player' | 'AddToPlaylist' | 'AudioSpecs' | 'AudioOutput' | 'MultipleArtists'
 >
 
 type Sheet = {
@@ -46,6 +47,12 @@ const SHEETS: Sheet[] = [
 		isOpen: () => !!useAudioSpecsSheetStore.getState().params,
 		close: () => useAudioSpecsSheetStore.setState({ params: undefined }),
 		subscribe: useAudioSpecsSheetStore.subscribe,
+	},
+	{
+		route: 'AudioOutput',
+		isOpen: () => useAudioOutputSheetStore.getState().isOpen,
+		close: closeAudioOutputSheet,
+		subscribe: useAudioOutputSheetStore.subscribe,
 	},
 ]
 
