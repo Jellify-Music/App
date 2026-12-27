@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "ripple"],
+	"apple": {
+		"moduleName": "Ripple"
+	},
+	"android": {
+		"namespace": ["app", "ripple"],
+		"cxxLibName": "Ripple"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}
