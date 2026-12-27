@@ -3,6 +3,7 @@ import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import { useTranslation } from 'react-i18next'
 import { useEqualizer, useEqualizerPresets, type EqualizerBand } from 'nitro-ui-player'
 import { View } from 'unistyles'
+import { Presets } from 'app-hapticpresets'
 import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import Icon from '../Global/components/icon'
 import Slider from '../Global/components/slider'
@@ -238,6 +239,9 @@ function EqualizerBandColumn({ band, onGainChange }: EqualizerBandColumnProps): 
 
 	const [displayGainDb, setDisplayGainDb] = useState<number>(band.gainDb)
 
+	// The gain the drag last stepped to, so each new step gets one haptic
+	const lastStepGainDb = useRef<number>(band.gainDb)
+
 	/**
 	 * Sync the slider when the band changes externally (presets, reset, native
 	 * events) with its exact gain, which may sit between the slider's steps.
@@ -247,10 +251,18 @@ function EqualizerBandColumn({ band, onGainChange }: EqualizerBandColumnProps): 
 		if (!gestureActive.current) {
 			setSliderValue(dbToSliderValue(band.gainDb))
 			setDisplayGainDb(band.gainDb)
+			lastStepGainDb.current = band.gainDb
 		}
 	}, [band.gainDb])
 
-	const handleValueUpdate = (value: number) => setDisplayGainDb(sliderValueToDb(value))
+	const handleValueUpdate = (value: number) => {
+		const gainDb = sliderValueToDb(value)
+
+		if (gainDb !== lastStepGainDb.current) Presets.wisp()
+
+		lastStepGainDb.current = gainDb
+		setDisplayGainDb(gainDb)
+	}
 
 	const handleValueChange = (value: number) => {
 		applyHapticFeedback('info')
@@ -259,6 +271,7 @@ function EqualizerBandColumn({ band, onGainChange }: EqualizerBandColumnProps): 
 
 		setSliderValue(dbToSliderValue(gainDb))
 		setDisplayGainDb(gainDb)
+		lastStepGainDb.current = gainDb
 
 		onGainChange(band.index, gainDb)
 	}
