@@ -1,0 +1,331 @@
+{
+  "builtTestProducts" : [
+
+  ],
+  "copyCommands" : {
+
+  },
+  "explicitTargetDependencyImportCheckingMode" : {
+    "none" : {
+
+    }
+  },
+  "generatedSourceTargetSet" : [
+
+  ],
+  "pluginDescriptions" : [
+
+  ],
+  "swiftCommands" : {
+    "C.Ripple-arm64-apple-macosx-debug.module" : {
+      "executable" : "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+      "fileList" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/sources",
+      "importPath" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Modules",
+      "inputs" : [
+        {
+          "kind" : "file",
+          "name" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/ios/HybridRipple.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/apple/swift/HybridRippleSpec.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/apple/swift/HybridRippleSpec_cxx.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/apple/RippleAppleCxx/include/RippleAppleCxx/RippleAppleCxx.h"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/sources"
+        }
+      ],
+      "isLibrary" : true,
+      "moduleName" : "Ripple",
+      "moduleOutputPath" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Modules/Ripple.swiftmodule",
+      "objects" : [
+        "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRipple.swift.o",
+        "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRippleSpec.swift.o",
+        "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRippleSpec_cxx.swift.o"
+      ],
+      "otherArguments" : [
+        "-target",
+        "arm64-apple-macosx13.0",
+        "-incremental",
+        "-enable-batch-mode",
+        "-serialize-diagnostics",
+        "-index-store-path",
+        "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/index/store",
+        "-Onone",
+        "-enable-testing",
+        "-j18",
+        "-DSWIFT_PACKAGE",
+        "-DDEBUG",
+        "-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+        "-Xcc",
+        "-fmodule-map-file=/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/RippleAppleCxx.build/module.modulemap",
+        "-Xcc",
+        "-I",
+        "-Xcc",
+        "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/apple/RippleAppleCxx/include",
+        "-Xcc",
+        "-fmodule-map-file=/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/RippleCxx.build/module.modulemap",
+        "-Xcc",
+        "-I",
+        "-Xcc",
+        "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/shared/c++/include",
+        "-module-cache-path",
+        "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/ModuleCache",
+        "-parseable-output",
+        "-parse-as-library",
+        "-emit-objc-header",
+        "-emit-objc-header-path",
+        "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/include/Ripple-Swift.h",
+        "-swift-version",
+        "5",
+        "-strict-concurrency=minimal",
+        "-enable-upcoming-feature",
+        "InternalImportsByDefault",
+        "-enable-upcoming-feature",
+        "MemberImportVisibility",
+        "-cxx-interoperability-mode=default",
+        "-Xcc",
+        "-std=c++20",
+        "-Xfrontend",
+        "-clang-header-expose-decls=has-expose-attr-or-stdlib",
+        "-Xfrontend",
+        "-clang-header-expose-module",
+        "-Xfrontend",
+        "NitroModules=NitroModules-Swift.h",
+        "-Xcc",
+        "-DDEBUG",
+        "-Xfrontend",
+        "-experimental-lazy-typecheck",
+        "-Xfrontend",
+        "-experimental-skip-all-function-bodies",
+        "-Xfrontend",
+        "-experimental-allow-module-with-compiler-errors",
+        "-Xfrontend",
+        "-empty-abi-descriptor",
+        "-plugin-path",
+        "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing",
+        "-sdk",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk",
+        "-F",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+        "-I",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+        "-L",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+        "-g",
+        "-Xcc",
+        "-isysroot",
+        "-Xcc",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk",
+        "-Xcc",
+        "-F",
+        "-Xcc",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+        "-Xcc",
+        "-fPIC",
+        "-Xcc",
+        "-g",
+        "-package-name",
+        "ripple"
+      ],
+      "outputFileMapPath" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/output-file-map.json",
+      "outputs" : [
+        {
+          "kind" : "file",
+          "name" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Modules/Ripple.swiftmodule"
+        }
+      ],
+      "prepareForIndexing" : true,
+      "sources" : [
+        "/Users/violet/Workspace/Jellify/App/Modules/Ripple/ios/HybridRipple.swift",
+        "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/apple/swift/HybridRippleSpec.swift",
+        "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/apple/swift/HybridRippleSpec_cxx.swift"
+      ],
+      "tempsPath" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build",
+      "wholeModuleOptimization" : false
+    }
+  },
+  "swiftFrontendCommands" : {
+
+  },
+  "swiftTargetScanArgs" : {
+    "Ripple" : [
+      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+      "-module-name",
+      "Ripple",
+      "-package-name",
+      "ripple",
+      "-c",
+      "/Users/violet/Workspace/Jellify/App/Modules/Ripple/ios/HybridRipple.swift",
+      "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/apple/swift/HybridRippleSpec.swift",
+      "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/apple/swift/HybridRippleSpec_cxx.swift",
+      "-I",
+      "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Modules",
+      "-target",
+      "arm64-apple-macosx13.0",
+      "-incremental",
+      "-enable-batch-mode",
+      "-serialize-diagnostics",
+      "-index-store-path",
+      "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/index/store",
+      "-Onone",
+      "-enable-testing",
+      "-j18",
+      "-DSWIFT_PACKAGE",
+      "-DDEBUG",
+      "-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+      "-Xcc",
+      "-fmodule-map-file=/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/RippleAppleCxx.build/module.modulemap",
+      "-Xcc",
+      "-I",
+      "-Xcc",
+      "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/apple/RippleAppleCxx/include",
+      "-Xcc",
+      "-fmodule-map-file=/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/RippleCxx.build/module.modulemap",
+      "-Xcc",
+      "-I",
+      "-Xcc",
+      "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/shared/c++/include",
+      "-module-cache-path",
+      "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/ModuleCache",
+      "-parseable-output",
+      "-parse-as-library",
+      "-emit-objc-header",
+      "-emit-objc-header-path",
+      "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/include/Ripple-Swift.h",
+      "-swift-version",
+      "5",
+      "-strict-concurrency=minimal",
+      "-enable-upcoming-feature",
+      "InternalImportsByDefault",
+      "-enable-upcoming-feature",
+      "MemberImportVisibility",
+      "-cxx-interoperability-mode=default",
+      "-Xcc",
+      "-std=c++20",
+      "-Xfrontend",
+      "-clang-header-expose-decls=has-expose-attr-or-stdlib",
+      "-Xfrontend",
+      "-clang-header-expose-module",
+      "-Xfrontend",
+      "NitroModules=NitroModules-Swift.h",
+      "-Xcc",
+      "-DDEBUG",
+      "-Xfrontend",
+      "-experimental-lazy-typecheck",
+      "-Xfrontend",
+      "-experimental-skip-all-function-bodies",
+      "-Xfrontend",
+      "-experimental-allow-module-with-compiler-errors",
+      "-Xfrontend",
+      "-empty-abi-descriptor",
+      "-plugin-path",
+      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing",
+      "-sdk",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk",
+      "-F",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+      "-I",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+      "-L",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+      "-g",
+      "-Xcc",
+      "-isysroot",
+      "-Xcc",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk",
+      "-Xcc",
+      "-F",
+      "-Xcc",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+      "-Xcc",
+      "-fPIC",
+      "-Xcc",
+      "-g",
+      "-package-name",
+      "ripple",
+      "-driver-use-frontend-path",
+      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc"
+    ]
+  },
+  "targetDependencyMap" : {
+    "Ripple" : [
+      "RippleAppleCxx",
+      "RippleCxx"
+    ],
+    "RippleAppleCxx" : [
+      "RippleCxx"
+    ],
+    "RippleCxx" : [
+
+    ],
+    "RippleSwiftBridge" : [
+      "Ripple",
+      "RippleAppleCxx",
+      "RippleCxx"
+    ]
+  },
+  "testDiscoveryCommands" : {
+
+  },
+  "testEntryPointCommands" : {
+
+  },
+  "traitConfiguration" : {
+    "default" : [
+      {
+
+      }
+    ]
+  },
+  "writeCommands" : {
+    "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/sources" : {
+      "alwaysOutOfDate" : false,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<sources-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/ios/HybridRipple.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/apple/swift/HybridRippleSpec.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/apple/swift/HybridRippleSpec_cxx.swift"
+        }
+      ],
+      "outputFilePath" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/sources"
+    },
+    "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt" : {
+      "alwaysOutOfDate" : true,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<swift-get-version>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc"
+        }
+      ],
+      "outputFilePath" : "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt"
+    }
+  }
+}

@@ -1,0 +1,4 @@
+module RippleCxx {
+    umbrella "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/shared/c++/include"
+    export *
+}

@@ -1,0 +1,23 @@
+{
+  "": {
+    "swift-dependencies": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/primary.swiftdeps"
+  },
+  "/Users/violet/Workspace/Jellify/App/Modules/Ripple/ios/HybridRipple.swift": {
+    "dependencies": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRipple.d",
+    "object": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRipple.swift.o",
+    "swiftmodule": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRipple~partial.swiftmodule",
+    "swift-dependencies": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRipple.swiftdeps",
+    "diagnostics": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRipple.dia"  },
+  "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/apple/swift/HybridRippleSpec.swift": {
+    "dependencies": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRippleSpec.d",
+    "object": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRippleSpec.swift.o",
+    "swiftmodule": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRippleSpec~partial.swiftmodule",
+    "swift-dependencies": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRippleSpec.swiftdeps",
+    "diagnostics": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRippleSpec.dia"  },
+  "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/apple/swift/HybridRippleSpec_cxx.swift": {
+    "dependencies": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRippleSpec_cxx.d",
+    "object": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRippleSpec_cxx.swift.o",
+    "swiftmodule": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRippleSpec_cxx~partial.swiftmodule",
+    "swift-dependencies": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRippleSpec_cxx.swiftdeps",
+    "diagnostics": "/Users/violet/Workspace/Jellify/App/Modules/Ripple/.build/index-build/arm64-apple-macosx/debug/Ripple.build/HybridRippleSpec_cxx.dia"  }
+}
