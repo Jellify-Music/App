@@ -1,4 +1,4 @@
-import { NitroModules } from 'nitro-core'
+import type {} from 'nitro-core'
 import {
 	processColor,
 	registerView,
@@ -18,8 +18,13 @@ export interface RippleProps extends SharedViewProps {
 /**
  * Whether this build of the app has the native ripple view. OTA bundles reach builds made before it existed,
  * so check this before rendering a {@link Ripple} and fall back to another press effect when it's false.
+ *
+ * Reads the global proxy rather than importing `NitroModules` from nitro-core: a value import from
+ * nitro-core in app code changes the static framework's ID, and OTA bundles only load on a binary whose
+ * framework ID matches.
  */
-export const isRippleSupported = NitroModules.hasHybridClass('app.ripple.Ripple')
+export const isRippleSupported =
+	globalThis.NitroModulesProxy?.hasHybridClass('app.ripple.Ripple') ?? false
 
 declare module 'nitro-ui-renderer' {
 	interface ViewDefinitionMap {
