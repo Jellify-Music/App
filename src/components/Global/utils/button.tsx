@@ -88,15 +88,19 @@ export default function Button({
 	// since only theme colours can tint a material
 	const backgroundKey = themeKeyOf(backgroundColor ?? 'background')
 	const tint = backgroundColor === undefined ? undefined : backgroundKey
+	const material = useMaterial('button', { tint })
 	const glass =
-		useMaterial('button', { tint }).kind === 'glass' &&
-		(backgroundColor === undefined || backgroundKey !== undefined)
+		material.kind === 'glass' && (backgroundColor === undefined || backgroundKey !== undefined)
+	// Android shows presses with Dorisha's native ripple, on builds that have it
+	const ripple = !glass && material.ripple !== undefined
 
 	const pressable = usePressable({
 		onPress,
 		disabled,
-		// Interactive glass already grows when pressed
-		scale: scale ?? (opacity === undefined && !glass ? BUTTON_PRESS_STYLES.press : undefined),
+		// Interactive glass already grows when pressed, and a ripple replaces the scale
+		scale:
+			scale ??
+			(opacity === undefined && !glass && !ripple ? BUTTON_PRESS_STYLES.press : undefined),
 		opacity,
 	})
 
@@ -149,6 +153,16 @@ export default function Button({
 		</>
 	)
 
+	const solidStyle = [
+		...shapeStyle,
+		backgroundKey === undefined
+			? { background: backgroundColor as ColorValue }
+			: themed.background(backgroundKey),
+		borderStyle,
+		disabled && styles.disabled,
+		style,
+	]
+
 	const viewProps = {
 		layout: { ...layout, borderWidth: borderWidthPoints },
 		testID,
@@ -166,18 +180,13 @@ export default function Button({
 			{...viewProps}>
 			{content}
 		</Surface>
+	) : ripple ? (
+		// The button draws its own background, which the ripple surface draws over
+		<Surface material='button' style={solidStyle} {...viewProps}>
+			{content}
+		</Surface>
 	) : (
-		<StyledView
-			style={[
-				...shapeStyle,
-				backgroundKey === undefined
-					? { background: backgroundColor as ColorValue }
-					: themed.background(backgroundKey),
-				borderStyle,
-				disabled && styles.disabled,
-				style,
-			]}
-			{...viewProps}>
+		<StyledView style={solidStyle} {...viewProps}>
 			{content}
 		</StyledView>
 	)
