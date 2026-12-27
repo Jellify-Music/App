@@ -67,6 +67,7 @@ export type RootStackParamList = {
 	MultipleArtists: undefined
 	AddToPlaylist: undefined
 	AudioSpecs: undefined
+	AudioOutput: undefined
 }
 
 export type LoginProps = NativeStackNavigationProp<RootStackParamList, 'Login'>
