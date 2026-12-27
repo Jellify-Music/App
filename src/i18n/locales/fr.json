@@ -173,7 +173,8 @@
 		"useQuickConnect": "Utiliser la connexion rapide",
 		"noResponse": "L'instance de Jellyfin n'a pas répondu",
 		"notSetUp": "Le serveur n'a pas encore été mis en place",
-		"unableToConnect": "Impossible de se connecter à Jellyfin"
+		"unableToConnect": "Impossible de se connecter à Jellyfin",
+		"selectServer": ""
 	},
 	"lyrics": {
 		"none": "Aucunes paroles disponibles"
@@ -216,7 +217,8 @@
 		"placeholders": {
 			"wander": "Tous ceux qui errent ne sont pas perdus...",
 			"seek": "Cherchez, et vous trouverez...",
-			"eggman": "« I am the eggman, I am the jellyfish... »"
+			"eggman": "« I am the eggman, I am the jellyfish... »",
+			"explorer": ""
 		}
 	},
 	"settings": {
@@ -239,7 +241,8 @@
 			"playback": "Lecture",
 			"storage": "Stockage",
 			"privacyDeveloper": "Vie privée et développment",
-			"about": "À propos"
+			"about": "À propos",
+			"equalizer": ""
 		},
 		"signOut": "Fermer la session",
 		"appearance": {
@@ -254,14 +257,22 @@
 				"ocean": "Océan",
 				"forest": "Forêt",
 				"sunset": "Clémentine",
-				"peanut": "Arachide"
+				"peanut": "Arachide",
+				"cyberpunk": ""
 			},
 			"theme": "Thème",
 			"colorScheme": "Coloris",
 			"hideRuntimes": "Masquer la durée",
 			"hideRuntimesDescription": "Ne pas afficher la durée des titres",
 			"hideCardIndicators": "Masquer les indicateurs de carte",
-			"hideCardIndicatorsDescription": "Ne pas afficher les indicateurs sur les coins des cartes"
+			"hideCardIndicatorsDescription": "Ne pas afficher les indicateurs sur les coins des cartes",
+			"fonts": {
+				"figtree": "",
+				"allo": ""
+			},
+			"font": "",
+			"language": "",
+			"deviceLanguage": ""
 		},
 		"gestures": {
 			"description": "La sélection simple est déclenchée à l'affichage ; les sélections multiples affichent un menu.",
@@ -302,7 +313,18 @@
 			"nowUsing": "Utilise maintenant {{name}}",
 			"nowUsingAll": "Utilise maintenant toutes les bibliothèques musicales",
 			"apply": "Appliquer les modifications"
-		}
+		},
+		"equalizer": {
+			"enableDescription": "",
+			"enable": "",
+			"castHint": "",
+			"bands": "",
+			"reset": "",
+			"presets": "",
+			"currentPreset": "",
+			"custom": ""
+		},
+		"signOutConfirm": ""
 	},
 	"sort": {
 		"by": {
@@ -493,6 +515,8 @@
 		"prompt": "Que voulez-vous écouter ?",
 		"promptPlaceholder": "Chansons pour après-midi pluvieux",
 		"noTracks": "Aucun titre ne correspond. Essayez de décrire différemment.",
-		"generate": "Générer"
+		"generate": "Générer",
+		"tracksGenerated_one": "",
+		"tracksGenerated_other": ""
 	}
 }
