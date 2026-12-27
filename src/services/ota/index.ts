@@ -21,10 +21,13 @@ export const checkGitVersion = () => {
 }
 
 export const downloadUpdate = (showCatchAlert: boolean = false) => {
+	const installedVersion = otaManager.getVersion()
 	otaManager
 		.downloadUpdate()
 		.then(() => {
 			console.log('OTA download:', otaManager.lastDownload)
+			// A stale cached manifest can name an older version, so the download brings back the one already installed
+			if (installedVersion && otaManager.getVersion() === installedVersion) return
 			// The download can finish before the navigator mounts, so fall back to an alert
 			if (navigationRef.isReady()) navigationRef.navigate('Ota')
 			else

@@ -72,6 +72,11 @@ internal class OtaManager(private val context: Context) {
       }
 
       val version = readVersion(contentFolder)
+      val installed = preferences.unzippedPath?.takeIf { it.isNotEmpty() }?.let(::File)
+      if (version != null && version == preferences.version && installed?.isFile == true) {
+        // A stale manifest offered the installed version again: keep it, and the rollback target
+        return installed.parentFile?.absolutePath ?: installed.absolutePath
+      }
       commit(bundleFile, version)
       committed = true
       cleanupOldDirectories()
