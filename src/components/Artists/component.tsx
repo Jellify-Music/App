@@ -8,16 +8,20 @@ import ItemSectionList from '../Global/components/Lists/item-section-list'
 export interface ArtistsProps {
 	artistsInfiniteQuery: UseInfiniteQueryResult<LibrarySectionListData[], Error>
 	sortDescending?: boolean
+	/** Jumps the list to a letter with the server's index; false to page through the list instead. */
+	jumpToLetter?: (letter: string) => boolean
 }
 
 /**
  * @param artistsInfiniteQuery - The infinite query for artists
  * @param sortDescending - Whether the list is sorted descending
+ * @param jumpToLetter - Jumps the list to a letter with the server's index, if it can
  * @returns The Artists component
  */
 export default function Artists({
 	artistsInfiniteQuery,
 	sortDescending,
+	jumpToLetter,
 }: ArtistsProps): React.JSX.Element {
 	const artists = artistsInfiniteQuery.data ?? []
 
@@ -43,6 +47,7 @@ export default function Artists({
 			query={artistsInfiniteQuery}
 			renderItem={renderItem}
 			sortDescending={sortDescending}
+			jumpToLetter={jumpToLetter}
 		/>
 	)
 }

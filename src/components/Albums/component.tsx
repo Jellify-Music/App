@@ -12,12 +12,15 @@ interface AlbumsProps {
 	albumsInfiniteQuery: UseInfiniteQueryResult<(BaseItemDto | LibrarySectionListData)[], Error>
 	sortBy?: ItemSortBy
 	sortDescending?: boolean
+	/** Jumps the list to a letter with the server's index; false to page through the list instead. */
+	jumpToLetter?: (letter: string) => boolean
 }
 
 export default function Albums({
 	albumsInfiniteQuery,
 	sortDescending,
 	sortBy,
+	jumpToLetter,
 }: AlbumsProps): React.JSX.Element {
 	const albums = albumsInfiniteQuery.data ?? []
 
@@ -46,6 +49,7 @@ export default function Albums({
 			renderItem={renderItem}
 			query={albumsInfiniteQuery as UseInfiniteQueryResult<LibrarySectionListData[], Error>}
 			sortDescending={sortDescending}
+			jumpToLetter={jumpToLetter}
 		/>
 	) : (
 		<InfiniteItemList

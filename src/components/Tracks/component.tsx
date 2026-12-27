@@ -18,6 +18,7 @@ interface TracksProps {
 	sortBy?: ItemSortBy
 	sortDescending?: boolean
 	queue: Queue
+	jumpToLetter?: (letter: string) => boolean
 }
 
 export default function Tracks(props: TracksProps): React.JSX.Element {
@@ -40,6 +41,7 @@ function TracksSectionList({
 	tracksInfiniteQuery,
 	sortDescending,
 	queue,
+	jumpToLetter,
 }: Omit<TracksProps, 'sortBy'>) {
 	const navigation = useNavigation<NativeStackNavigationProp<BaseStackParamList>>()
 
@@ -73,6 +75,7 @@ function TracksSectionList({
 			query={tracksInfiniteQuery as UseInfiniteQueryResult<LibrarySectionListData[], Error>}
 			renderItem={renderItem}
 			sortDescending={sortDescending}
+			jumpToLetter={jumpToLetter}
 		/>
 	)
 }
