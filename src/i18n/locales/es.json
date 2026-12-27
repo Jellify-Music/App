@@ -35,7 +35,8 @@
 		"version": "",
 		"connection": "",
 		"secure": "",
-		"insecure": ""
+		"insecure": "",
+		"detected": ""
 	},
 	"common": {
 		"change": "",
@@ -135,7 +136,16 @@
 	"library": {
 		"createPlaylist": "",
 		"sort": "",
-		"filter": ""
+		"filter": "",
+		"tabs": {
+			"playlists": "",
+			"albums": "",
+			"tracks": "",
+			"artists": ""
+		},
+		"add": "",
+		"generate": "",
+		"generatePlaylist": ""
 	},
 	"librarySelector": {
 		"title": "",
@@ -163,7 +173,8 @@
 		"useQuickConnect": "",
 		"noResponse": "",
 		"notSetUp": "",
-		"unableToConnect": ""
+		"unableToConnect": "",
+		"selectServer": ""
 	},
 	"lyrics": {
 		"none": ""
@@ -202,7 +213,13 @@
 		"results": "",
 		"noResults": "",
 		"suggestedArtists": "",
-		"suggestions": ""
+		"suggestions": "",
+		"placeholders": {
+			"seek": "",
+			"explorer": "",
+			"wander": "",
+			"eggman": ""
+		}
 	},
 	"settings": {
 		"appIcon": {
@@ -224,7 +241,8 @@
 			"playback": "",
 			"storage": "",
 			"privacyDeveloper": "",
-			"about": ""
+			"about": "",
+			"equalizer": ""
 		},
 		"signOut": "",
 		"appearance": {
@@ -239,14 +257,22 @@
 				"ocean": "",
 				"forest": "",
 				"sunset": "",
-				"peanut": ""
+				"peanut": "",
+				"cyberpunk": ""
 			},
 			"theme": "",
 			"colorScheme": "",
 			"hideRuntimes": "",
 			"hideRuntimesDescription": "",
 			"hideCardIndicators": "",
-			"hideCardIndicatorsDescription": ""
+			"hideCardIndicatorsDescription": "",
+			"fonts": {
+				"figtree": "",
+				"allo": ""
+			},
+			"font": "",
+			"language": "",
+			"deviceLanguage": ""
 		},
 		"gestures": {
 			"description": "",
@@ -287,7 +313,18 @@
 			"nowUsing": "",
 			"nowUsingAll": "",
 			"apply": ""
-		}
+		},
+		"equalizer": {
+			"enableDescription": "",
+			"enable": "",
+			"castHint": "",
+			"bands": "",
+			"reset": "",
+			"presets": "",
+			"currentPreset": "",
+			"custom": ""
+		},
+		"signOutConfirm": ""
 	},
 	"sort": {
 		"by": {
@@ -458,7 +495,9 @@
 		"playLater": "",
 		"fetchRandomTracks": "",
 		"shuffleQueue": "",
-		"unshuffleQueue": ""
+		"unshuffleQueue": "",
+		"generatePlaylist": "",
+		"saveGeneratedPlaylist": ""
 	},
 	"about": {
 		"otaVersion": "",
@@ -471,5 +510,13 @@
 		"wallOfFame": "",
 		"sponsors": "",
 		"specialThanks": ""
+	},
+	"generatePlaylist": {
+		"generate": "",
+		"noTracks": "",
+		"promptPlaceholder": "",
+		"tracksGenerated_one": "",
+		"tracksGenerated_other": "",
+		"prompt": ""
 	}
 }
