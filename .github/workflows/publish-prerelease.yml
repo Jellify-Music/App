@@ -1,0 +1,244 @@
+name: Publish / Prerelease
+
+# Builds signed APKs (Play and FOSS) and an App Store-signed IPA from the dispatched ref and
+# attaches them to a GitHub prerelease tagged <package.json version>-<suffix>. Nothing goes to the
+# stores, main or Discord, and no version files are committed.
+on:
+    workflow_dispatch:
+        inputs:
+            suffix:
+                description: 'Prerelease suffix, e.g. alpha.1 for 2.1.0-alpha.1'
+                required: true
+                default: 'alpha.1'
+                type: string
+
+jobs:
+    version:
+        if: github.repository == 'Jellify-Music/App'
+        runs-on: [self-hosted, Linux]
+        outputs:
+            base: ${{ steps.version.outputs.base }}
+            ios_build: ${{ steps.version.outputs.ios_build }}
+            version: ${{ steps.version.outputs.version }}
+        steps:
+            - uses: actions/checkout@v6
+
+            - name: 🏷️ Work out the prerelease version
+              id: version
+              env:
+                  SUFFIX: ${{ github.event.inputs.suffix }}
+              run: |
+                  if ! [[ "$SUFFIX" =~ ^[0-9A-Za-z]+(\.[0-9A-Za-z]+)*$ ]]; then
+                    echo "Suffix must look like alpha.1 or rc.2, got: $SUFFIX"
+                    exit 1
+                  fi
+                  base=$(node -p "require('./package.json').version")
+                  version="${base}-${SUFFIX}"
+                  git fetch --tags --force --quiet
+                  if git rev-parse -q --verify "refs/tags/$version" > /dev/null; then
+                    echo "Tag $version already exists"
+                    exit 1
+                  fi
+                  echo "Prerelease $version"
+                  echo "base=$base" >> $GITHUB_OUTPUT
+                  echo "ios_build=$(grep -m1 -o 'CURRENT_PROJECT_VERSION = [0-9]*' ios/Jellify.xcodeproj/project.pbxproj | grep -o '[0-9]*$')" >> $GITHUB_OUTPUT
+                  echo "version=$version" >> $GITHUB_OUTPUT
+
+    # The Android versionName carries the suffix, so the app reports and reads OTAs for the
+    # prerelease version, not the release it leads up to
+    build-android:
+        needs: [version]
+        runs-on: [self-hosted, macOS]
+        timeout-minutes: 90
+        env:
+            VERSION_NUMBER: ${{ needs.version.outputs.version }}
+        steps:
+            - name: 🛒 Checkout
+              uses: actions/checkout@v6
+
+            - name: 📥 Install dependencies
+              uses: ./.github/actions/install-deps
+
+            - name: 💎 Keep gems in the user's bundle path
+              if: runner.environment == 'self-hosted'
+              run: echo "BUNDLE_PATH=$HOME/.bundle/jellify-gems" >> $GITHUB_ENV
+
+            - name: 🏷️ Set the prerelease version
+              run: |
+                  bun -e '
+                    const fs = require("fs")
+                    const manifest = fs.readFileSync("package.json", "utf8")
+                    fs.writeFileSync("package.json", manifest.replace(/("version":\s*)"[^"]+"/, `$1${JSON.stringify(process.env.VERSION_NUMBER)}`))
+                  '
+                  bun -p "require('./package.json').version"
+
+            - name: 🔑 Setup release keystore
+              env:
+                  ANDROID_SIGNING_BASE64: ${{ secrets.ANDROID_SIGNING_BASE64 }}
+              run: |
+                  if [ -z "$ANDROID_SIGNING_BASE64" ]; then
+                    echo "ERROR: No keystore secret found!"
+                    exit 1
+                  fi
+                  echo "$ANDROID_SIGNING_BASE64" | base64 --decode > android/app/jellify.keystore
+
+            - name: 🤫 Set up the build environment
+              uses: ./.github/actions/set-env
+              with:
+                  glitchtip_dsn: ${{ secrets.GLITCHTIP_DSN }}
+                  telemetrydeck_appid: ${{ secrets.TELEMETRYDECK_APPID }}
+                  platform: android
+                  sentry_url: ${{ secrets.SENTRY_URL }}
+                  sentry_org: ${{ secrets.SENTRY_ORG }}
+                  sentry_project: ${{ secrets.SENTRY_PROJECT }}
+
+            # Separate invocations: cleaning in the same run as the build races native prefab outputs
+            - name: 🔨 Build release APKs
+              working-directory: android
+              env:
+                  KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+                  KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+                  KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+              run: |
+                  ./gradlew clean
+                  ./gradlew assembleRelease
+                  mkdir -p ../artifacts
+                  for apk in app/build/outputs/apk/release/*.apk; do
+                    cp "$apk" "../artifacts/Jellify-${VERSION_NUMBER}-$(basename "$apk")"
+                  done
+
+            - name: 🗺️ Upload source maps to GlitchTip
+              continue-on-error: true
+              run: bun scripts/upload-sourcemaps.ts android
+              env:
+                  SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+                  SENTRY_URL: ${{ secrets.SENTRY_URL }}
+                  SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+                  SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+
+            - name: 🔨 Build FOSS APKs
+              run: |
+                  bun run fastlane:android:fdroid
+                  for apk in android/app/build/outputs/apk/release/*.apk; do
+                    cp "$apk" "artifacts/Jellify-${VERSION_NUMBER}-foss-$(basename "$apk")"
+                  done
+                  ls -la artifacts
+              env:
+                  KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+                  KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+                  KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+            - name: 🧹 Remove signing files
+              if: always()
+              run: rm -f android/app/jellify.keystore
+
+            - name: 📤 Upload Android artifacts
+              uses: actions/upload-artifact@v7
+              with:
+                  name: prerelease-android
+                  path: artifacts/*.apk
+                  if-no-files-found: error
+
+    # MARKETING_VERSION must be numeric, so the IPA keeps the base version and its build number
+    build-ios:
+        needs: [version]
+        runs-on: [self-hosted, macOS]
+        timeout-minutes: 90
+        steps:
+            - name: 🛒 Checkout
+              uses: actions/checkout@v6
+              with:
+                  token: ${{ secrets.SIGNING_REPO_PAT }}
+
+            - name: 📥 Install dependencies
+              uses: ./.github/actions/install-deps
+
+            - name: 🍎 Setup Xcode
+              uses: ./.github/actions/setup-xcode
+
+            - name: 💎 Keep gems in the user's bundle path
+              if: runner.environment == 'self-hosted'
+              run: echo "BUNDLE_PATH=$HOME/.bundle/jellify-gems" >> $GITHUB_ENV
+
+            - name: 🤫 Set up the build environment
+              uses: ./.github/actions/set-env
+              with:
+                  glitchtip_dsn: ${{ secrets.GLITCHTIP_DSN }}
+                  telemetrydeck_appid: ${{ secrets.TELEMETRYDECK_APPID }}
+                  platform: ios
+                  sentry_url: ${{ secrets.SENTRY_URL }}
+                  sentry_org: ${{ secrets.SENTRY_ORG }}
+                  sentry_project: ${{ secrets.SENTRY_PROJECT }}
+
+            # See publish-beta.yml: Xcode looks for provisioning profiles in the user's real home
+            - name: 🔏 Point Xcode signing at the runner's home
+              if: runner.environment == 'self-hosted'
+              run: |
+                  mkdir -p "$HOME/Library/Preferences"
+                  echo "CFFIXED_USER_HOME=$HOME" >> $GITHUB_ENV
+
+            - name: 🔨 Build the App Store-signed IPA
+              run: bun run fastlane:ios:build
+              env:
+                  SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+                  SENTRY_ALLOW_FAILURE: true
+                  MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+                  MATCH_REPO_PAT: 'anultravioletaurora:${{ secrets.SIGNING_REPO_PAT }}'
+
+            - name: 🗺️ Upload source maps to GlitchTip
+              continue-on-error: true
+              run: |
+                  map=$(find ios/build -name main.hbc.map -path '*Release*' -print -quit)
+                  unzip -o -j -q ios/Jellify.ipa 'Payload/Jellify.app/main.hbc' -d "$RUNNER_TEMP/ios-bundle"
+                  bun scripts/upload-sourcemaps.ts ios --bundle "$RUNNER_TEMP/ios-bundle/main.hbc" --map "$map"
+              env:
+                  SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+                  SENTRY_URL: ${{ secrets.SENTRY_URL }}
+                  SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+                  SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+
+            - name: 📤 Upload iOS artifact
+              uses: actions/upload-artifact@v7
+              with:
+                  name: prerelease-ios
+                  path: ios/Jellify.ipa
+                  if-no-files-found: error
+
+    publish:
+        needs: [version, build-android, build-ios]
+        runs-on: [self-hosted, Linux]
+        env:
+            VERSION_NUMBER: ${{ needs.version.outputs.version }}
+            BASE_VERSION: ${{ needs.version.outputs.base }}
+            IOS_BUILD: ${{ needs.version.outputs.ios_build }}
+        steps:
+            - name: ⬇️ Download artifacts
+              uses: actions/download-artifact@v8
+              with:
+                  pattern: prerelease-*
+                  path: artifacts/
+                  merge-multiple: true
+
+            - name: 📝 Write the release body
+              run: |
+                  mv artifacts/Jellify.ipa "artifacts/Jellify-${VERSION_NUMBER}.ipa"
+                  cat > release-body.md <<EOF
+                  A prerelease of Jellify ${BASE_VERSION} for testing. Expect rough edges.
+
+                  - **Android**: most phones want \`arm64-v8a\`; \`universal\` runs anywhere. The \`foss\` APKs leave out Google Cast, OTA updates and crash reporting.
+                  - **iOS**: the IPA is App Store-signed, so it has to be re-signed to sideload (AltStore, SideStore, Sideloadly). It reports itself as ${BASE_VERSION} (${IOS_BUILD}).
+                  EOF
+                  ls -la artifacts
+
+            - name: 🎉 Create the GitHub prerelease
+              uses: ncipollo/release-action@v1
+              with:
+                  tag: ${{ needs.version.outputs.version }}
+                  name: ${{ needs.version.outputs.version }}
+                  commit: ${{ github.sha }}
+                  bodyFile: release-body.md
+                  generateReleaseNotes: true
+                  prerelease: true
+                  makeLatest: false
+                  artifacts: ./artifacts/*
+                  token: ${{ secrets.SIGNING_REPO_PAT }}
