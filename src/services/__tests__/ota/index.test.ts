@@ -3,6 +3,7 @@ import { beforeEach, expect, mock, test } from 'bun:test'
 let compatible: Promise<boolean> = Promise.resolve(true)
 let download: Promise<string> = Promise.resolve('path')
 let ready = true
+let versions: (string | null)[] = []
 const alert = mock((..._args: unknown[]) => {})
 const navigate = mock((..._args: unknown[]) => {})
 const reloadApp = mock(() => {})
@@ -18,6 +19,9 @@ class OTAUpdateManager {
 	}
 	downloadUpdate() {
 		return download
+	}
+	getVersion() {
+		return versions.length > 1 ? versions.shift()! : (versions[0] ?? null)
 	}
 }
 
@@ -40,6 +44,7 @@ beforeEach(() => {
 	compatible = Promise.resolve(true)
 	download = Promise.resolve('path')
 	ready = true
+	versions = []
 	alert.mockClear()
 	navigate.mockClear()
 	reloadApp.mockClear()
@@ -99,4 +104,19 @@ test('alerts on a failed manual download only when asked to', async () => {
 	downloadUpdate(true)
 	await settle()
 	expect(alert.mock.calls).toEqual([['ota.notAvailable']])
+})
+
+test('does not prompt when the download brings back the installed version', async () => {
+	versions = ['ECZ', 'ECZ']
+	downloadUpdate()
+	await settle()
+	expect(navigate).not.toHaveBeenCalled()
+	expect(alert).not.toHaveBeenCalled()
+})
+
+test('prompts when the download installs a new version', async () => {
+	versions = ['TMV', 'ECZ']
+	downloadUpdate()
+	await settle()
+	expect(navigate).toHaveBeenCalledWith('Ota')
 })

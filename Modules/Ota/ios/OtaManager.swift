@@ -63,6 +63,12 @@ final class OtaManager {
     else { throw Self.error("Bundle path is outside of the update") }
 
     let version = readVersion(contentFolder)
+    if let version, version == preferences.version, let installed = preferences.unzippedPath,
+      !installed.isEmpty, fileManager.fileExists(atPath: installed)
+    {
+      // A stale manifest offered the installed version again: keep it, and the rollback target
+      return URL(fileURLWithPath: installed).deletingLastPathComponent().path
+    }
     commit(bundleFile, version: version)
     committed = true
     cleanupOldDirectories()
