@@ -57,7 +57,6 @@
 		"app-netinfo": "workspace:*",
 		"app-ota": "workspace:*",
 		"app-reducedmotion": "workspace:*",
-		"app-ripple": "workspace:*",
 		"app-sentrynative": "workspace:*",
 		"app-spinner": "workspace:*",
 		"app-statusbar": "workspace:*",
