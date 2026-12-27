@@ -18,6 +18,7 @@ Workflows are grouped by filename prefix and display name (`Build / ...`).
 | [Parity](test-parity.yml)                                            | self-hosted macOS                                                                          | Nightly (03:00 UTC); manual                                              |
 | [Device tests](device-test.yml)                                      | self-hosted macOS with a physical phone                                                    | Manual                                                                   |
 | [Publish / Android APK and TestFlight Betas](publish-beta.yml)       | self-hosted Linux (release notes), self-hosted macOS (builds), only in `Jellify-Music/App` | Manual, with the platform and a `major`, `minor` or `patch` version bump |
+| [Publish / Prerelease](publish-prerelease.yml)                       | self-hosted Linux, self-hosted macOS (builds), only in `Jellify-Music/App`                 | Manual, with a suffix such as `alpha.1`; builds from the dispatched ref  |
 | [Publish / OTA Update](publish-ota-update.yml)                       | self-hosted Linux, only in `Jellify-Music/App`                                             | Manual                                                                   |
 | [Publish / OTA Update PR](publish-ota-update-pr.yml)                 | `ubuntu-latest`, only in `Jellify-Music/App`                                               | PRs that change `src/` or a module's `src/`                              |
 | [Publish / OTA Update PR Cleanup](publish-ota-update-pr-cleanup.yml) | self-hosted Linux                                                                          | PR closed                                                                |
@@ -69,6 +70,12 @@ version, the iOS `MARKETING_VERSION` and adds one to the iOS
 internal testing, promoted to open testing), `fdroid` (FOSS APKs) and `beta`
 (TestFlight), and `finalize-release` commits the bump and the store changelog,
 tags the release and cuts `releases/<version>-stable`.
+
+`publish-prerelease.yml` builds signed Play and FOSS APKs and an App Store-signed
+IPA from any branch and attaches them to a GitHub prerelease tagged
+`<version>-<suffix>`. It uploads to no store, commits nothing and posts nothing to
+Discord. The APKs' versionName carries the suffix; the IPA keeps the plain
+version, since iOS versions must be numeric.
 
 OTA updates publish Hermes bytecode (`main.hbc` on iOS, `main.js` on Android)
 to the `nitro_<version>_<platform>` branch of `Jellify-Music/App-Bundles`,

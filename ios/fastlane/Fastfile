@@ -34,6 +34,7 @@ platform :ios do
       scheme: "Release",
       project: "Jellify.xcodeproj",
       configuration: "Release",
+      derived_data_path: "build",
       output_name: "Jellify",
       export_method: "app-store",
       export_options: {
