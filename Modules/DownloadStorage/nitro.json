@@ -1,0 +1,12 @@
+{
+	"environment": "bare",
+	"cxxNamespace": ["app", "downloadstorage"],
+	"apple": {
+		"moduleName": "DownloadStorage"
+	},
+	"android": {
+		"namespace": ["app", "downloadstorage"],
+		"cxxLibName": "DownloadStorage"
+	},
+	"ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

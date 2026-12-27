@@ -19,6 +19,7 @@
         "app-appicon": "workspace:*",
         "app-backhandler": "workspace:*",
         "app-deviceinfo": "workspace:*",
+        "app-downloadstorage": "workspace:*",
         "app-hapticpresets": "workspace:*",
         "app-hittestprobe": "workspace:*",
         "app-imagecache": "workspace:*",
@@ -116,6 +117,13 @@
     },
     "Modules/DeviceInfo": {
       "name": "app-deviceinfo",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
+    "Modules/DownloadStorage": {
+      "name": "app-downloadstorage",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -514,6 +522,8 @@
     "app-backhandler": ["app-backhandler@workspace:Modules/BackHandler"],
 
     "app-deviceinfo": ["app-deviceinfo@workspace:Modules/DeviceInfo"],
+
+    "app-downloadstorage": ["app-downloadstorage@workspace:Modules/DownloadStorage"],
 
     "app-hapticpresets": ["app-hapticpresets@workspace:Modules/HapticPresets"],
 
