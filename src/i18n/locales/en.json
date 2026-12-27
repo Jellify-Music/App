@@ -198,7 +198,12 @@
 		"name": "Name",
 		"deleteConfirm": "Delete playlist {{name}}?",
 		"created": "Playlist created",
-		"createdMessage": "Created playlist {{name}}"
+		"createdMessage": "Created playlist {{name}}",
+		"suggestedTracks": "Suggested tracks",
+		"refreshSuggestions": "Refresh suggestions",
+		"addSuggestion": "Add {{name}} to playlist",
+		"noSuggestions": "No suggestions found",
+		"suggestionsError": "Couldn't load suggestions"
 	},
 	"generatePlaylist": {
 		"prompt": "What do you want to listen to?",

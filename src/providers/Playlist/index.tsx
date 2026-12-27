@@ -115,8 +115,23 @@ export const PlaylistProvider = ({ playlist, canEdit, children }: PlaylistProvid
 		setPlaylistTracks(event.data)
 	}
 
+	/** The IDs of the server's tracks at the last sync, to tell which ones are new */
+	const syncedTrackIds = useRef(new Set<string>())
+
 	useEffect(() => {
-		if (!isPending && isSuccess) setPlaylistTracks(tracks)
+		if (isPending || !isSuccess) return
+
+		const added = tracks.filter(({ Id }) => !syncedTrackIds.current.has(Id!))
+		syncedTrackIds.current = new Set(tracks.map(({ Id }) => Id!))
+
+		// A track added while editing (i.e. from the suggestions) must not discard
+		// the removals, reordering and so on that haven't been saved yet
+		if (editing)
+			setPlaylistTracks((current) => [
+				...current,
+				...added.filter(({ Id }) => !current.some((track) => track.Id === Id)),
+			])
+		else setPlaylistTracks(tracks)
 	}, [tracks, isPending, isSuccess])
 
 	useEffect(() => {

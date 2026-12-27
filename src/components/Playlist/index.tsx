@@ -12,6 +12,8 @@ import ReorderableList from '../Global/components/Lists/reorderable-list'
 import type { RecycledListRenderItemInfo } from '../Global/components/Lists/recycled-list'
 import { itemDraxViewProps } from '../../configs/styling/drax'
 import PlaylistTracklistHeader from './components/header'
+import SuggestedTracks from './components/suggested-tracks'
+import { useIsAudioMuseEnabled } from '../../api/queries/plugins'
 import { ITEM_ROW_HEIGHT } from '../../configs/styling/dimensions'
 import { ItemKeyExtractor } from '../../utils/parsing/key-extractor'
 import navigationRef from '../../screens/navigation'
@@ -104,7 +106,9 @@ export function PlaylistHeaderRight(): React.JSX.Element {
 
 export default function Playlist(): React.JSX.Element {
 	const playlistContext = usePlaylistContext()
-	const { playlistTracks, onReorder, refetch, isPending } = playlistContext
+	const { playlistTracks, onReorder, refetch, isPending, editing } = playlistContext
+
+	const isAudioMuseEnabled = useIsAudioMuseEnabled()
 
 	const navigation = useNavigation<PlaylistProps>()
 
@@ -130,6 +134,9 @@ export default function Playlist(): React.JSX.Element {
 		<View layout={{ flex: 1 }}>
 			<ReorderableList<BaseItemDto>
 				ListHeaderComponent={<PlaylistTracklistHeader />}
+				ListFooterComponent={
+					editing && isAudioMuseEnabled ? <SuggestedTracks /> : undefined
+				}
 				data={playlistTracks}
 				itemDraxViewProps={itemDraxViewProps}
 				keyExtractor={ItemKeyExtractor}
