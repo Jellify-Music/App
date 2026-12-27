@@ -47,6 +47,11 @@ export interface SliderProps {
 	color: string
 	gestureActiveRef?: RefObject<boolean> | undefined
 	hitSlop?: number | undefined
+	/**
+	 * Runs the slider bottom to top instead of left to right, filling its parent's height.
+	 * `trackHeight` is then the track's thickness
+	 */
+	vertical?: boolean | undefined
 	testID?: string | undefined
 }
 
@@ -64,6 +69,7 @@ export default function Slider({
 	stepResistance = STEP_RESISTANCE,
 	gestureActiveRef,
 	hitSlop = SLIDER_HIT_SLOP,
+	vertical = false,
 	testID,
 }: SliderProps) {
 	const internalGestureActive = useRef(false)
@@ -72,7 +78,8 @@ export default function Slider({
 	const ownDisplay = useAnimatedValue(typeof value === 'number' ? value : value.value)
 	const display = typeof value === 'number' ? ownDisplay : value
 	const numericValue = typeof value === 'number' ? value : value.value
-	const state = useRef({ value: numericValue, width: 0, moved: false })
+	// `length` is the track's width, or its height when vertical
+	const state = useRef({ value: numericValue, length: 0, moved: false })
 	const latest = useRef({ onValueChange, onValueUpdate, maxValue, step, stepResistance })
 	useInsertionEffect(() => {
 		latest.current = { onValueChange, onValueUpdate, maxValue, step, stepResistance }
@@ -82,20 +89,26 @@ export default function Slider({
 	const fraction = (displayed: number) =>
 		clamp(displayed, 0, latest.current.maxValue) / latest.current.maxValue
 
-	const thumb = useAnimatedStyle(display, (displayed) => ({
-		translateX: fraction(displayed) * (state.current.width - thumbWidth),
-	}))
-	const progress = useAnimatedStyle(display, (displayed) => ({
-		translateX: (fraction(displayed) - 1) * state.current.width,
-	}))
+	// Vertical sliders grow upwards, so their thumb and fill move up from the bottom
+	const thumb = useAnimatedStyle(display, (displayed) =>
+		vertical
+			? { translateY: (1 - fraction(displayed)) * (state.current.length - thumbWidth) }
+			: { translateX: fraction(displayed) * (state.current.length - thumbWidth) },
+	)
+	const progress = useAnimatedStyle(display, (displayed) =>
+		vertical
+			? { translateY: (1 - fraction(displayed)) * state.current.length }
+			: { translateX: (fraction(displayed) - 1) * state.current.length },
+	)
 
 	const measure = () => {
-		const width = track.current?.getFrame().width ?? 0
-		if (width !== state.current.width) {
-			state.current.width = width
+		const frame = track.current?.getFrame()
+		const length = (vertical ? frame?.height : frame?.width) ?? 0
+		if (length !== state.current.length) {
+			state.current.length = length
 			display.set(display.value)
 		}
-		return width
+		return length
 	}
 
 	useMeasureOnLayout(measure)
@@ -119,8 +132,9 @@ export default function Slider({
 	const positionOf = (recognizer: LongPressGestureRecognizer) => {
 		const view = track.current
 		if (!view) return 0
-		const width = measure()
-		return sliderPositionFromX(recognizer.location(view).x, width, latest.current.maxValue)
+		const length = measure()
+		const { x, y } = recognizer.location(view)
+		return sliderPositionFromX(vertical ? length - y : x, length, latest.current.maxValue)
 	}
 
 	const commit = async (position: number) => {
@@ -170,7 +184,8 @@ export default function Slider({
 		display.set(value)
 	}, [value, display, activeGestureRef])
 
-	const boxHeight = (trackHeight + hitSlop) * 2
+	// How far the box reaches across the track: the track plus its hit slop on either side
+	const boxBreadth = (trackHeight + hitSlop) * 2
 	const radius = trackHeight / 2
 	const shadow =
 		Platform.OS === 'ios' && thumbShadowColor
@@ -184,25 +199,38 @@ export default function Slider({
 				]
 			: undefined
 
+	const across = (size: number) => (boxBreadth - size) / 2
+
 	return (
 		<View
-			layout={{
-				height: boxHeight,
-				marginVertical: -hitSlop,
-				marginHorizontal: -hitSlop,
-			}}
+			layout={
+				vertical
+					? { width: boxBreadth, flex: 1, margin: -hitSlop }
+					: { height: boxBreadth, marginVertical: -hitSlop, marginHorizontal: -hitSlop }
+			}
 			gestureRecognizers={[gesture]}
 			testID={testID}>
 			<View
 				ref={track}
-				layout={{
-					position: 'absolute',
-					left: hitSlop,
-					right: hitSlop,
-					top: (boxHeight - trackHeight) / 2,
-					height: trackHeight,
-					overflow: 'hidden',
-				}}
+				layout={
+					vertical
+						? {
+								position: 'absolute',
+								top: hitSlop,
+								bottom: hitSlop,
+								left: across(trackHeight),
+								width: trackHeight,
+								overflow: 'hidden',
+							}
+						: {
+								position: 'absolute',
+								left: hitSlop,
+								right: hitSlop,
+								top: across(trackHeight),
+								height: trackHeight,
+								overflow: 'hidden',
+							}
+				}
 				style={{ background: backgroundColor, cornerRadius: radius }}>
 				<Animated.View
 					layout={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
@@ -212,8 +240,8 @@ export default function Slider({
 			<Animated.View
 				layout={{
 					position: 'absolute',
-					left: hitSlop,
-					top: (boxHeight - thumbWidth) / 2,
+					left: vertical ? across(thumbWidth) : hitSlop,
+					top: vertical ? hitSlop : across(thumbWidth),
 					width: thumbWidth,
 					height: thumbWidth,
 				}}

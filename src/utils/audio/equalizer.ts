@@ -40,16 +40,29 @@ export function dbToSliderValue(gainDb: number): number {
 }
 
 /**
- * Formats a band gain as a user-facing label, e.g. "+3.0 dB", "-2.5 dB" or "0 dB".
+ * Formats a band gain as a compact label for the narrow band columns, e.g. "+3.0", "-2.5" or "0".
  *
  * Gains within a twentieth of a decibel of flat are treated as zero so that
- * negative zero and float dust from native preset gains don't render as "-0.0 dB".
+ * negative zero and float dust from native preset gains don't render as "-0.0".
  *
  * @param gainDb - The gain in decibels to format.
- * @returns The formatted gain label.
+ * @returns The formatted gain label, without a unit.
  */
 export function formatGainLabel(gainDb: number): string {
-	if (Math.abs(gainDb) < 0.05) return '0 dB'
+	if (Math.abs(gainDb) < 0.05) return '0'
 
-	return `${gainDb > 0 ? '+' : '-'}${Math.abs(gainDb).toFixed(1)} dB`
+	return `${gainDb > 0 ? '+' : '-'}${Math.abs(gainDb).toFixed(1)}`
+}
+
+/**
+ * Formats a band's center frequency compactly for the narrow band columns,
+ * e.g. "31", "125", "1k", "3.6k" or "16k".
+ *
+ * @param hz - The center frequency in hertz.
+ * @returns The formatted frequency, without a unit.
+ */
+export function formatCompactFrequency(hz: number): string {
+	if (hz < 1000) return String(Math.round(hz))
+
+	return `${parseFloat((hz / 1000).toFixed(1))}k`
 }
