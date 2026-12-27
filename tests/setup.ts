@@ -2,6 +2,7 @@ import { mock } from 'bun:test'
 import * as androidPermissions from './mocks/app-androidpermissions'
 import * as backHandler from './mocks/app-backhandler'
 import * as deviceInfo from './mocks/app-deviceinfo'
+import * as downloadStorage from './mocks/app-downloadstorage'
 import * as imageCache from './mocks/app-imagecache'
 import * as memoryWarning from './mocks/app-memorywarning'
 import * as reducedMotion from './mocks/app-reducedmotion'
@@ -21,6 +22,7 @@ import * as toastsDorisha from './mocks/nitro-ui-toasts-dorisha'
 mock.module('app-androidpermissions', () => androidPermissions)
 mock.module('app-backhandler', () => backHandler)
 mock.module('app-deviceinfo', () => deviceInfo)
+mock.module('app-downloadstorage', () => downloadStorage)
 mock.module('app-imagecache', () => imageCache)
 mock.module('app-memorywarning', () => memoryWarning)
 mock.module('app-reducedmotion', () => reducedMotion)

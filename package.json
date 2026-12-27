@@ -48,6 +48,7 @@
 		"app-appicon": "workspace:*",
 		"app-backhandler": "workspace:*",
 		"app-deviceinfo": "workspace:*",
+		"app-downloadstorage": "workspace:*",
 		"app-hapticpresets": "workspace:*",
 		"app-hittestprobe": "workspace:*",
 		"app-imagecache": "workspace:*",

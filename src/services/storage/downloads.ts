@@ -1,12 +1,12 @@
 import { type DownloadedTrack, DownloadManager } from 'nitro-ui-player'
-import { getSdCardDirectorySync } from 'app-deviceinfo'
 import { queryClient } from '../../api/client'
 import ALL_DOWNLOADS_KEY from '../../hooks/downloads/keys'
 import { MAX_CONCURRENT_DOWNLOADS } from '../../configs/networking/download.config'
 import { MAX_RETRY_ATTEMPTS } from '../../configs/querying/index.config'
 import { useUsageSettingsStore } from '../../stores/settings/usage'
+import { getSdCardMusicDirectory } from './location'
 
-export const hasSdCard = (): boolean => Boolean(getSdCardDirectorySync())
+export { hasSdCard } from './location'
 
 /**
  * Applies the download settings to the player. The SD card's path differs per card and a card can
@@ -15,7 +15,7 @@ export const hasSdCard = (): boolean => Boolean(getSdCardDirectorySync())
 export function applyDownloadSettings() {
 	const sdCard =
 		useUsageSettingsStore.getState().downloadLocation === 'sd-card'
-			? getSdCardDirectorySync()
+			? getSdCardMusicDirectory()
 			: undefined
 
 	DownloadManager.configure({
@@ -26,7 +26,7 @@ export function applyDownloadSettings() {
 		downloadArtwork: true,
 		wifiOnlyDownloads: false,
 		storageLocation: 'private',
-		customDownloadPath: sdCard ? `${sdCard}/Music` : null,
+		customDownloadPath: sdCard ?? null,
 	})
 }
 
