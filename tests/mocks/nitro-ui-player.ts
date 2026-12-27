@@ -143,6 +143,10 @@ export const Cast = {
 	getCastState: returns('no_devices_available'),
 	getCastDeviceName: returns(null),
 	showCastPicker: noop(),
+	startCastDiscovery: noop(),
+	stopCastDiscovery: noop(),
+	getCastDevices: fn(() => []),
+	connectToCastDevice: noop(),
 	endCastSession: resolved(undefined),
 	onCastStateChange: noop(),
 	onTracksNeedCastUrls: noop(),
@@ -275,7 +279,9 @@ export const useDownloadStorage = returns(
 )
 export const useOnNotificationButtonPress = noop()
 export const useTimedMetadata = returns(undefined)
-export const useAudioDevices = returns(Object.freeze({ devices: [] }))
+export const useAudioOutputs = returns({ outputs: [], isReady: true })
+export const useAudioDevices = returns(Object.freeze({ devices: [], refresh: noop() }))
+export const useCastDevices = returns(Object.freeze([]))
 export const usePlaylist = returns(
 	Object.freeze({
 		currentPlaylist: null,

@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = join(import.meta.dir, '..', '..')
-const player = join(root, 'node_modules', 'nitro-ui-player', 'android')
-const media = join(player, 'src/main/java/com/margelo/nitro/nitroplayer/media')
+const player = join(root, 'node_modules', 'nitro-ui-player')
 
 function read(path: string): string {
 	return readFileSync(path, 'utf8')
 }
 
+function kotlinFiles(directory: string): string[] {
+	return readdirSync(directory, { recursive: true, encoding: 'utf8' })
+		.filter((path) => path.endsWith('.kt'))
+		.map((path) => join(directory, path))
+}
+
 describe('Android build without Google Cast', () => {
 	it('adds the Cast libraries only when Cast is enabled, and turns it off with -Pfoss=true', () => {
-		const gradle = read(join(player, 'nitro-ui.gradle'))
+		const gradle = read(join(player, 'android', 'nitro-ui.gradle'))
 		expect(gradle).toMatch(/nitroPlayerCastEnabled/)
 		expect(gradle).toMatch(/: !\(project\.findProperty\("foss"\)/)
 		const castDependencies =
@@ -24,31 +29,25 @@ describe('Android build without Google Cast', () => {
 	})
 
 	it('compiles the Cast classes or the no-op ones, never both', () => {
-		const gradle = read(join(player, 'nitro-ui.gradle'))
-		expect(gradle).toMatch(/task\.exclude\("\*\*\/media\/CastUnavailable\.kt"\)/)
-		for (const name of [
-			'CastBackend',
-			'CastSessionController',
-			'NitroCastConfig',
-			'NitroCastOptionsProvider',
-			'NitroMediaItemConverter',
-		]) {
-			expect(gradle).toContain(`"${name}"`)
-		}
+		const gradle = read(join(player, 'android', 'nitro-ui.gradle'))
+		expect(gradle).toContain('core/android/src/${castEnabled ? "cast" : "nocast"}/java')
+		expect(gradle).not.toMatch(/src\/(cast|nocast)\/java/)
 	})
 
 	it('keeps Cast framework imports out of the files every build compiles', () => {
-		const service = read(join(media, 'PlaybackService.kt'))
-		expect(service).not.toMatch(
-			/import (com\.google\.android\.gms|androidx\.media3\.cast|androidx\.mediarouter)/,
+		const castImports =
+			/import (com\.google\.android\.gms|androidx\.media3\.cast|androidx\.mediarouter)/
+		for (const sourceSet of ['main', 'nocast']) {
+			for (const file of kotlinFiles(join(player, 'core/android/src', sourceSet))) {
+				expect(read(file)).not.toMatch(castImports)
+			}
+		}
+		const media = join(
+			player,
+			'core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media',
 		)
-		expect(service).toMatch(/CastBackend\.init\(/)
-		const unavailable = read(join(media, 'CastUnavailable.kt'))
-		expect(unavailable).not.toMatch(
-			/com\.google\.android\.gms|androidx\.media3\.cast|androidx\.mediarouter/,
-		)
-		expect(unavailable).toMatch(/class CastSessionController/)
-		expect(unavailable).toMatch(/object NitroCastConfig/)
-		expect(unavailable).toMatch(/object CastBackend/)
+		expect(read(join(media, 'CastSessionController.kt'))).toMatch(/class CastSessionController/)
+		expect(read(join(media, 'NitroCastConfig.kt'))).toMatch(/object NitroCastConfig/)
+		expect(read(join(media, 'CastSessionFactory.kt'))).toMatch(/object CastSessionFactory/)
 	})
 })

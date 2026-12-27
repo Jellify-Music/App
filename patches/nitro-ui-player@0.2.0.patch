@@ -1,0 +1,1994 @@
+diff --git a/Package.swift b/Package.swift
+index b02df5b19aa4ca1c07a63273fcd4d49339a1cda8..aab9a21474326570b5ee71d4238762ef6d40c6b3 100644
+--- a/Package.swift
++++ b/Package.swift
+@@ -8,6 +8,8 @@ let generated = "nitrogen/generated"
+ let nitroDependencies: [Target.Dependency] = [
+   .product(name: "NitroModules", package: "nitro-core")
+ ]
++let googleCastVersion = "4.8.4"
++let googleCastDependency: Target.Dependency = .target(name: "GoogleCast", condition: .when(platforms: [.iOS]))
+ let cxxSettings: [CXXSetting] = [
+   .define("DEBUG", .when(configuration: .debug)),
+   .define("NDEBUG", .when(configuration: .release)),
+@@ -47,6 +49,11 @@ let package = Package(
+     .package(path: "../nitro-core")
+   ],
+   targets: [
++    .binaryTarget(
++      name: "GoogleCast",
++      url: "https://dl.google.com/dl/chromecast/sdk/ios/GoogleCastSDK-ios-\(googleCastVersion)_dynamic.zip",
++      checksum: "c9c3a794e8585198b59c6bb7da5418a3194ffa1ffa6f9a1cbdf4dc0ea26dc6cf"
++    ),
+     .target(
+       name: "\(name)Cxx",
+       dependencies: nitroDependencies,
+@@ -64,7 +71,7 @@ let package = Package(
+     ),
+     .target(
+       name: name,
+-      dependencies: [.target(name: "\(name)AppleCxx")] + nitroDependencies,
++      dependencies: [.target(name: "\(name)AppleCxx"), googleCastDependency] + nitroDependencies,
+       path: ".",
+       exclude: excludes(in: ".", keeping: swiftSources),
+       sources: swiftSources,
+diff --git a/android/nitro-ui.gradle b/android/nitro-ui.gradle
+index c58a9b3787cbf906ab9f7f9259dc40bad972764d..bf602861d940d2999c062b6e762d48863ccb9ed5 100644
+--- a/android/nitro-ui.gradle
++++ b/android/nitro-ui.gradle
+@@ -5,13 +5,19 @@
+ def packageDirectory = buildscript.sourceFile.parent
+ def media3Version = "1.9.3"
+ 
++// Google Cast (proprietary Google Play services) is linked unless nitroPlayerCastEnabled=false.
++// Without -PnitroPlayerCastEnabled, -Pfoss=true turns it off, like Jellify's own FOSS flavour.
++def castEnabled = project.findProperty("nitroPlayerCastEnabled") != null
++  ? project.findProperty("nitroPlayerCastEnabled").toString().toBoolean()
++  : !(project.findProperty("foss") ?: "false").toString().toBoolean()
++
+ android.defaultConfig {
+   consumerProguardFiles "${packageDirectory}/consumer-rules.pro"
+ }
+ // nitro-player-core, synced into core/ by scripts/sync-core.mjs: the shared player code, its
+ // Google Cast sources and the notification strings, compiled into com.margelo.nitroui.runtime.R.
+ android.sourceSets.main.java.srcDir("${packageDirectory}/../core/android/src/main/java")
+-android.sourceSets.main.java.srcDir("${packageDirectory}/../core/android/src/cast/java")
++android.sourceSets.main.java.srcDir("${packageDirectory}/../core/android/src/${castEnabled ? "cast" : "nocast"}/java")
+ android.sourceSets.main.res.srcDir("${packageDirectory}/../core/android/src/main/res")
+ 
+ dependencies {
+@@ -23,11 +29,13 @@ dependencies {
+   implementation "androidx.media3:media3-common:$media3Version"
+   implementation "androidx.media:media:1.7.0"
+ 
+-  // Google Cast: CastPlayer (drop-in Media3 Player), the Cast framework and the
+-  // MediaRouter chooser/controller dialogs used by Cast.showCastPicker().
+-  implementation "androidx.media3:media3-cast:$media3Version"
+-  implementation "com.google.android.gms:play-services-cast-framework:21.5.0"
+-  implementation "androidx.mediarouter:mediarouter:1.7.0"
++  if (castEnabled) {
++    // Google Cast: CastPlayer (drop-in Media3 Player), the Cast framework and the
++    // MediaRouter chooser/controller dialogs used by Cast.showCastPicker().
++    implementation "androidx.media3:media3-cast:$media3Version"
++    implementation "com.google.android.gms:play-services-cast-framework:21.5.0"
++    implementation "androidx.mediarouter:mediarouter:1.7.0"
++  }
+ 
+   // WorkManager for background downloads.
+   implementation "androidx.work:work-runtime-ktx:2.10.5"
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridAudioDevices.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/HybridAudioDevices.kt
+index 0fd70d09eef611989e8a97455480d84bb7ba5a1c..6127e0afb59ba89b0f834c2c3056e823a213d34c 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridAudioDevices.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/HybridAudioDevices.kt
+@@ -2,106 +2,92 @@
+ 
+ package com.margelo.nitro.nitroplayer
+ 
+-import com.margelo.nitro.core.Callback
+-import com.margelo.nitro.core.invoke
+ import android.content.Context
++import android.media.AudioDeviceCallback
+ import android.media.AudioDeviceInfo
+ import android.media.AudioManager
+-import android.os.Build
++import android.os.Handler
++import android.os.Looper
+ import androidx.annotation.Keep
+ import com.facebook.proguard.annotations.DoNotStrip
++import com.margelo.nitro.core.Callback
+ import com.margelo.nitro.core.Promise
++import com.margelo.nitro.core.invoke
+ import com.margelo.nitro.nitroplayer.audio.AudioOutputMonitor
+ import com.margelo.nitro.nitroplayer.core.NitroPlayerLogger
++import com.margelo.nitro.nitroplayer.core.TrackPlayerCore
++import com.margelo.nitro.nitroplayer.core.setPreferredAudioDevice
+ import java.util.concurrent.CopyOnWriteArrayList
+ 
++/**
++ * Lists the outputs music can play through and moves the player between them.
++ *
++ * Switching sets the player's preferred device. `AudioManager.setCommunicationDevice` is for calls:
++ * it doesn't move media, and drops Bluetooth headsets to call quality.
++ */
+ @DoNotStrip
+ @Keep
+ class HybridAudioDevices : HybridAudioDevicesSpec() {
+-    val applicationContext = NitroPlayerHost.applicationContext
+-    private val audioManager = applicationContext?.getSystemService(Context.AUDIO_SERVICE) as AudioManager
++    private val context = NitroPlayerHost.applicationContext ?: throw IllegalStateException("The NitroUI Activity is not attached")
++    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
++    private val core = TrackPlayerCore.getInstance(context)
++
++    /** The device the user chose over the system's route, if any. */
++    @Volatile private var chosenDeviceId: Int? = null
++
++    private val deviceCallback =
++        object : AudioDeviceCallback() {
++            // Headphones plugged in after choosing the speaker should take over, as they do system-wide.
++            // Registering reports every existing device, but nothing is chosen by then.
++            override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) {
++                if (added.any { it.isSink && it.type in MUSIC_DEVICE_TYPES }) followSystem()
++            }
+ 
+-    private val validCommunicationDeviceTypes: Set<Int> by lazy {
+-        val types =
+-            mutableSetOf(
+-                AudioDeviceInfo.TYPE_BUILTIN_EARPIECE,
+-                AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
+-                AudioDeviceInfo.TYPE_WIRED_HEADSET,
+-                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+-                AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+-                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+-                AudioDeviceInfo.TYPE_USB_HEADSET,
+-            )
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+-            types.add(AudioDeviceInfo.TYPE_BLE_HEADSET)
+-            types.add(AudioDeviceInfo.TYPE_BLE_SPEAKER)
++            override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) {
++                if (removed.any { it.id == chosenDeviceId }) followSystem()
++            }
+         }
+-        types
++
++    init {
++        audioManager.registerAudioDeviceCallback(deviceCallback, Handler(Looper.getMainLooper()))
+     }
+ 
+     override fun getAudioDevices(): Array<TAudioDevice> {
+-        val devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+-        val activeDevice: AudioDeviceInfo? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) audioManager.communicationDevice else null
++        val devices = musicDevices()
++        val activeId = chosenDeviceId?.takeIf { id -> devices.any { it.id == id } } ?: systemDevice(devices)?.id
+         return devices
+-            .filter { validCommunicationDeviceTypes.contains(it.type) }
+             .map { device ->
+                 TAudioDevice(
+                     id = device.id.toDouble(),
+-                    name = device.productName?.toString() ?: getDeviceTypeName(device.type),
++                    name = device.productName?.toString()?.takeIf { it.isNotBlank() } ?: getDeviceTypeName(device.type),
+                     type = device.type.toDouble(),
+-                    isActive = device == activeDevice,
++                    isActive = device.id == activeId,
+                 )
+             }.toTypedArray()
+     }
+ 
+-    /** v2: setAudioDevice now returns Promise<Unit> instead of Boolean */
+-    override fun setAudioDevice(deviceId: Double): Promise<Unit> =
+-        Promise.async {
+-            val device =
+-                audioManager
+-                    .getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+-                    .firstOrNull { it.id == deviceId.toInt() }
+-                    ?: throw IllegalArgumentException("Audio device $deviceId not found")
+-            if (!validCommunicationDeviceTypes.contains(device.type)) {
+-                throw IllegalArgumentException("Device type ${device.type} is not a valid communication device")
+-            }
++    override fun setAudioDevice(deviceId: Double): Promise<Unit> {
++        val promise = Promise<Unit>()
++        val devices = musicDevices()
++        val device = devices.firstOrNull { it.id == deviceId.toInt() }
++        if (device == null) {
++            promise.reject(IllegalArgumentException("Audio device $deviceId not found"))
++            return promise
++        }
++        // Choosing the system's own route means following it again
++        val chosen = device.takeUnless { it.id == systemDevice(devices)?.id }
++        chosenDeviceId = chosen?.id
++        core.enqueue {
+             try {
+-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+-                    audioManager.setCommunicationDevice(device)
+-                } else {
+-                    when (device.type) {
+-                        AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> {
+-                            audioManager.startBluetoothSco()
+-                            audioManager.isBluetoothScoOn = true
+-                        }
+-
+-                        // A2DP is the default media route — routing it through SCO
+-                        // would drop music to narrowband call quality
+-                        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> {
+-                            audioManager.stopBluetoothSco()
+-                            audioManager.isBluetoothScoOn = false
+-                            audioManager.isSpeakerphoneOn = false
+-                        }
+-
+-                        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> {
+-                            audioManager.isSpeakerphoneOn = true
+-                        }
+-
+-                        AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> {
+-                            audioManager.isSpeakerphoneOn = false
+-                            audioManager.isBluetoothScoOn = false
+-                        }
+-
+-                        else -> {
+-                            throw IllegalArgumentException("Unsupported device type for pre-Android 12: ${device.type}")
+-                        }
+-                    }
+-                }
+-            } catch (e: Exception) {
++                core.setPreferredAudioDevice(chosen)
++                promise.resolve(Unit)
++            } catch (e: Throwable) {
+                 NitroPlayerLogger.log("HybridAudioDevices", "Error setting audio device: ${e.message}")
+-                throw e
++                promise.reject(e)
+             }
+         }
++        return promise
++    }
+ 
+     // ── Current outputs ────────────────────────────────────────────────────
+     private val outputListenerIds = CopyOnWriteArrayList<Long>()
+@@ -117,23 +103,52 @@ class HybridAudioDevices : HybridAudioDevicesSpec() {
+         super.dispose()
+         outputListenerIds.forEach { AudioOutputMonitor.removeListener(it) }
+         outputListenerIds.clear()
++        audioManager.unregisterAudioDeviceCallback(deviceCallback)
++    }
++
++    private fun followSystem() {
++        if (chosenDeviceId == null) return
++        chosenDeviceId = null
++        core.enqueue { core.setPreferredAudioDevice(null) }
++    }
++
++    private fun musicDevices(): List<AudioDeviceInfo> =
++        audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter { it.type in MUSIC_DEVICE_TYPES }
++
++    /** Where the system plays media, which a device chosen here doesn't change. */
++    private fun systemDevice(devices: List<AudioDeviceInfo>): AudioDeviceInfo? {
++        val routed = AudioOutputMonitor.mediaOutputDevices(audioManager).map { it.id }
++        return devices.firstOrNull { it.id in routed } ?: devices.minByOrNull { MUSIC_DEVICE_TYPES.indexOf(it.type) }
+     }
+ 
+     private fun getDeviceTypeName(type: Int): String =
+         when (type) {
+-            AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "Built-in Earpiece"
+-            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Built-in Speaker"
+-            AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Wired Headset"
+-            AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "Wired Headphones"
+-            AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "Bluetooth SCO"
+-            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "Bluetooth"
+-            AudioDeviceInfo.TYPE_USB_HEADSET -> "USB Headset"
+-            26 -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "BLE Headset" else "Type 26"
+-            27 -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "BLE Speaker" else "Type 27"
+-            else -> "Type $type"
++            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Speaker"
++            AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "Wired Headphones"
++            AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE -> "USB Audio"
++            AudioDeviceInfo.TYPE_HDMI -> "HDMI"
++            else -> "Bluetooth"
+         }
+ 
+     companion object : HybridAudioDevicesSpec.Companion {
+         override fun constructor() = HybridAudioDevices()
++
++        /**
++         * Outputs that play music, in the order the system prefers them. The earpiece and Bluetooth SCO
++         * are for calls; a headset lists its SCO link next to the A2DP one.
++         */
++        private val MUSIC_DEVICE_TYPES =
++            listOf(
++                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
++                AudioDeviceInfo.TYPE_BLE_HEADSET,
++                AudioDeviceInfo.TYPE_BLE_SPEAKER,
++                AudioDeviceInfo.TYPE_HEARING_AID,
++                AudioDeviceInfo.TYPE_USB_HEADSET,
++                AudioDeviceInfo.TYPE_USB_DEVICE,
++                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
++                AudioDeviceInfo.TYPE_WIRED_HEADSET,
++                AudioDeviceInfo.TYPE_HDMI,
++                AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
++            )
+     }
+ }
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridCast.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/HybridCast.kt
+index 975bd8d8a6d1c7e9a3942a45ce52864c0ae5b969..b4f8260fcc5664705e2cc826201d36b66c7b7bfc 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/HybridCast.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/HybridCast.kt
+@@ -10,10 +10,13 @@ import com.margelo.nitro.core.NullType
+ import com.margelo.nitro.core.Promise
+ import com.margelo.nitro.nitroplayer.core.TrackPlayerCore
+ import com.margelo.nitro.nitroplayer.core.configureCast
++import com.margelo.nitro.nitroplayer.core.connectToCastDevice
+ import com.margelo.nitro.nitroplayer.core.endCastSession
+ import com.margelo.nitro.nitroplayer.core.getCastDeviceName
++import com.margelo.nitro.nitroplayer.core.getCastDevices
+ import com.margelo.nitro.nitroplayer.core.getCastState
+ import com.margelo.nitro.nitroplayer.core.isCasting
++import com.margelo.nitro.nitroplayer.core.setCastDiscovery
+ import com.margelo.nitro.nitroplayer.core.setCastUrlsOnQueue
+ import com.margelo.nitro.nitroplayer.core.showCastPicker
+ 
+@@ -59,6 +62,14 @@ class HybridCast : HybridCastSpec() {
+         activity.runOnUiThread { core.showCastPicker(activity) }
+     }
+ 
++    override fun startCastDiscovery() = core.setCastDiscovery(true)
++
++    override fun stopCastDiscovery() = core.setCastDiscovery(false)
++
++    override fun getCastDevices(): Array<CastDevice> = core.getCastDevices()
++
++    override fun connectToCastDevice(id: String) = core.connectToCastDevice(id)
++
+     override fun endCastSession(): Promise<Unit> = Promise.async { core.endCastSession() }
+ 
+     override fun onCastStateChange(jsCallback: Callback<(state: CastState, deviceName: Variant_NullType_String) -> Unit>) {
+diff --git a/android/src/main/java/com/margelo/nitro/nitroplayer/NitroPlayerHost.kt b/android/src/main/java/com/margelo/nitro/nitroplayer/NitroPlayerHost.kt
+index 264e5ea7b592a320b21dc992f626bcd6d830dd64..b4c70e08a1afd023fdb7fb2dcb0fa4ee0d7555ce 100644
+--- a/android/src/main/java/com/margelo/nitro/nitroplayer/NitroPlayerHost.kt
++++ b/android/src/main/java/com/margelo/nitro/nitroplayer/NitroPlayerHost.kt
+@@ -4,6 +4,7 @@ import android.app.Activity
+ import android.content.Context
+ import com.margelo.nitro.renderer.AndroidHost
+ import com.margelo.nitroui.runtime.BuildConfig
++import com.margelo.nitroui.runtime.HeadlessRuntime
+ import com.margelo.nitroui.runtime.R
+ 
+ /**
+@@ -35,8 +36,8 @@ internal object NitroPlayerHost {
+     /** Nitro 1.0's structs and AnyJSON are plain Kotlin, and NitroUI loads its runtime library itself. */
+     fun prepareNitro() = Unit
+ 
+-    /** NitroUI starts JavaScript only with its Activity, so there is nothing to start for the car. */
+-    fun startJsRuntimeIfNeeded(context: Context) = Unit
++    /** Runs the app's bundle in a process the car or a controller started; the Activity later takes that runtime. */
++    fun startJsRuntimeIfNeeded(context: Context) = HeadlessRuntime.start(context)
+ 
+     /** NitroUI has no headless tasks to keep JavaScript running without its Activity. */
+     fun updateJsKeepAlive(
+diff --git a/core/android/src/cast/java/com/margelo/nitro/nitroplayer/media/CastSessionController.kt b/core/android/src/cast/java/com/margelo/nitro/nitroplayer/media/CastSessionController.kt
+index b2a8b8f7698baa34ad9ae7f2f5d174b9f29c39c7..108d0ca53c83fc9951fbfb5116a8515683f7152a 100644
+--- a/core/android/src/cast/java/com/margelo/nitro/nitroplayer/media/CastSessionController.kt
++++ b/core/android/src/cast/java/com/margelo/nitro/nitroplayer/media/CastSessionController.kt
+@@ -21,6 +21,7 @@ import com.margelo.nitro.nitroplayer.core.switchToCastPlayer
+ import com.margelo.nitro.nitroplayer.core.switchToLocalPlayer
+ import androidx.media3.session.MediaSession
+ import com.google.android.gms.cast.framework.CastState as GmsCastState
++import com.margelo.nitro.nitroplayer.CastDevice
+ import com.margelo.nitro.nitroplayer.CastState
+ 
+ /**
+@@ -177,6 +178,85 @@ class CastSessionController(
+         )
+     }
+ 
++    // MediaRouter is main-thread only, so JS reads this cache instead.
++    @Volatile private var cachedDevices: Array<CastDevice> = emptyArray()
++    private var discovering = false
++
++    // Unlike routeCallback, this one asks for an active scan
++    private val discoveryCallback =
++        object : MediaRouter.Callback() {
++            override fun onRouteAdded(
++                router: MediaRouter,
++                route: MediaRouter.RouteInfo,
++            ) = refreshDevicesOnMain()
++
++            override fun onRouteRemoved(
++                router: MediaRouter,
++                route: MediaRouter.RouteInfo,
++            ) = refreshDevicesOnMain()
++
++            override fun onRouteChanged(
++                router: MediaRouter,
++                route: MediaRouter.RouteInfo,
++            ) = refreshDevicesOnMain()
++
++            override fun onRouteSelected(
++                router: MediaRouter,
++                route: MediaRouter.RouteInfo,
++                reason: Int,
++            ) = refreshDevicesOnMain()
++
++            override fun onRouteUnselected(
++                router: MediaRouter,
++                route: MediaRouter.RouteInfo,
++                reason: Int,
++            ) = refreshDevicesOnMain()
++        }
++
++    /** Scan actively while a device list is on screen. */
++    fun setDiscovery(active: Boolean) {
++        mainHandler.post {
++            if (released || active == discovering) return@post
++            if (active) {
++                val selector = castContext.mergedSelector ?: return@post
++                mediaRouter.addCallback(
++                    selector,
++                    discoveryCallback,
++                    MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY or MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN,
++                )
++            } else {
++                mediaRouter.removeCallback(discoveryCallback)
++            }
++            discovering = active
++            refreshDevicesOnMain()
++        }
++    }
++
++    /** Cached value — safe to call from the JS thread. */
++    fun getDevices(): Array<CastDevice> = cachedDevices
++
++    /** Selecting the route is what the system chooser does: the Cast framework starts the session. */
++    fun connectToDevice(id: String) {
++        mainHandler.post {
++            castRoutes().firstOrNull { it.id == id && !it.isSelected }?.select()
++        }
++    }
++
++    private fun castRoutes(): List<MediaRouter.RouteInfo> {
++        val selector = castContext.mergedSelector ?: return emptyList()
++        return mediaRouter.routes.filter {
++            !it.isDefaultOrBluetooth && it.isEnabled && it.matchesSelector(selector)
++        }
++    }
++
++    private fun refreshDevicesOnMain() {
++        cachedDevices =
++            castRoutes()
++                .map { CastDevice(id = it.id, name = it.name, isActive = it.isSelected) }
++                .sortedBy { it.name.lowercase() }
++                .toTypedArray()
++    }
++
+     fun endCurrentSession() {
+         mainHandler.post {
+             try {
+@@ -211,6 +291,7 @@ class CastSessionController(
+         released = true
+         try {
+             mediaRouter.removeCallback(routeCallback)
++            mediaRouter.removeCallback(discoveryCallback)
+         } catch (_: Exception) {
+         }
+         try {
+diff --git a/core/android/src/cast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt b/core/android/src/cast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt
+index 97c431169f62e1304df33e6f09e5ffaa6b0c771b..b2be696f039d3afdc1e552654dd67d358155c03f 100644
+--- a/core/android/src/cast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt
++++ b/core/android/src/cast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt
+@@ -9,20 +9,25 @@ import androidx.media3.session.MediaSession
+ import androidx.mediarouter.media.MediaRouter
+ import com.google.android.gms.cast.framework.CastContext
+ import com.margelo.nitro.nitroplayer.core.NitroPlayerLogger
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.asExecutor
+ 
+ /**
+  * Builds the [CastSessionController] for [NitroPlayerPlaybackService].
+  *
+  * Lives in the `cast` source set so the Google Cast SDK is only referenced when
+  * `nitroPlayerCastEnabled` is true; the `nocast` source set provides a stub that
+- * always returns null.
++ * always reports null.
+  */
+ @UnstableApi
+ internal object CastSessionFactory {
+     /**
+      * Best-effort: when Google Play services or the Cast framework are unavailable
+-     * (older devices, no Play services), returns null and all Cast features become
+-     * inert no-ops.
++     * (older devices, no Play services), [onResult] gets null and all Cast features
++     * become inert no-ops.
++     *
++     * The Cast framework loads off the main thread, which in NitroUI is also the
++     * JavaScript thread; the controller is built on the main thread once it is ready.
+      */
+     fun create(
+         context: Context,
+@@ -30,27 +35,47 @@ internal object CastSessionFactory {
+         localSessionPlayer: Player,
+         mediaSession: MediaSession,
+         mainHandler: Handler,
+-    ): CastSessionController? =
++        isDestroyed: () -> Boolean,
++        onResult: (CastSessionController?) -> Unit,
++    ) {
++        fun unavailable(e: Exception) {
++            NitroPlayerLogger.log("PlaybackService") { "Cast unavailable: ${e.message}" }
++            onResult(null)
++        }
++
++        fun onCastContext(castContext: CastContext) {
++            val controller =
++                try {
++                    val castPlayer =
++                        CastPlayer(
++                            castContext,
++                            NitroMediaItemConverter(),
++                            ExoPlayerBuilder.DEFAULT_REMOTE_SKIP_INTERVAL_MS,
++                            ExoPlayerBuilder.DEFAULT_REMOTE_SKIP_INTERVAL_MS,
++                        )
++                    CastSessionController(
++                        castContext = castContext,
++                        castPlayer = castPlayer,
++                        localPlayer = localPlayer,
++                        localSessionPlayer = localSessionPlayer,
++                        mediaSession = mediaSession,
++                        mainHandler = mainHandler,
++                        mediaRouter = MediaRouter.getInstance(context.applicationContext),
++                    )
++                } catch (e: Exception) {
++                    unavailable(e)
++                    return
++                }
++            onResult(controller)
++        }
++
+         try {
+-            val castContext = CastContext.getSharedInstance(context)
+-            val castPlayer =
+-                CastPlayer(
+-                    castContext,
+-                    NitroMediaItemConverter(),
+-                    ExoPlayerBuilder.DEFAULT_REMOTE_SKIP_INTERVAL_MS,
+-                    ExoPlayerBuilder.DEFAULT_REMOTE_SKIP_INTERVAL_MS,
+-                )
+-            CastSessionController(
+-                castContext = castContext,
+-                castPlayer = castPlayer,
+-                localPlayer = localPlayer,
+-                localSessionPlayer = localSessionPlayer,
+-                mediaSession = mediaSession,
+-                mainHandler = mainHandler,
+-                mediaRouter = MediaRouter.getInstance(context.applicationContext),
+-            )
++            CastContext
++                .getSharedInstance(context, Dispatchers.IO.asExecutor())
++                .addOnSuccessListener { castContext -> if (!isDestroyed()) onCastContext(castContext) }
++                .addOnFailureListener { e -> unavailable(e) }
+         } catch (e: Exception) {
+-            NitroPlayerLogger.log("PlaybackService") { "Cast unavailable: ${e.message}" }
+-            null
++            unavailable(e)
+         }
++    }
+ }
+diff --git a/core/android/src/main/java/com/margelo/nitro/nitroplayer/audio/AudioOutputMonitor.kt b/core/android/src/main/java/com/margelo/nitro/nitroplayer/audio/AudioOutputMonitor.kt
+index d8db910a2a22d1e71007290b43178b14e0516a18..0d46607d22e6a64bc7eccd254bfed252195bac52 100644
+--- a/core/android/src/main/java/com/margelo/nitro/nitroplayer/audio/AudioOutputMonitor.kt
++++ b/core/android/src/main/java/com/margelo/nitro/nitroplayer/audio/AudioOutputMonitor.kt
+@@ -100,7 +100,7 @@ internal object AudioOutputMonitor {
+         return context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+     }
+ 
+-    private fun mediaOutputDevices(audioManager: AudioManager): List<AudioDeviceInfo> {
++    fun mediaOutputDevices(audioManager: AudioManager): List<AudioDeviceInfo> {
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+             val routed = audioManager.getAudioDevicesForAttributes(mediaAttributes)
+             if (routed.isNotEmpty()) return routed
+diff --git a/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCast.kt b/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCast.kt
+index 3b00b84b4d00e3218035a27c24d9ec00cac30f84..0015758fa4e5dc1a00dc823c0745b91537077a2c 100644
+--- a/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCast.kt
++++ b/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCast.kt
+@@ -7,9 +7,12 @@ import androidx.media3.common.C
+ import androidx.media3.common.MediaItem
+ import androidx.media3.common.Player
+ import androidx.media3.common.Timeline
++import com.margelo.nitro.nitroplayer.CastDevice
+ import com.margelo.nitro.nitroplayer.CastState
+ import com.margelo.nitro.nitroplayer.TrackItem
++import com.margelo.nitro.nitroplayer.media.CastSessionController
+ import com.margelo.nitro.nitroplayer.media.NitroCastConfig
++import java.lang.ref.WeakReference
+ 
+ /**
+  * Google Cast backend integration for [TrackPlayerCore].
+@@ -380,14 +383,36 @@ internal fun TrackPlayerCore.getCastState(): CastState =
+ 
+ internal fun TrackPlayerCore.getCastDeviceName(): String? = castSessionController?.currentDeviceName()
+ 
++internal fun TrackPlayerCore.setCastDiscovery(active: Boolean) {
++    // Kept for attachCast: Cast may still be loading when a device list opens
++    castDiscoveryRequested = active
++    castSessionController?.setDiscovery(active)
++}
++
++internal fun TrackPlayerCore.getCastDevices(): Array<CastDevice> = castSessionController?.getDevices() ?: emptyArray()
++
++internal fun TrackPlayerCore.connectToCastDevice(id: String) {
++    castSessionController?.connectToDevice(id)
++}
++
+ internal fun TrackPlayerCore.endCastSession() {
+     castSessionController?.endCurrentSession()
+ }
+ 
++internal fun TrackPlayerCore.attachCast(controller: CastSessionController) {
++    castSessionController = controller
++    controller.attachCore(this)
++    if (castDiscoveryRequested) controller.setDiscovery(true)
++    val activity = pendingCastPicker?.get()
++    pendingCastPicker = null
++    if (activity != null && !activity.isFinishing && !activity.isDestroyed) controller.showCastPicker(activity)
++}
++
+ internal fun TrackPlayerCore.showCastPicker(activity: Activity) {
+     val controller = castSessionController
+     if (controller == null) {
+-        NitroPlayerLogger.log("TrackPlayerCast") { "showCastPicker ignored — Cast unavailable" }
++        NitroPlayerLogger.log("TrackPlayerCast") { "showCastPicker waits for Cast to be set up" }
++        pendingCastPicker = WeakReference(activity)
+         return
+     }
+     controller.showCastPicker(activity)
+diff --git a/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt b/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
+index 1f6103999a2b035eadace35eb1360a459b4e591b..0bcf2b761820c96805439472d67084f01ebb9a3e 100644
+--- a/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
++++ b/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerCore.kt
+@@ -130,6 +130,12 @@ class TrackPlayerCore private constructor(
+     /** Set once the playback service has a usable CastContext; null when Cast is unavailable. */
+     internal var castSessionController: com.margelo.nitro.nitroplayer.media.CastSessionController? = null
+ 
++    /** Whether a device list is on screen, for when Cast is set up after it opens. */
++    @Volatile internal var castDiscoveryRequested = false
++
++    /** A picker asked for before Cast was set up, shown once it is (never when Cast is unavailable). */
++    internal var pendingCastPicker: java.lang.ref.WeakReference<android.app.Activity>? = null
++
+     /** True while the active backend is the CastPlayer (audio routed to a remote device). */
+     @Volatile internal var isCastingField: Boolean = false
+ 
+diff --git a/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerPlayback.kt b/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerPlayback.kt
+index a93c37a8beaad5ce718fd30769ec35b89021332f..6aefd977fed67c7690af6040249c84583d433801 100644
+--- a/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerPlayback.kt
++++ b/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerPlayback.kt
+@@ -2,6 +2,7 @@
+ 
+ package com.margelo.nitro.nitroplayer.core
+ 
++import android.media.AudioDeviceInfo
+ import androidx.annotation.OptIn
+ import androidx.media3.common.C
+ import androidx.media3.common.Player
+@@ -231,6 +232,14 @@ internal fun TrackPlayerCore.applyRemoteSkipIntervals() {
+     }
+ }
+ 
++/** Plays local audio through [device], or wherever the system routes it when null. */
++@OptIn(UnstableApi::class)
++internal fun TrackPlayerCore.setPreferredAudioDevice(device: AudioDeviceInfo?) {
++    // Not `exo`: mid-cast that is the CastPlayer
++    val local = castSessionController?.localPlayer ?: if (isExoInitialized) exo.player else null
++    (local as? ExoPlayer)?.setPreferredAudioDevice(device)
++}
++
+ private fun remoteSkipIntervalMs(intervalSeconds: Double?): Long? {
+     if (intervalSeconds == null || !intervalSeconds.isFinite() || intervalSeconds <= 0.0) return null
+     return (intervalSeconds * 1000.0).toLong().coerceAtLeast(1L)
+diff --git a/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerSetup.kt b/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerSetup.kt
+index 1005e94117ad9c470222a9741dae145ea9b419d2..0499e7137f8593d53f6bbd1673351c36d51315e3 100644
+--- a/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerSetup.kt
++++ b/core/android/src/main/java/com/margelo/nitro/nitroplayer/core/TrackPlayerSetup.kt
+@@ -24,11 +24,8 @@ internal fun TrackPlayerCore.initFromService(binder: NitroPlayerPlaybackService.
+     exo.addListener(listener)
+ 
+     // Wire Google Cast (if available on this device) so sessions can swap the
+-    // active player to/from the CastPlayer.
+-    binder.castController?.let { controller ->
+-        castSessionController = controller
+-        controller.attachCore(this)
+-    }
++    // active player to/from the CastPlayer. The service sets it up asynchronously.
++    binder.service.whenCastReady { controller -> attachCast(controller) }
+ 
+     // The audio session ID is assigned during ExoPlayer construction (in
+     // PlaybackService.onCreate), before our listener is attached.
+diff --git a/core/android/src/main/java/com/margelo/nitro/nitroplayer/media/PlaybackService.kt b/core/android/src/main/java/com/margelo/nitro/nitroplayer/media/PlaybackService.kt
+index 382280cb411277ef8b939c922c795e3c1231c94e..76e0cd0144035f32c95743dd4b9cd0d88d4cdce5 100644
+--- a/core/android/src/main/java/com/margelo/nitro/nitroplayer/media/PlaybackService.kt
++++ b/core/android/src/main/java/com/margelo/nitro/nitroplayer/media/PlaybackService.kt
+@@ -94,9 +94,14 @@ class NitroPlayerPlaybackService : MediaSessionService() {
+             }
+         }
+ 
+-    /** Owns the CastPlayer + Cast session lifecycle; null when Cast is unavailable. */
++    /** Owns the CastPlayer + Cast session lifecycle; null until Cast is set up, or when it is unavailable. */
+     private var castSessionController: CastSessionController? = null
+ 
++    /** Waiting for [castSessionController]; null once Cast is set up or unavailable. */
++    private var castReadyCallbacks: MutableList<(CastSessionController) -> Unit>? = ArrayList()
++
++    private var destroyed = false
++
+     @Volatile
+     var trackPlayerCore: TrackPlayerCore? = null
+ 
+@@ -106,7 +111,6 @@ class NitroPlayerPlaybackService : MediaSessionService() {
+         val exoPlayer: ExoPlayer get() = player
+         val session: MediaSession get() = mediaSession!!
+         val handler: Handler get() = mainHandler
+-        val castController: CastSessionController? get() = castSessionController
+     }
+ 
+     private val localBinder = lazy { LocalBinder() }
+@@ -211,15 +215,29 @@ class NitroPlayerPlaybackService : MediaSessionService() {
+ 
+     /** Initialize Google Cast; see [CastSessionFactory] (null when Cast is unavailable or not compiled in). */
+     private fun initCast() {
+-        castSessionController =
+-            CastSessionFactory.create(
+-                context = this,
+-                localPlayer = player,
+-                localSessionPlayer = sessionPlayer,
+-                mediaSession = mediaSession!!,
+-                mainHandler = mainHandler,
+-            )
+-        castSessionController?.castPlayer?.addListener(readdSessionListener)
++        CastSessionFactory.create(
++            context = this,
++            localPlayer = player,
++            localSessionPlayer = sessionPlayer,
++            mediaSession = mediaSession!!,
++            mainHandler = mainHandler,
++            isDestroyed = { destroyed },
++            onResult = ::onCastResult,
++        )
++    }
++
++    private fun onCastResult(controller: CastSessionController?) {
++        castSessionController = controller
++        val callbacks = castReadyCallbacks
++        castReadyCallbacks = null
++        if (controller == null) return
++        controller.castPlayer.addListener(readdSessionListener)
++        callbacks?.forEach { it(controller) }
++    }
++
++    /** Runs [callback] on the main thread once Cast is set up; never when Cast is unavailable. */
++    fun whenCastReady(callback: (CastSessionController) -> Unit) {
++        castSessionController?.let(callback) ?: castReadyCallbacks?.add(callback)
+     }
+ 
+     // Content intent for the notification tap — newer Android has no fallback without it
+@@ -294,6 +312,8 @@ class NitroPlayerPlaybackService : MediaSessionService() {
+         NitroPlayerLogger.log("PlaybackService") { "onDestroy" }
+         if (instance === this) instance = null
+         notificationProvider = null
++        destroyed = true
++        castReadyCallbacks = null
+         castSessionController?.release()
+         castSessionController = null
+         mediaSession?.release()
+diff --git a/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionController.kt b/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionController.kt
+index f9f8f762c7026b39ad91cc49e905c55cc27b2853..cd4cc587bf3c3d287f7d2ed153d9a6b225d9ba08 100644
+--- a/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionController.kt
++++ b/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionController.kt
+@@ -4,13 +4,14 @@ import android.app.Activity
+ import androidx.media3.common.Player
+ import androidx.media3.common.util.UnstableApi
+ import androidx.media3.session.MediaSession
++import com.margelo.nitro.nitroplayer.CastDevice
+ import com.margelo.nitro.nitroplayer.CastState
+ import com.margelo.nitro.nitroplayer.core.TrackPlayerCore
+ 
+ /**
+  * Cast-free stand-in for the Google Cast controller, keeping the core's Cast
+  * plumbing compiling without the Cast SDK. Never instantiated —
+- * [CastSessionFactory.create] always returns null in this build.
++ * [CastSessionFactory.create] always reports null in this build.
+  */
+ @UnstableApi
+ class CastSessionController private constructor(
+@@ -25,6 +26,12 @@ class CastSessionController private constructor(
+ 
+     fun currentDeviceName(): String? = null
+ 
++    fun setDiscovery(active: Boolean) = Unit
++
++    fun getDevices(): Array<CastDevice> = emptyArray()
++
++    fun connectToDevice(id: String) = Unit
++
+     fun endCurrentSession() = Unit
+ 
+     fun showCastPicker(activity: Activity) = Unit
+diff --git a/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt b/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt
+index 17570aa565f8f1fe3849c6be7ceab488d6daedef..babb0e5e2d27a066f8cb45c5f6a9bd1913e4a4e5 100644
+--- a/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt
++++ b/core/android/src/nocast/java/com/margelo/nitro/nitroplayer/media/CastSessionFactory.kt
+@@ -19,5 +19,7 @@ internal object CastSessionFactory {
+         localSessionPlayer: Player,
+         mediaSession: MediaSession,
+         mainHandler: Handler,
+-    ): CastSessionController? = null
++        isDestroyed: () -> Boolean,
++        onResult: (CastSessionController?) -> Unit,
++    ) = onResult(null)
+ }
+diff --git a/core/ios/core/CastSessionManager.swift b/core/ios/core/CastSessionManager.swift
+index 55ef62c6f072a6e241193d3f784465a4fa09e00b..7151730f5cacd631164cf95e0d21cbf942f71145 100644
+--- a/core/ios/core/CastSessionManager.swift
++++ b/core/ios/core/CastSessionManager.swift
+@@ -35,6 +35,10 @@ final class CastSessionManager: NSObject {
+   private var _lastKnownRemoteDuration: Double = 0
+   private var cachedState: CastState = .noDevicesAvailable
+   private var cachedDeviceName: String?
++  private var cachedDevices: [CastDevice] = []
++
++  /// Device to connect to once the session being replaced has ended (main thread only).
++  private var pendingDeviceId: String?
+   private var _castUrls: [String: String] = [:]
+ 
+   // MARK: - Receiver queue reconciliation (main thread only)
+@@ -134,6 +138,7 @@ final class CastSessionManager: NSObject {
+ 
+       let context = GCKCastContext.sharedInstance()
+       // Begin scanning right away so devices are available before the picker opens.
++      context.discoveryManager.add(self)
+       context.discoveryManager.startDiscovery()
+       context.sessionManager.add(self)
+       NotificationCenter.default.addObserver(
+@@ -169,8 +174,47 @@ final class CastSessionManager: NSObject {
+     return cachedDeviceName
+   }
+ 
++  /// Cached — safe to call from the JS thread.
++  func devices() -> [CastDevice] {
++    withState { cachedDevices }
++  }
++
++  // MARK: - Discovery
++
++  /// Discovery runs from launch (see configure), so this only makes sure it still does.
++  func startDiscovery() {
++    #if canImport(GoogleCast)
++    onMain {
++      guard self.isConfigured else { return }
++      let discovery = GCKCastContext.sharedInstance().discoveryManager
++      discovery.startDiscovery()
++      self.refreshDevicesOnMain()
++    }
++    #endif
++  }
++
++  /// Discovery keeps running: the Cast state needs it to know whether devices are around.
++  func stopDiscovery() {}
++
+   // MARK: - UI / session control
+ 
++  func connect(toDeviceId id: String) {
++    #if canImport(GoogleCast)
++    onMain {
++      guard self.isConfigured else { return }
++      let sessions = GCKCastContext.sharedInstance().sessionManager
++      if let current = sessions.currentSession {
++        guard current.device.uniqueID != id else { return }
++        // Only one session at a time: didEnd starts the new one.
++        self.pendingDeviceId = id
++        if !sessions.endSessionAndStopCasting(true) { self.pendingDeviceId = nil }
++        return
++      }
++      self.startSession(withDeviceId: id)
++    }
++    #endif
++  }
++
+   func showCastPicker() {
+     #if canImport(GoogleCast)
+     DispatchQueue.main.async {
+@@ -413,6 +457,42 @@ final class CastSessionManager: NSObject {
+     emitCastState()
+   }
+ 
++  #if canImport(GoogleCast)
++  private func startSession(withDeviceId id: String) {
++    let context = GCKCastContext.sharedInstance()
++    guard let device = context.discoveryManager.device(withUniqueID: id) else { return }
++    if !context.sessionManager.startSession(with: device) {
++      NitroPlayerLogger.log("CastSessionManager", "Could not start a session with the chosen device")
++    }
++    refreshDevicesOnMain()
++  }
++
++  /// MUST be called on the main thread.
++  fileprivate func refreshDevicesOnMain() {
++    let context = GCKCastContext.sharedInstance()
++    let discovery = context.discoveryManager
++    let activeId = pendingDeviceId ?? context.sessionManager.currentSession?.device.uniqueID
++    let found = (0..<discovery.deviceCount).map { index -> CastDevice in
++      let device = discovery.device(at: index)
++      return CastDevice(
++        id: device.uniqueID,
++        name: device.friendlyName ?? device.modelName ?? device.uniqueID,
++        isActive: device.uniqueID == activeId)
++    }
++    let sorted = found.sorted {
++      $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
++    }
++    withState { cachedDevices = sorted }
++  }
++
++  fileprivate func connectPendingDevice() {
++    guard let id = pendingDeviceId else { return }
++    pendingDeviceId = nil
++    // Off this callback: the SDK is still tearing the old session down.
++    DispatchQueue.main.async { self.startSession(withDeviceId: id) }
++  }
++  #endif
++
+   /// Refreshes the cache from live Cast state and notifies listeners. Callers must be on the main thread.
+   private func emitCastState() {
+     refreshCacheOnMain()
+@@ -442,6 +522,7 @@ final class CastSessionManager: NSObject {
+       cachedState = newState
+       cachedDeviceName = name
+     }
++    refreshDevicesOnMain()
+     #endif
+   }
+ }
+@@ -611,6 +692,14 @@ extension CastSessionManager: GCKMediaQueueDelegate {
+   }
+ }
+ 
++// MARK: - GCKDiscoveryManagerListener
++
++extension CastSessionManager: GCKDiscoveryManagerListener {
++  func didUpdateDeviceList() {
++    refreshDevicesOnMain()
++  }
++}
++
+ // MARK: - GCKSessionManagerListener
+ 
+ extension CastSessionManager: GCKSessionManagerListener {
+@@ -622,6 +711,12 @@ extension CastSessionManager: GCKSessionManagerListener {
+     handleSessionStarted(session)
+   }
+ 
++  func sessionManager(
++    _ sessionManager: GCKSessionManager, didFailToStart session: GCKSession, withError error: Error
++  ) {
++    emitCastState()
++  }
++
+   func sessionManager(_ sessionManager: GCKSessionManager, willEnd session: GCKSession) {
+     (session as? GCKCastSession)?.remoteMediaClient?.remove(self)
+   }
+@@ -645,6 +740,7 @@ extension CastSessionManager: GCKSessionManagerListener {
+     }
+     core?.handleCastDisconnected(snapshot)
+     emitCastState()
++    connectPendingDevice()
+   }
+ 
+   private func handleSessionStarted(_ session: GCKSession) {
+diff --git a/core/ios/core/TrackPlayerCast.swift b/core/ios/core/TrackPlayerCast.swift
+index 38035e04cb389947b7d8fbc70d096e2c9dd91dbc..b5b58b7cef8b4a5e0513b411d7dc1745978a5698 100644
+--- a/core/ios/core/TrackPlayerCast.swift
++++ b/core/ios/core/TrackPlayerCast.swift
+@@ -451,5 +451,13 @@ extension TrackPlayerCore {
+ 
+   func castShowPicker() { castManager?.showCastPicker() }
+ 
++  func castStartDiscovery() { castManager?.startDiscovery() }
++
++  func castStopDiscovery() { castManager?.stopDiscovery() }
++
++  func castGetDevices() -> [CastDevice] { castManager?.devices() ?? [] }
++
++  func castConnect(toDeviceId id: String) { castManager?.connect(toDeviceId: id) }
++
+   func castEndSession() { castManager?.endSession() }
+ }
+diff --git a/core/ios/core/TrackPlayerCore.swift b/core/ios/core/TrackPlayerCore.swift
+index 6f03f10ccadb2066856bc084cacb0659928f7915..84761170be9a6f15b9fddeb5a0c65dca8fe15b6b 100644
+--- a/core/ios/core/TrackPlayerCore.swift
++++ b/core/ios/core/TrackPlayerCore.swift
+@@ -167,8 +167,8 @@ class TrackPlayerCore: NSObject {
+   private override init() {
+     super.init()
+     playerQueue.setSpecific(key: playerQueueKey, value: true)
+-    setupAudioSession()
+     playerQueue.async { [weak self] in
++      self?.setupAudioSession()
+       self?.setupPlayer()
+     }
+     DispatchQueue.main.async { [weak self] in
+diff --git a/core/ios/core/TrackPlayerQueue.swift b/core/ios/core/TrackPlayerQueue.swift
+index b0121f4485209190962a1d470d5f53852f144923..714c3fe2ced158168a281ca37c7c4f9e74167bc7 100644
+--- a/core/ios/core/TrackPlayerQueue.swift
++++ b/core/ios/core/TrackPlayerQueue.swift
+@@ -15,7 +15,9 @@ extension TrackPlayerCore {
+   }
+ 
+   func getActualQueue() async -> [TrackItem] {
+-    await withPlayerQueueNoThrow { self.getActualQueueInternal() }
++    // A playlist edit applies at the tail of the player queue (updatePlaylist); let it land first
++    await withPlayerQueueNoThrow {}
++    return await withPlayerQueueNoThrow { self.getActualQueueInternal() }
+   }
+ 
+   @discardableResult
+diff --git a/core/ios/download/DownloadManagerCore.swift b/core/ios/download/DownloadManagerCore.swift
+index 5a11e17ac7b7ddc0abec6ef6d41f5c24cd828092..e59dfaf4bdd83b4a03b0499d0ff93eca3590457f 100644
+--- a/core/ios/download/DownloadManagerCore.swift
++++ b/core/ios/download/DownloadManagerCore.swift
+@@ -92,8 +92,10 @@ final class DownloadManagerCore: NSObject {
+     super.init()
+     // Load persisted metadata first (before restoring downloads)
+     loadPersistedMetadata()
+-    // Restore any pending downloads
+-    restorePendingDownloads()
++    // Restore any pending downloads (creates the background session) off the loading thread
++    queue.async(flags: .barrier) { [weak self] in
++      self?.restorePendingDownloads()
++    }
+     observeAppLifecycle()
+   }
+ 
+diff --git a/core/src/hooks/index.ts b/core/src/hooks/index.ts
+index c6f77f7e71d0819279ef2da150cc4d62eed1c6e2..15c50ca40e2e135ecc1cec1824ce081a96b1e290 100644
+--- a/core/src/hooks/index.ts
++++ b/core/src/hooks/index.ts
+@@ -19,6 +19,7 @@ export type { UseActualQueueResult } from './useActualQueue'
+ 
+ // Cast hooks
+ export { useIsCasting } from './useIsCasting'
++export { useCastDevices } from './useCastDevices'
+ export { useCastState } from './useCastState'
+ export type { UseCastStateResult } from './useCastState'
+ 
+diff --git a/core/src/hooks/useAudioDevices.ts b/core/src/hooks/useAudioDevices.ts
+index 23aefed6cd6ce4e1037f9350ce2b0f680dbc8fb5..45ad279ae303ea76981a1af88875a3eac713592f 100644
+--- a/core/src/hooks/useAudioDevices.ts
++++ b/core/src/hooks/useAudioDevices.ts
+@@ -1,4 +1,4 @@
+-import { useEffect, useState } from 'react'
++import { useCallback, useEffect, useState } from 'react'
+ import { Platform } from '../../../src/platform/runtime'
+ import { AudioDevices } from '../../../src/platform/objects'
+ import type { TAudioDevice } from '../types/AudioDevice'
+@@ -13,7 +13,7 @@ function devicesEqual(a: TAudioDevice[], b: TAudioDevice[]): boolean {
+  *
+  * Polls for device changes every 2 seconds
+  *
+- * @returns Object containing the current list of audio devices
++ * @returns Object containing the current list of audio devices, and `refresh` to read it now
+  *
+  * @example
+  * ```tsx
+@@ -33,31 +33,29 @@ function devicesEqual(a: TAudioDevice[], b: TAudioDevice[]): boolean {
+ export function useAudioDevices() {
+   const [devices, setDevices] = useState<TAudioDevice[]>([])
+ 
+-  useEffect(() => {
++  const refresh = useCallback(() => {
+     // The device list is Android-only; on iOS use useAudioOutputs
+-    if (Platform.OS !== 'android') {
+-      return undefined
+-    }
+-
+-    const updateDevices = () => {
+-      try {
+-        const currentDevices = AudioDevices.getAudioDevices()
+-        // Bail when nothing changed — the bridge returns a fresh array identity
+-        // every tick, which would otherwise re-render every consumer at 0.5Hz
+-        setDevices((prev) =>
+-          devicesEqual(prev, currentDevices) ? prev : currentDevices
+-        )
+-      } catch (error) {
+-        console.error('Error getting audio devices:', error)
+-      }
++    if (Platform.OS !== 'android') return
++    try {
++      const currentDevices = AudioDevices.getAudioDevices()
++      // Bail when nothing changed — the bridge returns a fresh array identity
++      // every tick, which would otherwise re-render every consumer at 0.5Hz
++      setDevices((prev) =>
++        devicesEqual(prev, currentDevices) ? prev : currentDevices
++      )
++    } catch (error) {
++      console.error('Error getting audio devices:', error)
+     }
++  }, [])
+ 
+-    updateDevices()
++  useEffect(() => {
++    if (Platform.OS !== 'android') return undefined
+ 
+-    const interval = setInterval(updateDevices, 2000)
++    refresh()
++    const interval = setInterval(refresh, 2000)
+ 
+     return () => clearInterval(interval)
+-  }, [])
++  }, [refresh])
+ 
+-  return { devices }
++  return { devices, refresh }
+ }
+diff --git a/node_modules/nitro-ui-player/core/src/hooks/useCastDevices.ts b/core/src/hooks/useCastDevices.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..fcb1ff6958fa2694ba5ebb5690ad1eaa4e392f93
+--- /dev/null
++++ b/core/src/hooks/useCastDevices.ts
+@@ -0,0 +1,45 @@
++import { useEffect, useState } from 'react'
++import { Cast } from '../../../src/platform/objects'
++import type { CastDevice } from '../types/CastDevice'
++
++const POLL_INTERVAL_MS = 1000
++
++function devicesEqual(a: CastDevice[], b: CastDevice[]): boolean {
++  if (a.length !== b.length) return false
++  return a.every(
++    (d, i) =>
++      d.id === b[i]!.id &&
++      d.name === b[i]!.name &&
++      d.isActive === b[i]!.isActive
++  )
++}
++
++/**
++ * Hook that scans for Google Cast devices while mounted and returns those found.
++ * Mount it only while a device list is on screen: scanning uses Wi-Fi and battery.
++ */
++export function useCastDevices(): CastDevice[] {
++  const [devices, setDevices] = useState<CastDevice[]>([])
++
++  useEffect(() => {
++    const update = () => {
++      try {
++        const current = Cast.getCastDevices()
++        setDevices((prev) => (devicesEqual(prev, current) ? prev : current))
++      } catch (error) {
++        console.error('[useCastDevices] Failed to read Cast devices:', error)
++      }
++    }
++
++    Cast.startCastDiscovery()
++    update()
++    const interval = setInterval(update, POLL_INTERVAL_MS)
++
++    return () => {
++      clearInterval(interval)
++      Cast.stopCastDiscovery()
++    }
++  }, [])
++
++  return devices
++}
+diff --git a/node_modules/nitro-ui-player/core/src/types/CastDevice.ts b/core/src/types/CastDevice.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..11cc00ec9c701106074726374684bda46f4ff192
+--- /dev/null
++++ b/core/src/types/CastDevice.ts
+@@ -0,0 +1,9 @@
++/** A Google Cast receiver found on the network. */
++export interface CastDevice {
++  /** Stable for as long as the device stays discoverable; pass it to `Cast.connectToCastDevice`. */
++  id: string
++  /** The friendly name the device was given, such as "Living Room". */
++  name: string
++  /** Whether a session with this device is active or being set up. */
++  isActive: boolean
++}
+diff --git a/ios/HybridAudioRoutePicker.swift b/ios/HybridAudioRoutePicker.swift
+index ace52c7ff4df579af48c13fa960cf93a5653d2d3..0b62cf7164e7eea90710d22ccf2d585630801015 100644
+--- a/ios/HybridAudioRoutePicker.swift
++++ b/ios/HybridAudioRoutePicker.swift
+@@ -16,39 +16,48 @@ final class HybridAudioRoutePicker: HybridAudioRoutePickerSpec {
+   }
+ 
+   func showRoutePicker() throws {
+-    DispatchQueue.main.async {
+-      // Create AVRoutePickerView
+-      let routePickerView = AVRoutePickerView()
+-      routePickerView.frame = CGRect(x: 0, y: 0, width: 44, height: 44)
+-      routePickerView.tintColor = .systemBlue
+-      routePickerView.activeTintColor = .systemBlue
+-
+-      // Get the key window
+-      guard
+-        let window = UIApplication.shared.connectedScenes
+-          .compactMap({ $0 as? UIWindowScene })
+-          .flatMap({ $0.windows })
+-          .first(where: { $0.isKeyWindow })
+-      else {
+-        NitroPlayerLogger.log("HybridAudioRoutePicker", "Could not find key window")
+-        return
+-      }
+-
+-      // Add the route picker to the window temporarily
+-      window.addSubview(routePickerView)
+-
+-      // Trigger the route picker button programmatically
+-      for view in routePickerView.subviews {
+-        if let button = view as? UIButton {
+-          button.sendActions(for: .touchUpInside)
+-          break
+-        }
+-      }
+-
+-      // Remove the view after a short delay
+-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+-        routePickerView.removeFromSuperview()
+-      }
++    DispatchQueue.main.async { self.presenter.present() }
++  }
++
++  private let presenter = RoutePickerPresenter()
++}
++
++/// Opens the system's route picker, which only `AVRoutePickerView`'s own button can do.
++/// Main thread only.
++private final class RoutePickerPresenter: NSObject, AVRoutePickerViewDelegate {
++  private var routePickerView: AVRoutePickerView?
++
++  func present() {
++    guard
++      let window = UIApplication.shared.connectedScenes
++        .compactMap({ $0 as? UIWindowScene })
++        .flatMap({ $0.windows })
++        .first(where: { $0.isKeyWindow })
++    else {
++      NitroPlayerLogger.log("HybridAudioRoutePicker", "Could not find key window")
++      return
+     }
++
++    routePickerView?.removeFromSuperview()
++    // Invisible and out of the way of touches, at the bottom where iPad anchors its popover
++    let view = AVRoutePickerView(
++      frame: CGRect(x: window.bounds.midX - 22, y: window.bounds.maxY - 88, width: 44, height: 44))
++    view.alpha = 0
++    view.isUserInteractionEnabled = false
++    view.delegate = self
++    window.addSubview(view)
++    // Kept until the picker closes: it presents asynchronously, from this view
++    routePickerView = view
++
++    guard let button = view.subviews.lazy.compactMap({ $0 as? UIButton }).first else {
++      NitroPlayerLogger.log("HybridAudioRoutePicker", "Could not find the route picker's button")
++      return
++    }
++    button.sendActions(for: .touchUpInside)
++  }
++
++  func routePickerViewDidEndPresentingRoutes(_ routePickerView: AVRoutePickerView) {
++    routePickerView.removeFromSuperview()
++    if routePickerView === self.routePickerView { self.routePickerView = nil }
+   }
+ }
+diff --git a/ios/HybridCast.swift b/ios/HybridCast.swift
+index 29c4d6a3fb248ce5483df200e20e621d3d697065..4dd5984000fadeeda20f555f72679b18c085d03f 100644
+--- a/ios/HybridCast.swift
++++ b/ios/HybridCast.swift
+@@ -42,6 +42,22 @@ final class HybridCast: HybridCastSpec {
+     core.castShowPicker()
+   }
+ 
++  func startCastDiscovery() throws {
++    core.castStartDiscovery()
++  }
++
++  func stopCastDiscovery() throws {
++    core.castStopDiscovery()
++  }
++
++  func getCastDevices() throws -> [CastDevice] {
++    core.castGetDevices()
++  }
++
++  func connectToCastDevice(id: String) throws {
++    core.castConnect(toDeviceId: id)
++  }
++
+   func endCastSession() throws -> any Promise<Void> {
+     .async { self.core.castEndSession() }
+   }
+diff --git a/ios/HybridTrackPlayer.swift b/ios/HybridTrackPlayer.swift
+index a167d38cba5da58d49c018d43279a82f18ae2276..e4710b7d5a6470fb0fa2a01ba8fb5d80ec60ba46 100644
+--- a/ios/HybridTrackPlayer.swift
++++ b/ios/HybridTrackPlayer.swift
+@@ -117,7 +117,7 @@ final class HybridTrackPlayer: HybridTrackPlayerSpec {
+   // MARK: - Queue / State reads
+ 
+   func getActualQueue() throws -> any Promise<[TrackItem]> {
+-    .parallel(core.playerQueue) { self.core.getActualQueueInternal() }
++    .async { await self.core.getActualQueue() }
+   }
+ 
+   func getState() throws -> any Promise<PlayerState> {
+diff --git a/nitrogen/generated/android/NitroPlayer+autolinking.cmake b/nitrogen/generated/android/NitroPlayer+autolinking.cmake
+index d5c5b447af43c6ebab7563190ffcc45c3dcc5039..60fd76013d4d63ae8abdb94f330dd4f23ce9dafd 100644
+--- a/nitrogen/generated/android/NitroPlayer+autolinking.cmake
++++ b/nitrogen/generated/android/NitroPlayer+autolinking.cmake
+@@ -40,6 +40,7 @@ target_sources(NitroPlayer PRIVATE
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__vector_TrackItem__std__vector_TrackItem_.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCarPlayButton.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCarPlayButtonType.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCastDevice.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCastState.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCurrentPlayingType.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JDownloadConfig.cpp"
+diff --git a/node_modules/nitro-ui-player/nitrogen/generated/android/c++/JCastDevice.cpp b/nitrogen/generated/android/c++/JCastDevice.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..9bf91e58d15667bd5a9d6c1664d0f514c51faf7e
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JCastDevice.cpp
+@@ -0,0 +1,38 @@
++///
++/// JCastDevice.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroPlayer/private/JCastDevice.hpp>
++#include <NitroModules/JNIConverter+String.hpp>
++#include <NitroModules/JSIConverter+JString.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++#include <NitroModules/JSIHelpers.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::nitroplayer::JCastDevice> JSIConverter<jni::local_ref<margelo::nitro::nitroplayer::JCastDevice>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return margelo::nitro::nitroplayer::JCastDevice::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "id"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "name"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isActive"))));
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::nitroplayer::JCastDevice>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::nitroplayer::JCastDevice> value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "id"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getId()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "name"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getName()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "isActive"), JSIConverter<jboolean>::toJSI(runtime, value->getIsActive()));
++    return object;
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::nitroplayer::JCastDevice>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "id"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "name"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isActive")));
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/JHybridCastSpec.cpp b/nitrogen/generated/android/c++/JHybridCastSpec.cpp
+index 448af7665105901eaff463863495ebe5268044ad..db4caf115d178d7f2894ff77e8255692d6dd6311 100644
+--- a/nitrogen/generated/android/c++/JHybridCastSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridCastSpec.cpp
+@@ -17,14 +17,15 @@
+ #include <NitroModules/JSIConverter+JNull.hpp>
+ #include <NitroModules/JNIConverter+String.hpp>
+ #include <NitroModules/JSIConverter+JString.hpp>
++#include <NitroPlayer/private/JCastDevice.hpp>
++#include <NitroModules/JNIConverter+Array.hpp>
++#include <NitroModules/JSIConverter+JArrayClass.hpp>
+ #include <NitroModules/JNIConverter+Optional.hpp>
+ #include <NitroModules/JSIConverter+JOptional.hpp>
+ #include <NitroPlayer/private/JCallback_void_CastState_std__variant_nitro__NullType__std__string_.hpp>
+ #include <NitroModules/JNIConverter+Callback.hpp>
+ #include <NitroPlayer/private/JCallback_void_std__vector_TrackItem_.hpp>
+ #include <NitroPlayer/private/JTrackItem.hpp>
+-#include <NitroModules/JNIConverter+Array.hpp>
+-#include <NitroModules/JSIConverter+JArrayClass.hpp>
+ #include <NitroModules/JNIConverter+Map.hpp>
+ #include <NitroModules/JSIConverter+JMap.hpp>
+ #include <memory>
+@@ -47,6 +48,10 @@ namespace margelo::nitro::nitroplayer {
+       clazz.registerHybridMethod("getCastState", &JHybridCastSpec::getCastState);
+       clazz.registerHybridMethod("getCastDeviceName", &JHybridCastSpec::getCastDeviceName);
+       clazz.registerHybridMethod("showCastPicker", &JHybridCastSpec::showCastPicker);
++      clazz.registerHybridMethod("startCastDiscovery", &JHybridCastSpec::startCastDiscovery);
++      clazz.registerHybridMethod("stopCastDiscovery", &JHybridCastSpec::stopCastDiscovery);
++      clazz.registerHybridMethod("getCastDevices", &JHybridCastSpec::getCastDevices);
++      clazz.registerHybridMethod("connectToCastDevice", &JHybridCastSpec::connectToCastDevice);
+       clazz.registerHybridMethod("endCastSession", &JHybridCastSpec::endCastSession);
+       clazz.registerHybridMethod("onCastStateChange", &JHybridCastSpec::onCastStateChange);
+       clazz.registerHybridMethod("onTracksNeedCastUrls", &JHybridCastSpec::onTracksNeedCastUrls);
+@@ -117,6 +122,23 @@ namespace margelo::nitro::nitroplayer {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("showCastPicker");
+     __method(_javaPart, CxxPart::getClass());
+   }
++  void JHybridCastSpec::startCastDiscovery() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("startCastDiscovery");
++    __method(_javaPart, CxxPart::getClass());
++  }
++  void JHybridCastSpec::stopCastDiscovery() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("stopCastDiscovery");
++    __method(_javaPart, CxxPart::getClass());
++  }
++  jni::local_ref<jni::JArrayClass<JCastDevice>> JHybridCastSpec::getCastDevices() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JArrayClass<JCastDevice>>()>("getCastDevices");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridCastSpec::connectToCastDevice(const jni::local_ref<jni::JString>& id) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* id */)>("connectToCastDevice");
++    __method(_javaPart, CxxPart::getClass(), id);
++  }
+   jni::local_ref<JTypedPromise<void>> JHybridCastSpec::endCastSession() {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>()>("endCastSession");
+     auto __result = __method(_javaPart, CxxPart::getClass());
+diff --git a/node_modules/nitro-ui-player/nitrogen/generated/android/c++/include/NitroPlayer/private/JCastDevice.hpp b/nitrogen/generated/android/c++/include/NitroPlayer/private/JCastDevice.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..74bb112abf5e97c53ae48980af83580f07cb3eb0
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroPlayer/private/JCastDevice.hpp
+@@ -0,0 +1,61 @@
++///
++/// JCastDevice.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <NitroModules/JNIConverter+String.hpp>
++#include <NitroModules/JSIConverter+JString.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++
++namespace margelo::nitro::nitroplayer {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin data class CastDevice. */
++  struct JCastDevice final : public jni::JavaClass<JCastDevice> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/nitroplayer/CastDevice;";
++
++    static jni::local_ref<JCastDevice> create(jni::alias_ref<jni::JString> id, jni::alias_ref<jni::JString> name, jboolean isActive) {
++      static const auto clazz = javaClassStatic();
++      static const auto create = clazz->getStaticMethod<JCastDevice(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jboolean)>("fromCpp");
++      return create(clazz, id, name, isActive);
++    }
++
++    jni::local_ref<jni::JString> getId() const {
++      static const auto field = javaClassStatic()->getField<jni::JString>("id");
++      return getFieldValue(field);
++    }
++
++    jni::local_ref<jni::JString> getName() const {
++      static const auto field = javaClassStatic()->getField<jni::JString>("name");
++      return getFieldValue(field);
++    }
++
++    jboolean getIsActive() const {
++      static const auto field = javaClassStatic()->getField<jboolean>("isActive");
++      return getFieldValue(field);
++    }
++  };
++
++} // namespace margelo::nitro::nitroplayer
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::nitroplayer::JCastDevice>> {
++    static jni::local_ref<margelo::nitro::nitroplayer::JCastDevice> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::nitroplayer::JCastDevice> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroPlayer/private/JHybridCastSpec.hpp b/nitrogen/generated/android/c++/include/NitroPlayer/private/JHybridCastSpec.hpp
+index 05c798777d7167275e1c2d216b4d9610e4f373ee..25af8244d9fb3a6ff0d5ac8c2adba8e6aa72eb1d 100644
+--- a/nitrogen/generated/android/c++/include/NitroPlayer/private/JHybridCastSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroPlayer/private/JHybridCastSpec.hpp
+@@ -23,14 +23,15 @@
+ #include <NitroModules/JSIConverter+JNull.hpp>
+ #include <NitroModules/JNIConverter+String.hpp>
+ #include <NitroModules/JSIConverter+JString.hpp>
++#include <NitroPlayer/private/JCastDevice.hpp>
++#include <NitroModules/JNIConverter+Array.hpp>
++#include <NitroModules/JSIConverter+JArrayClass.hpp>
+ #include <NitroModules/JNIConverter+Optional.hpp>
+ #include <NitroModules/JSIConverter+JOptional.hpp>
+ #include <NitroPlayer/private/JCallback_void_CastState_std__variant_nitro__NullType__std__string_.hpp>
+ #include <NitroModules/JNIConverter+Callback.hpp>
+ #include <NitroPlayer/private/JCallback_void_std__vector_TrackItem_.hpp>
+ #include <NitroPlayer/private/JTrackItem.hpp>
+-#include <NitroModules/JNIConverter+Array.hpp>
+-#include <NitroModules/JSIConverter+JArrayClass.hpp>
+ #include <NitroModules/JNIConverter+Map.hpp>
+ #include <NitroModules/JSIConverter+JMap.hpp>
+ #include <NitroPlayer/private/JHybridCastSpec.hpp>
+@@ -92,6 +93,10 @@ namespace margelo::nitro::nitroplayer {
+     jni::local_ref<JCastState> getCastState();
+     jni::local_ref<JVariant_NullType_String> getCastDeviceName();
+     void showCastPicker();
++    void startCastDiscovery();
++    void stopCastDiscovery();
++    jni::local_ref<jni::JArrayClass<JCastDevice>> getCastDevices();
++    void connectToCastDevice(const jni::local_ref<jni::JString>& id);
+     jni::local_ref<JTypedPromise<void>> endCastSession();
+     void onCastStateChange(const jni::local_ref<JCallback<margelo::nitro::nitroplayer::JCallback_void_CastState_std__variant_nitro__NullType__std__string_::JavaPart>>& callback);
+     void onTracksNeedCastUrls(const jni::local_ref<JCallback<margelo::nitro::nitroplayer::JCallback_void_std__vector_TrackItem_::JavaPart>>& callback);
+diff --git a/node_modules/nitro-ui-player/nitrogen/generated/android/kotlin/com/margelo/nitro/nitroplayer/CastDevice.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/nitroplayer/CastDevice.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..ebb07cd39e181f66a86a7b6c38b91c306262735e
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/nitroplayer/CastDevice.kt
+@@ -0,0 +1,57 @@
++///
++/// CastDevice.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.nitroplayer
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++
++/**
++ * Represents the JavaScript object/struct "CastDevice".
++ */
++@DoNotStrip
++@Keep
++data class CastDevice(
++  @DoNotStrip
++  @Keep
++  val id: String,
++  @DoNotStrip
++  @Keep
++  val name: String,
++  @DoNotStrip
++  @Keep
++  val isActive: Boolean
++) {
++  override fun equals(other: Any?): Boolean {
++    if (this === other) return true
++    if (other !is CastDevice) return false
++    return this.id == other.id
++      && this.name == other.name
++      && this.isActive == other.isActive
++  }
++
++  override fun hashCode(): Int {
++    var result = this.id.hashCode()
++    result = 31 * result + this.name.hashCode()
++    result = 31 * result + this.isActive.hashCode()
++    return result
++  }
++
++  companion object {
++    /**
++     * Constructor called from C++
++     */
++    @DoNotStrip
++    @Keep
++    @Suppress("unused")
++    @JvmStatic
++    private fun fromCpp(id: String, name: String, isActive: Boolean): CastDevice {
++      return CastDevice(id, name, isActive)
++    }
++  }
++}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/nitroplayer/HybridCastSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/nitroplayer/HybridCastSpec.kt
+index ec233b7d794d36d2a55402dbaba7a2cf90592a31..a2f90823c805e061f4649b702436559f25787884 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/nitroplayer/HybridCastSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/nitroplayer/HybridCastSpec.kt
+@@ -53,6 +53,22 @@ abstract class HybridCastSpec: HybridObject() {
+   @Keep
+   abstract fun showCastPicker(): Unit
+ 
++  @DoNotStrip
++  @Keep
++  abstract fun startCastDiscovery(): Unit
++
++  @DoNotStrip
++  @Keep
++  abstract fun stopCastDiscovery(): Unit
++
++  @DoNotStrip
++  @Keep
++  abstract fun getCastDevices(): Array<CastDevice>
++
++  @DoNotStrip
++  @Keep
++  abstract fun connectToCastDevice(id: String): Unit
++
+   @DoNotStrip
+   @Keep
+   abstract fun endCastSession(): Promise<Unit>
+diff --git a/nitrogen/generated/apple/NitroPlayerAppleCxx/include/NitroPlayerAppleCxx/NitroPlayerAppleCxx.h b/nitrogen/generated/apple/NitroPlayerAppleCxx/include/NitroPlayerAppleCxx/NitroPlayerAppleCxx.h
+index 0745ebab8e8a91a8d3143cbbb79d9ba4dd935e2e..aab86e82f6c94fc577ee83709ed79de860ee2c6c 100644
+--- a/nitrogen/generated/apple/NitroPlayerAppleCxx/include/NitroPlayerAppleCxx/NitroPlayerAppleCxx.h
++++ b/nitrogen/generated/apple/NitroPlayerAppleCxx/include/NitroPlayerAppleCxx/NitroPlayerAppleCxx.h
+@@ -45,6 +45,8 @@ namespace NitroPlayer { class TrackItem; }
+ namespace NitroPlayer { class HybridCastSpec_cxx; }
+ // Forward declaration of `CastState` to properly resolve imports.
+ namespace NitroPlayer { class CastState; }
++// Forward declaration of `CastDevice` to properly resolve imports.
++namespace NitroPlayer { class CastDevice; }
+ // Forward declaration of `SwiftContainer_swift__Array___NitroPlayer__TrackItem_` to properly resolve imports.
+ namespace NitroPlayer { class SwiftContainer_swift__Array___NitroPlayer__TrackItem_; }
+ // Forward declaration of `Record_swift__String_swift__String` to properly resolve imports.
+diff --git a/node_modules/nitro-ui-player/nitrogen/generated/apple/c++/CastDevice-Swift.cpp b/nitrogen/generated/apple/c++/CastDevice-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..e6146a06ba3c2f5ad403df8cc305508ac89628f9
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/CastDevice-Swift.cpp
+@@ -0,0 +1,34 @@
++///
++/// CastDevice-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroPlayer/private/CastDevice-Swift.hpp>
++#include <NitroPlayer/private/NitroPlayer-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroPlayer::CastDevice JSIConverter<::NitroPlayer::CastDevice>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return ::NitroPlayer::CastDevice::init_cxx(JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "id"))), JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "name"))), JSIConverter<bool>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isActive"))));
++  }
++
++  jsi::Value JSIConverter<::NitroPlayer::CastDevice>::toJSI(jsi::Runtime& runtime, const ::NitroPlayer::CastDevice& value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "id"), JSIConverter<swift::String>::toJSI(runtime, value.getId_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "name"), JSIConverter<swift::String>::toJSI(runtime, value.getName_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "isActive"), JSIConverter<bool>::toJSI(runtime, value.getIsActive_cxx()));
++    return object;
++  }
++
++  bool JSIConverter<::NitroPlayer::CastDevice>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "id"))) && JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "name"))) && JSIConverter<bool>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "isActive")));
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/HybridCastSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridCastSpecSwift.cpp
+index 803f7092bf702acce9c83f8e2a20e0a22fce287f..3ba2624f12a4830e77bbb96b05ea6410767f5b5e 100644
+--- a/nitrogen/generated/apple/c++/HybridCastSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridCastSpecSwift.cpp
+@@ -65,6 +65,37 @@ namespace margelo::nitro::nitroplayer {
+     }
+   }
+ 
++  void HybridCastSpecSwift::startCastDiscovery() {
++    auto __result = _swiftPart.startCastDiscovery();
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++  }
++
++  void HybridCastSpecSwift::stopCastDiscovery() {
++    auto __result = _swiftPart.stopCastDiscovery();
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++  }
++
++  swift::Array<::NitroPlayer::CastDevice> HybridCastSpecSwift::getCastDevices() {
++    auto __result = receiveSwiftResult<swift::Array<::NitroPlayer::CastDevice>>([&](const void* __onResult) {
++      return _swiftPart.getCastDevices(__onResult);
++    });
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++    return std::move(__result.value());
++  }
++
++  void HybridCastSpecSwift::connectToCastDevice(const swift::String& id) {
++    auto __result = _swiftPart.connectToCastDevice(id);
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++  }
++
+   Promise<void> HybridCastSpecSwift::endCastSession() {
+     auto __result = withCxxResult<Promise<void>>([&](void* __outResult) {
+       return _swiftPart.endCastSession(__outResult);
+@@ -120,6 +151,10 @@ namespace margelo::nitro::nitroplayer {
+       clazz.registerHybridMethod("getCastState", &HybridCastSpecSwift::getCastState);
+       clazz.registerHybridMethod("getCastDeviceName", &HybridCastSpecSwift::getCastDeviceName);
+       clazz.registerHybridMethod("showCastPicker", &HybridCastSpecSwift::showCastPicker);
++      clazz.registerHybridMethod("startCastDiscovery", &HybridCastSpecSwift::startCastDiscovery);
++      clazz.registerHybridMethod("stopCastDiscovery", &HybridCastSpecSwift::stopCastDiscovery);
++      clazz.registerHybridMethod("getCastDevices", &HybridCastSpecSwift::getCastDevices);
++      clazz.registerHybridMethod("connectToCastDevice", &HybridCastSpecSwift::connectToCastDevice);
+       clazz.registerHybridMethod("endCastSession", &HybridCastSpecSwift::endCastSession);
+       clazz.registerHybridMethod("onCastStateChange", &HybridCastSpecSwift::onCastStateChange);
+       clazz.registerHybridMethod("onTracksNeedCastUrls", &HybridCastSpecSwift::onTracksNeedCastUrls);
+diff --git a/node_modules/nitro-ui-player/nitrogen/generated/apple/c++/include/NitroPlayer/private/CastDevice-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroPlayer/private/CastDevice-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..2a4fed147ce41960057648264fcc326b0f392fa9
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroPlayer/private/CastDevice-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// CastDevice-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `CastDevice` to properly resolve imports.
++namespace NitroPlayer { class CastDevice; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroPlayer::CastDevice> {
++    static ::NitroPlayer::CastDevice fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroPlayer::CastDevice& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroPlayer/private/HybridCastSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroPlayer/private/HybridCastSpecSwift.hpp
+index f32ed44c6f397bbba6a620d09ac6f2f8a143e160..04a02bf1b16126bf96b81e97de156d4d0524f0a5 100644
+--- a/nitrogen/generated/apple/c++/include/NitroPlayer/private/HybridCastSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroPlayer/private/HybridCastSpecSwift.hpp
+@@ -62,6 +62,10 @@ namespace margelo::nitro::nitroplayer {
+     ::NitroPlayer::CastState getCastState();
+     ::NitroPlayer::Variant_NullType_String_cxx getCastDeviceName();
+     void showCastPicker();
++    void startCastDiscovery();
++    void stopCastDiscovery();
++    swift::Array<::NitroPlayer::CastDevice> getCastDevices();
++    void connectToCastDevice(const swift::String& id);
+     Promise<void> endCastSession();
+     void onCastStateChange(const Callback<void(::NitroPlayer::CastState, const ::NitroPlayer::Variant_NullType_String_cxx&)>& callback);
+     void onTracksNeedCastUrls(const Callback<void(const ::NitroPlayer::SwiftContainer_swift__Array___NitroPlayer__TrackItem_&)>& callback);
+diff --git a/nitrogen/generated/apple/c++/include/NitroPlayer/private/NitroPlayer-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroPlayer/private/NitroPlayer-Swift-Cxx-Umbrella.hpp
+index a838c9efb162e92628d21fe7fb5efed88b889817..36d19fef0ec0ead576fa96e12ba7bb7406a4a380 100644
+--- a/nitrogen/generated/apple/c++/include/NitroPlayer/private/NitroPlayer-Swift-Cxx-Umbrella.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroPlayer/private/NitroPlayer-Swift-Cxx-Umbrella.hpp
+@@ -49,6 +49,7 @@
+ #include <NitroPlayer/private/TrackItem-Swift.hpp>
+ #include <NitroPlayer/private/HybridCastSpec_cxx-Swift.hpp>
+ #include <NitroPlayer/private/CastState-Swift.hpp>
++#include <NitroPlayer/private/CastDevice-Swift.hpp>
+ #include <NitroPlayer/private/SwiftContainer_swift__Array___NitroPlayer__TrackItem_-Swift.hpp>
+ #include <NitroPlayer/private/Record_swift__String_swift__String-Swift.hpp>
+ #include <NitroPlayer/private/HybridDownloadManagerSpec_cxx-Swift.hpp>
+diff --git a/node_modules/nitro-ui-player/nitrogen/generated/apple/swift/CastDevice.swift b/nitrogen/generated/apple/swift/CastDevice.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..52ce0647393f67772b75ccfe7cf184ee7bd2a1e6
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/CastDevice.swift
+@@ -0,0 +1,42 @@
++///
++/// CastDevice.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++internal import NitroModules
++internal import CxxStdlib
++
++@_expose(Cxx)
++public struct CastDevice: Equatable, Hashable, Sendable {
++  public let id: String
++  public let name: String
++  public let isActive: Bool
++
++  public init(id: String, name: String, isActive: Bool) {
++    self.id = id
++    self.name = name
++    self.isActive = isActive
++  }
++
++  @_spi(NitroCxx)
++  public static func init_cxx(_ id: String, _ name: String, _ isActive: Bool) -> Self {
++    return Self(id: id, name: name, isActive: isActive)
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getId_cxx() -> String {
++    return self.id
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getName_cxx() -> String {
++    return self.name
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getIsActive_cxx() -> Bool {
++    return self.isActive
++  }
++}
+diff --git a/nitrogen/generated/apple/swift/HybridCastSpec.swift b/nitrogen/generated/apple/swift/HybridCastSpec.swift
+index 43a9d60fbc0a433edddf9c484fabcdef64df0f94..e260d843dfaf64b83f94975f3c542bda7ebdc98b 100644
+--- a/nitrogen/generated/apple/swift/HybridCastSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridCastSpec.swift
+@@ -21,6 +21,10 @@ public protocol HybridCastSpec_protocol: HybridCastSpec_base, HybridObject {
+   func getCastState() throws -> CastState
+   func getCastDeviceName() throws -> Variant_NullType_String
+   func showCastPicker() throws -> Void
++  func startCastDiscovery() throws -> Void
++  func stopCastDiscovery() throws -> Void
++  func getCastDevices() throws -> [CastDevice]
++  func connectToCastDevice(id: String) throws -> Void
+   func endCastSession() throws -> any Promise<Void>
+   func onCastStateChange(callback: any Callback<(/* state */ CastState, /* deviceName */ Variant_NullType_String), Void>) throws -> Void
+   func onTracksNeedCastUrls(callback: any Callback<(/* tracks */ [TrackItem]), Void>) throws -> Void
+diff --git a/nitrogen/generated/apple/swift/HybridCastSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridCastSpec_cxx.swift
+index 808f4f9efbfdcef833db8a7ac7449571ceaa521c..7c3ca33d260c7f656a26ab53553207dedf101c3e 100644
+--- a/nitrogen/generated/apple/swift/HybridCastSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridCastSpec_cxx.swift
+@@ -182,6 +182,45 @@ public final class HybridCastSpec_cxx {
+     }
+   }
+ 
++  public final func startCastDiscovery() -> bridge.Result_void {
++    do {
++      try __implementation.startCastDiscovery()
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
++  public final func stopCastDiscovery() -> bridge.Result_void {
++    do {
++      try __implementation.stopCastDiscovery()
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
++  public final func getCastDevices(__onResult: UnsafeRawPointer) -> bridge.Result_void {
++    do {
++      let value = try __implementation.getCastDevices()
++      withUnsafePointer(to: value) { pointer in
++        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
++      }
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
++  public final func connectToCastDevice(id: String) -> bridge.Result_void {
++    do {
++      try __implementation.connectToCastDevice(id: id)
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
+   public final func endCastSession(__outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
+     do {
+       let value = try __implementation.endCastSession()
+diff --git a/src/components/CastButton.tsx b/src/components/CastButton.tsx
+index 2a64599b19a4b2ac2a639e046e6f093e12552c02..14fea5692b16d135649b51f96a4514e056a9eecc 100644
+--- a/src/components/CastButton.tsx
++++ b/src/components/CastButton.tsx
+@@ -39,6 +39,9 @@ export interface CastButtonProps {
+   onPress?: () => void
+ }
+ 
++/** Extra touch area around the button on every side, like react-native-nitro-player's `hitSlop={8}`. */
++const HIT_SLOP = 8
++
+ /**
+  * A ready-to-use Google Cast button.
+  *
+@@ -94,12 +97,18 @@ export function CastButton({
+   const glyphColor = active ? activeColor : color
+ 
+   return (
+-    <View layout={layout} style={style} gestureRecognizers={[tap]}>
+-      {renderIcon ? (
+-        renderIcon({ state, isCasting, size, color: glyphColor })
+-      ) : (
+-        <CastGlyph size={size} color={glyphColor} />
+-      )}
++    <View
++      layout={{ padding: HIT_SLOP, margin: -HIT_SLOP }}
++      gestureRecognizers={[tap]}
++      accessibilityLabel={isCasting ? 'Casting' : 'Cast'}
++    >
++      <View layout={layout} style={style}>
++        {renderIcon ? (
++          renderIcon({ state, isCasting, size, color: glyphColor })
++        ) : (
++          <CastGlyph size={size} color={glyphColor} />
++        )}
++      </View>
+     </View>
+   )
+ }
+diff --git a/src/index.ts b/src/index.ts
+index 17acfaa9000d6af57aad8582bb077208b908245a..686703dcf434293ecf65d026a9daa44a7ec850a0 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -19,6 +19,7 @@ export { CastButton } from './components/CastButton'
+ export type { CastButtonProps } from './components/CastButton'
+ 
+ // Types
++export type { CastDevice } from '../core/src/types/CastDevice'
+ export type { CastState } from '../core/src/types/CastState'
+ export * from '../core/src/types/PlayerQueue'
+ export * from '../core/src/types/NotificationButtons'
+diff --git a/src/specs/AudioDevices.nitro.ts b/src/specs/AudioDevices.nitro.ts
+index 1ce88575d12bf13d712b1487fa2164a1b2dc516a..26ff7be3c82eef032ff631d2b4c2613b0768cadd 100644
+--- a/src/specs/AudioDevices.nitro.ts
++++ b/src/specs/AudioDevices.nitro.ts
+@@ -14,7 +14,7 @@ export * from '#nitro/AudioDevices'
+  *   (iOS and Android) report which device media plays through, e.g. to apply a
+  *   per-headphone EQ.
+  * - {@linkcode AudioDevices.getAudioDevices} and {@linkcode AudioDevices.setAudioDevice}
+- *   (Android only) list and select the communication device.
++ *   (Android only) list the outputs that play music and move the player to one.
+  */
+ @iOS({ language: 'swift', implementation: { className: 'HybridAudioDevices' } })
+ @Android({
+diff --git a/src/specs/Cast.nitro.ts b/src/specs/Cast.nitro.ts
+index b12b7a3cffb8e22b9ce6674d1efd53120a68341a..37621603965f3b0fc69b204c316a8ef7fca65251 100644
+--- a/src/specs/Cast.nitro.ts
++++ b/src/specs/Cast.nitro.ts
+@@ -1,4 +1,5 @@
+ import { Android, iOS, type HybridObject } from 'nitro-core'
++import type { CastDevice } from '../../core/src/types/CastDevice'
+ import type { CastState } from '../../core/src/types/CastState'
+ import type { TrackItem } from '../../core/src/types/PlayerQueue'
+ 
+@@ -51,6 +52,24 @@ export declare class Cast extends HybridObject {
+    */
+   showCastPicker(): void
+ 
++  /**
++   * Actively scan for Cast devices, for as long as a device list is on screen.
++   * Read what was found with {@link getCastDevices}.
++   */
++  startCastDiscovery(): void
++
++  /** Stop the active scan started by {@link startCastDiscovery}. */
++  stopCastDiscovery(): void
++
++  /** The Cast devices found so far, sorted by name. */
++  getCastDevices(): CastDevice[]
++
++  /**
++   * Start a session with a device from {@link getCastDevices}, moving playback to
++   * it. Ends any session with another device first. No-op for an unknown id.
++   */
++  connectToCastDevice(id: string): void
++
+   /** End the current Cast session and resume local playback. No-op when not connected. */
+   endCastSession(): Promise<void>
+ 

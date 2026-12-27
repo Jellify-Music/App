@@ -5,12 +5,18 @@ import { StreamingQuality, type DownloadQuality } from '../../enums/audio-qualit
 import { useDownloadingDeviceProfileStore } from '../profile'
 import { getDeviceProfile } from '../../utils/audio/device-profiles'
 
+/** `sd-card` applies only while a card is in the device (Android). */
+export type DownloadLocation = 'device' | 'sd-card'
+
 type UsageSettingsStore = {
 	downloadQuality: DownloadQuality
 	setDownloadQuality: (downloadQuality: DownloadQuality) => void
 
 	autoDownload: boolean
 	setAutoDownload: (autoDownload: boolean) => void
+
+	downloadLocation: DownloadLocation
+	setDownloadLocation: (downloadLocation: DownloadLocation) => void
 }
 
 export const useUsageSettingsStore = create<UsageSettingsStore>()(
@@ -27,6 +33,9 @@ export const useUsageSettingsStore = create<UsageSettingsStore>()(
 
 				autoDownload: false,
 				setAutoDownload: (autoDownload) => set({ autoDownload }),
+
+				downloadLocation: 'device',
+				setDownloadLocation: (downloadLocation) => set({ downloadLocation }),
 			}),
 			{
 				name: 'usage-settings-storage',
@@ -52,4 +61,14 @@ export const useDownloadQuality: () => [
 	const setDownloadQuality = useUsageSettingsStore((state) => state.setDownloadQuality)
 
 	return [downloadQuality, setDownloadQuality]
+}
+
+export const useDownloadLocation: () => [
+	DownloadLocation,
+	(downloadLocation: DownloadLocation) => void,
+] = () => {
+	const downloadLocation = useUsageSettingsStore((state) => state.downloadLocation)
+	const setDownloadLocation = useUsageSettingsStore((state) => state.setDownloadLocation)
+
+	return [downloadLocation, setDownloadLocation]
 }
