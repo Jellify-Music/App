@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 
 let api: { accessToken: string } | undefined
 let calls: unknown[] = []
@@ -27,6 +29,7 @@ mock.module('@jellyfin/sdk/lib/utils/api', () => ({
 }))
 
 const { postFullCapabilities } = await import('../../../../mutations/capabilities/utils')
+const { MONOCHROME_ICON_URL } = await import('../../../../../configs/config')
 
 const profile = { Name: 'p' }
 
@@ -68,5 +71,13 @@ describe('postFullCapabilities', () => {
 				},
 			},
 		])
+	})
+
+	// The server dashboard loads the icon from main, so a missing file shows no icon for every release
+	it('reports an icon that exists on the main branch', () => {
+		const prefix = 'https://raw.githubusercontent.com/Jellify-Music/App/refs/heads/main/'
+
+		expect(MONOCHROME_ICON_URL.startsWith(prefix)).toBe(true)
+		expect(existsSync(join(process.cwd(), MONOCHROME_ICON_URL.slice(prefix.length)))).toBe(true)
 	})
 })

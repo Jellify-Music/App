@@ -2,6 +2,7 @@ import { ScrollView, ScrollViewContent } from 'nitro-ui-renderer'
 import { useWindowSafeAreaInsets } from '../../providers/WindowSafeArea'
 import { useTranslation } from 'react-i18next'
 import LookaheadSettings from '../../components/Settings/components/settings/lookahead'
+import SettingsNavRow from '../../components/Settings/components/settings-nav-row'
 import RadioGroup from '../../components/Global/components/radio-group'
 import JText from '../../components/Global/components/text'
 import { SwitchWithLabel } from '../../components/Global/utils/switch-with-label'
@@ -129,6 +130,14 @@ export default function PlaybackScreen(): React.JSX.Element {
 
 						<LookaheadSettings />
 					</View>
+
+					<SettingsNavRow
+						testID='settings-nav-equalizer'
+						title={t('settings.sections.equalizer')}
+						icon='equalizer'
+						route='Equalizer'
+						iconColor='success'
+					/>
 				</ScrollViewContent>
 			</ScrollView>
 		</View>

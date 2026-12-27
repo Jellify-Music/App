@@ -17,6 +17,7 @@ import Spinner from '../Global/components/spinner'
 import JText from '../Global/components/text'
 import Button from '../Global/utils/button'
 import Input from '../Global/utils/Input'
+import { getDisplayVersion } from '@jellyfin/sdk/lib/utils'
 
 const inputStyle = {
 	backgroundColor: IS_MAESTRO_BUILD ? '#000' : undefined,
@@ -74,7 +75,7 @@ export default function ServerAuthentication(): React.JSX.Element {
 						{...lineBoxMetrics(22, 26)}
 						fontWeight={600}
 						textAlign='center'>
-						{serverInfo?.Version ?? t('login.unknownVersion')}
+						{getDisplayVersion(serverInfo?.Version) ?? t('login.unknownVersion')}
 					</JText>
 				</Animated.View>
 			</View>
