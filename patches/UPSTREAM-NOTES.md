@@ -367,11 +367,11 @@ Fix (specs changed, nitrogen regenerated):
 
 - `Cast.startCastDiscovery()`, `stopCastDiscovery()`, `getCastDevices()` and `connectToCastDevice(id)`, with a `useCastDevices` hook that scans while mounted. iOS reads `GCKDiscoveryManager`, which runs from launch; since only one session can exist, switching devices ends the current one and connects in `didEnd`. Android adds a `MediaRouter` callback with an active scan and selects the route, as the system chooser does. The `nocast` sources have the no-op versions.
 - `AudioDevices` (Android) lists the outputs that play music (no earpiece or Bluetooth SCO) and switches with `ExoPlayer.setPreferredAudioDevice`. The choice is dropped when that device disconnects or another connects. `useAudioDevices` also returns `refresh`.
-- `AudioRoutePicker.showRoutePicker()` (iOS) keeps its hidden `AVRoutePickerView` until the picker closes, instead of removing it after 0.1 s. The iOS Simulator never shows the picker, not even for a tapped `AVRoutePickerView`, so check it on a device.
+- `AudioRoutePicker.showRoutePicker()` (iOS) reuses one hidden `AVRoutePickerView` and never releases it, as in riteshshukla04/react-native-nitro-player#242. In an app built with the iOS 27 SDK, releasing the view dismisses the system's media controls, so removing it after 0.1 s closed the picker before it showed. The iOS Simulator never shows the picker, not even for a tapped `AVRoutePickerView`, so check it on a device.
 
 The sheet reads the iOS route from 0.2.0's own `useAudioOutputs`. On Android that hook reports the system's route, not a device chosen here; `useAudioDevices` does.
 
-Remove: once nitro-ui-player lists Cast devices, switches media outputs and keeps the picker view itself.
+Remove: once nitro-ui-player lists Cast devices, switches media outputs and includes the route picker fix from react-native-nitro-player#242.
 
 ## Player footer output button (app workaround, #575)
 

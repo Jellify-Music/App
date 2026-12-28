@@ -1190,14 +1190,27 @@ index 0000000000000000000000000000000000000000..11cc00ec9c701106074726374684bda4
 +  isActive: boolean
 +}
 diff --git a/ios/HybridAudioRoutePicker.swift b/ios/HybridAudioRoutePicker.swift
-index ace52c7ff4df579af48c13fa960cf93a5653d2d3..0b62cf7164e7eea90710d22ccf2d585630801015 100644
+index ace52c7ff4df579af48c13fa960cf93a5653d2d3..252386aacaa5dccc961ccb1a9eb1dbf810be9491 100644
 --- a/ios/HybridAudioRoutePicker.swift
 +++ b/ios/HybridAudioRoutePicker.swift
-@@ -16,39 +16,48 @@ final class HybridAudioRoutePicker: HybridAudioRoutePickerSpec {
+@@ -15,15 +15,20 @@ final class HybridAudioRoutePicker: HybridAudioRoutePickerSpec {
+     return getSizeOf(self)
    }
  
++  // One picker view, created once and never destroyed. In an app built with the iOS 27 SDK,
++  // AVRoutePickerView's dealloc dismisses the system's media controls, so a view released right after
++  // the tap closes the picker before it shows. Releasing it on a later tap isn't safe either: the
++  // dismiss is system-wide and would close the picker that tap has just opened.
++  @MainActor private static let pickerView: AVRoutePickerView = {
++    let view = AVRoutePickerView()
++    view.alpha = 0
++    view.isUserInteractionEnabled = false
++    view.accessibilityElementsHidden = true
++    return view
++  }()
++
    func showRoutePicker() throws {
--    DispatchQueue.main.async {
+     DispatchQueue.main.async {
 -      // Create AVRoutePickerView
 -      let routePickerView = AVRoutePickerView()
 -      routePickerView.frame = CGRect(x: 0, y: 0, width: 44, height: 44)
@@ -1205,16 +1218,13 @@ index ace52c7ff4df579af48c13fa960cf93a5653d2d3..0b62cf7164e7eea90710d22ccf2d5856
 -      routePickerView.activeTintColor = .systemBlue
 -
 -      // Get the key window
--      guard
--        let window = UIApplication.shared.connectedScenes
--          .compactMap({ $0 as? UIWindowScene })
--          .flatMap({ $0.windows })
--          .first(where: { $0.isKeyWindow })
--      else {
--        NitroPlayerLogger.log("HybridAudioRoutePicker", "Could not find key window")
--        return
--      }
--
+       guard
+         let window = UIApplication.shared.connectedScenes
+           .compactMap({ $0 as? UIWindowScene })
+@@ -34,21 +39,19 @@ final class HybridAudioRoutePicker: HybridAudioRoutePickerSpec {
+         return
+       }
+ 
 -      // Add the route picker to the window temporarily
 -      window.addSubview(routePickerView)
 -
@@ -1224,55 +1234,23 @@ index ace52c7ff4df579af48c13fa960cf93a5653d2d3..0b62cf7164e7eea90710d22ccf2d5856
 -          button.sendActions(for: .touchUpInside)
 -          break
 -        }
--      }
--
++      let routePickerView = Self.pickerView
++      // At the bottom, near the output sheet, in case iPad anchors the picker to the view
++      routePickerView.frame = CGRect(
++        x: window.bounds.midX - 22, y: window.bounds.maxY - 88, width: 44, height: 44)
++      if routePickerView.window !== window {
++        window.addSubview(routePickerView)
+       }
+ 
 -      // Remove the view after a short delay
 -      DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
 -        routePickerView.removeFromSuperview()
--      }
-+    DispatchQueue.main.async { self.presenter.present() }
-+  }
-+
-+  private let presenter = RoutePickerPresenter()
-+}
-+
-+/// Opens the system's route picker, which only `AVRoutePickerView`'s own button can do.
-+/// Main thread only.
-+private final class RoutePickerPresenter: NSObject, AVRoutePickerViewDelegate {
-+  private var routePickerView: AVRoutePickerView?
-+
-+  func present() {
-+    guard
-+      let window = UIApplication.shared.connectedScenes
-+        .compactMap({ $0 as? UIWindowScene })
-+        .flatMap({ $0.windows })
-+        .first(where: { $0.isKeyWindow })
-+    else {
-+      NitroPlayerLogger.log("HybridAudioRoutePicker", "Could not find key window")
-+      return
++      guard let button = routePickerView.subviews.lazy.compactMap({ $0 as? UIButton }).first else {
++        NitroPlayerLogger.log("HybridAudioRoutePicker", "Could not find the route picker's button")
++        return
+       }
++      button.sendActions(for: .touchUpInside)
      }
-+
-+    routePickerView?.removeFromSuperview()
-+    // Invisible and out of the way of touches, at the bottom where iPad anchors its popover
-+    let view = AVRoutePickerView(
-+      frame: CGRect(x: window.bounds.midX - 22, y: window.bounds.maxY - 88, width: 44, height: 44))
-+    view.alpha = 0
-+    view.isUserInteractionEnabled = false
-+    view.delegate = self
-+    window.addSubview(view)
-+    // Kept until the picker closes: it presents asynchronously, from this view
-+    routePickerView = view
-+
-+    guard let button = view.subviews.lazy.compactMap({ $0 as? UIButton }).first else {
-+      NitroPlayerLogger.log("HybridAudioRoutePicker", "Could not find the route picker's button")
-+      return
-+    }
-+    button.sendActions(for: .touchUpInside)
-+  }
-+
-+  func routePickerViewDidEndPresentingRoutes(_ routePickerView: AVRoutePickerView) {
-+    routePickerView.removeFromSuperview()
-+    if routePickerView === self.routePickerView { self.routePickerView = nil }
    }
  }
 diff --git a/ios/HybridCast.swift b/ios/HybridCast.swift
