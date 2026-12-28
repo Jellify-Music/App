@@ -7,7 +7,15 @@ import { BaseStackScreens } from '../base-stack'
 import { useStackScreenOptions } from '../navigation'
 import { tabStackScreenLayout } from '../screen-layout'
 import SortOptionsSheet from '../SortOptions'
-import LibraryTabs from '../../components/Library/component'
+import LibraryHome from '../../components/Library/home'
+import {
+	AlbumsScreen,
+	ArtistsScreen,
+	GenresScreen,
+	LibraryTracksScreen,
+	PlaylistsScreen,
+	RadiosScreen,
+} from './sections'
 import FiltersSheet from '../Filters'
 import YearSelectionScreen from '../YearSelection'
 import GenreSelectionScreen from '../GenreSelection'
@@ -26,15 +34,38 @@ export default function LibraryStack() {
 			screenLayout={tabStackScreenLayout}>
 			<Stack.Screen
 				name='LibraryScreen'
-				component={LibraryTabs}
-				options={{
-					title: t('navigation.library'),
-
-					// I honestly don't think we need a header for this screen, given that there are
-					// tabs on the top of the screen for navigating the library, but if we want one,
-					// we can use the title above
-					headerShown: false,
-				}}
+				component={LibraryHome}
+				options={{ title: t('navigation.library') }}
+			/>
+			<Stack.Screen
+				name='Artists'
+				component={ArtistsScreen}
+				options={{ title: t('library.tabs.artists') }}
+			/>
+			<Stack.Screen
+				name='Albums'
+				component={AlbumsScreen}
+				options={{ title: t('library.tabs.albums') }}
+			/>
+			<Stack.Screen
+				name='LibraryTracks'
+				component={LibraryTracksScreen}
+				options={{ title: t('library.tabs.tracks') }}
+			/>
+			<Stack.Screen
+				name='Playlists'
+				component={PlaylistsScreen}
+				options={{ title: t('library.tabs.playlists') }}
+			/>
+			<Stack.Screen
+				name='Genres'
+				component={GenresScreen}
+				options={{ title: t('library.tabs.genres') }}
+			/>
+			<Stack.Screen
+				name='Radios'
+				component={RadiosScreen}
+				options={{ title: t('library.tabs.radios') }}
 			/>
 			{BaseStackScreens(Stack)}
 			<Stack.Screen

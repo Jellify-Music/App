@@ -21,7 +21,7 @@ export function InstantMixIconButton({
 }): React.JSX.Element {
 	return (
 		<Icon
-			name='access-point'
+			name='compass'
 			color='success'
 			size={size}
 			onPress={() =>
@@ -45,7 +45,7 @@ export function InstantMixButton({
 
 	return (
 		<Button
-			icon={<Icon name='access-point' color='success' size='7' />}
+			icon={<Icon name='compass' color='success' size='7' />}
 			onPress={() =>
 				navigation.dispatch(
 					CommonActions.navigate('InstantMix', {

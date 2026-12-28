@@ -34,6 +34,9 @@ export async function fetchMediaInfo(
 						EnableTranscoding: true,
 						DeviceProfile: deviceProfile,
 						MaxStreamingBitrate: deviceProfile?.MaxStaticMusicBitrate,
+						// Internet radio stations are live streams the server opens on request.
+						// Sources that need no opening, like library tracks, ignore this.
+						AutoOpenLiveStream: true,
 					},
 				},
 				{

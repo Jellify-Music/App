@@ -3,11 +3,11 @@ appId: com.cosmonautical.jellify
 
 # Verify we're on the library page
 - assertVisible:
-    id: "library-artists-tab-button"
+    id: "library-nav-artists"
 
-# Navigate to Artists tab
+# Open Artists
 - tapOn:
-    id: "library-artists-tab-button"
+    id: "library-nav-artists"
 
 - waitForAnimationToEnd
 
@@ -17,9 +17,12 @@ appId: com.cosmonautical.jellify
 - assertVisible:
     id: "artist-item-0"
 
-# Navigate to Albums tab
+- runFlow: ../../subflows/platform/back.yaml
+- waitForAnimationToEnd
+
+# Open Albums
 - tapOn:
-    id: "library-albums-tab-button"
+    id: "library-nav-albums"
 
 - waitForAnimationToEnd
 
@@ -28,9 +31,12 @@ appId: com.cosmonautical.jellify
 - assertVisible:
     id: "album-item-0"
 
-# Navigate to Tracks tab
+- runFlow: ../../subflows/platform/back.yaml
+- waitForAnimationToEnd
+
+# Open Tracks
 - tapOn:
-    id: "library-tracks-tab-button"
+    id: "library-nav-tracks"
 
 - waitForAnimationToEnd
 
@@ -39,8 +45,23 @@ appId: com.cosmonautical.jellify
 - assertVisible:
     id: "track-item-1" # This is offset by one because of the header item at index 0
 
+- runFlow: ../../subflows/platform/back.yaml
+- waitForAnimationToEnd
+
+# Open Genres
 - tapOn:
-    id: "library-playlists-tab-button"
+    id: "library-nav-genres"
+
+- waitForAnimationToEnd
+
+- takeScreenshot: screenshots/library/library_genres_screen
+
+- runFlow: ../../subflows/platform/back.yaml
+- waitForAnimationToEnd
+
+# Open Playlists
+- tapOn:
+    id: "library-nav-playlists"
 
 - waitForAnimationToEnd
 

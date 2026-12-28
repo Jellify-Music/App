@@ -7,6 +7,7 @@ import TracksScreen from './Tracks'
 import { PlaylistScreen } from './Playlist'
 import ArtistScreen from './Artist'
 import InstantMixScreen from './InstantMix'
+import GenreScreen from './Genre'
 
 export const BaseStackOptions = {
 	Artist: ({
@@ -53,6 +54,9 @@ export const BaseStackOptions = {
 				i18n.t('placeholders.untitled'),
 		}),
 	}),
+	Genre: ({ route }: { route: RouteProp<BaseStackParamList, 'Genre'> }) => ({
+		title: route.params.genre.Name ?? i18n.t('placeholders.untitled'),
+	}),
 	// A function, so the title is read again when the language changes
 	Tracks: () => ({
 		title: i18n.t('navigation.tracks'),
@@ -82,6 +86,7 @@ export function BaseStackScreens<ParamList extends BaseStackParamList>(
 				component={InstantMixScreen}
 				options={BaseStackOptions.InstantMix}
 			/>
+			<Stack.Screen name='Genre' component={GenreScreen} options={BaseStackOptions.Genre} />
 			<Stack.Screen
 				name='Tracks'
 				component={TracksScreen}

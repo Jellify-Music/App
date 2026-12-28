@@ -1,6 +1,6 @@
 import { BaseItemKind, type BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models'
 import { useQueryClient } from '@tanstack/react-query'
-import AccessPoint from '@nitro-ui-vector-icons/material-design-icons/svg/access-point.svg'
+import Compass from '@nitro-ui-vector-icons/material-design-icons/svg/compass.svg'
 import AccountMusic from '@nitro-ui-vector-icons/material-design-icons/svg/account-music.svg'
 import Album from '@nitro-ui-vector-icons/material-design-icons/svg/album.svg'
 import Broom from '@nitro-ui-vector-icons/material-design-icons/svg/broom.svg'
@@ -72,7 +72,11 @@ export function useItemMenu({
 	const isAlbum = item.Type === BaseItemKind.MusicAlbum
 	const isTrack = item.Type === BaseItemKind.Audio
 	const isPlaylist = item.Type === BaseItemKind.Playlist
-	const artists = isArtist ? [item] : isPlaylist ? [] : (item.ArtistItems ?? [])
+	const isRadio = item.Type === BaseItemKind.TvChannel
+	const isGenre = item.Type === BaseItemKind.Genre || item.Type === BaseItemKind.MusicGenre
+	// Artists, genres and live radio streams don't resolve to a list of tracks to queue or save
+	const hasTracks = !isArtist && !isGenre && !isRadio
+	const artists = isArtist ? [item] : isPlaylist || isRadio ? [] : (item.ArtistItems ?? [])
 
 	const withTracks = async (action: (tracks: BaseItemDto[]) => unknown) => {
 		const tracks = isAlbum
@@ -129,7 +133,7 @@ export function useItemMenu({
 			<MenuAction icon={isFavorite ? Heart : HeartOutline} onPress={toggleFavorite}>
 				{t(isFavorite ? 'context.removeFromFavorites' : 'context.addToFavorites')}
 			</MenuAction>
-			{!isArtist && (
+			{hasTracks && (
 				<MenuSection>
 					<MenuAction
 						icon={ListStart}
@@ -151,7 +155,7 @@ export function useItemMenu({
 					</MenuAction>
 				</MenuSection>
 			)}
-			{!isArtist && (
+			{hasTracks && (
 				<MenuSection>
 					{!isPlaylist && (
 						<MenuAction
@@ -192,9 +196,9 @@ export function useItemMenu({
 				</MenuSection>
 			)}
 			<MenuSection>
-				{!isPlaylist && (
+				{!isPlaylist && !isRadio && (
 					<MenuAction
-						icon={AccessPoint}
+						icon={Compass}
 						onPress={() => goToScreenFromContextMenu('InstantMix', { item })}>
 						{t('context.goToMix')}
 					</MenuAction>

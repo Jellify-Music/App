@@ -38,6 +38,10 @@ export type BaseStackParamList = {
 		item: BaseItemDto
 	}
 
+	Genre: {
+		genre: BaseItemDto
+	}
+
 	Tracks: {
 		tracksInfiniteQuery: UseInfiniteQueryResult<(BaseItemDto | LibrarySectionListData)[], Error>
 		showAlphabeticalSelector?: boolean
@@ -54,6 +58,7 @@ export type AlbumProps = NativeStackScreenProps<BaseStackParamList, 'Album'>
 export type PlaylistProps = NativeStackNavigationProp<BaseStackParamList, 'Playlist'>
 export type TracksProps = NativeStackScreenProps<BaseStackParamList, 'Tracks'>
 export type InstantMixProps = NativeStackScreenProps<BaseStackParamList, 'InstantMix'>
+export type GenreProps = NativeStackScreenProps<BaseStackParamList, 'Genre'>
 
 export type RootStackParamList = {
 	Login: NavigatorScreenParams<LoginStackParamList>

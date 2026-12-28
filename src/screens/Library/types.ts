@@ -5,6 +5,15 @@ import type { BaseStackParamList, NativeStackScreenProps } from '../types'
 
 type LibraryStackParamList = BaseStackParamList & {
 	LibraryScreen: NavigatorScreenParams<BaseStackParamList> | undefined
+
+	Artists: undefined
+	Albums: undefined
+	/** All of the library's tracks. Named apart from the base stack's `Tracks` list */
+	LibraryTracks: undefined
+	Playlists: undefined
+	Genres: undefined
+	Radios: undefined
+
 	AddPlaylist: undefined
 	GeneratePlaylist: undefined
 	Filters: {

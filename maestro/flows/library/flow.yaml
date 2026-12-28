@@ -12,4 +12,4 @@ appId: com.cosmonautical.jellify
 # Take screenshot of library tab
 - takeScreenshot: screenshots/library/library_initial_state_screen
 
-- runFlow: library-tabs.yaml
+- runFlow: library-sections.yaml

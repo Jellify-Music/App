@@ -65,6 +65,7 @@ function BaseItemList({ query, queue, onEndReached }: BaseItemListProps): React.
 			<ItemRow
 				circular={item.Type === BaseItemKind.MusicArtist}
 				item={item}
+				queueName={queue}
 				testID={`${item.Type?.toLowerCase()}-item-${index}`}
 			/>
 		)

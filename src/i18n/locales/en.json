@@ -143,7 +143,9 @@
 			"artists": "Artists",
 			"albums": "Albums",
 			"tracks": "Tracks",
-			"playlists": "Playlists"
+			"playlists": "Playlists",
+			"genres": "Genres",
+			"radios": "Radios"
 		}
 	},
 	"librarySelector": {

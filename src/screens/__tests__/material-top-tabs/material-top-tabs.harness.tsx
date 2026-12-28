@@ -20,7 +20,6 @@ import {
 	type MaterialTopTabBarProps,
 } from '../../material-top-tabs'
 import { JellifyDarkTheme } from '../../../components/theme'
-import LibraryTabs from '../../../components/Library/component'
 import { recordPresses, stopRecordingPresses, viewOfTestID } from '../../../__tests__/support/press'
 
 const theme = JellifyDarkTheme
@@ -218,38 +217,6 @@ describe('material top tabs: parent options', () => {
 		await settle()
 		expect(options().onAndroidBackPress).toBe(handler)
 	})
-})
-
-describe('Library tabs', () => {
-	it('lists the tabs in upstream order and starts on Artists', async () => {
-		const ref = createNavigationContainerRef<ParamListBase>()
-		await render(
-			<QueryClientProvider client={new QueryClient()}>
-				<NavigationContainer ref={ref} theme={theme}>
-					<LibraryTabs />
-				</NavigationContainer>
-			</QueryClientProvider>,
-		)
-		await waitFor(() => expect(ref.isReady()).toBe(true))
-		const state = ref.getRootState()!
-		expect(state.routeNames).toEqual(['Artists', 'Albums', 'Tracks', 'Playlists'])
-		expect(state.index).toBe(0)
-	})
-
-	itOnAndroid(
-		'goes back from Tracks to Artists on Android Back before leaving the Library',
-		async () => {
-			const { element, ref, focusedTab, options } = setupInStack(LibraryTabs)
-			await render(element)
-			await waitFor(() => expect(ref.isReady()).toBe(true))
-			ref.navigate('Host', { screen: 'Tracks' })
-			await waitFor(() => expect(focusedTab()).toBe('Tracks'))
-			await waitFor(() => expect(options().onAndroidBackPress).toBeDefined())
-			options().onAndroidBackPress!()
-			await waitFor(() => expect(focusedTab()).toBe('Artists'))
-			await waitFor(() => expect(options().onAndroidBackPress).toBeUndefined())
-		},
-	)
 })
 
 function Page() {

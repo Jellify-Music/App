@@ -4,13 +4,16 @@ export type ItemRowRoute =
 	| { name: 'Artist'; params: { artist: BaseItemDto } }
 	| { name: 'Album'; params: { album: BaseItemDto } }
 	| { name: 'Playlist'; params: { playlist: BaseItemDto; canEdit: boolean } }
+	| { name: 'Genre'; params: { genre: BaseItemDto } }
 
 export type ItemRowPress =
 	{ kind: 'play' } | { kind: 'navigate'; route: ItemRowRoute } | { kind: 'none' }
 
 export function getItemRowPress(item: BaseItemDto): ItemRowPress {
 	switch (item.Type) {
+		// An internet radio station (a TvChannel) plays its live stream, like a track
 		case BaseItemKind.Audio:
+		case BaseItemKind.TvChannel:
 			return { kind: 'play' }
 		case BaseItemKind.MusicArtist:
 			return { kind: 'navigate', route: { name: 'Artist', params: { artist: item } } }
@@ -21,6 +24,9 @@ export function getItemRowPress(item: BaseItemDto): ItemRowPress {
 				kind: 'navigate',
 				route: { name: 'Playlist', params: { playlist: item, canEdit: true } },
 			}
+		case BaseItemKind.Genre:
+		case BaseItemKind.MusicGenre:
+			return { kind: 'navigate', route: { name: 'Genre', params: { genre: item } } }
 		default:
 			return { kind: 'none' }
 	}

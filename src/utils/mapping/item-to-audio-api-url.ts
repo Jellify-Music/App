@@ -33,6 +33,12 @@ export default function buildAudioApiUrl(
 			static: 'true',
 		}
 
+		// A live stream, like an internet radio station, plays from the source the server opened
+		if (mediaSource.LiveStreamId) {
+			urlParams.mediaSourceId = mediaSource.Id ?? ''
+			urlParams.liveStreamId = mediaSource.LiveStreamId
+		}
+
 		if (mediaSource.Container! !== 'mpeg') container = mediaSource.Container!
 	} else {
 		urlParams = {

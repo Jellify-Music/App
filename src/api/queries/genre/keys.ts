@@ -5,3 +5,9 @@ export const GenresQueryKey = (libraryId: string | undefined, userId: string | u
 	MusicLibraryQueryKey(libraryId),
 	userId,
 ]
+
+export const GenreTracksQueryKey = (
+	genreId: string | undefined,
+	libraryId: string | undefined,
+	userId: string | undefined,
+) => ['GenreTracks', genreId, MusicLibraryQueryKey(libraryId), userId]

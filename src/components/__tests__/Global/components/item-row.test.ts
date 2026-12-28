@@ -17,6 +17,23 @@ describe('getItemRowPress', () => {
 		expect(getItemRowPress(of(BaseItemKind.Audio))).toEqual({ kind: 'play' })
 	})
 
+	it('plays internet radio stations', () => {
+		expect(getItemRowPress(of(BaseItemKind.TvChannel))).toEqual({ kind: 'play' })
+	})
+
+	it('pushes the genre route for genres', () => {
+		const genre = of(BaseItemKind.Genre)
+		const musicGenre = of(BaseItemKind.MusicGenre)
+		expect(getItemRowPress(genre)).toEqual({
+			kind: 'navigate',
+			route: { name: 'Genre', params: { genre } },
+		})
+		expect(getItemRowPress(musicGenre)).toEqual({
+			kind: 'navigate',
+			route: { name: 'Genre', params: { genre: musicGenre } },
+		})
+	})
+
 	it('pushes artist, album and playlist routes', () => {
 		const artist = of(BaseItemKind.MusicArtist)
 		const album = of(BaseItemKind.MusicAlbum)
@@ -36,7 +53,7 @@ describe('getItemRowPress', () => {
 	})
 
 	it('does nothing for other types', () => {
-		expect(getItemRowPress(of(BaseItemKind.Genre))).toEqual({ kind: 'none' })
+		expect(getItemRowPress(of(BaseItemKind.Folder))).toEqual({ kind: 'none' })
 	})
 })
 

@@ -112,7 +112,7 @@ Run a flow from the repo root:
 maestro test maestro/flow-full.yaml --env server_address=https://jellyfin.jellify.app --env username=jerry
 
 # A single flow file
-maestro test maestro/flows/library/library-tabs.yaml
+maestro test maestro/flows/library/library-sections.yaml
 ```
 
 In CI, the [Test / Maestro](../.github/workflows/test-maestro.yml) workflow runs the full flow on both platforms:
