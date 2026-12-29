@@ -23,7 +23,7 @@ async function openLibrary() {
 	)
 	await waitFor(() => expect(currentRouteName()).toBe('HomeScreen'))
 	navigationRef.dispatch(CommonActions.navigate('LibraryTab'))
-	await waitFor(() => expect(currentRouteName()).toBe('Artists'))
+	await waitFor(() => expect(currentRouteName()).toBe('LibraryScreen'))
 }
 
 let confirm: ReturnType<typeof useConfirmDeletePlaylist>
@@ -72,7 +72,7 @@ describe('playlist sheets', () => {
 		navigationRef.dispatch(CommonActions.navigate('AddPlaylist'))
 		await waitFor(() => expect(currentRouteName()).toBe('AddPlaylist'))
 		navigationRef.goBack()
-		await waitFor(() => expect(currentRouteName()).toBe('Artists'))
+		await waitFor(() => expect(currentRouteName()).toBe('LibraryScreen'))
 	})
 
 	it('asks before deleting a playlist and does nothing on cancel', async () => {

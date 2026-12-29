@@ -22,7 +22,7 @@ const tabs: {
 	{ route: 'HomeTab', root: 'HomeScreen' },
 	{
 		route: 'LibraryTab',
-		root: 'Artists',
+		root: 'LibraryScreen',
 	},
 	{
 		route: 'SearchTab',
