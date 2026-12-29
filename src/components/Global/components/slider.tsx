@@ -8,7 +8,7 @@ import {
 	type ViewRef,
 } from 'nitro-ui-renderer'
 import { Platform } from 'nitro-ui-core'
-import { clamp, sliderPositionFromX, snapToStep } from '../utils/slider'
+import { clamp, sliderFraction, sliderPositionFromX, snapToStep } from '../utils/slider'
 import { supportedShadow } from '../../../utils/shadows'
 import { useMeasureOnLayout } from '../../../hooks/use-measure-on-layout'
 import { guarded } from '../../../utils/logging/globalErrorHandler'
@@ -86,8 +86,7 @@ export default function Slider({
 	})
 	const track = useRef<ViewRef | null>(null)
 
-	const fraction = (displayed: number) =>
-		clamp(displayed, 0, latest.current.maxValue) / latest.current.maxValue
+	const fraction = (displayed: number) => sliderFraction(displayed, latest.current.maxValue)
 
 	// Vertical sliders grow upwards, so their thumb and fill move up from the bottom
 	const thumb = useAnimatedStyle(display, (displayed) =>

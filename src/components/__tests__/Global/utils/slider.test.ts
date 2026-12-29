@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { clamp, sliderPositionFromX, snapToStep } from '../../../Global/utils/slider'
+import {
+	clamp,
+	sliderFraction,
+	sliderPositionFromX,
+	snapToStep,
+} from '../../../Global/utils/slider'
 
 describe('sliderPositionFromX', () => {
 	test('maps a position along the track to a value', () => {
@@ -33,6 +38,21 @@ describe('snapToStep', () => {
 	test('leaves the position unchanged without a positive step', () => {
 		expect(snapToStep(2.4, undefined, 10)).toBe(2.4)
 		expect(snapToStep(2.4, 0, 10)).toBe(2.4)
+	})
+})
+
+describe('sliderFraction', () => {
+	test('maps a value to 0..1 of the range', () => {
+		expect(sliderFraction(30, 120)).toBe(0.25)
+		expect(sliderFraction(200, 120)).toBe(1)
+		expect(sliderFraction(-5, 120)).toBe(0)
+	})
+
+	test('is 0 for a live stream with no duration', () => {
+		expect(sliderFraction(12, 0)).toBe(0)
+		expect(sliderFraction(12, NaN)).toBe(0)
+		expect(sliderFraction(12, Infinity)).toBe(0)
+		expect(sliderFraction(NaN, 120)).toBe(0)
 	})
 })
 
