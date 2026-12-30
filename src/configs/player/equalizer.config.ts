@@ -20,10 +20,10 @@ export const EQ_SLIDER_MAX = EQ_GAIN_MAX - EQ_GAIN_MIN
 /**
  * The step in decibels that band gains are rounded to when committed.
  */
-export const EQ_GAIN_STEP = 0.5
+export const EQ_GAIN_STEP = 1
 
 /**
  * The interval in decibels between the notches drawn along a band slider,
  * marking every other {@link EQ_GAIN_STEP}.
  */
-export const EQ_NOTCH_INTERVAL = EQ_GAIN_STEP * 4
+export const EQ_NOTCH_INTERVAL = EQ_GAIN_STEP * 2
