@@ -234,21 +234,30 @@
 				"$(DERIVED_FILE_DIR)/NitroUIImages.xcassets",
 			);
 			shellPath = /bin/sh;
-			shellScript = "\"$NITRO_BUN_BINARY\" \"$NITRO_CLI_PATH\" bundle --root \"$NITRO_PROJECT_ROOT\" --xcode\n";
+			shellScript = (
+				"\"$NITRO_BUN_BINARY\" \"$NITRO_CLI_PATH\" bundle --root \"$NITRO_PROJECT_ROOT\" --xcode",
+				"",
+			);
 		};
 		B8F1E2D3307A1B2C00C4D5E7 /* Generate Build Config */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			name = "Generate Build Config";
 			shellPath = /bin/sh;
-			shellScript = "\"$NITRO_BUN_BINARY\" \"$NITRO_PROJECT_ROOT/scripts/generate-config.ts\"\n";
+			shellScript = (
+				"\"$NITRO_BUN_BINARY\" \"$NITRO_PROJECT_ROOT/scripts/generate-config.ts\"",
+				"",
+			);
 		};
 		B8F1E2D3307A1B2C00C4D5E8 /* Apply Build Version */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			name = "Apply Build Version";
 			shellPath = /bin/sh;
-			shellScript = "\"$NITRO_BUN_BINARY\" \"$NITRO_PROJECT_ROOT/scripts/generate-config.ts\" --ios-plist \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n";
+			shellScript = (
+				"\"$NITRO_BUN_BINARY\" \"$NITRO_PROJECT_ROOT/scripts/generate-config.ts\" --ios-plist \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"",
+				"",
+			);
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -282,7 +291,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 331;
+				CURRENT_PROJECT_VERSION = 333;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = WAH9CZ8BPG;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -300,7 +309,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.0.0;
+				MARKETING_VERSION = 2.1.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -clang-header-expose-decls=has-expose-attr-or-stdlib";
 				PRODUCT_BUNDLE_IDENTIFIER = com.cosmonautical.jellify;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -328,7 +337,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 331;
+				CURRENT_PROJECT_VERSION = 333;
 				DEVELOPMENT_TEAM = WAH9CZ8BPG;
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = WAH9CZ8BPG;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -346,7 +355,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.0.0;
+				MARKETING_VERSION = 2.1.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -clang-header-expose-decls=has-expose-attr-or-stdlib";
 				PRODUCT_BUNDLE_IDENTIFIER = com.cosmonautical.jellify;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -495,7 +504,7 @@
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = WAH9CZ8BPG;
 				INFOPLIST_FILE = JellifyStickers/Info.plist;
-				MARKETING_VERSION = 2.0.0;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cosmonautical.jellify.stickers;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -516,7 +525,7 @@
 				DEVELOPMENT_TEAM = WAH9CZ8BPG;
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = WAH9CZ8BPG;
 				INFOPLIST_FILE = JellifyStickers/Info.plist;
-				MARKETING_VERSION = 2.0.0;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cosmonautical.jellify.stickers;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
