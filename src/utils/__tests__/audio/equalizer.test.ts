@@ -14,10 +14,10 @@ describe('Equalizer Mapping Module', () => {
 		expect(sliderValueToDb(EQ_SLIDER_MAX / 2)).toBe(0)
 	})
 
-	it('rounds slider values to 0.5 dB steps', () => {
-		expect(sliderValueToDb(13.3)).toBe(1.5)
-		expect(sliderValueToDb(13.2)).toBe(1)
-		expect(sliderValueToDb(11.75)).toBe(0)
+	it('rounds slider values to whole dB steps', () => {
+		expect(sliderValueToDb(13.6)).toBe(2)
+		expect(sliderValueToDb(13.4)).toBe(1)
+		expect(sliderValueToDb(11.6)).toBe(0)
 	})
 
 	it('clamps out-of-range slider values', () => {
@@ -39,23 +39,30 @@ describe('Equalizer Mapping Module', () => {
 	})
 
 	it('round-trips step-aligned gains', () => {
-		for (const gainDb of [-12, -2.5, 0, 0.5, 12]) {
+		for (const gainDb of [-12, -3, 0, 1, 12]) {
 			expect(sliderValueToDb(dbToSliderValue(gainDb))).toBe(gainDb)
 		}
 	})
 
 	it('formats gain labels', () => {
-		expect(formatGainLabel(3)).toBe('+3.0')
-		expect(formatGainLabel(-2.5)).toBe('-2.5')
-		expect(formatGainLabel(12)).toBe('+12.0')
+		expect(formatGainLabel(3)).toBe('+3')
+		expect(formatGainLabel(-5)).toBe('-5')
+		expect(formatGainLabel(12)).toBe('+12')
+		expect(formatGainLabel(-12)).toBe('-12')
 		expect(formatGainLabel(0)).toBe('0')
+	})
+
+	it('rounds fractional preset gains to whole dB labels', () => {
+		expect(formatGainLabel(4.8)).toBe('+5')
+		expect(formatGainLabel(-2.4)).toBe('-2')
 	})
 
 	it('treats negative zero and float dust as flat', () => {
 		expect(formatGainLabel(-0)).toBe('0')
 		expect(formatGainLabel(0.04)).toBe('0')
-		expect(sliderValueToDb(12.1)).toBe(0)
-		expect(Object.is(sliderValueToDb(11.9), 0)).toBe(true)
+		expect(formatGainLabel(-0.4)).toBe('0')
+		expect(sliderValueToDb(12.4)).toBe(0)
+		expect(Object.is(sliderValueToDb(11.6), 0)).toBe(true)
 	})
 
 	it('formats compact frequencies', () => {
