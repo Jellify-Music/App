@@ -40,18 +40,20 @@ export function dbToSliderValue(gainDb: number): number {
 }
 
 /**
- * Formats a band gain as a compact label for the narrow band columns, e.g. "+3.0", "-2.5" or "0".
+ * Formats a band gain as a compact label for the narrow band columns, e.g. "+3", "-5" or "0".
  *
- * Gains within a twentieth of a decibel of flat are treated as zero so that
- * negative zero and float dust from native preset gains don't render as "-0.0".
+ * Gains are rounded to the nearest whole decibel, so the fractional gains used by
+ * built-in presets fit the column too, and negative zero renders as "0".
  *
  * @param gainDb - The gain in decibels to format.
  * @returns The formatted gain label, without a unit.
  */
 export function formatGainLabel(gainDb: number): string {
-	if (Math.abs(gainDb) < 0.05) return '0'
+	const rounded = Math.round(gainDb)
 
-	return `${gainDb > 0 ? '+' : '-'}${Math.abs(gainDb).toFixed(1)}`
+	if (rounded === 0) return '0'
+
+	return `${rounded > 0 ? '+' : ''}${rounded}`
 }
 
 /**
