@@ -57,7 +57,7 @@
 		"delete": "Usuń",
 		"apply": "Zastosuj",
 		"any": "Dowolny",
-		"goBack": "Wróć",
+		"goBack": "Wstecz",
 		"error": "Błąd",
 		"close": "Zamknij",
 		"refresh": "Odśwież",
@@ -86,107 +86,107 @@
 		"noDevices": "Podłącz do urządzenia"
 	},
 	"context": {
-		"goTo": "Idź do {{name}}",
-		"removeDownload": "Usuń pobieranie",
-		"downloadQueued": "",
-		"download": "",
-		"goToMix": "",
-		"addToPlaylist": "",
-		"deletePlaylist": "",
-		"removeFromPlaylist": "",
-		"playNext": "",
-		"playLater": "",
-		"openAudioSpecs": "",
-		"addToFavorites": "",
-		"removeFromFavorites": ""
+		"goTo": "Przejdź do {{name}}",
+		"removeDownload": "Usuń pobrane",
+		"downloadQueued": "Pobieranie w kolejce",
+		"download": "Pobierz",
+		"goToMix": "Przejdź do miks",
+		"addToPlaylist": "Dodaj do playlisty",
+		"deletePlaylist": "Usuń playlist",
+		"removeFromPlaylist": "Usuń z tej playlisty",
+		"playNext": "Dalej",
+		"playLater": "Odtwórz później",
+		"openAudioSpecs": "Otwórz specyfikacje audio",
+		"addToFavorites": "Dodaj do ulubionych",
+		"removeFromFavorites": "Usuń z ulubionych"
 	},
 	"discover": {
-		"recentlyAdded": "",
-		"moreFromTheVault": "",
-		"artistsForYou": "",
-		"playlistsOn": "",
-		"albumsOn": ""
+		"recentlyAdded": "Ostatnio dodane",
+		"moreFromTheVault": "Więcej z archiwum",
+		"artistsForYou": "Wykonawcy dla Ciebie",
+		"playlistsOn": "Playlisty na {{server}}",
+		"albumsOn": "Albumy na {{server}}"
 	},
 	"errorBoundary": {
-		"title": "",
-		"message": ""
+		"title": "Ups! To była błędna nuta.",
+		"message": "Aplikacja Jellify nieoczekiwanie zatrzymała się. Poprawmy wszystko i spróbujmy ponownie!"
 	},
 	"filters": {
-		"favorites": "",
-		"downloaded": "",
-		"unplayed": "",
-		"yearRange": "",
-		"yearRangeWithValue": ""
+		"favorites": "Ulubione",
+		"downloaded": "Pobrane",
+		"unplayed": "Nieodtworzone",
+		"yearRange": "Zakres lat",
+		"yearRangeWithValue": "Zakres lat {{range}}"
 	},
 	"swipe": {
-		"hint": "",
-		"playLater": "",
-		"toggleFavorite": "",
-		"playNext": "",
-		"addToPlaylist": ""
+		"hint": "Przesuń, aby wyświetlić opcje",
+		"playLater": "Odtwórz później",
+		"toggleFavorite": "Przełącz ulubione",
+		"playNext": "Dalej",
+		"addToPlaylist": "Dodaj do playlisty"
 	},
 	"input": {
-		"clear": "",
-		"clearHint": ""
+		"clear": "Wyczyść tekst",
+		"clearHint": "Czyści zawartość pola tekstowego"
 	},
 	"instantMix": {
-		"noTracks": "",
-		"title": ""
+		"noTracks": "Brak utworów miksowanych",
+		"title": "{{name}} miks"
 	},
 	"library": {
-		"createPlaylist": "",
-		"generatePlaylist": "",
-		"sort": "",
-		"filter": "",
-		"add": "",
-		"generate": "",
+		"createPlaylist": "Utwórz playlistę",
+		"generatePlaylist": "Wygeneruj playlistę",
+		"sort": "Sortuj",
+		"filter": "Filtr",
+		"add": "Dodaj",
+		"generate": "Generuj",
 		"tabs": {
-			"artists": "",
-			"albums": "",
-			"tracks": "",
-			"playlists": ""
+			"artists": "Wykonawcy",
+			"albums": "Albumy",
+			"tracks": "Utwory",
+			"playlists": "Playlisty"
 		}
 	},
 	"librarySelector": {
-		"title": "",
-		"showingAll": "",
-		"tapForAll": "",
-		"loadError": "",
-		"noLibraries": "",
-		"noLibrariesHint": "",
-		"oneLibrary": ""
+		"title": "Wybierz bibliotekę muzyczną",
+		"showingAll": "Wyświetlanie muzyki ze wszystkich bibliotek",
+		"tapForAll": "Stuknij ponownie wybraną bibliotekę, aby wyświetlić wszystkie biblioteki",
+		"loadError": "Nie udało się załadować bibliotek",
+		"noLibraries": "Nie znaleziono bibliotek muzycznych",
+		"noLibrariesHint": "Aby kontynuować, utwórz bibliotekę muzyczną w Jellyfin",
+		"oneLibrary": "Dostępna jest tylko jedna biblioteka muzyczna"
 	},
 	"login": {
-		"copiedToClipboard": "",
-		"selectServer": "",
-		"signInManually": "",
-		"quickConnect": "",
-		"quickConnectHint": "",
-		"serverAddress": "",
-		"welcome": "",
-		"welcomeSubtitle": "",
-		"connect": "",
-		"signInTo": "",
-		"unknownVersion": "",
-		"username": "",
-		"password": "",
-		"signIn": "",
-		"useQuickConnect": "",
-		"noResponse": "",
-		"notSetUp": "",
-		"unableToConnect": ""
+		"copiedToClipboard": "Skopiowano do schowka",
+		"selectServer": "Wybierz serwer",
+		"signInManually": "Zaloguj się ręcznie",
+		"quickConnect": "Szybkie połączenie",
+		"quickConnectHint": "Wprowadź kod w innej sesji",
+		"serverAddress": "Adres serwera Jellyfin",
+		"welcome": "Witaj!",
+		"welcomeSubtitle": "Połączmy się z Jellyfin",
+		"connect": "Połącz",
+		"signInTo": "Zaloguj się do {{server}}",
+		"unknownVersion": "Nieznana wersja Jellyfin",
+		"username": "Nazwa użytkownika",
+		"password": "Hasło",
+		"signIn": "Zaloguj się",
+		"useQuickConnect": "Użyj szybkiego połączenia",
+		"noResponse": "Instancja Jellyfin nie odpowiedziała",
+		"notSetUp": "Serwer nie został jeszcze skonfigurowany",
+		"unableToConnect": "Nie można połączyć się z Jellyfin"
 	},
 	"lyrics": {
-		"none": ""
+		"none": "Brak dostępnych tekstów"
 	},
 	"player": {
-		"nothingPlaying": "",
-		"close": "",
-		"playingFrom": ""
+		"nothingPlaying": "Nic nie jest odtwarzane",
+		"close": "Zamknij odtwarzacz",
+		"playingFrom": "Odtwarzanie z"
 	},
 	"network": {
-		"backOnline": "",
-		"offline": ""
+		"backOnline": "I wróciliśmy!",
+		"offline": "Jesteś offline"
 	},
 	"audioSpecs": {
 		"downloadedFile": "",
