@@ -47,7 +47,7 @@ gh workflow run ci.yml --ref <branch> -f builds=true
 
 | Artifact                           | Contents                                                       |
 | ---------------------------------- | -------------------------------------------------------------- |
-| `jellify-android-pr-<n>-<version>` | `app-arm64-v8a-release.apk` and `app-x86_64-release.apk`       |
+| `jellify-android-pr-<n>-<version>` | `app-<abi>-release.apk` for arm64-v8a, armeabi-v7a and x86_64  |
 | `jellify-ios-pr-<n>-<version>`     | `Jellify-Release-Simulator.zip`, the unsigned simulator `.app` |
 
 Runs that do not belong to a PR (dispatches) name the artifact

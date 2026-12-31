@@ -15,7 +15,7 @@ val buildConfigJson = providers.exec {
 val appBuild = JsonSlurper().parseText(buildConfigJson) as Map<*, *>
 val appEnv = appBuild["env"] as Map<*, *>
 val isFossBuild = providers.gradleProperty("foss").map { it.toBoolean() }.getOrElse(false)
-val abis = providers.gradleProperty("nitroUIAbis").getOrElse("arm64-v8a,x86_64").split(",")
+val abis = providers.gradleProperty("nitroUIAbis").get().split(",")
 // AGP can't build an app bundle while APK splits are on (https://issuetracker.google.com/402800800)
 val isBundling = gradle.startParameter.taskNames.any { it.substringAfterLast(":").startsWith("bundle") }
 val releaseKeystore = file("jellify.keystore")
@@ -49,10 +49,16 @@ android {
     abi {
       reset()
       isEnable = !isBundling
-      isUniversalApk = !providers.gradleProperty("nitroUIAbis").isPresent
+      isUniversalApk = abis.size > 1
       include(*abis.toTypedArray())
     }
   }
+  // The universal APK would otherwise carry dependencies' libraries for ABIs the app isn't built for, and
+  // Android would install it on those devices, where it can't start.
+  packaging.jniLibs.excludes += (listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") - abis).map { "lib/$it/**" }
+  // NitroUI's plugin picks these for every ABI, and a pick wins over an exclude.
+  packaging.jniLibs.pickFirsts.clear()
+  packaging.jniLibs.pickFirsts += abis.flatMap { listOf("lib/$it/libc++_shared.so", "lib/$it/libfbjni.so") }
   buildFeatures {
     buildConfig = true
   }
@@ -99,7 +105,7 @@ android {
 dependencies {
   val runtime = project(":runtime")
   implementation(runtime)
-  implementation("com.tencent:mmkv-shared:2.4.2")
+  implementation("io.github.zhongwuzw:mmkv:2.4.2")
   implementation("io.sentry:sentry-android-core:8.66.0")
 }
 

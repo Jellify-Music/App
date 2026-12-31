@@ -48,7 +48,7 @@ jobs:
                   KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
               run: |
                   mkdir -p artifacts
-                  for abi in arm64-v8a x86_64; do
+                  for abi in arm64-v8a armeabi-v7a x86_64; do
                     bun run android --build-only --release --abi "$abi"
                     cp android/app/build/outputs/apk/release/*.apk artifacts/
                   done
