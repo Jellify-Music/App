@@ -41,6 +41,7 @@ import {
 } from '../../../__tests__/support/touch-targets'
 import { recordViewRefs } from '../../../__tests__/support/view-refs'
 import { ResizableWindow, resizeWindow } from '../../../__tests__/support/window-resize'
+import { ICON_HIT_SLOP } from '../../Global/components/icon'
 
 const SCREEN_HEIGHT = 800
 
@@ -489,9 +490,7 @@ describe('Player scrubber touch area', () => {
 	})
 })
 
-describe('Player Cast button touch area', () => {
-	const CAST_HIT_SLOP = 8
-
+describe('Player output button touch area', () => {
 	beforeEach(() => {
 		usePlayerQueueStore.setState({ queue: [track], currentIndex: 0 })
 		recordTouchTargets()
@@ -501,15 +500,16 @@ describe('Player Cast button touch area', () => {
 		stopRecordingTouchTargets()
 	})
 
-	it('takes touches up to its 8 pt hit slop past the button on every side', async () => {
+	it('takes touches within its hit slop past the button on every side', async () => {
 		await renderPlayer()
 		usePlayerStore.getState().setPlayerOpen(true)
-		const cast = await settled(
+		const output = await settled(
 			() =>
 				touchTargetRecognizers()
 					.filter(
 						(recognizer) =>
-							typeof (recognizer as { onTap?: unknown }).onTap === 'function',
+							typeof (recognizer as { onLongPress?: unknown }).onLongPress ===
+							'function',
 					)
 					.map((recognizer) => touchTargetOf(recognizer))
 					.filter((view): view is ViewRef => {
@@ -517,26 +517,30 @@ describe('Player Cast button touch area', () => {
 						return (
 							frame !== undefined &&
 							frame.width < 400 &&
-							frame.height > CAST_HIT_SLOP * 2 &&
+							frame.height > ICON_HIT_SLOP * 2 &&
 							frame.y + frame.height <= SCREEN_HEIGHT
 						)
 					})
-					.sort((a, b) => b.getFrameInWindow().y - a.getFrameInWindow().y)[0],
+					.sort((a, b) => {
+						const [first, second] = [a.getFrameInWindow(), b.getFrameInWindow()]
+						// The rightmost button of the bottom row
+						return second.y - first.y || second.x - first.x
+					})[0],
 		)
 
-		let root = cast
+		let root = output
 		while (root.parent) root = root.parent as ViewRef
-		const frame = cast.getFrameInWindow()
+		const frame = output.getFrameInWindow()
 		const button = {
-			left: frame.x + CAST_HIT_SLOP,
-			top: frame.y + CAST_HIT_SLOP,
-			right: frame.x + frame.width - CAST_HIT_SLOP,
-			bottom: frame.y + frame.height - CAST_HIT_SLOP,
+			left: frame.x + ICON_HIT_SLOP,
+			top: frame.y + ICON_HIT_SLOP,
+			right: frame.x + frame.width - ICON_HIT_SLOP,
+			bottom: frame.y + frame.height - ICON_HIT_SLOP,
 		}
 		const midX = (button.left + button.right) / 2
 		const midY = (button.top + button.bottom) / 2
 		const reaches = (x: number, y: number) =>
-			touchTargetsAt(root, x, y).some((view) => view.layoutNodePtr === cast.layoutNodePtr)
+			touchTargetsAt(root, x, y).some((view) => view.layoutNodePtr === output.layoutNodePtr)
 
 		expect(button.bottom - button.top).toBeGreaterThan(20)
 		for (const [outside, expected] of [

@@ -43,7 +43,7 @@
         "nitro-ui-core": "0.8.0",
         "nitro-ui-glass": "0.8.0",
         "nitro-ui-navigation": "0.8.0",
-        "nitro-ui-player": "0.2.0",
+        "nitro-ui-player": "0.2.1",
         "nitro-ui-renderer": "0.8.0",
         "nitro-ui-toasts": "0.5.1",
         "react": "19.3.0",
@@ -223,7 +223,7 @@
     },
   },
   "patchedDependencies": {
-    "nitro-ui-player@0.2.0": "patches/nitro-ui-player@0.2.0.patch",
+    "nitro-ui-player@0.2.1": "patches/nitro-ui-player@0.2.1.patch",
     "nitro-ui-harness@0.8.0": "patches/nitro-ui-harness@0.8.0.patch",
     "nitro-ui-renderer@0.8.0": "patches/nitro-ui-renderer@0.8.0.patch",
     "nitro-ui-cli@0.8.0": "patches/nitro-ui-cli@0.8.0.patch",
@@ -910,7 +910,7 @@
 
     "nitro-ui-navigation": ["nitro-ui-navigation@0.8.0", "", { "dependencies": { "@react-navigation/core": "7.24.0", "@react-navigation/routers": "7.6.5", "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "nitro-ui-renderer": "0.8.0", "react": "19.3.0" } }, "sha512-Bws8o3EHahIETgF2IJgwj5vPkPfAUQbYpsV2vEdqXXfsY/fhRDxBMNxqpG6idktvkVd/z+dByy8Qe8+PrmNK2Q=="],
 
-    "nitro-ui-player": ["nitro-ui-player@0.2.0", "", { "peerDependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "nitro-ui-core": "^0.6.1", "nitro-ui-renderer": "^0.6.1", "react": "^19.3.0" } }, "sha512-I0R2iBcEwKlGqWzwAsa/phJ+vDlnhfXl98aQkDYtjrJOjKNWKu+ocp7jY88Jfhs/tnCyAufOVCgh+jQny/uXIQ=="],
+    "nitro-ui-player": ["nitro-ui-player@0.2.1", "", { "peerDependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "nitro-ui-core": "^0.6.1", "nitro-ui-renderer": "^0.6.1", "react": "^19.3.0" } }, "sha512-pfELrfEvKwbvmu/3g9zlj3UgHSXmKH9RExD3OQIJm6VO9gzSKtVv2ub7RBnp7vQfeqmxEzixLcPmWFuT/i3y1A=="],
 
     "nitro-ui-renderer": ["nitro-ui-renderer@0.8.0", "", { "dependencies": { "@types/react-reconciler": "0.34.1", "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "nitro-ui-core": "0.8.0", "nitro-ui-layout": "0.8.0", "nitro-ui-runtime": "0.8.0", "react": "19.3.0", "react-reconciler": "0.34.0", "sf-symbols-typescript": "2.2.0" } }, "sha512-iL0h7xx6sugLx+qnN7eo5BNc2E9rB9dYtao/VYoamEC+RVF7osnfADGhD0jdTDRbb8Btnc8kT4OmtF9sI3MTxQ=="],
 

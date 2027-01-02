@@ -44,3 +44,8 @@ ios/main.hbc.map
 release-changes.json
 release-changes.md
 release-body.md
+
+# Nitro UI generated files
+Modules/**/.build/
+Modules/**/nitrogen/generated/
+    

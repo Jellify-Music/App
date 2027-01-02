@@ -1,20 +1,22 @@
 import React from 'react'
 import { View } from 'nitro-ui-renderer'
-import { CastButton, type CastState } from 'nitro-ui-player'
+import { useTranslation } from 'react-i18next'
 import usePlayerStore, { useDisplayLyrics } from '../../../stores/player'
 import Icon from '../../Global/components/icon'
 import useRawLyrics from '../../../api/queries/lyrics'
-import { IS_FOSS_BUILD } from '../../../configs/config'
+import { useIsCasting } from '../../../stores/player/engine'
+import { openAudioOutputSheet } from '../../../stores/audio-output'
 import { usePlayerContext } from '../../../providers/Player'
-import { useTheme } from '../../../theme/ThemeProvider'
 
-// CastButton's touch area reaches this far past the button; its ancestors must contain it (#575)
-const CAST_BUTTON_HIT_SLOP = 8
+// Contains the output button's touch area, which reaches past the row's edges (#575)
+const ROW_HIT_SLOP = 8
 
 export default function Footer(): React.JSX.Element {
 	const { scrollViewRef, pageHeight } = usePlayerContext()
 
-	const theme = useTheme()
+	const { t } = useTranslation()
+
+	const isCasting = useIsCasting()
 
 	const displayLyrics = useDisplayLyrics()
 
@@ -33,8 +35,8 @@ export default function Footer(): React.JSX.Element {
 				justifyContent: 'center',
 				alignItems: 'center',
 				gap: 13,
-				margin: -CAST_BUTTON_HIT_SLOP,
-				padding: CAST_BUTTON_HIT_SLOP,
+				margin: -ROW_HIT_SLOP,
+				padding: ROW_HIT_SLOP,
 			}}>
 			<View
 				layout={{
@@ -72,35 +74,13 @@ export default function Footer(): React.JSX.Element {
 				/>
 			)}
 
-			{!IS_FOSS_BUILD && (
-				<View
-					layout={{
-						alignItems: 'center',
-						justifyContent: 'center',
-						margin: -CAST_BUTTON_HIT_SLOP,
-						padding: CAST_BUTTON_HIT_SLOP,
-					}}>
-					<CastButton
-						layout={{ paddingHorizontal: 4 }}
-						size={28}
-						color={theme.color}
-						activeColor={theme.primary}
-						hideWhenNoDevices={false}
-						renderIcon={CastIcon}
-					/>
-				</View>
-			)}
+			<Icon
+				size='7'
+				name={isCasting ? 'cast-audio' : 'speaker-wireless'}
+				color={isCasting ? 'primary' : 'color'}
+				accessibilityLabel={t('audioOutput.open')}
+				onPress={openAudioOutputSheet}
+			/>
 		</View>
 	)
-}
-
-interface CastIconProps {
-	state: CastState
-	isCasting: boolean
-}
-
-function CastIcon({ isCasting }: CastIconProps) {
-	const color = isCasting ? 'primary' : 'color'
-
-	return <Icon name='cast-audio' size='7' color={color} />
 }
