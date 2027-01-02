@@ -1,0 +1,4 @@
+module RippleAppleCxx {
+    umbrella header "/Users/violet/Workspace/Jellify/App/Modules/Ripple/nitrogen/generated/apple/RippleAppleCxx/include/RippleAppleCxx/RippleAppleCxx.h"
+    export *
+}

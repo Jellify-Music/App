@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "Ripple": {
+      "android": {
+        "implementation": {
+          "className": "HybridRipple"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridRipple"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

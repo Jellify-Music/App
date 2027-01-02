@@ -28,13 +28,12 @@
         "app-netinfo": "workspace:*",
         "app-ota": "workspace:*",
         "app-reducedmotion": "workspace:*",
-        "app-ripple": "workspace:*",
         "app-sentrynative": "workspace:*",
         "app-spinner": "workspace:*",
         "app-statusbar": "workspace:*",
         "app-vectorgraphics": "workspace:*",
         "axios": "1.23.0",
-        "dorisha": "0.4.2",
+        "dorisha": "0.5.0",
         "i18next": "27.2.17",
         "lodash": "4.18.1",
         "nitro-mmkv": "0.8.0",
@@ -183,14 +182,6 @@
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-      },
-    },
-    "Modules/Ripple": {
-      "name": "app-ripple",
-      "version": "0.0.0",
-      "dependencies": {
-        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-        "nitro-ui-renderer": "0.4.0",
       },
     },
     "Modules/SentryNative": {
@@ -533,8 +524,6 @@
 
     "app-reducedmotion": ["app-reducedmotion@workspace:Modules/ReducedMotion"],
 
-    "app-ripple": ["app-ripple@workspace:Modules/Ripple"],
-
     "app-sentrynative": ["app-sentrynative@workspace:Modules/SentryNative"],
 
     "app-spinner": ["app-spinner@workspace:Modules/Spinner"],
@@ -631,7 +620,7 @@
 
     "doctrine": ["doctrine@2.1.0", "", { "dependencies": { "esutils": "^2.0.2" } }, "sha512-35mSku4ZXK0vfCuHEDAwt55dg2jNajHZ1odvF+8SSr82EsZY4QmXfuWso8oEd8zRhVObSN18aM0CjSdoBX7zIw=="],
 
-    "dorisha": ["dorisha@0.4.2", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8" }, "peerDependencies": { "nitro-ui-core": ">=0.6.1", "nitro-ui-glass": ">=0.6.1", "nitro-ui-renderer": ">=0.6.1", "react": ">=19", "unistyles": ">=0.1.0" } }, "sha512-ceTGvIMfMIJTFc3Wes73TrDrLH5/7C30SDO/OWj/OEBL+Lxuab/BqEFQtidYfripdTQWRHNVMVDg82lN8K2h7g=="],
+    "dorisha": ["dorisha@0.5.0", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8" }, "peerDependencies": { "nitro-ui-core": ">=0.6.1", "nitro-ui-glass": ">=0.6.1", "nitro-ui-renderer": ">=0.6.1", "react": ">=19", "unistyles": ">=0.1.0" } }, "sha512-pXN8NlQngY2uKQHt9b/DndPKAnxZwHjif/R0Mfjyszau9+nxfwLcpkWxpDGmFWJ+uB/HGy+rGimrdAW6F72EIQ=="],
 
     "dunder-proto": ["dunder-proto@1.0.1", "", { "dependencies": { "call-bind-apply-helpers": "^1.0.1", "es-errors": "^1.3.0", "gopd": "^1.2.0" } }, "sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A=="],
 
