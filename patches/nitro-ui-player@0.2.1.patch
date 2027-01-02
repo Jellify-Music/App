@@ -1010,6 +1010,22 @@ index 6f03f10ccadb2066856bc084cacb0659928f7915..84761170be9a6f15b9fddeb5a0c65dca
        self?.setupPlayer()
      }
      DispatchQueue.main.async { [weak self] in
+diff --git a/core/ios/core/TrackPlayerListener.swift b/core/ios/core/TrackPlayerListener.swift
+index 142fe1afef154dbd3db480d80b1724ca56dff5f5..75740ab0fa945c09fde9b9aebbabe9cf0c8fdb55 100644
+--- a/core/ios/core/TrackPlayerListener.swift
++++ b/core/ios/core/TrackPlayerListener.swift
+@@ -422,6 +422,11 @@ extension TrackPlayerCore {
+       NitroPlayerLogger.log("TrackPlayerCore", "⚠️ Current item changed to nil")
+       detachMetadataOutput()
+       lastCurrentItemTrackId = nil
++      // The queue was emptied on purpose while the chosen track waits for its URL; updateTracks starts it
++      if let track = getCurrentTrack(), track.url.isEmpty,
++        !DownloadManagerCore.shared.isTrackDownloaded(trackId: track.id) {
++        return
++      }
+       // Queue exhausted — handle PLAYLIST repeat
+       if currentRepeatMode == .playlist && !currentTracks.isEmpty, let player = self.player {
+         NitroPlayerLogger.log("TrackPlayerCore", "🔁 PLAYLIST repeat — rebuilding original queue and restarting")
 diff --git a/core/ios/core/TrackPlayerQueue.swift b/core/ios/core/TrackPlayerQueue.swift
 index b0121f4485209190962a1d470d5f53852f144923..714c3fe2ced158168a281ca37c7c4f9e74167bc7 100644
 --- a/core/ios/core/TrackPlayerQueue.swift

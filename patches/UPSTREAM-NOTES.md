@@ -347,6 +347,16 @@ Remove: once nitro-ui-player applies playlist edits before their promise resolve
 
 Tracking issue: #508 (`upstream:nitro-ui`).
 
+## nitro-ui-player@0.2.1 (iOS plays another track instead of the chosen one)
+
+Patch file: `nitro-ui-player@0.2.1.patch` (same file as above)
+
+Gap: on iOS, choosing a track that has no URL yet empties the `AVQueuePlayer` until `updateTracks` supplies one. `currentItemDidChange` took the empty player for the end of the queue: under playlist repeat it restarted the queue from the first track, with only the tracks it could already play (downloaded ones), and on the last track without repeat it dropped the intent to play.
+
+Fix: `currentItemDidChange` (`TrackPlayerListener.swift`) returns early while the current track has no URL and is not downloaded. Android is unaffected: it keeps the item in the queue. `engine.harness.ts` checks it.
+
+Remove: once nitro-ui-player tells a track waiting for its URL from the end of the queue.
+
 ## nitro-ui-player@0.2.1 (Cast button label and touch area, #100)
 
 Patch file: `nitro-ui-player@0.2.1.patch` (same file as above)

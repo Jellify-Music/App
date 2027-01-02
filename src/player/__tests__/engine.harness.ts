@@ -165,6 +165,38 @@ describe('nitro-ui-player engine against the local fixture server', () => {
 		await TrackPlayer.pause()
 	}, 60000)
 
+	it('waits for the URL of the chosen track under repeat all instead of restarting the queue', async () => {
+		const tracks = items.slice(0, 4).map(staticTrack)
+		await playQueue(tracks, 0)
+		await TrackPlayer.setRepeatMode('Playlist')
+		try {
+			// Same tracks, but the chosen one has no URL yet, like a streamed track the user taps
+			const lazy = tracks.map((track, index) => (index === 2 ? { ...track, url: '' } : track))
+			changes.length = 0
+			const id = await PlayerQueue.createPlaylist('lazy target')
+			playlists.push(id)
+			await PlayerQueue.addTracksToPlaylist(id, lazy)
+			await PlayerQueue.loadPlaylist(id, 2)
+			await TrackPlayer.play()
+			await wait(1500)
+
+			const waiting = await TrackPlayer.getState()
+			expect(waiting.currentTrack?.id).toBe(tracks[2].id)
+			expect(changes.filter((change) => change.id !== tracks[2].id)).toEqual([])
+
+			await TrackPlayer.updateTracks([tracks[2]])
+			const playing = await until(
+				() => TrackPlayer.getState(),
+				(s) => s.currentState === 'playing',
+			)
+			expect(playing.currentState).toBe('playing')
+			expect(playing.currentTrack?.id).toBe(tracks[2].id)
+		} finally {
+			await TrackPlayer.setRepeatMode('off')
+			await TrackPlayer.pause()
+		}
+	}, 60000)
+
 	it('downloads queued tracks one at a time into place', async () => {
 		const tracks = items.slice(0, 3).map(staticTrack)
 		for (const track of tracks)
