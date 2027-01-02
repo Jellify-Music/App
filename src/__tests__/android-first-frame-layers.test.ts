@@ -16,7 +16,7 @@ describe('Android first Home frame layers', () => {
 			'android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt',
 		)
 		expect(stack).toMatch(
-			/if \(animated && previous != null && content\.isAttachedToWindow\) transaction\.setCustomAnimations\(/,
+			/if \(animated && previous != null && content\.isAttachedToWindow\) \{ val exit = [^}]*transaction\.setCustomAnimations\(/,
 		)
 	})
 
