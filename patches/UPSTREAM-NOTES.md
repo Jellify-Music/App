@@ -70,6 +70,16 @@ All patches carried over from 0.4.0. 0.5.0 runs the same nitrogen, so the patche
 
 `nitro-ui-core` 0.5.0 removes `Linking`. `Modules/Linking` (`app-linking`) keeps 0.4.0's `HybridLinking` for `Linking.openURL`.
 
+## nitro-mmkv@0.8.0, nitro-ui-layout@0.8.0, nitro-ui-runtime@0.8.0, nitro-ui-cli@0.8.0 (32-bit Android, #1883)
+
+Patch files: `nitro-mmkv@0.8.0.patch`, `nitro-ui-layout@0.8.0.patch`, `nitro-ui-runtime@0.8.0.patch` and `nitro-ui-cli@0.8.0.patch`
+
+Bug: Tencent's MMKV 2.x has no 32-bit libraries and throws on 32-bit phones, and NitroUI's layout handles assume 64-bit pointers, so the runtime does not compile for `armeabi-v7a`.
+
+Fix: `nitro-mmkv` uses `io.github.zhongwuzw:mmkv`, the fork `react-native-mmkv` uses, which ships `armeabi-v7a`. It has the same classes, so `android/app/build.gradle.kts` must use it too. `LayoutNode.cpp` widens the node pointer to 64 bits and `Handle.cpp` narrows it again. The CLI accepts `--abi armeabi-v7a`.
+
+Remove: once a NitroUI release includes margelo/nitro-ui#1639.
+
 ## nitro-ui-renderer@0.8.0
 
 Patch file: `nitro-ui-renderer@0.8.0.patch`

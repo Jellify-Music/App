@@ -112,6 +112,8 @@
 		"nitro-ui-renderer": "0.8.0"
 	},
 	"patchedDependencies": {
+		"nitro-mmkv@0.8.0": "patches/nitro-mmkv@0.8.0.patch",
+		"nitro-ui-layout@0.8.0": "patches/nitro-ui-layout@0.8.0.patch",
 		"nitro-ui-player@0.2.1": "patches/nitro-ui-player@0.2.1.patch",
 		"unistyles@0.1.0": "patches/unistyles@0.1.0.patch",
 		"nitro-ui-bundler@0.8.0": "patches/nitro-ui-bundler@0.8.0.patch",

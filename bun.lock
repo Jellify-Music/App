@@ -223,6 +223,8 @@
     },
   },
   "patchedDependencies": {
+    "nitro-mmkv@0.8.0": "patches/nitro-mmkv@0.8.0.patch",
+    "nitro-ui-layout@0.8.0": "patches/nitro-ui-layout@0.8.0.patch",
     "nitro-ui-player@0.2.1": "patches/nitro-ui-player@0.2.1.patch",
     "nitro-ui-harness@0.8.0": "patches/nitro-ui-harness@0.8.0.patch",
     "nitro-ui-renderer@0.8.0": "patches/nitro-ui-renderer@0.8.0.patch",

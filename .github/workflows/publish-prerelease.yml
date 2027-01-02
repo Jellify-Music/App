@@ -225,7 +225,7 @@ jobs:
                   cat > release-body.md <<EOF
                   A prerelease of Jellify ${BASE_VERSION} for testing. Expect rough edges.
 
-                  - **Android**: most phones want \`arm64-v8a\`; \`universal\` runs anywhere. The \`foss\` APKs leave out Google Cast, OTA updates and crash reporting.
+                  - **Android**: most phones want \`arm64-v8a\`, older 32-bit phones \`armeabi-v7a\`; \`universal\` runs anywhere. The \`foss\` APKs leave out Google Cast, OTA updates and crash reporting.
                   - **iOS**: the IPA is App Store-signed, so it has to be re-signed to sideload (AltStore, SideStore, Sideloadly). It reports itself as ${BASE_VERSION} (${IOS_BUILD}).
                   EOF
                   ls -la artifacts
