@@ -37,6 +37,10 @@ final class HybridDeviceInfo: HybridDeviceInfoSpec {
     return Bundle.main.bundleIdentifier ?? "unknown"
   }
 
+  func getSdCardDirectory() throws -> String? {
+    return nil
+  }
+
   private static func baseQuery() -> [String: Any] {
     return [
       kSecClass as String: kSecClassGenericPassword,

@@ -1,6 +1,7 @@
 import { DownloadManager } from 'nitro-ui-player'
 import type { TrackItem } from 'nitro-ui-player'
 import { useUsageSettingsStore } from '../../../stores/settings/usage'
+import { applyDownloadSettings } from '../../storage/downloads'
 import resolveTrackUrls from '../../../utils/fetching/track-media-info'
 
 // Prevents redundant DownloadManager checks on every progress tick after the 30% threshold.
@@ -28,6 +29,7 @@ export default async function handleAutoDownload(
 
 		// Re-resolve the track URL using the download profile, not the stream profile
 		const [downloadTrack] = await resolveTrackUrls([track], 'download')
+		applyDownloadSettings()
 		await DownloadManager.downloadTrack(downloadTrack)
 	}
 }

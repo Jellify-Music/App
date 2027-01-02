@@ -10,4 +10,5 @@ export declare class DeviceInfo extends HybridObject {
 	getDeviceName(): string
 	getDisplayScale(): number
 	getBundleId(): string
+	getSdCardDirectory(): string | undefined
 }
