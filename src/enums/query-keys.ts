@@ -24,6 +24,7 @@ export enum QueryKeys {
 	 * Invalidation occurs by providing this query key
 	 */
 	Playlists = 'PLAYLISTS',
+	PlaylistSuggestions = 'PLAYLIST_SUGGESTIONS',
 	Progress = 'PROGRESS',
 	PlayQueue = 'PLAY_QUEUE',
 	PublicApi = 'PUBLIC_API',
